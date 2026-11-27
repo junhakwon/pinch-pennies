@@ -416,6 +416,19 @@ function b64decode(s) {
   return new TextDecoder("utf-8").decode(bytes);
 }
 
+function dateIssues(text) {
+  var out = [], prev = null, today = dkey(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate());
+  var re = /^(\d{4})\s*[.\-\/년]+\s*(\d{1,2})\s*[.\-\/월]+\s*(\d{1,2})/;
+  String(text || "").split(/\r?\n/).forEach(function (raw) {
+    var m = raw.trim().match(re); if (!m) return;
+    var k = dkey(+m[1], +m[2], +m[3]);
+    if (k > today) out.push(raw.trim() + " · 미래 날짜");
+    else if (prev && k < addDays(prev, -60)) out.push(raw.trim() + " · 바로 위 날짜(" + prev.replace(/-/g, ".") + ")보다 많이 이전");
+    prev = k;
+  });
+  return out;
+}
+
 function looksLikeNote(t) { return /\d{4}\s*[.\-\/년]+\s*\d{1,2}/.test(t) && t.indexOf("/") >= 0; }
 
 function ingest(text) {
@@ -473,6 +486,7 @@ var NOTE = LS.get("pp-note");
 if (!NOTE && /[?&]demo/.test(location.search)) { NOTE = demoNote(); BOOT.demo = true; }
 var PARSED = NOTE ? parseNote(NOTE, CARD_LIST) : null;
 var NOTE_CFG = NOTE ? parseConfig(NOTE) : {};
+var DATE_ISSUES = NOTE && !BOOT.demo ? dateIssues(NOTE) : [];
 var LS_SET = {};
 try { LS_SET = JSON.parse(LS.get("pp-settings") || "{}"); } catch (e) {}
 var DATA = {
@@ -581,7 +595,7 @@ function monthKeys() {
   o[NOW.getFullYear() * 12 + NOW.getMonth()] = 1;
   return Object.keys(o).map(Number).sort(function (a, b) { return a - b; });
 }
-var MK = monthKeys(); st.mk = MK.length - 1;
+var MK = monthKeys(); st.mk = Math.max(0, MK.indexOf(NOW.getFullYear() * 12 + NOW.getMonth()));
 function curYM() { var k = MK[st.mk]; return { y: Math.floor(k / 12), m: k % 12 + 1 }; }
 
 // 설정 저장 (이 기기 브라우저)
@@ -629,7 +643,7 @@ function header(title, withMonth) {
   var ym = curYM();
   var right = '<button class="iconbtn" data-act="sync" aria-label="메모 다시 불러오기">' + I.sync + "</button>" + '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button>";
   var mid = withMonth ? '<div class="month"><button data-act="prev" aria-label="이전 달"' + (st.mk === 0 ? " disabled" : "") + '>‹</button>' +
-    ym.m + "월" + '<button data-act="next" aria-label="다음 달"' + (st.mk === MK.length - 1 ? " disabled" : "") + ">›</button></div>" : "";
+    (ym.y !== NOW.getFullYear() ? ym.y + "년 " : "") + ym.m + "월" + '<button data-act="next" aria-label="다음 달"' + (st.mk === MK.length - 1 ? " disabled" : "") + ">›</button></div>" : "";
   return '<div class="top"><h1>' + title + "</h1>" + '<div style="display:flex;align-items:center;gap:4px">' + mid + right + "</div></div>";
 }
 
@@ -1018,6 +1032,7 @@ function renderApp() {
   app.innerHTML = (CLIP.show ? '<button class="clipbar" data-act="sync"><span>📋</span><span><b>클립보드로 업데이트</b><small>단축어로 복사한 최신 메모 불러오기</small></span><i data-act="clipclose" aria-label="닫기">✕</i></button>' : "") +
     (BOOT.demo ? '<div class="demo">예시 데이터로 둘러보는 중이에요 <button data-boot="exitdemo">내 메모 불러오기</button></div>' : "") +
     '<div class="fade">' + views[st.tab]() + "</div>" +
+    (DATE_ISSUES.length ? '<div class="card warnbox">📅 날짜를 확인해 주세요 · 연도를 잘못 적었을 수 있어요<br>' + DATE_ISSUES.map(esc).join("<br>") + "</div>" : "") +
     (DATA.skipped.length ? '<div class="card warnbox">⚠️ 읽지 못한 줄 ' + DATA.skipped.length + "개<br>" + DATA.skipped.map(esc).join("<br>") + "</div>" : "");
   document.getElementById("tabs").innerHTML = TABS.map(function (t) {
     return '<button class="' + (st.tab === t[0] ? "on" : "") + '" data-tab="' + t[0] + '" aria-label="' + t[1] + '">' + t[2] + t[1] + "</button>";
