@@ -637,6 +637,12 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .it .a{flex:none}
 .it .m{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
 .it .m .tag{flex:none}
+/* 챌린지 맨 위 팁 카드 */
+.tipcard{padding:20px 22px 16px}
+.tipcard .title{margin-bottom:12px}
+.tipcard .tipbig{background:linear-gradient(135deg,var(--accent-soft),var(--fill));padding:18px}
+.tipcard .tipbig .e{font-size:38px}
+.tipcard .more{padding-top:12px}
 </style>
 </head>
 <body>
@@ -1554,6 +1560,11 @@ function viewHome() {
 // ── 챌린지 ──
 function viewChallenge() {
   var s = stats(), ch = challenge(ENTRIES, TODAY, SET.exclude), h = header("무지출 챌린지", true);
+  // 오늘의 무지출 팁: 챌린지 맨 위
+  var tp = TIPS[TIP_I];
+  h += '<div class="card tipcard"><div class="title">오늘의 무지출 팁<small>#' + (TIP_I + 1) + " / " + TIPS.length + "</small></div>" +
+    '<div class="tipbig"><div class="e">' + tp[0] + '</div><div><div class="t">' + esc(tp[1]) + '</div><div class="s">' + esc(tp[2]) + "</div></div></div>" +
+    '<button class="more" data-act="tipnext">🔀 다른 팁 보기</button></div>';
   var msg;
   if (!ch.start) msg = "첫 기록부터 시작해요";
   else if (ch.current === 0) msg = ch.longest ? "오늘은 쉬어가요. 내일 다시 시작!" : "첫 무지출에 도전해 보세요";
@@ -1599,10 +1610,6 @@ function viewChallenge() {
     }
   }
 
-  var tp = TIPS[TIP_I];
-  h += '<div class="card"><div class="title">오늘의 무지출 팁<small>#' + (TIP_I + 1) + " / " + TIPS.length + "</small></div>" +
-    '<div class="tipbig"><div class="e">' + tp[0] + '</div><div><div class="t">' + esc(tp[1]) + '</div><div class="s">' + esc(tp[2]) + "</div></div></div>" +
-    '<button class="more" data-act="tipnext">🔀 다른 팁 보기</button></div>';
   return h;
 }
 
