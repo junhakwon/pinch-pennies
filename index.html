@@ -754,6 +754,17 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .ccnext .sbar i{background:linear-gradient(90deg,#ffd45c,#f5a623)}
 .coinbtn{margin-top:14px}
 .cw.goalslot i{background:transparent;box-shadow:none;border:2px dashed var(--text4)}
+/* 5일 묶음 */
+.chweek{gap:10px 4px}
+.chero .cw{width:40px}
+.cw{flex:0 0 auto}
+.chero .cw.bundle{width:50px}
+.cw.bundle i{width:38px;height:38px;margin-top:-2px;background:linear-gradient(145deg,#ffd75e,#f5a623);color:#fff;font-size:17px;box-shadow:0 4px 12px rgba(245,166,35,.38)}
+.cw.bundle span{color:#c98a0c;font-weight:700}
+.chero .cw.gbundle{width:44px}
+.cw.gbundle i{color:var(--text4);font-size:14px}
+.demo button{margin-left:auto}
+.demox{font-style:normal;flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;color:var(--text3);font-size:13px;cursor:pointer;margin-left:2px}
 </style>
 </head>
 <body>
@@ -1320,6 +1331,9 @@ function importFromClipboard() {
 
 // 열릴 때 클립보드 자동 확인 (iOS Safari는 탭 없이 읽기를 막아서, 막히면 업데이트 버튼을 띄워요)
 var CLIP = { show: false };
+var BAR_HIDE_MS = 5 * 3600 * 1000;
+function barHidden(k) { return Date.now() < (+LS.get("pp-hide-" + k) || 0); }
+function hideBar(k) { LS.set("pp-hide-" + k, String(Date.now() + BAR_HIDE_MS)); }
 try { history.scrollRestoration = "manual"; } catch (e) {}
 function autoClipboard() {
   if (BOOT.imported || BOOT.demo || !PARSED) return;
@@ -1726,8 +1740,8 @@ function viewHome() {
     var fxIcon = function (f) { var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done; return done ? (f.transfer ? "💸" : "✅") : part ? "⛽️" : "🗓️"; };
     h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", s.locked ? "고정비 🔒" : "고정비", s.fixed.map(fxIcon).join(""), (s.isFuture ? s.fixed.length + "개 예정" : s.fixedDone + "/" + s.fixed.length + " 납부") + " · " + short(s.fixedPlan) + "원");
     h += s.locked
-      ? '<div class="lockrow on"><span><b>🔒 ' + s.m + '월 고정비 잠김</b><small>메모를 바꿔도 ' + s.m + '월은 그대로예요</small></span><button class="pill" data-act="fxunlock">잠금 해제</button></div>'
-      : '<div class="lockrow"><span><b>🔓 ' + s.m + '월 고정비 잠그기</b><small>지금 목록 그대로 ' + s.m + '월에 고정해요</small></span><button class="pill blue" data-act="fxlock">잠그기</button></div>';
+      ? '<div class="lockrow on"><span><b>🔒 ' + s.m + '월 고정비 고정됨</b><small>메모를 바꿔도 ' + s.m + '월은 그대로예요</small></span><button class="pill" data-act="fxunlock">고정 풀기</button></div>'
+      : '<div class="lockrow"><span><b>🔓 ' + s.m + '월 고정비 고정하기</b><small>지금 목록 그대로 ' + s.m + '월에 고정해요</small></span><button class="pill blue" data-act="fxlock">고정하기</button></div>';
     if (OPEN.fixed) {
       h += '<div class="list">';
       s.fixed.forEach(function (f, fi) {
@@ -1818,20 +1832,25 @@ function viewChallenge() {
   var byV = sumVarByDay(counted(ENTRIES, SET.exclude)), st0 = startKey(ENTRIES), mon = addDays(TODAY, -((dow(TODAY) + 6) % 7));
   var days = [];
   s.cal.forEach(function (c) { if (c.state === "zero") days.push(c.key); });
-  var goalN = Math.max(1, SET.goal || 10), showN = Math.max(goalN, 7);
-  var more = Math.max(0, days.length - showN); days = days.slice(-showN);
-  var emptyN = Math.max(0, goalN - days.length - more);
-  var wk = (more ? '<div class="cw more"><i>+' + more + "</i><span>그 전<br>" + more + "일</span></div>" : "") +
-    days.map(function (k) { var p = keyParts(k); return '<div class="cw zero' + (k === TODAY ? " today" : "") + '"><i>✓</i><span>' + p.m + "월<br>" + p.d + "일</span></div>"; }).join("");
-  wk += new Array(emptyN + 1).join('<div class="cw goalslot"><i></i><span>&nbsp;<br>&nbsp;</span></div>');
+  var goalN = Math.max(1, SET.goal || 10), nB = Math.floor(days.length / 5), rest = days.length % 5;
+  var wk = "";
+  for (var bi = 0; bi < nB; bi++) {
+    var b0 = keyParts(days[bi * 5]), b1 = keyParts(days[bi * 5 + 4]);
+    wk += '<div class="cw bundle' + (days.slice(bi * 5, bi * 5 + 5).indexOf(TODAY) >= 0 ? " today" : "") + '"><i>5</i><span>5일 묶음<br>' + b0.d + "~" + b1.d + "일</span></div>";
+  }
+  days.slice(nB * 5).forEach(function (k) { var p = keyParts(k); wk += '<div class="cw zero' + (k === TODAY ? " today" : "") + '"><i>✓</i><span>' + p.m + "월<br>" + p.d + "일</span></div>"; });
+  var emptyN = Math.max(0, goalN - days.length), fillN = rest ? Math.min(emptyN, 5 - rest) : 0;
+  emptyN -= fillN;
+  var slot = '<div class="cw goalslot"><i></i><span>&nbsp;<br>&nbsp;</span></div>';
+  wk += new Array(fillN + 1).join(slot);
+  wk += new Array(Math.floor(emptyN / 5) + 1).join('<div class="cw goalslot gbundle"><i>5</i><span>5일<br>묶음</span></div>');
+  wk += new Array(emptyN % 5 + 1).join(slot);
   var rate = ch.trackedDays ? Math.round(ch.zeroDays / ch.trackedDays * 100) : 0;
   h += '<div class="card chero ' + (fire ? "lit" : "idle") + '">' +
     '<div class="chtop"><span class="chip2">' + ("🎯 " + s.m + "월 무지출") + '</span><span class="chip2">🏆 최고 연속 ' + ch.longest + "일</span></div>" +
     '<div class="chmain"><div class="chemo">' + stg[1] + '</div><div class="big num chnum">' + bigN + '<span class="u">일</span></div></div>' +
     '<div class="chmsg">' + esc(hmsg) + "</div>" +
     '<div class="chweek">' + wk + "</div>" +
-    '<div class="chstage"><div><b>' + stg[1] + " " + stg[2] + "</b> 단계" + (nx ? " · 다음 <b>" + nx[1] + " " + nx[2] + "</b>까지 " + (nx[0] - cur) + "일" : " · 최고 단계예요 👑") + "</div>" +
-      (nx ? '<div class="sbar"><i style="width:' + Math.max(4, (cur - stg[0]) / (nx[0] - stg[0]) * 100).toFixed(0) + '%"></i></div>' : "") + "</div>" +
     '<div class="chstats"><div><span>🏆</span><b>' + ch.longest + "일</b><small>최장 연속</small></div><div><span>📅</span><b>" + ch.zeroDays + "일</b><small>누적 무지출</small></div><div><span>🎯</span><b>" + rate + "%</b><small>성공률</small></div></div></div>";
 
   // 이번 달 목표: 따로 한 장, 끝에 🏁
@@ -2091,11 +2110,13 @@ function openSettings() {
     var prevSum = prevL.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
     var stLine = fxChanged ? "저장하면 " + FM + "월부터 이 목록을 써요" : curInfo.own === FXYM ? FM + "월에 정한 고정비예요 · 다음 달도 이어서 써요" : curInfo.memo ? +curInfo.memo.slice(5, 7) + "월 메모에 '고정비'로 적은 지출로 만든 목록이에요 · 다음 달도 이어서 써요" : curInfo.own ? +curInfo.own.slice(5, 7) + "월에 정한 고정비를 이어 쓰는 중이에요" : "매달 같은 고정비를 이어 쓰는 중이에요";
     if (curInfo.locked) {
-      h += '<div class="field"><label>' + FM + '월 고정비 🔒 잠김</label><div class="hint" style="margin:-4px 0 10px">잠근 달은 메모나 설정을 바꿔도 그대로예요. 바꾸려면 홈의 고정비 카드에서 잠금을 풀어 주세요.</div>' +
+      h += '<div class="field"><label>' + FM + '월 고정비 🔒 고정됨</label><div class="hint" style="margin:-4px 0 10px">고정한 달은 메모나 설정을 바꿔도 그대로예요.</div>' +
         curInfo.list.map(function (f) { return '<div class="fixrow"><span>' + esc(f.name) + (f.transfer ? ' <span class="trbtn on">💸 이체</span>' : "") + '</span><b class="num">' + won(+f.amount || 0) + "</b></div>"; }).join("") +
-        '<div class="hint">합계 ' + won(curInfo.list.reduce(function (a, f) { return a + (+f.amount || 0); }, 0)) + "</div></div>";
+        '<div class="hint">합계 ' + won(curInfo.list.reduce(function (a, f) { return a + (+f.amount || 0); }, 0)) + "</div>" +
+        '<div class="lockrow on"><span><b>🔒 ' + FM + '월 고정비 고정됨</b><small>바꾸려면 먼저 풀어 주세요</small></span><button class="pill" id="fxunlockS">고정 풀기</button></div></div>';
     } else {
     h += '<div class="field"><label>' + FM + '월 고정비 · 예산에서 먼저 빼둬요</label><div class="hint" style="margin:-4px 0 10px">' + stLine + "</div>" +
+      (draft.fixed.length ? '<div class="lockrow" style="margin:0 0 12px"><span><b>🔓 ' + FM + '월 고정비 고정하기</b><small>아래 목록 그대로 ' + FM + '월에 고정해요 · 메모가 바뀌어도 안 바뀌어요</small></span><button class="pill blue" id="fxlockS">고정하기</button></div>' : "") +
       '<button class="fxprev" id="fxprev"' + (prevL.length ? "" : " disabled") + '><span>📋 지난달 고정비 가져오기</span><small>' + (prevL.length ? PM + "월 " + (PF.memo && !PF.base ? "메모 " : "") + prevL.length + "개 · " + won(prevSum) : PM + "월 고정비가 없어요") + "</small></button>" +
       draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 이체" : "메모 확인") + '</button></span><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
       (NOTE_CFG.fixed ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" placeholder="이름 (예: 넷플릭스)"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
@@ -2154,6 +2175,16 @@ function openSettings() {
     if (fxt) { var ff = draft.fixed[Number(fxt.getAttribute("data-fxt"))]; if (ff.transfer) delete ff.transfer; else ff.transfer = true; fxChanged = true; render(); return; }
     var fxx = ev.target.closest("[data-fx]");
     if (fxx) { draft.fixed.splice(Number(fxx.getAttribute("data-fx")), 1); fxChanged = true; render(); return; }
+    if (ev.target.closest("#fxlockS") || ev.target.closest("#fxunlockS")) {
+      var lockOn = !!ev.target.closest("#fxlockS"), lks = Object.assign({}, SET.fixedLocks || {}), FMn = +FXYM.slice(5, 7);
+      if (lockOn) { var ll = fxCopy(draft.fixed.filter(function (q) { return q.name && +q.amount > 0; })); if (!ll.length) return; lks[FXYM] = ll; }
+      else delete lks[FXYM];
+      SET = Object.assign({}, SET, { fixedLocks: lks }); send({ type: "settings", settings: SET }); reparse(); renderApp();
+      draft.fixed = fxCopy(fixedListFor(SET, FXYM).list); fxChanged = false; render();
+      if (lockOn) { if (typeof wishBurst === "function") wishBurst(["🔒", "✨"]); toast("🔒 " + FMn + "월 고정비 " + lks[FXYM].length + "개를 고정했어요"); }
+      else toast("🔓 " + FMn + "월 고정을 풀었어요 · 이제 고칠 수 있어요");
+      return;
+    }
     if (ev.target.closest("#fxprev")) {
       var PFc = prevFixedFor(prevYMOf(FXYM)), pl = fxCopy(PFc.list); if (!pl.length) return;
       var fm = Object.assign({}, SET.fixedMonths || {}); fm[FXYM] = pl;
@@ -2698,8 +2729,8 @@ function renderApp() {
   document.getElementById("tabs").style.display = "";
   var s = stats(), views = { home: viewHome, challenge: viewChallenge, analysis: viewAnalysis, history: viewHistory, wish: viewWish };
   var app = document.getElementById("app");
-  app.innerHTML = (CLIP.show ? '<button class="clipbar" data-act="clip"><span>📋</span><span><b>클립보드로 업데이트</b><small>단축어로 복사한 최신 메모 불러오기</small></span><i data-act="clipclose" aria-label="닫기">✕</i></button>' : "") +
-    (BOOT.demo ? '<div class="demo">예시 데이터로 둘러보는 중이에요 <button data-boot="exitdemo">내 메모 불러오기</button></div>' : "") +
+  app.innerHTML = (CLIP.show && !barHidden("clip") ? '<button class="clipbar" data-act="clip"><span>📋</span><span><b>클립보드로 업데이트</b><small>단축어로 복사한 최신 메모 불러오기</small></span><i data-act="clipclose" aria-label="닫기">✕</i></button>' : "") +
+    (BOOT.demo && !barHidden("demo") ? '<div class="demo">예시 데이터로 둘러보는 중이에요 <button data-boot="exitdemo">내 메모 불러오기</button><i class="demox" data-act="democlose" role="button" aria-label="닫기">✕</i></div>' : "") +
     '<div class="fade">' + views[st.tab]() + "</div>" +
     (DATE_ISSUES.length ? '<div class="card warnbox">📅 날짜를 확인해 주세요 · 연도를 잘못 적었을 수 있어요<br>' + DATE_ISSUES.map(esc).join("<br>") + "</div>" : "") +
     (DATA.skipped.length ? '<div class="card warnbox">⚠️ 읽지 못한 줄 ' + DATA.skipped.length + "개<br>" + DATA.skipped.map(esc).join("<br>") + "</div>" : "");
@@ -2840,7 +2871,8 @@ document.addEventListener("click", function (ev) {
     if (act === "coinuse") { useCoin(); return; }
     if (act === "tipnext") { nextTip(); renderApp(); return; }
     if (act === "wishadd") openWishForm(null);
-    if (act === "clipclose") { CLIP.show = false; renderApp(); return; }
+    if (act === "clipclose") { hideBar("clip"); CLIP.show = false; renderApp(); toast("5시간 동안 숨길게요 · 업데이트는 위쪽 ↻ 버튼으로"); return; }
+    if (act === "democlose") { hideBar("demo"); renderApp(); toast("5시간 동안 숨길게요"); return; }
     if (act === "sync") runSync();
     if (act === "clip") importFromClipboard();
     if (act === "budgetset") { SET.budget = Number(a.getAttribute("data-v")) || 0; send({ type: "settings", settings: SET }); reparse(); renderApp(); toast("한 달 예산을 " + won(SET.budget) + "으로 정했어요 · ⚙︎에서 바꿀 수 있어요"); }
