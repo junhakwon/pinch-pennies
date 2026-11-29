@@ -655,6 +655,17 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .flyemo{position:absolute;left:0;top:0;width:42px;height:42px;display:grid;place-items:center;font-size:20px;pointer-events:none;z-index:25;will-change:transform}
 .av.pop{animation:avpop .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes avpop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+/* 남은 돈을 탭하면 나타났다 증발하는 한마디 */
+#app .big.cheerable{cursor:pointer;-webkit-user-select:none;user-select:none}
+#app .big.cheerable:active{transform:scale(.97);transition:transform .12s}
+.cheer{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;white-space:nowrap;
+  font-size:clamp(40px,13vw,64px);font-weight:800;letter-spacing:-2px;color:var(--text3);text-shadow:0 0 18px var(--card),0 0 36px var(--card),0 0 6px var(--card);animation:evap 1.7s cubic-bezier(.3,.1,.3,1) forwards}
+@keyframes evap{
+  0%{opacity:0;transform:translate(-50%,-40%) scale(.86);filter:blur(6px)}
+  16%{opacity:.95;transform:translate(-50%,-50%) scale(1);filter:blur(0)}
+  48%{opacity:.9;transform:translate(-50%,-53%) scale(1.02);filter:blur(0);letter-spacing:-2px}
+  100%{opacity:0;transform:translate(-50%,-95%) scale(1.12);filter:blur(12px);letter-spacing:4px}}
+@media (prefers-reduced-motion: reduce){.cheer{animation:fadeonly 1.4s ease forwards}@keyframes fadeonly{0%,60%{opacity:.9}100%{opacity:0}}}
 </style>
 </head>
 <body>
@@ -1469,7 +1480,7 @@ function viewHome() {
     var lrow = function (col, name, val, note) { return '<div class="lrow"><i style="background:' + col + '"></i><span>' + name + (note ? "<small>" + note + "</small>" : "") + "</span><b>" + val + "</b></div>"; };
     h += '<div class="card"><div class="hhead"><div class="label">' + s.m + "월 " + (s.isFuture ? "쓸 수 있는 돈" : s.left >= 0 ? "남은 돈" : "예산 초과") + "</div>" +
       '<button class="pill" data-act="settings">예산 ' + short(s.budget) + "원</button></div>" +
-      '<div class="big num"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span></div>' +
+      '<div class="big num cheerable"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span></div>' +
       '<div class="sub">' + (s.isFuture ? "아직 시작 전이에요 · 생활비 한도 <b>" + won(s.avail) + "</b>" : (F ? "생활비 " + won(s.avail) + " 중 <b>" + won(V) + "</b> 썼어요" : "예산 " + won(s.budget) + " 중 <b>" + won(V) + "</b> 썼어요")) + "</div>";
     h += '<div class="bwrap"><div class="bbar">' +
       (s.fixedPaid ? '<i class="fp" style="width:' + pw(s.fixedPaid) + '" data-tip="고정비 납부 ' + won(s.fixedPaid) + '"></i>' : "") +
@@ -1486,7 +1497,7 @@ function viewHome() {
       (s.prevKnown ? '<span class="' + (diffB > 0 ? "up" : "down") + '">지난달보다 ' + (diffB > 0 ? "+" : "−") + short(Math.abs(diffB)) + "원</span>" : "") + "</div>";
     h += "</div>";
   } else {
-    h += '<div class="card"><div class="label">' + s.m + "월에 쓴 돈</div>" + '<div class="big num">' + num(s.total) + '<span class="u">원</span></div>';
+    h += '<div class="card"><div class="label">' + s.m + "월에 쓴 돈</div>" + '<div class="big num cheerable">' + num(s.total) + '<span class="u">원</span></div>';
     if (s.prevKnown) {
       var diff = s.total - s.prevTotal;
       h += '<div class="sub">지난달 같은 기간보다 <b class="' + (diff > 0 ? "up" : "down") + '">' + won(Math.abs(diff)) + (diff > 0 ? " 더" : " 덜") + "</b> 썼어요</div>";
@@ -2412,6 +2423,17 @@ function renderApp() {
 }
 
 var ANIM = true;
+// 남은 돈을 탭할 때마다 무작위로 한마디 (같은 말이 연달아 나오지 않게)
+var CHEERS = ["쓰지마","아껴","참아내","이겨내","버텨","멈춰","내려놔","지갑 닫아","카드 넣어","숨 쉬어","한 번 더 생각해","오늘은 참자","넌 할 수 있어","잘하고 있어","조금만 더","거의 다 왔어","흔들리지 마","유혹 금지","장바구니 비워","결제 금지","정말 필요해?","내일 다시 봐","그냥 걷자","집에 가자","물 마셔","냉장고 열어","참는 자가 이긴다","0원의 기적","오늘도 0원","지켜내","단단하게","흔들려도 괜찮아","다시 시작","포기하지 마","할 수 있다","멋져","대단해","최고야","지갑이 웃는다","통장이 고마워해","미래의 내가 고마워해","적금이 자란다","꾹 참아","눈 감아","앱 닫아","알림 꺼","세일은 함정","1+1은 함정","배달 금지","택시 금지","편의점 패스","커피는 회사에서","오늘은 도시락","걸어가자","한 정거장 더","무지출 히어로","짠테크 장인","절약 천재","지갑 닌자","버티면 이긴다","이 순간만 넘겨","3초만 참아","10초만 버텨","없어도 돼","이미 충분해","있는 걸 써","위시에 심어","익을 때까지 기다려","스스로를 믿어","넌 강하다","오늘의 승리","한 걸음씩","습관이 된다","작은 돈이 큰 돈","티끌 모아 태산","아낀 만큼 자유","충동은 지나간다","꾹","참자","잘 참았어","브라보","파이팅","가보자고","다 왔어","지켜보고 있다","정신 차려","진정해","심호흡","내려놓기","비워내기","단호하게","안 사도 행복해","지름신 퇴치","통장을 지켜","나를 믿어","오늘만 버텨","지출 제로","돈 쓰는 척 금지","천천히","이길 수 있어"];
+var CHEER_LAST = -1;
+function cheer() {
+  var i; do { i = Math.floor(Math.random() * CHEERS.length); } while (i === CHEER_LAST && CHEERS.length > 1);
+  CHEER_LAST = i;
+  Array.prototype.forEach.call(document.querySelectorAll(".cheer"), function (x) { x.remove(); });
+  var el = document.createElement("div"); el.className = "cheer"; el.setAttribute("aria-live", "polite"); el.textContent = CHEERS[i];
+  document.body.appendChild(el);
+  setTimeout(function () { el.remove(); }, 1800);
+}
 // 내역 이모지: 처음 보이는 것들은 바로, 아래 것들은 스크롤해서 화면에 들어올 때 날아와서 자리 찾기
 var FLY = { obs: null };
 function flyStop() {
@@ -2485,6 +2507,7 @@ document.addEventListener("click", function (ev) {
     return;
   }
   if (ev.target.closest("#sheet")) return;
+  if (st.tab === "home" && ev.target.closest(".big.cheerable")) { cheer(); return; }
   var tgl = ev.target.closest("[data-toggle]");
   if (tgl) { toggleOpen(tgl.getAttribute("data-toggle")); return; }
   var bdg = ev.target.closest("[data-badge]");
