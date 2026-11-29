@@ -417,7 +417,7 @@ function monthStats(entries, y, m, today, settings, cards) {
   var s = {
     y: y, m: m, days: days, firstDow: new Date(y, m - 1, 1).getDay(), cal: [], total: 0,
     tracked: 0, noSpend: 0, spendDays: 0, count: list.length, cum: [], elapsed: 0,
-    isCurrent: today.slice(0, 7) === dkey(y, m, 1).slice(0, 7), isPast: dkey(y, m, days) < today
+    isCurrent: today.slice(0, 7) === dkey(y, m, 1).slice(0, 7), isPast: dkey(y, m, days) < today, isFuture: dkey(y, m, 1) > today
   };
   var running = 0, wdSum = [0, 0, 0, 0, 0, 0, 0], wdN = [0, 0, 0, 0, 0, 0, 0];
   for (var d = 1; d <= days; d++) {
@@ -461,7 +461,7 @@ function monthStats(entries, y, m, today, settings, cards) {
   var pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y, pdays = new Date(py, pm, 0).getDate();
   var upto = s.isCurrent ? Math.min(s.elapsed, pdays) : pdays;
   var prev = all.filter(function (e) { return e.y === py && e.m === pm && e.d <= upto; });
-  s.prevKnown = !!start && start <= dkey(py, pm, 1);
+  s.prevKnown = !!start && start <= dkey(py, pm, 1) && !s.isFuture;
   s.prevTotal = prev.reduce(function (a, e) { return a + e.amount; }, 0);
   var pc = {}; prev.forEach(function (e) { pc[e.cat] = (pc[e.cat] || 0) + e.amount; });
   s.categories.forEach(function (c) { c.prev = pc[c.name] || 0; });
@@ -764,6 +764,7 @@ try { var saved = localStorage.getItem("pp-tab"); if (saved) st.tab = saved; } c
 function monthKeys() {
   var o = {}; ENTRIES.forEach(function (e) { o[e.y * 12 + e.m - 1] = 1; });
   o[NOW.getFullYear() * 12 + NOW.getMonth()] = 1;
+  o[NOW.getFullYear() * 12 + NOW.getMonth() + 1] = 1;   // 다음 달 미리 보기
   return Object.keys(o).map(Number).sort(function (a, b) { return a - b; });
 }
 var MK = monthKeys(); st.mk = Math.max(0, MK.indexOf(NOW.getFullYear() * 12 + NOW.getMonth()));
@@ -902,7 +903,7 @@ function viewHome() {
   if (s.budget) {
     var F = s.fixedPlan, V = s.variable, scale = Math.max(s.budget, F + V);
     var pw = function (v) { return (Math.max(0, v) / scale * 100) + "%"; };
-    h += '<div class="card"><div class="label">' + s.m + "월 " + (s.left >= 0 ? "남은 돈" : "예산 초과") + "</div>" +
+    h += '<div class="card"><div class="label">' + s.m + "월 " + (s.isFuture ? "쓸 수 있는 돈 (예정)" : s.left >= 0 ? "남은 돈" : "예산 초과") + "</div>" +
       '<div class="big num"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span></div>' +
       '<div class="sub">' + (F ? "생활비 한도 <b>" + won(s.avail) + "</b> = 예산 " + won(s.budget) + " − 고정비 " + won(F) : "예산 " + won(s.budget)) + "</div>";
     h += '<div class="bwrap"><div class="bbar">' +
@@ -940,7 +941,7 @@ function viewHome() {
     h += '<div class="card"><div class="title">고정비<small>' + s.fixedDone + "/" + s.fixed.length + " 납부 · " + won(s.fixedPlan) + '</small></div><div class="list">';
     s.fixed.forEach(function (f) {
       var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done, lp = f.last ? keyParts(f.last) : null;
-      var sub = done ? lp.m + "/" + lp.d + " 납부 ✓" : part ? won(f.paid) + " 사용 · " + won(f.amount - f.paid) + " 남음" : "이번 달 예정";
+      var sub = done ? lp.m + "/" + lp.d + " 납부 ✓" : part ? won(f.paid) + " 사용 · " + won(f.amount - f.paid) + " 남음" : s.isFuture ? "예정" : "이번 달 예정";
       if (f.spent > f.amount) sub += ' · <span class="up">' + won(f.spent - f.amount) + " 초과</span>";
       h += '<div class="it"><div class="av">' + (done ? "✅" : part ? "⛽️" : "🗓️") + '</div><div class="main"><div class="n">' + esc(f.name) + '</div><div class="m">' + sub +
         '</div></div><div class="a"' + (done ? ' style="color:var(--text2)"' : "") + ">" + won(f.amount) + "</div></div>";
@@ -1014,7 +1015,7 @@ function viewChallenge() {
   // 목표 링
   var goal = Math.max(1, SET.goal || 10), p = Math.min(1, s.noSpend / goal), R = 34, C = 2 * Math.PI * R;
   var remain = Math.max(0, goal - s.noSpend), left = s.isCurrent ? s.days - s.elapsed + (ch.todayZero ? 1 : 0) : 0;
-  var gmsg = s.noSpend >= goal ? "목표 달성! 🎉" : s.isCurrent ? (remain <= left ? "남은 " + left + "일 중 " + remain + "일만 더 지키면 돼요" : "이번 달은 목표가 어려워졌어요. 다음 달 다시!") : "목표까지 " + remain + "일 남았었어요";
+  var gmsg = s.noSpend >= goal ? "목표 달성! 🎉" : s.isCurrent ? (remain <= left ? "남은 " + left + "일 중 " + remain + "일만 더 지키면 돼요" : "이번 달은 목표가 어려워졌어요. 다음 달 다시!") : s.isFuture ? s.m + "월 목표 " + goal + "일 · 아직 시작 전이에요" : "목표까지 " + remain + "일 남았었어요";
   h += '<div class="card"><div class="ring"><svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="목표 진행률">' +
     '<circle cx="42" cy="42" r="' + R + '" fill="none" stroke="var(--fill)" stroke-width="10"/>' +
     '<circle cx="42" cy="42" r="' + R + '" fill="none" stroke="var(--good)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (C * p) + " " + C + '" transform="rotate(-90 42 42)"/>' +
