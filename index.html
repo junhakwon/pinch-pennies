@@ -907,6 +907,90 @@ details.mf[open] .chev{transform:rotate(90deg)}
 .it .m .was{text-decoration:line-through;color:var(--text4)}
 .lockrow.fxsync span{display:flex;flex-direction:column;gap:2px}
 .lockrow.fxsync small{font-size:12px;color:var(--text3);font-weight:500}
+/* v43 운명의 카드 */
+.cchip{display:flex;align-items:center;gap:10px;width:100%;border:0;background:var(--card);border-radius:18px;padding:14px 16px;margin:0 0 12px;font:inherit;font-size:14px;color:var(--text2);text-align:left;box-shadow:var(--shadow)}
+.cchip b{color:var(--text-strong)}
+.cchip .ci{font-size:20px;display:flex;color:#c2410c}
+.cchip span:nth-child(2){flex:1}
+.cchip i{font-style:normal;font-weight:700;color:var(--text4)}
+.cchip.on{background:linear-gradient(100deg,#ffd84d,#ff9a52);color:#3b2400}
+.cchip.on b{color:#2a1a00}.cchip.on i{background:#1d1a16;color:#ffd84d;border-radius:999px;padding:6px 12px;font-size:13px}
+.cdov{position:fixed;inset:0;z-index:200;background:rgba(14,16,22,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transition:opacity .3s;overflow:hidden;touch-action:none}
+.cdov.in{opacity:1}.cdov.out{opacity:0;transition-delay:.15s}
+body.cd-open{overflow:hidden}
+.cdpick{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;color:#fff;transition:opacity .3s,transform .3s}
+.cdpick.gone{opacity:0;transform:scale(.96);pointer-events:none}
+.cdh{font-size:26px;font-weight:800;letter-spacing:-.6px}
+.cds{font-size:14px;color:rgba(255,255,255,.7);margin:6px 0 30px}
+.cddecks{display:flex;gap:18px;justify-content:center;width:100%}
+.cddeck{flex:1;max-width:170px;border:0;background:transparent;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.cddeck b{font-size:17px;margin-top:10px}.cddeck small{font-size:12px;color:rgba(255,255,255,.65)}
+.cddeck .pile{position:relative;width:100%;aspect-ratio:3/2;transition:transform .2s}
+.cddeck:active .pile{transform:scale(.96)}
+.cddeck .pile i{position:absolute;inset:0;border-radius:14px;background:#d9a92b;transform:translate(6px,6px) rotate(3deg);box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.cddeck .pile i+i{transform:translate(3px,3px) rotate(1.5deg)}
+.cddeck.o .pile i{background:#c95a22}
+.cddeck .pile .cdc{position:absolute;inset:0;animation:cdbob 3s ease-in-out infinite}
+.cddeck.o .pile .cdc{animation-delay:-1.5s}
+@keyframes cdbob{50%{transform:translateY(-6px) rotate(-1deg)}}
+.cddeck .bk b{width:54px;height:54px;font-size:36px}.cddeck .bk span{font-size:12px}
+.cdrays{filter:opacity(.75)}
+.cdlater{margin-top:34px;border:0;background:transparent;color:rgba(255,255,255,.6);font:inherit;font-size:14px;text-decoration:underline}
+.cdc{border-radius:14px;color:#1d1a16;box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.08);overflow:hidden;
+  background-image:radial-gradient(rgba(0,0,0,.05) 1px,transparent 1.2px),radial-gradient(rgba(255,255,255,.18) 1px,transparent 1.2px);background-size:5px 5px,7px 7px}
+.cdc.y{background-color:#f7cd3f}.cdc.o{background-color:#f27c3a}
+.cdc.back .bk{position:absolute;inset:10px;border:2.5px solid #1d1a16;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:repeating-linear-gradient(45deg,rgba(0,0,0,.07) 0 6px,transparent 6px 14px)}
+.cdc.back .bk b{font-size:64px;line-height:1;font-weight:900;font-family:Georgia,"Times New Roman",serif;width:92px;height:92px;border:3px solid #1d1a16;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.25)}
+.cdc.back .bk span{font-size:15px;font-weight:900;font-style:italic;letter-spacing:.5px}
+.cdstage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1200px}
+.cdglow{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,90,.55),rgba(255,180,60,.12) 45%,transparent 70%);opacity:0;transition:opacity .8s}
+.cdstage.o .cdglow{background:radial-gradient(circle,rgba(255,140,70,.55),rgba(255,110,40,.12) 45%,transparent 70%)}
+.cdrays{position:absolute;width:150vmax;height:150vmax;background:repeating-conic-gradient(from 0deg,rgba(255,226,130,.16) 0 7deg,transparent 7deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 8%,transparent 55%);mask:radial-gradient(circle,#000 8%,transparent 55%);opacity:0;transition:opacity 1s;animation:cdspin 26s linear infinite}
+.cdstage.lit .cdglow,.cdstage.lit .cdrays{opacity:1}
+@keyframes cdspin{to{transform:rotate(360deg)}}
+.cdslide{position:relative;z-index:2}
+.cdfloat{width:min(88vw,360px);aspect-ratio:3/2;transform-style:preserve-3d;cursor:grab;touch-action:none;will-change:transform}
+.cdfloat.grab{cursor:grabbing}
+.cdflip{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.cdflip.shown{transform:rotateY(180deg)}
+.cdflip .cdc{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.cdflip .cdc.face{transform:rotateY(180deg)}
+.cdc.face{display:flex;flex-direction:column;padding:16px 18px 14px}
+.cdc.face::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%);transform:translateX(-120%);animation:cdsheen 4.5s ease-in-out 1.6s infinite;pointer-events:none}
+@keyframes cdsheen{0%{transform:translateX(-120%)}35%,100%{transform:translateX(120%)}}
+.cdc.face .fl{font-size:17px;font-weight:900;font-style:italic;letter-spacing:.3px;transform:rotate(-4deg);transform-origin:left;align-self:flex-start;border-bottom:2.5px solid #1d1a16;padding-bottom:1px}
+.cdc.face .fb{flex:1;display:flex;align-items:center;gap:12px;min-height:0}
+.cdc.face .fi{flex:none;color:#1d1a16}
+.cdc.face .ft{flex:1;min-width:0;text-align:center}
+.cdc.face h3{margin:0 0 6px;font-size:clamp(19px,6vw,25px);font-weight:900;line-height:1.15;letter-spacing:-.6px;word-break:keep-all}
+.cdc.face p{margin:0;font-size:clamp(13px,3.9vw,15px);font-weight:700;line-height:1.35;word-break:keep-all;color:#2b2520}
+.cdc.face .fa{align-self:center;font-size:15px;font-weight:900;border:2.5px solid #1d1a16;border-radius:999px;padding:4px 14px;background:rgba(255,255,255,.35);letter-spacing:-.2px}
+.cdhint{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:rgba(255,255,255,.55);font-size:13px;opacity:0;transition:opacity .6s 1.2s}
+.cdstage.lit .cdhint{opacity:1}
+.cdx{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cdx:active{background:rgba(255,255,255,.3)}
+.msn{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:150;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 12px;border-radius:20px;background:#1d1a16;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:536px;margin:0 auto}
+.msn.enter{animation:msnin .5s cubic-bezier(.2,.9,.3,1.3)}
+.msn.hide{display:none}
+.msn.bye{animation:msnout .32s ease-in forwards}
+@keyframes msnin{from{transform:translateY(40px) scale(.9);opacity:0}}
+@keyframes msnout{to{transform:translateY(30px);opacity:0}}
+.msn.shake{animation:msnshake .5s}
+@keyframes msnshake{20%,60%{transform:translateX(-9px) rotate(-1deg)}40%,80%{transform:translateX(9px) rotate(1deg)}}
+.msn .mc{flex:none;width:46px;height:46px;border-radius:12px;border:0;display:flex;align-items:center;justify-content:center;color:#1d1a16}
+.msn.y .mc{background:#f7cd3f}.msn.o .mc{background:#f27c3a}
+.msn .mt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.msn .mt b{font-size:15px}.msn .mt small{font-size:12px;color:rgba(255,255,255,.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msn .mt em{font-style:normal;font-size:13px;font-weight:700;color:#ffb38a}
+.msn .mb{display:flex;gap:6px;flex:none}
+.msn .mb button{border:0;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;font-weight:700}
+.msn .mb [data-m=no]{background:rgba(255,255,255,.12);color:#fff}
+.msn .mb [data-m=yes]{background:#ffd84d;color:#1d1a16}
+body.has-msn #toast{bottom:calc(178px + env(safe-area-inset-bottom))}
+body.has-msn #app{padding-bottom:90px}
+@media (prefers-reduced-motion: reduce){.cdrays{animation:none}.cdc.face::after{animation:none}.cddeck .pile .cdc{animation:none}}
 </style>
 </head>
 <body>
@@ -1861,6 +1945,174 @@ function calendar(s, interactive) {
 }
 
 // ── 홈 ──
+
+/* ── 운명의 카드: 6시간마다 한 장 ── */
+var CARD_GAP = 6 * 3600000;
+var CD_IC = {
+  vault: '<rect x="10" y="12" width="44" height="38" rx="4"/><circle cx="32" cy="31" r="9"/><circle cx="32" cy="31" r="2"/><path d="M32 20v3M32 39v3M21 31h3M40 31h3M16 50v5M48 50v5"/>',
+  coin: '<ellipse cx="32" cy="18" rx="16" ry="6"/><path d="M16 18v10c0 3.3 7.2 6 16 6s16-2.7 16-6V18M16 28v10c0 3.3 7.2 6 16 6s16-2.7 16-6V28M16 38v8c0 3.3 7.2 6 16 6s16-2.7 16-6v-8"/>',
+  coffee: '<path d="M14 26h30v12a12 12 0 0 1-12 12h-6a12 12 0 0 1-12-12z"/><path d="M44 29h3a6 6 0 0 1 0 12h-4M23 8c-3 4 3 7 0 11M33 8c-3 4 3 7 0 11"/><path d="M10 56h38"/>',
+  cart: '<path d="M6 12h8l6 28h28l6-18H17"/><circle cx="24" cy="48" r="4"/><circle cx="46" cy="48" r="4"/>',
+  bolt: '<path d="M36 5L13 36h16l-4 23 25-33H34z"/>',
+  clock: '<circle cx="32" cy="34" r="21"/><path d="M32 21v13l9 6M24 6h16M32 6v7"/>',
+  siren: '<path d="M18 46V32a14 14 0 0 1 28 0v14"/><rect x="12" y="46" width="40" height="8" rx="2"/><path d="M32 7v6M11 17l5 4M53 17l-5 4M26 32a6 6 0 0 1 6-6"/>',
+  gift: '<rect x="12" y="28" width="40" height="26"/><rect x="8" y="20" width="48" height="8"/><path d="M32 20v34M32 20c-5-11-18-8-10 0M32 20c5-11 18-8 10 0"/>',
+  phone: '<rect x="20" y="5" width="24" height="54" rx="5"/><path d="M28 51h8M12 20l-5 5 5 5M52 20l5 5-5 5"/>',
+  star: '<path d="M32 6l7.6 16.4 17.9 2.1-13.2 12.2 3.5 17.7L32 45.6l-15.8 8.8 3.5-17.7L6.5 24.5l17.9-2.1z"/>'
+};
+function cdSvg(k, w) { return '<svg viewBox="0 0 64 64" width="' + (w || 64) + '" height="' + (w || 64) + '" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (CD_IC[k] || CD_IC.star) + "</svg>"; }
+var CD_DECK = {
+  vault: { name: "금고 카드", c: "y", tag: "차곡차곡 모으는 카드", list: [
+    ["v1", "vault", "은행이 실수했어요", "…라고 믿고 싶겠지만 아니에요. 5,000원을 안전한 저금 통장으로 옮기세요.", 5000],
+    ["v2", "gift", "생일 축하해요 (아님)", "생일인 척 나에게 10,000원을 선물하세요. 단, 저금 통장으로.", 10000],
+    ["v3", "coffee", "커피값 압류", "오늘 마실 커피값 4,500원은 금고가 가져갑니다. 이의 없음.", 4500],
+    ["v4", "coin", "잔돈 소탕 작전", "페이·통장의 천 원 아래 잔돈을 싹 모아 저금하세요. 최소 2,000원.", 2000],
+    ["v5", "phone", "구독 청문회", "구독 하나를 법정에 세우세요. 이번 달 안 썼다면 해지 판결.", 0],
+    ["v6", "cart", "중고 장터 개장", "안 쓰는 물건 하나를 지금 중고로 올리세요. 사진 3장, 5분 컷.", 0],
+    ["v7", "star", "칭찬 배당금", "어제 무지출이었다면 3,000원 저금하고 셀프 박수. 아니었다면 6,000원.", 3000],
+    ["v8", "clock", "내일의 나에게 송금", "내일 아침 커피값 4,000원을 지금 미리 저금하세요. 내일의 내가 고마워해요.", 4000],
+    ["v9", "vault", "금고 정기 점검", "저금 통장 잔액을 소리 내어 읽고, 7,000원을 더 넣으세요.", 7000],
+    ["v10", "gift", "한정판 면제권", "오늘 커피 한 잔은 봐드릴게요. 대신 내일 하루 무지출을 서약하세요.", 0]
+  ] },
+  fate: { name: "운명 카드", c: "o", tag: "조금 매운맛 🌶️", list: [
+    ["f1", "siren", "곧장 금고로 가시오", "변명 금지, 핑계 압수. 지금 바로 5,000원을 이체하세요.", 5000],
+    ["f2", "cart", "장바구니 체포", "장바구니에 담긴 걸 전부 비우세요. 전부요. 지금.", 0],
+    ["f3", "phone", "배달앱 접근 금지", "24시간 동안 배달앱을 열면 벌금 10,000원. 지금 홈 화면에서 숨기세요.", 0],
+    ["f4", "clock", "운명의 시계", "지금 시각의 분 × 100원을 저금하세요. 지금은 {M}분, 그러니까 {A}원.", "min"],
+    ["f5", "bolt", "세 칸 뒤로", "어제 쓴 돈 중 제일 쓸데없던 것, 그 금액의 절반을 저금하세요.", 0],
+    ["f6", "coffee", "카페 출입 금지령", "오늘 카페에 가면 커피값의 2배를 저금. 다 지켜보고 있어요.", 0],
+    ["f7", "siren", "편의점 단속", "오늘 편의점 들른 횟수 × 3,000원을 저금. 0번이면 무죄 석방.", 0],
+    ["f8", "vault", "지갑 감금형", "신용카드는 오늘 서랍 속에. 체크카드만 외출을 허가합니다.", 0],
+    ["f9", "bolt", "무지출 서바이벌", "오늘은 0원 생존 모드. 실패하면 내일 10,000원 저금.", 0],
+    ["f10", "star", "깜짝 보너스!?", "보너스를 받았다고 치고, 그 기분 그대로 3,000원 저금하세요.", 3000],
+    ["f11", "coin", "벌금 고지서", "이번 주 외식 횟수 × 2,000원을 금고에 납부하세요.", 0]
+  ] }
+};
+var CD_SCOLD = ["아직이라고요? 금고가 훌쩍이고 있어요 🥲", "카드는 거짓말 안 해요. 당신은요? 🤨", "변명은 압수입니다. 지금 하세요 🚨", "이 알림은 할 때까지 절대 안 사라져요 😈", "미래의 내가 팔짱 끼고 보고 있어요 👀", "고작 이걸로 자존심 걸지 마세요 😤", "카드가 실망했어요. 저도요 💔"];
+function cdLoad() { var o; try { o = JSON.parse(LS.get("pp-card") || "{}") || {}; } catch (e) { o = {}; } return o; }
+function cdSave(o) { LS.set("pp-card", JSON.stringify(o)); }
+function cdReady(o) { return !o.pending && Date.now() - (o.last || 0) >= CARD_GAP; }
+function cdLeft(o) { var ms = Math.max(0, CARD_GAP - (Date.now() - (o.last || 0))), h = Math.floor(ms / 3600000), m = Math.ceil(ms % 3600000 / 60000); if (m === 60) { h++; m = 0; } return (h ? h + "시간 " : "") + m + "분"; }
+function cdAmt(p) { return p.a > 0 ? "💰 " + num(p.a) + "원 저금" : "🎯 오늘의 미션"; }
+function cdFace(p, side) {
+  var D = CD_DECK[p.deck];
+  if (side === "back") return '<div class="cdc back ' + D.c + '"><div class="bk"><b>?</b><span>' + D.name + "</span></div></div>";
+  return '<div class="cdc face ' + D.c + '"><div class="fl">' + D.name + '</div><div class="fb"><div class="fi">' + cdSvg(p.ic, 70) + '</div><div class="ft"><h3>' + esc(p.t) + "</h3><p>" + esc(p.b) + '</p></div></div><div class="fa">' + cdAmt(p) + "</div></div>";
+}
+function cdChip() {
+  var o = cdLoad();
+  if (o.pending) return '<button class="cchip pend" data-act="cardshow"><span class="ci">' + cdSvg(o.pending.ic, 22) + '</span><span>카드 미션 진행 중 · <b>' + esc(o.pending.t) + "</b></span><i>›</i></button>";
+  if (cdReady(o)) return '<button class="cchip on" data-act="carddraw"><span class="ci">🃏</span><span><b>카드 뽑을 시간이에요!</b></span><i>뽑기</i></button>';
+  return '<div class="cchip"><span class="ci">🃏</span><span>다음 카드까지 ' + cdLeft(o) + (o.saved ? " · 카드로 모은 돈 <b>" + short(o.saved) + "원</b>" : "") + "</span></div>";
+}
+var CD_RAF = 0;
+function cdClose(ov, after) {
+  cancelAnimationFrame(CD_RAF);
+  var sl = ov.querySelector(".cdslide");
+  ov.classList.add("out");
+  if (sl && sl.animate) sl.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(38vh) scale(.18) rotate(8deg)", opacity: 0 }], { duration: 380, easing: "cubic-bezier(.5,0,.8,.4)", fill: "forwards" });
+  setTimeout(function () { ov.remove(); document.body.classList.remove("cd-open"); if (after) after(); }, 400);
+}
+function cdPhysics(ov) {
+  var fl = ov.querySelector(".cdfloat"), st = { x: 0, y: 0, vx: 0, vy: 0, drag: false }, p0 = null, t0 = performance.now();
+  fl.addEventListener("pointerdown", function (e) { st.drag = true; p0 = { x: e.clientX, y: e.clientY, sx: st.x, sy: st.y, lx: e.clientX, ly: e.clientY, lt: e.timeStamp }; st.vx = st.vy = 0; try { fl.setPointerCapture(e.pointerId); } catch (er) {} fl.classList.add("grab"); });
+  fl.addEventListener("pointermove", function (e) {
+    if (!st.drag) return;
+    var dt = Math.max(8, e.timeStamp - p0.lt);
+    st.vx = st.vx * 0.4 + (e.clientX - p0.lx) / dt * 16 * 0.6; st.vy = st.vy * 0.4 + (e.clientY - p0.ly) / dt * 16 * 0.6;
+    p0.lx = e.clientX; p0.ly = e.clientY; p0.lt = e.timeStamp;
+    st.x = p0.sx + e.clientX - p0.x; st.y = p0.sy + e.clientY - p0.y;
+  });
+  function up() { if (!st.drag) return; st.drag = false; fl.classList.remove("grab"); st.vx = Math.max(-40, Math.min(40, st.vx)); st.vy = Math.max(-45, Math.min(45, st.vy)); }
+  fl.addEventListener("pointerup", up); fl.addEventListener("pointercancel", up);
+  (function loop(now) {
+    var t = (now - t0) / 1000;
+    if (!st.drag) {
+      var by = Math.sin(t * 1.6) * 9, k = st.vy < -2 ? 0.006 : 0.016, c = st.vy < -2 ? 0.035 : 0.075;
+      st.vx += -k * st.x - c * st.vx; st.vy += -k * (st.y - by) - c * st.vy;
+      st.x += st.vx; st.y += st.vy;
+    }
+    var rx = Math.max(-28, Math.min(28, -st.vy * 1.3 - st.y * 0.04)), ry = Math.max(-28, Math.min(28, st.vx * 1.3 + st.x * 0.04)), rz = st.x * 0.03 + (st.drag ? 0 : Math.sin(t * 1.1) * 1.2);
+    fl.style.transform = "translate3d(" + st.x.toFixed(1) + "px," + st.y.toFixed(1) + "px,0) rotateX(" + rx.toFixed(1) + "deg) rotateY(" + ry.toFixed(1) + "deg) rotate(" + rz.toFixed(2) + "deg)" + (st.drag ? " scale(1.04)" : "");
+    CD_RAF = requestAnimationFrame(loop);
+  })(performance.now());
+}
+function cdStage(ov, p, fromEl, reveal) {
+  var D = CD_DECK[p.deck];
+  var stg = document.createElement("div"); stg.className = "cdstage " + D.c;
+  stg.innerHTML = '<div class="cdglow"></div><div class="cdrays"></div><div class="cdslide"><div class="cdfloat"><div class="cdflip' + (reveal ? "" : " shown") + '">' + cdFace(p, "back") + cdFace(p, "face") + '</div></div></div><div class="cdhint">카드를 잡고 끌어 보세요 · 위로 던지면 떠올라요</div>';
+  ov.appendChild(stg);
+  var x = document.createElement("button"); x.className = "cdx"; x.setAttribute("aria-label", "카드 닫기"); x.textContent = "✕"; ov.appendChild(x);
+  x.onclick = function () { cdClose(ov, function () { cdMission(true); }); };
+  var sl = stg.querySelector(".cdslide"), fp = stg.querySelector(".cdflip"), rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  cdPhysics(ov);
+  if (!reveal || rm) { stg.classList.add("lit"); return; }
+  var r = fromEl.getBoundingClientRect(), cx = innerWidth / 2, cy = innerHeight / 2;
+  var dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
+  sl.animate([{ transform: "translate(" + dx + "px," + dy + "px) scale(.42) rotate(-12deg)" }, { transform: "translate(" + dx * 0.4 + "px," + (dy * 0.4 - 60) + "px) scale(.8) rotate(4deg)", offset: 0.55 }, { transform: "none" }], { duration: 720, easing: "cubic-bezier(.2,.8,.2,1)" });
+  setTimeout(function () {
+    fp.animate([{ transform: "rotateY(0deg) scale(1)" }, { transform: "rotateY(100deg) scale(1.08)", offset: 0.5 }, { transform: "rotateY(192deg) scale(1.02)", offset: 0.82 }, { transform: "rotateY(180deg) scale(1)" }], { duration: 820, easing: "cubic-bezier(.3,.7,.3,1)" });
+    fp.classList.add("shown");
+    setTimeout(function () { stg.classList.add("lit"); try { navigator.vibrate && navigator.vibrate(18); } catch (e) {} }, 420);
+  }, 760);
+}
+function openCardDraw() {
+  if (document.getElementById("cdov")) return;
+  var o = cdLoad(); if (o.pending) { showCardAgain(); return; }
+  if (!cdReady(o)) { toast("🃏 다음 카드는 " + cdLeft(o) + " 뒤에 뽑을 수 있어요"); return; }
+  var ov = document.createElement("div"); ov.id = "cdov"; ov.className = "cdov";
+  ov.innerHTML = '<div class="cdpick"><div class="cdh">카드를 뽑을 시간이에요</div><div class="cds">6시간마다 한 장 · 뽑으면 무조건 따라야 해요</div><div class="cddecks">' +
+    ["vault", "fate"].map(function (k) { var D = CD_DECK[k]; return '<button class="cddeck ' + D.c + '" data-deck="' + k + '"><span class="pile"><i></i><i></i>' + cdFace({ deck: k }, "back") + '</span><b>' + D.name + "</b><small>" + D.tag + "</small></button>"; }).join("") +
+    '</div><button class="cdlater">나중에 뽑을게요</button></div>';
+  document.body.appendChild(ov); document.body.classList.add("cd-open");
+  requestAnimationFrame(function () { ov.classList.add("in"); });
+  ov.querySelector(".cdlater").onclick = function () { cdClose(ov); };
+  Array.prototype.forEach.call(ov.querySelectorAll(".cddeck"), function (b) {
+    b.onclick = function () {
+      var k = b.getAttribute("data-deck"), D = CD_DECK[k], o2 = cdLoad(), used = (o2.used || {})[k] || [];
+      var pool = D.list.filter(function (c) { return used.indexOf(c[0]) < 0; }); if (!pool.length) { pool = D.list; used = []; }
+      var c = pool[Math.floor(Math.random() * pool.length)], a = c[4], body = c[3];
+      if (a === "min") { var mi = new Date().getMinutes() || 30; a = mi * 100; body = body.replace("{M}", mi).replace("{A}", num(a)); }
+      var p = { deck: k, id: c[0], ic: c[1], t: c[2], b: body, a: a, at: Date.now(), no: 0 };
+      o2.used = o2.used || {}; o2.used[k] = used.concat(c[0]); o2.last = Date.now(); o2.pending = p; cdSave(o2);
+      ov.querySelector(".cdpick").classList.add("gone");
+      b.querySelector(".pile").style.visibility = "hidden";
+      cdStage(ov, p, b.querySelector(".pile"), true);
+      renderApp();
+    };
+  });
+}
+function showCardAgain() {
+  var o = cdLoad(); if (!o.pending || document.getElementById("cdov")) return;
+  var ov = document.createElement("div"); ov.id = "cdov"; ov.className = "cdov in"; document.body.appendChild(ov); document.body.classList.add("cd-open");
+  var m = document.getElementById("mission"); if (m) m.classList.add("hide");
+  cdStage(ov, o.pending, null, false);
+}
+function cdMission(enter) {
+  var o = cdLoad(), el = document.getElementById("mission");
+  if (!o.pending) { if (el) el.remove(); document.body.classList.remove("has-msn"); return; }
+  if (!el) { el = document.createElement("div"); el.id = "mission"; el.setAttribute("role", "alertdialog"); document.body.appendChild(el); }
+  var p = o.pending, D = CD_DECK[p.deck];
+  el.className = "msn " + D.c + (enter ? " enter" : "");
+  el.innerHTML = '<button class="mc" data-m="show" aria-label="카드 다시 보기">' + cdSvg(p.ic, 26) + '</button><div class="mt"><b>' + (p.no ? "그래서, 했어요?" : "카드 미션, 했어요?") + "</b><small>" + esc(p.t) + " · " + cdAmt(p).replace(/^\S+ /, "") + "</small>" + (p.no ? '<em>' + CD_SCOLD[(p.no - 1) % CD_SCOLD.length] + "</em>" : "") + '</div><div class="mb"><button data-m="no">아직…</button><button data-m="yes">했어요</button></div>';
+  document.body.classList.add("has-msn");
+  el.onclick = function (ev) {
+    var b = ev.target.closest("[data-m]"); if (!b) return;
+    var k = b.getAttribute("data-m"), o2 = cdLoad(); if (!o2.pending) return;
+    if (k === "show") { showCardAgain(); return; }
+    if (k === "no") {
+      o2.pending.no = (o2.pending.no || 0) + 1; cdSave(o2); cdMission(false);
+      var e2 = document.getElementById("mission"); e2.classList.remove("shake"); void e2.offsetWidth; e2.classList.add("shake");
+      try { navigator.vibrate && navigator.vibrate([40, 60, 40]); } catch (er) {}
+      return;
+    }
+    var amt = o2.pending.a > 0 ? o2.pending.a : 0;
+    o2.saved = (o2.saved || 0) + amt; o2.done = (o2.done || 0) + 1; o2.pending = null; cdSave(o2);
+    el.classList.add("bye"); setTimeout(function () { cdMission(false); renderApp(); }, 320);
+    if (typeof wishBurst === "function") wishBurst(["💰", "✨", "🪙"]);
+    toast(amt ? "착하다! 카드로 모은 돈 " + num(o2.saved) + "원이 됐어요 💰" : "미션 완료! 다음 카드는 6시간 뒤에 💪");
+  };
+}
 function perfLine(s) {
   var ps = perfStat(s); if (!ps || !s.isCurrent) return "";
   return '<div class="perfl' + (ps.done ? " done" : "") + '">' + (ps.done ? "✅ " + esc(ps.card) + "카드 실적 달성 · 이제 체크카드만 써요" : "💳 " + esc(ps.card) + "카드 실적까지 <b>" + short(ps.left) + "원</b> 남았어요") + '<i style="width:' + Math.min(100, ps.spent / ps.goal * 100).toFixed(0) + '%"></i></div>';
@@ -1985,6 +2237,7 @@ function viewHome() {
     h += "</div>";
   }
 
+  h += cdChip();
   // 4. 최근 내역
   h += '<div class="card"><div class="title">최근 내역</div><div class="list">';
   var recent = s.entries.slice(0, 3);
@@ -3402,6 +3655,8 @@ document.addEventListener("click", function (ev) {
     if (act === "month") openMonthPicker();
     if (act === "fxlock" || act === "fxunlock") { fxLock(act === "fxlock"); return; }
     if (act === "fxsync") { fxSync(); return; }
+    if (act === "carddraw") { openCardDraw(); return; }
+    if (act === "cardshow") { showCardAgain(); return; }
     if (act === "coinuse") { useCoin(); return; }
     if (act === "profile") { openProfile(); return; }
     if (act === "hsel") { habitPick(a.getAttribute("data-h")); return; }
@@ -3439,6 +3694,10 @@ setTimeout(function () {
   if (document.body.classList.contains("sheet-open")) return;
   openProfile();
 }, 900);
+cdMission(false);
+function cdAuto() { if (document.body.classList.contains("sheet-open") || document.getElementById("cdov")) return; if (cdReady(cdLoad())) openCardDraw(); }
+setTimeout(cdAuto, 1500);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") setTimeout(cdAuto, 900); });
 var VIS_AT = 0;
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible" || Date.now() - VIS_AT < 1500) return;
