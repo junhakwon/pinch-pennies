@@ -861,6 +861,48 @@ details.psrc .hint{margin-top:6px;line-height:1.5}
 .pdb i{background:#d1d6db}
 @media (prefers-color-scheme: dark){.pdb i{background:#3a3f47}.pfprev .r u,.pbar u{background:#e5e8eb}}
 .pr:focus-visible,button.insight.ai.tap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* v41 또래의 돈 이야기 */
+.mflist{margin:0 -4px}
+details.mf{border-top:1px solid var(--line)}
+details.mf:first-child{border-top:0}
+details.mf summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 4px;cursor:pointer}
+details.mf summary::-webkit-details-marker{display:none}
+details.mf .e{font-size:24px;width:32px;text-align:center;flex:none}
+details.mf .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+details.mf .t small{font-size:12px;color:var(--text3)}
+details.mf .t b{font-size:16px;color:var(--text-strong);letter-spacing:-0.3px}
+details.mf .t b .hl{color:var(--accent)}
+details.mf .t em{font-style:normal;font-size:13px;color:var(--text2)}
+details.mf .chev{font-style:normal;color:var(--text4);font-size:20px;transition:transform .2s}
+details.mf[open] .chev{transform:rotate(90deg)}
+.mfb{padding:0 4px 14px 48px;display:flex;flex-direction:column;gap:8px}
+.mfb .prec{margin:2px 0}
+.mfb .hint{margin-top:2px;line-height:1.5}
+.mfl{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--text2)}
+.mfl b{color:var(--text-strong);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mfh{font-size:12px;font-weight:700;color:var(--text3);margin-top:6px}
+/* v41 좋은 습관 만들기 */
+.hpick,.htask{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;font:inherit;color:inherit;text-align:left;padding:12px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:14px;cursor:pointer}
+.hpick:active,.htask:active{background:var(--fill)}
+.hpick .e{font-size:24px;width:32px;text-align:center;flex:none}
+.hpick .t,.htask .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hpick .t b,.htask .t b{font-size:15px;color:var(--text-strong);font-weight:600}
+.hpick .t small,.htask .t small{font-size:12px;color:var(--text3)}
+.hpick .ck,.htask .ck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line2,#d1d6db);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:700;color:#fff;transition:background .15s,border-color .15s}
+.hpick.on .ck,.htask.on .ck{background:var(--accent);border-color:var(--accent)}
+.htask.on .t b{color:var(--text3);text-decoration:line-through}
+.hbig{font-size:20px;font-weight:700;color:var(--text-strong);display:flex;align-items:baseline;justify-content:space-between;margin:-4px 0 8px}
+.hbig small{font-size:14px;color:var(--text3);font-weight:600}
+.hbar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin-bottom:6px}
+.hbar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .3s}
+.hweek{display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.hd{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.hd i{width:14px;height:14px;border-radius:50%;background:var(--fill)}
+.hd.part i{background:var(--accent-soft)}
+.hd.full i{background:var(--accent)}
+.hd small{font-size:11px;color:var(--text3)}
+.hd.now small{color:var(--text-strong);font-weight:700}
+.hpick:focus-visible,.htask:focus-visible,details.mf summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -1920,7 +1962,51 @@ function viewHome() {
   var recent = s.entries.slice(0, 3);
   h += recent.length ? recent.map(function (e) { return entryRow(e, true); }).join("") : '<div class="empty" style="padding:16px">이번 달은 아직 지출이 없어요 ✨</div>';
   h += "</div>" + (s.entries.length > 3 ? '<button class="more" data-tab="history">전체 ' + s.entries.length + "건 보기</button>" : "") + "</div>";
+  h += habitCard();
   return h;
+}
+/* 좋은 습관 만들기: 추천 5개 중 고르면 매일 할 일 1개씩 */
+var HABITS = [
+  { id: "log", e: "🧾", n: "하루 지출 돌아보기", d: "매일 확인하면 새는 돈이 보여요", t: ["오늘 쓴 돈이 메모에 다 적혔는지 확인하기", "어제 지출 중 안 써도 됐던 것 하나 찾기", "이번 주 가장 큰 지출 하나 떠올려 보기", "남은 예산 보고 저녁 계획 세우기", "안 쓰는 구독·자동결제 하나 찾아보기", "이번 달 외식 횟수 세어 보기", "내일 꼭 써야 할 돈만 미리 적어 두기"] },
+  { id: "cafe", e: "☕", n: "커피·간식 값 줄이기", d: "작은 돈이 한 달이면 제일 커요", t: ["오늘 음료는 집이나 회사에서 해결하기", "텀블러 챙겨서 나가기", "편의점 들르지 않고 지나가기", "간식 대신 물 한 잔 마시기", "이번 주 커피값 합쳐 보기", "커피는 오늘 한 잔만", "카페 대신 10분 산책으로 쉬기"] },
+  { id: "wait", e: "⏳", n: "사기 전에 하루 기다리기", d: "충동구매는 하루만 지나도 식어요", t: ["장바구니에 담고 결제는 내일 하기", "쇼핑 앱 알림 하나 끄기", "사고 싶은 건 위시리스트에 적어 두기", "오늘은 쇼핑 앱 열지 않기", "‘없으면 불편할까?’ 한 번 묻고 사기", "할인 문자·메일 하나 수신 거부하기", "가진 물건으로 대신할 수 있는지 보기"] },
+  { id: "check", e: "💳", n: "체크카드로 결제하기", d: "통장 잔액만큼만 쓰게 돼요", t: ["오늘 결제는 체크카드로만 하기", "페이 기본 카드를 체크카드로 바꿔 두기", "신용카드 이번 달 실적 확인하기", "체크카드 잔액 보고 오늘 쓸 돈 정하기", "오늘은 할부 결제 하지 않기", "간편결제에 연결된 카드 확인하기", "신용카드는 두고 나가기"] },
+  { id: "save", e: "🐷", n: "매일 조금씩 저금하기", d: "모으는 재미가 붙으면 계속돼요", t: ["오늘 아낀 만큼 저금 통장으로 옮기기", "1,000원이라도 저금하기", "이번 주 저금 목표 정하기", "무지출이면 5,000원 저금하기", "적금 자동이체 날짜 확인하기", "오늘 날짜 × 100원 저금하기", "모은 돈 잔액 한 번 확인하기"] }
+];
+function habitLoad() { var o; try { o = JSON.parse(LS.get("pp-habits") || "{}"); } catch (e) { o = {}; } o.sel = o.sel || []; o.done = o.done || {}; return o; }
+function habitSave(o) { var cut = dkeyAdd(TODAY, -60); Object.keys(o.done).forEach(function (k) { if (k < cut) delete o.done[k]; }); LS.set("pp-habits", JSON.stringify(o)); }
+function dkeyAdd(k, n) { var p = keyParts(k), d = new Date(p.y, p.m - 1, p.d + n); return dkey(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
+function habitDay(k) { var p = keyParts(k); return Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 86400000); }
+function habitStreak(o, id) { var k = (o.done[TODAY] || {})[id] ? TODAY : dkeyAdd(TODAY, -1), n = 0; while ((o.done[k] || {})[id]) { n++; k = dkeyAdd(k, -1); } return n; }
+function habitCard() {
+  var o = habitLoad(), pick = !o.sel.length || OPEN.habitedit, h = '<div class="card habitcard">';
+  if (pick) {
+    h += '<div class="title">좋은 습관 만들기</div><div class="sub" style="margin:-6px 0 12px">제가 골라 본 습관 5가지예요. 해보고 싶은 만큼 골라 주세요. 매일 하나씩 할 일을 드릴게요.</div>';
+    h += HABITS.map(function (x) { var on = o.sel.indexOf(x.id) >= 0; return '<button class="hpick' + (on ? " on" : "") + '" data-act="hsel" data-h="' + x.id + '" aria-pressed="' + on + '"><span class="e">' + x.e + '</span><span class="t"><b>' + x.n + "</b><small>" + x.d + '</small></span><i class="ck">' + (on ? "✓" : "") + "</i></button>"; }).join("");
+    if (o.sel.length) h += '<button class="primary" style="margin-top:12px" data-act="hstart">' + o.sel.length + "개로 시작하기</button>";
+    return h + "</div>";
+  }
+  var today = o.done[TODAY] || {}, di = habitDay(TODAY), sel = HABITS.filter(function (x) { return o.sel.indexOf(x.id) >= 0; });
+  var nd = sel.filter(function (x) { return today[x.id]; }).length;
+  h += '<div class="title">오늘의 습관<button class="pill" data-toggle="habitedit">습관 바꾸기</button></div>' +
+    '<div class="hbig">' + (nd === sel.length ? "오늘 할 일을 다 했어요 👏" : sel.length - nd + "개 남았어요") + "<small>" + nd + " / " + sel.length + '</small></div><div class="hbar"><i style="width:' + (nd / sel.length * 100).toFixed(0) + '%"></i></div>';
+  h += sel.map(function (x) {
+    var on = !!today[x.id], st = habitStreak(o, x.id);
+    return '<button class="htask' + (on ? " on" : "") + '" data-act="hdone" data-h="' + x.id + '" aria-pressed="' + on + '"><i class="ck">' + (on ? "✓" : "") + '</i><span class="t"><b>' + x.t[di % x.t.length] + "</b><small>" + x.e + " " + x.n + (st ? " · 🔥 " + st + "일째" : "") + "</small></span></button>";
+  }).join("");
+  // 최근 7일
+  var wk = "";
+  for (var i = 6; i >= 0; i--) { var k = dkeyAdd(TODAY, -i), dd = o.done[k] || {}, c = sel.filter(function (x) { return dd[x.id]; }).length, kp = keyParts(k); wk += '<div class="hd' + (c === sel.length ? " full" : c ? " part" : "") + (i === 0 ? " now" : "") + '"><i></i><small>' + "일월화수목금토"[new Date(kp.y, kp.m - 1, kp.d).getDay()] + "</small></div>"; }
+  return h + '<div class="hweek">' + wk + '</div><div class="hint" style="margin-top:8px;text-align:center">할 일은 매일 바뀌어요 · 이 기기에만 저장돼요</div></div>';
+}
+function habitPick(id) { var o = habitLoad(), i = o.sel.indexOf(id); if (i >= 0) o.sel.splice(i, 1); else o.sel.push(id); habitSave(o); if (!OPEN.habitedit) { OPEN.habitedit = true; LS.set("pp-open", JSON.stringify(OPEN)); } renderApp(); }
+function habitStart() { OPEN.habitedit = false; LS.set("pp-open", JSON.stringify(OPEN)); renderApp(); toast("좋아요! 오늘 할 일부터 하나씩 해봐요"); }
+function habitDone(id) {
+  var o = habitLoad(), d = o.done[TODAY] = o.done[TODAY] || {};
+  if (d[id]) delete d[id]; else d[id] = 1;
+  habitSave(o); renderApp();
+  var n = o.sel.filter(function (x) { return d[x]; }).length;
+  if (d[id] && n === o.sel.length) toast("🎉 오늘 습관을 모두 지켰어요!");
 }
 
 // ── 챌린지 ──
@@ -2125,11 +2211,61 @@ function saveCard(s) {
       h += '<div class="prec" style="margin-top:12px">나는 ' + (s.isCurrent ? "이번 달 페이스면" : s.m + "월에") + " 실수령 " + short(p.income) + "원 중 <b class=\"" + (mySur >= 0 ? "good" : "bad") + '">' + (mySur >= 0 ? short(mySur) + "원을 남겨요 (" + myRate + "%)" : short(-mySur) + "원이 모자라요") + "</b> · 또래 " + rate + "%</div>";
     } else h += '<button class="more" data-act="profile">실수령액을 넣으면 나와 비교해 드려요</button>';
   }
-  h += '<div class="pdsec" style="margin-top:14px">그렇게 모은 돈은</div>' +
-    '<div class="insight"><div class="e">🏦</div><div class="t">혼자 사는 사람의 평균 자산은 <b>2억 2,302만원</b>, 빚을 빼면 <b>1억 8,283만원</b>이에요</div></div>' +
-    (age < 40 ? '<div class="insight"><div class="e">📈</div><div class="t">39세 이하가 가구주인 집의 평균 순자산은 <b>2억 1,950만원</b>이에요 (1인 가구만은 아니에요)</div></div>' : "") +
-    '<details class="psrc"><summary>통계 출처</summary><div class="hint">출처: 통계청 가계동향조사 마이크로데이터(미혼 취업 1인가구, 이투데이 2024.3 분석) · 국가데이터처 「2025 통계로 보는 1인가구」(2025.3 기준 자산·부채) · 2025 가계금융복지조사. 자산은 집·예금·투자 등을 모두 더한 값이에요.</div></details></div>';
+  h += moneyFacts(p, age) + '</div>';
   return h;
+}
+/* 또래의 돈 이야기 (공식 통계) */
+var MF_WAGE = { 20: 2710000, 30: 3970000, 40: 4690000, 50: 4450000, 60: 2930000 };
+var MF_ASSET = {
+  20: { lb: "29세 이하", a: 155000000, n: 107960000, med: 50000000 },
+  30: { lb: "30대", a: 359580000, n: 250600000, med: 155850000 },
+  40: { lb: "40대", a: 627140000 }, 50: { lb: "50대", a: 662050000 }, 60: { lb: "60세 이상", a: 600950000 }
+};
+var MF_STOCK = { 30: 2610000, 40: 3150000, 50: 3330000 };
+function mfRow(e, label, big, sub, body) {
+  return '<details class="mf"><summary><span class="e">' + e + '</span><span class="t"><small>' + label + "</small><b>" + big + "</b>" + (sub ? "<em>" + sub + "</em>" : "") + '</span><i class="chev">›</i></summary><div class="mfb">' + body + "</div></details>";
+}
+function mfl(k, v) { return '<div class="mfl"><span>' + k + "</span><b>" + v + "</b></div>"; }
+function moneyFacts(p, age) {
+  var dec = age < 30 ? 20 : age < 40 ? 30 : age < 50 ? 40 : age < 60 ? 50 : 60, h = '<div class="pdsec" style="margin-top:18px">또래의 돈 이야기</div><div class="mflist">';
+  // 💼 월급
+  var w = MF_WAGE[dec], mx = 4690000, wb = "";
+  [20, 30, 40, 50, 60].forEach(function (d) { wb += '<div class="pdb' + (d === dec ? " me" : "") + '"><span>' + d + "대" + (d === dec ? " (나)" : "") + '</span><i style="width:' + (MF_WAGE[d] / mx * 100).toFixed(0) + '%"></i><b>' + short(MF_WAGE[d]) + "</b></div>"; });
+  var mine = "";
+  if (p.income) { var gross = p.income / 0.85, dif = gross - w; mine = '<div class="prec">내 실수령 ' + short(p.income) + "원은 세전으로 약 <b>" + short(gross) + "원</b> · " + dec + "대 평균보다 <b class=\"" + (dif >= 0 ? "good" : "bad") + '">' + short(Math.abs(dif)) + "원 " + (dif >= 0 ? "많아요" : "적어요") + "</b><br><small>세금·4대보험을 약 15%로 어림했어요</small></div>"; }
+  h += mfRow("💼", dec + "대 직장인 평균 월급 (세전)", short(w) + "원", "연봉으로 치면 약 " + short(w * 12) + "원",
+    mine + wb +
+    mfl("직장인 절반은 이보다 적게 받아요 (중위)", "288만원") + mfl("남성 평균 · 여성 평균", "442만 · 289만원") + mfl("대기업 · 중소기업 평균", "613만 · 307만원") +
+    mfl("연말정산 1인당 평균 연봉 (2024년)", "4,477만원") +
+    '<div class="hint">국가데이터처 「2024년 임금근로일자리 소득」(2024.12 기준, 세전 월평균 보수) · 국세청 2024년 귀속 근로소득 연말정산</div>');
+  // 🏦 예금·적금
+  var young = age >= 19 && age <= 34;
+  h += mfRow("🏦", "여윳돈이 생기면 어디에 넣을까", "10집 중 9집은 <span class=\"hl\">예금·적금</span>", "주식은 9.6%, 개인연금은 1.7%만 골라요",
+    mfl("예금·적금을 고른 가구", "87.3%") + mfl("주식을 고른 가구", "9.6%") + mfl("여윳돈이 생기면 저축·투자", "56.3%") +
+    '<div class="mfh">청년들이 모으는 이유</div>' + mfl("🏠 집 사려고", "48.4%") + mfl("💰 목돈 마련", "17.2%") + mfl("🧾 생활비 대비", "15.5%") +
+    '<div class="mfh">청년 정책 적금</div>' + mfl("청년도약계좌 개설 (~2025.8)", "225만명") + mfl("그중 중간에 깬 사람", "35.8만명 (16%)") + mfl("청년미래적금 신청 (출시 열흘)", "201만명") +
+    (young ? '<div class="prec">👀 만 19~34세라 <b>청년미래적금</b> 대상 나이예요 · 월 최대 50만원, 3년, 정부가 6~12%를 더 얹어줘요 (소득 조건 확인)</div>' : "") +
+    '<div class="hint">2025 가계금융복지조사(여유자금 운용 방법, 전체 가구) · 서민금융진흥원 「2025 청년금융 실태조사」 · 금융감독원(2025.8) · 금융위원회(2026.7)</div>');
+  // 📈 주식
+  var so = MF_STOCK[dec];
+  h += mfRow("📈", "주식 하는 사람", so ? dec + "대 <span class=\"hl\">" + short(so) + "명</span>이 주식을 가졌어요" : "<span class=\"hl\">1,442만명</span>이 주식을 가졌어요", (dec === 30 ? "30대 10명 중 약 4명 · " : "") + "1인당 평균 6종목",
+    mfl("주식 가진 개인 (2025년 말)", "1,442만명") + mfl("남성 · 여성", "742만 · 700만명") + mfl("50대 · 40대 · 30대", "333만 · 315만 · 261만명") +
+    mfl("딱 1종목만 가진 사람", "31.5%") + mfl("10종목 이상 가진 사람", "15.1%") +
+    '<div class="mfh">가장 많이 가진 종목 (주주 수)</div>' + mfl("삼성전자", "461만명") + mfl("카카오", "160만명") + mfl("SK하이닉스", "119만명") +
+    '<div class="prec">20·30대 주주는 2022년부터 줄고 있고, 지금은 50대가 가장 많아요 · 삼성전자 주주도 2022년 638만명 → 461만명</div>' +
+    '<div class="hint">한국예탁결제원 「2025년 12월 결산 상장법인 주식 소유자 현황」(2026.3) · 30대 비율은 30대 인구 약 660만명으로 어림</div>');
+  // 🪙 코인
+  h += mfRow("💰", "코인 하는 사람", "<span class=\"hl\">1,077만명</span> · 가장 많은 건 30대", "4명 중 3명은 100만원도 안 갖고 있어요",
+    mfl("거래 가능한 이용자 (2025.6)", "1,077만명") + mfl("100만원 미만 보유", "804만명 (75%)") + mfl("전체 코인 시가총액", "95.1조원") + mfl("하루 평균 거래", "6.4조원") +
+    '<div class="hint">금융정보분석원 「2025년 상반기 가상자산사업자 실태조사」 · 사업자 제출 자료라 국가승인통계는 아니에요</div>');
+  // 🏠 자산
+  var A = MF_ASSET[dec];
+  h += mfRow("🏠", A.lb + " 가구 평균 자산", short(A.a) + "원", A.n ? "빚 빼면 " + short(A.n) + "원 · 절반은 " + short(A.med) + "원 이하" : "",
+    mfl(A.lb + " 평균 자산", short(A.a) + "원") + (A.n ? mfl("빚을 뺀 순자산", short(A.n) + "원") + mfl("가운데 사람 (중위 순자산)", short(A.med) + "원") : "") +
+    (dec <= 30 ? mfl("39세 이하 평균 빚", "9,548만원") + mfl("자산 중 빚 비율", "30.3%") + '<div class="prec">39세 이하는 저축보다 금융빚이 <b>1.3배</b> 많고, 올해 유일하게 자산이 줄었어요 (−0.3%)</div>' : "") +
+    mfl("혼자 사는 사람 평균 자산", "2억 2,302만원") + mfl("혼자 사는 사람 순자산", "1억 8,283만원") +
+    '<div class="hint">2025 가계금융복지조사(2025.3 기준, 가구주 나이) · 국가데이터처 「2025 통계로 보는 1인가구」 · 자산은 집·전월세 보증금·예금·투자를 모두 더한 값이에요</div>');
+  return h + '</div><div class="hint" style="margin-top:8px">눌러서 자세히 보기 · 다른 사람 평균일 뿐이니 재미로 참고해요</div>';
 }
 function peerCard(s, vlist) {
   var p = SET.profile;
@@ -3239,6 +3375,9 @@ document.addEventListener("click", function (ev) {
     if (act === "fxlock" || act === "fxunlock") { fxLock(act === "fxlock"); return; }
     if (act === "coinuse") { useCoin(); return; }
     if (act === "profile") { openProfile(); return; }
+    if (act === "hsel") { habitPick(a.getAttribute("data-h")); return; }
+    if (act === "hstart") { habitStart(); return; }
+    if (act === "hdone") { habitDone(a.getAttribute("data-h")); return; }
     if (act === "peer") { openPeerDetail(a.getAttribute("data-k")); return; }
     if (act === "goalset") { openSettings(); setTimeout(function () { var st = document.querySelector("#sheet .stepper"); if (st) st.scrollIntoView({ block: "center", behavior: "smooth" }); }, 120); return; }
     if (act === "tipnext") { nextTip(); renderApp(); return; }
