@@ -282,6 +282,41 @@ textarea#pastebox{width:100%;height:220px;border:0;border-radius:14px;background
 .wburst{position:fixed;left:50%;bottom:30%;width:0;height:0;pointer-events:none;z-index:40}
 .wburst span{position:absolute;font-size:26px;animation:wb 1.3s cubic-bezier(.2,.7,.3,1) forwards;opacity:0}
 @keyframes wb{0%{opacity:1;transform:translate(0,0) scale(.6)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1.1)}}
+:root{--rcpt:#fffdf6;--rcpt-ink:#2b2b2b;--rcpt-dim:#77756c;--rcpt-line:#d3ceba}
+@media (prefers-color-scheme: dark){:root{--rcpt:#2b2b30;--rcpt-ink:#ececee;--rcpt-dim:#a2a2aa;--rcpt-line:#4d4d55}}
+.rcw{filter:drop-shadow(0 3px 8px rgba(0,0,0,.12));margin:14px 2px 18px}
+.rc{position:relative;background:var(--rcpt);color:var(--rcpt-ink);padding:22px 18px 18px;font-family:ui-monospace,"SF Mono",Menlo,"Apple SD Gothic Neo",monospace;font-size:13.5px;line-height:1.5}
+.rc::before,.rc::after{content:"";position:absolute;left:0;right:0;height:7px;background-size:14px 7px;background-repeat:repeat-x}
+.rc::before{top:-7px;background-image:conic-gradient(from -45deg at 50% 100%,var(--rcpt) 90deg,transparent 0)}
+.rc::after{bottom:-7px;background-image:conic-gradient(from 135deg at 50% 0,var(--rcpt) 90deg,transparent 0)}
+.rc-head{display:flex;flex-direction:column;align-items:center;text-align:center}
+.rc-shop{font-weight:800;letter-spacing:3px;font-size:15px;margin-top:12px}
+.rc-sub{font-size:12px;color:var(--rcpt-dim)}
+.rc-meta{font-size:11.5px;color:var(--rcpt-dim);margin-top:2px}
+.rc-hr{border-top:1.5px dashed var(--rcpt-line);margin:12px 0}
+.rc-hr.dbl{border-top:4px double var(--rcpt-ink);opacity:.7}
+.rc-item{display:flex;justify-content:space-between;gap:12px;font-weight:700;font-size:15px}
+.rc-name{word-break:break-all}
+.rc-note{font-size:12px;color:var(--rcpt-dim);margin-top:2px}
+.rr{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.rr span{color:var(--rcpt-dim)} .rr span small{font-size:11px;opacity:.8}
+.rr b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.rr.hot b{color:var(--bad)}
+.rc-lab{font-size:11.5px;letter-spacing:1px;color:var(--rcpt-dim);margin-bottom:4px}
+.rc-bar{height:6px;margin:8px 0 2px;border-radius:3px;overflow:hidden;position:relative;background:repeating-linear-gradient(90deg,var(--rcpt-line) 0 4px,transparent 4px 7px)}
+.rc-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:3px}
+.rc-bar.ok i{background:var(--good)}
+.rc .wreasons{font-size:13.5px}
+.rc .wreasons.chk li{background:transparent;box-shadow:inset 0 0 0 1px var(--rcpt-line)}
+.rc .wreasons.chk li.on{background:var(--good-soft);box-shadow:none}
+.rc-total{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:15px}
+.rc-total b{font-size:23px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.rc-msg{font:12.5px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:var(--rcpt-dim);margin-top:10px}
+.rc-bc{height:40px;margin:16px 14px 6px;opacity:.85;background:repeating-linear-gradient(90deg,var(--rcpt-ink) 0 2px,transparent 2px 4px,var(--rcpt-ink) 4px 5px,transparent 5px 8px,var(--rcpt-ink) 8px 11px,transparent 11px 12px,var(--rcpt-ink) 12px 13px,transparent 13px 17px)}
+.rc-foot{text-align:center;font-size:11.5px;color:var(--rcpt-dim)}
+.rc-stamp{position:absolute;top:18px;right:12px;transform:rotate(12deg);border:2.5px solid currentColor;border-radius:8px;padding:3px 8px 4px;font:800 14px/1.2 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;letter-spacing:1px;text-align:center;opacity:.82;z-index:1}
+.rc-stamp small{display:block;font-size:11px;font-weight:700;letter-spacing:0}
+.rc-stamp.wait{color:var(--accent)} .rc-stamp.ok{color:var(--good)} .rc-stamp.paid{color:var(--bad)} .rc-stamp.void{color:var(--good-ink)}
 .wok{position:absolute;right:-1px;bottom:-1px;width:22px;height:22px;border-radius:50%;background:var(--good);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}
 .wn{font-size:14px;font-weight:600;margin-top:8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wpr{font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums;margin-top:1px}
@@ -1474,7 +1509,8 @@ var WISH_TIERS = [
   { max: 1500000, e: "🔥", t: "큰 결심", k: "hot", m: 6, wl: "6개월", msg: "70만 원이 넘어요. 반년 동안 계속 원하면 그건 진짜 필요한 거예요." },
   { max: Infinity, e: "🏔️", t: "인생 결정", k: "hot", m: 12, wl: "1년", msg: "150만 원이 넘는 인생급 소비예요. 사계절을 지나 보고 정해요." }
 ];
-var COFFEE = 4500;
+// 이 돈이면: 아메리카노 4,500원 · 차돌짬뽕 8,500원 · 짜장면 5,000원
+var EQUIV = [["☕", "아메리카노", 4500, "잔"], ["🍜", "차돌짬뽕", 8500, "그릇"], ["🥢", "짜장면", 5000, "그릇"]];
 function wishTier(p) { p = p || 0; for (var i = 0; i < WISH_TIERS.length; i++) if (p < WISH_TIERS[i].max) return WISH_TIERS[i]; return WISH_TIERS[WISH_TIERS.length - 1]; }
 function addMonths(k, n) {
   var p = keyParts(k), m0 = p.m - 1 + n, y = p.y + Math.floor(m0 / 12), m = ((m0 % 12) + 12) % 12 + 1;
@@ -1482,6 +1518,7 @@ function addMonths(k, n) {
 }
 function wishReady(date, price) { var t = wishTier(price); return t.d ? addDays(date, t.d) : addMonths(date, t.m); }
 function dayDiff(a, b) { var pa = keyParts(a), pb = keyParts(b); return Math.round((Date.UTC(pb.y, pb.m - 1, pb.d) - Date.UTC(pa.y, pa.m - 1, pa.d)) / 86400000); }
+function fmtShortK(k) { var p = keyParts(k); return p.y + "." + pad2(p.m) + "." + pad2(p.d); }
 function fmtK(k) { var p = keyParts(k); return p.y + "." + p.m + "." + p.d + " (" + DOW[dow(k)] + ")"; }
 var WISH = (function () {
   if (BOOT.demo) return [
@@ -1498,8 +1535,8 @@ function saveWish() {
   if (BOOT.demo) return;
   if (!LS.set("pp-wish", JSON.stringify(WISH))) toast("저장 공간이 부족해요. 직접 고른 사진을 몇 개 빼 주세요");
 }
-var wst = { sort: "old", filter: "all" };
-try { var ws0 = JSON.parse(LS.get("pp-wish-view") || "{}"); if (ws0.sort) wst.sort = ws0.sort; } catch (e) {}
+var wst = { sort: "price", filter: "all" };
+(function () { var v = LS.get("pp-wish-sort"); if (v && /^(price|cheap|old|new)$/.test(v)) wst.sort = v; })();
 
 function wishState(w) {
   var ready = wishReady(w.date, w.price), total = Math.max(1, dayDiff(w.date, ready)), left = dayDiff(TODAY, ready);
@@ -1526,11 +1563,17 @@ function wishAvail() {
   if (!(SET.budget > 0)) return 0;
   return SET.budget - (SET.fixed || []).reduce(function (a, f) { return a + (Number(f.amount) || 0); }, 0);
 }
-// 값으로 바꿔 보기: 아메리카노 몇 잔, 생활비 며칠치
-function wishEquiv(p) {
-  var out = ["☕ 아메리카노 " + num(Math.round(p / COFFEE)) + "잔"], avail = wishAvail();
-  if (avail > 0) out.push("🍚 생활비 " + Math.max(1, Math.round(p / (avail / 30))) + "일치");
-  return out.join(" · ");
+// 값으로 바꿔 보기: 아메리카노·차돌짬뽕·짜장면 몇 개, 생활비 며칠치
+function wishEquiv(p) { return EQUIV.map(function (e) { return e[0] + " " + e[1] + " " + num(Math.round(p / e[2])) + e[3]; }).join(" · "); }
+function wishDays(p) { var a = wishAvail(); return a > 0 ? Math.max(1, Math.round(p / (a / 30))) : 0; }
+// 정렬: 가격 높은 순(기본) → 가격 낮은 순 → 오래된 순 → 최근 순
+var WSORTS = { price: ["가격 높은 순", "비싼 물건부터"], cheap: ["가격 낮은 순", "싼 물건부터"], old: ["오래된 순", "먼저 심은 순서"], "new": ["최근 순", "최근 심은 순서"] };
+function wishNextSort() { var k = Object.keys(WSORTS); wst.sort = k[(k.indexOf(wst.sort) + 1) % k.length]; LS.set("pp-wish-sort", wst.sort); }
+function wishCmp(a, b) {
+  var byDate = a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id, pa = a.price || 0, pb = b.price || 0;
+  if (wst.sort === "price") return pb - pa || byDate;
+  if (wst.sort === "cheap") return pa - pb || byDate;
+  return wst.sort === "old" ? byDate : -byDate;
 }
 
 function viewWish() {
@@ -1558,14 +1601,14 @@ function viewWish() {
 
   var F = [["all", "전체", WISH.length], ["wait", "익는 중", waiting.length], ["ready", "다 익음", ready.length], ["done", "결정함", doneW.length]];
   h += '<div class="chips">' + F.map(function (f) { return '<button class="chip' + (wst.filter === f[0] ? " on" : "") + '" data-wfil="' + f[0] + '">' + f[1] + " " + f[2] + "</button>"; }).join("") +
-    '<button class="chip" data-wsort="1">↕ ' + (wst.sort === "old" ? "오래된 순" : "최근 순") + "</button></div>";
+    '<button class="chip" data-wsort="1">↕ ' + WSORTS[wst.sort][0] + "</button></div>";
 
   var list = WISH.filter(function (w) {
     var s = wishState(w);
     return wst.filter === "all" || (wst.filter === "wait" && !s.done && !s.ok) || (wst.filter === "ready" && s.ok) || (wst.filter === "done" && s.done);
-  }).sort(function (a, b) { var d = a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id; return wst.sort === "old" ? d : -d; });
+  }).sort(wishCmp);
 
-  h += '<div class="card"><div class="title">' + (wst.sort === "old" ? "먼저 심은 순서" : "최근 심은 순서") + "<small>탭하면 자세히</small></div>";
+  h += '<div class="card"><div class="title">' + WSORTS[wst.sort][1] + "<small>탭하면 청구서</small></div>";
   if (!list.length) h += '<div class="empty" style="padding:20px">여기에 해당하는 물건이 없어요</div>';
   else h += '<div class="wgrid">' + list.map(function (w) {
     var s = wishState(w);
@@ -1608,29 +1651,33 @@ function wishBurst(emojis) {
 function openWish(id) {
   var w = WISH.filter(function (x) { return x.id === id; })[0];
   if (!w) return;
-  var s = wishState(w), g = wishTier(w.price), sh = document.getElementById("sheet"), avail = wishAvail();
-  var h = '<div class="grab"></div><div class="wdh">' + wishAv(w, 116) + '<div class="dn">' + esc(w.name) + "</div>" +
-    '<div class="da num">' + won(w.price || 0) + ' <span class="gtag ' + g.k + '">' + g.e + " " + g.t + " · " + g.wl + " 고민</span></div>" +
-    '<div class="wfun" style="margin-top:6px">' + wishEquiv(w.price || 0) + "</div></div>";
-  if (w.status === "bought") h += '<div class="wcount done"><b>🛍️ ' + fmtK(w.doneAt || TODAY) + "에 샀어요</b><span>" + s.waited + "일 고민했어요" + (s.pings ? " · " + s.pings + "번 다시 원했어요" : "") + "</span></div>";
-  else if (w.status === "gaveup") h += '<div class="wcount done"><b>🍃 놓아줬어요 · ' + won(w.price || 0) + " 아꼈어요</b><span>" + s.waited + "일 고민해 보고 정했어요</span></div>";
-  else h += '<div class="wcount' + (s.ok ? " ok" : "") + '">' +
-    (s.ok ? "<b>🍎 다 익었어요</b><span>" + s.waited + "일 동안 " + (s.pings ? s.pings + "번 다시 원했어요" : "기다렸어요") + ". 아래 이유 3가지가 아직 그대로인지 하나씩 눌러 확인해 봐요.</span>"
-          : "<b>" + s.stage[0] + " " + s.stage[1] + " · D-" + s.left + "</b><span>" + fmtK(s.ready) + "에 다 익어요 · " + g.wl + " 중 " + Math.round(s.p * 100) + "% 지났어요</span>") +
-    '<div class="progress"><i style="width:' + (s.p * 100).toFixed(1) + '%"></i></div></div>';
+  var s = wishState(w), g = wishTier(w.price), sh = document.getElementById("sheet"), avail = wishAvail(), P = w.price || 0;
+  var no = WISH.slice().sort(function (a, b) { return a.id - b.id; }).indexOf(w) + 1, dd = wishDays(P), pct = avail > 0 ? Math.round(P / avail * 100) : 0;
+  var row = function (l, v, cls) { return '<div class="rr' + (cls ? " " + cls : "") + '"><span>' + l + "</span><b>" + v + "</b></div>"; };
+  var stamp = w.status === "bought" ? ["paid", "구매 완료", fmtShortK(w.doneAt || TODAY)] : w.status === "gaveup" ? ["void", "안 사기로", short(P) + "원 아낌"] : s.ok ? ["ok", "결제 가능", "다 익었어요"] : ["wait", "숙성 중", "D-" + s.left];
+  var foot = w.status === "bought" ? "잘 익혀서 샀어요. 오래오래 잘 써요 🎉" : w.status === "gaveup" ? "놓아준 덕분에 지갑을 지켰어요 🍃" : s.ok ? "잘 기다렸어요. 이제 결정할 차례예요 🍎" : fmtShortK(s.ready) + "에 다시 만나요 🌱";
+  var h = '<div class="grab"></div><div class="rcw"><div class="rc">' +
+    '<div class="rc-stamp ' + stamp[0] + '">' + stamp[1] + "<small>" + stamp[2] + "</small></div>" +
+    '<div class="rc-head">' + wishAv(w, 84) + '<div class="rc-shop">PINCH PENNIES</div><div class="rc-sub">위시 청구서 · WISH RECEIPT</div>' +
+    '<div class="rc-meta">No. ' + ("000" + no).slice(-4) + " · 발행 " + fmtShortK(TODAY) + "</div></div>" +
+    '<div class="rc-hr"></div>' +
+    '<div class="rc-item"><span class="rc-name">' + esc(w.name) + "</span><span>" + num(P) + "</span></div>" +
+    '<div class="rc-note">1개 × ' + num(P) + "원 · " + g.e + " " + g.t + "</div>" +
+    (w.purpose ? '<div class="rc-note">목적 · ' + esc(w.purpose) + "</div>" : "") +
+    '<div class="rc-hr"></div>' +
+    row("고민 기간", g.wl) + row("심은 날", fmtShortK(w.date)) + row("다 익는 날", fmtShortK(s.ready)) + row("고민한 날", s.waited + "일") +
+    row("다시 원한 횟수", s.pings + "번") + row("익은 정도", s.stage[0] + " " + (s.done ? s.stage[1] : Math.round(s.p * 100) + "%")) +
+    '<div class="rc-bar' + (s.ok ? " ok" : "") + '"><i style="width:' + (s.p * 100).toFixed(1) + '%"></i></div>' +
+    '<div class="rc-hr"></div><div class="rc-lab">이 돈이면</div>' +
+    EQUIV.map(function (e) { return row(e[0] + " " + e[1] + " <small>@" + num(e[2]) + "</small>", num(Math.round(P / e[2])) + e[3]); }).join("") +
+    (dd ? row("🍚 생활비", dd + "일치") : "") + (pct ? row("생활비 한도 대비", pct + "%", pct >= 100 ? "hot" : "") : "") +
+    '<div class="rc-hr"></div><div class="rc-lab">사고 싶은 이유' + (s.ok ? " · 아직 그대로면 체크" : "") + '</div><ol class="wreasons' + (s.ok ? " chk" : "") + '">' +
+    (w.reasons || []).map(function (r, i) { return "<li" + (s.ok ? ' data-rc="' + i + '"' : "") + ">" + esc(r) + "</li>"; }).join("") + "</ol>" +
+    '<div class="rc-hr dbl"></div>' +
+    '<div class="rc-total"><span>' + (w.status === "gaveup" ? "아낀 돈" : w.status === "bought" ? "결제 금액" : "청구 금액") + "</span><b>" + won(P) + "</b></div>" +
+    '<div class="rc-msg">' + g.msg + (pct >= 100 ? " 한 달 생활비보다 비싸요." : "") + "</div>" +
+    '<div class="rc-bc" aria-hidden="true"></div><div class="rc-foot">' + foot + "</div></div></div>";
   if (!s.done && !s.ok) h += '<button class="wping' + (s.pingedToday ? " on" : "") + '" data-wa="ping">' + (s.pingedToday ? "💭 오늘도 갖고 싶다고 체크했어요 · " + s.pings + "번째" : "💭 오늘도 갖고 싶어요" + (s.pings ? " · 지금까지 " + s.pings + "번" : "")) + "</button>";
-  var gmsg = g.msg;
-  if (avail > 0 && w.price) {
-    var pct = Math.round(w.price / avail * 100);
-    gmsg += " 한 달 생활비 한도(" + won(avail) + ")의 <b>" + pct + "%</b>" + (pct >= 100 ? "로, 한 달 생활비보다 비싸요." : "예요.");
-  }
-  h += '<div class="wnote">' + gmsg + "</div>";
-  h += '<div class="kv"><span>심은 날</span><b>' + fmtK(w.date) + "</b></div>";
-  h += '<div class="kv"><span>다 익는 날</span><b>' + fmtK(s.ready) + "</b></div>";
-  h += '<div class="kv"><span>목적</span><b>' + esc(w.purpose || "") + "</b></div>";
-  var check = s.ok;
-  h += '<div class="kv col"><span>사고 싶은 이유 3가지' + (check ? " · 아직 그대로면 눌러요" : "") + '</span><ol class="wreasons' + (check ? " chk" : "") + '">' +
-    (w.reasons || []).map(function (r, i) { return "<li" + (check ? ' data-rc="' + i + '"' : "") + ">" + esc(r) + "</li>"; }).join("") + "</ol></div>";
   if (!s.done) {
     if (s.ok) h += '<button class="primary" data-wa="buy" id="wbuy" disabled>이유 0 / 3 확인</button><button class="ghost" data-wa="gaveup">🍃 이제 안 사도 돼요</button>';
     else h += '<button class="ghost" data-wa="gaveup">🍃 열기가 식었어요 · 안 살래요</button><button class="link" data-wa="early" style="width:100%;color:var(--text2);font-size:14px">기다리지 않고 샀어요</button>';
@@ -1875,7 +1922,7 @@ document.addEventListener("click", function (ev) {
   if (wpEl) { openWish(Number(wpEl.getAttribute("data-w"))); return; }
   var wfil = ev.target.closest("[data-wfil]");
   if (wfil) { wst.filter = wfil.getAttribute("data-wfil"); renderApp(); return; }
-  if (ev.target.closest("[data-wsort]")) { wst.sort = wst.sort === "old" ? "new" : "old"; LS.set("pp-wish-view", JSON.stringify({ sort: wst.sort })); renderApp(); return; }
+  if (ev.target.closest("[data-wsort]")) { wishNextSort(); renderApp(); return; }
   if (t) { st.sel = null; go(t.getAttribute("data-tab")); return; }
   if (a) {
     var act = a.getAttribute("data-act");
