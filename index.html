@@ -934,19 +934,21 @@ function monthStats(entries, y, m, today, settings, cards) {
   s.remainDays = s.isCurrent ? days - s.elapsed + 1 : 0;
   // 고정비: 예산에서 먼저 빼두고(회색), 메모에 같은 이름으로 기록되면 납부 처리
   var fixed = fixedListFor(settings, dkey(y, m, 1).slice(0, 7)).list, fixedOn = fixed.length;
+  var started = dkey(y, m, 1) <= today;
   s.fixed = fixedOn ? fixed.map(function (f) {
-    var tr = !!f.transfer, on = tr && dkey(y, m, 1) <= today;
-    return { name: f.name, amount: +f.amount || 0, transfer: tr, paid: on ? +f.amount || 0 : 0, spent: on ? +f.amount || 0 : 0, last: on ? dkey(y, m, 1) : null };
+    return { name: f.name, amount: +f.amount || 0, transfer: !!f.transfer, paid: 0, memo: 0, spent: 0, last: null };
   }) : [];
   list.forEach(function (e) {
     var fx = e.fx >= 0 && s.fixed[e.fx];
-    if (fx) { fx.paid += e.amount - e.varAmt; fx.spent += e.amount; fx.last = e.key; }
+    if (fx) { fx.memo += e.amount - e.varAmt; fx.spent += e.amount; fx.last = e.key; }
   });
+  s.fixed.forEach(function (f) { f.paid = started ? f.amount : Math.min(f.amount, f.memo); f.off = started ? Math.max(0, f.amount - f.memo) : 0; });
   s.fixedPlan = s.fixed.reduce(function (a, f) { return a + f.amount; }, 0);
   s.fixedPaid = s.fixed.reduce(function (a, f) { return a + f.paid; }, 0);
   s.fixedDone = s.fixed.filter(function (f) { return f.amount > 0 && f.paid >= f.amount; }).length;
   // 이체형(통장 이체 등)은 메모 지출이 아니라서 생활비 계산에서는 빼지 않아요
-  s.transferPaid = s.fixed.reduce(function (a, f) { return a + (f.transfer ? f.paid : 0); }, 0);
+  // 메모에 없는 고정비(통장 이체 등)는 메모 합계에 없으니 생활비 계산에서 빼지 않아요
+  s.transferPaid = s.fixed.reduce(function (a, f) { return a + (f.off || 0); }, 0);
   s.variable = s.total - (s.fixedPaid - s.transferPaid);
   s.avail = budget - s.fixedPlan;
   s.left = budget - s.fixedPlan - s.variable;
@@ -1118,7 +1120,8 @@ function prepare(entries) { return applyHidden(applyCatfix(entries)); }
 
 // 고정비 찾기: 이름의 낱말(괄호 안 포함)과 자주 쓰는 별칭으로 메모 줄을 찾아요
 var FIX_ALIAS = [
-  [/통신/, ["통신", "skt", "sk텔레콤", "kt", "케이티", "lg u+", "lgu+", "유플러스", "알뜰폰"]],
+  [/통신|휴대폰|핸드폰|폰/, ["통신", "휴대폰", "핸드폰", "skt", "sk텔레콤", "kt", "케이티", "lg u+", "lgu+", "유플러스", "알뜰폰"]],
+  [/보험/, ["보험", "생명", "화재", "손해보험"]],
   [/유류|주유|기름/, ["주유", "유류", "칼텍스", "sk에너지", "s-oil", "에쓰오일", "오일뱅크", "알뜰주유"]],
   [/유튜브/, ["youtube"]], [/클로드/, ["claude", "anthropic"]], [/넷플릭스/, ["netflix"]], [/수영/, ["수영장"]]
 ];
@@ -1145,7 +1148,7 @@ function prevYMOf(ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1; if (m 
 function annotateFixed(entries, set) {
   var cache = {}, used = {};
   function fxFor(mk) {
-    if (!cache[mk]) { var l = fixedListFor(set, mk).list; cache[mk] = l.map(function (f) { return { name: f.name, amount: +f.amount || 0, toks: f.transfer ? [] : fixTokens(f.name) }; }); }
+    if (!cache[mk]) { var l = fixedListFor(set, mk).list; cache[mk] = l.map(function (f) { return { name: f.name, amount: +f.amount || 0, transfer: !!f.transfer, toks: f.transfer ? [] : fixTokens(f.name) }; }); }
     return cache[mk];
   }
   entries.forEach(function (e) { e.fx = -1; e.fxName = ""; e.varAmt = e.amount; });
@@ -1159,6 +1162,15 @@ function annotateFixed(entries, set) {
       if (e.auto && !e.catSet && e.cat === "기타") e.cat = "고정비";
       break;
     }
+    if (e.fx < 0 && /고정/.test(e.cat)) {
+      var best = -1, bd = 0.35;
+      fx.forEach(function (x, j) {
+        if (x.transfer || !x.amount) return;
+        var left = x.amount - (used[mk + "#" + j] || 0); if (left < e.amount * 0.5) return;
+        var dd = Math.abs(x.amount - e.amount) / x.amount; if (dd <= bd) { bd = dd; best = j; }
+      });
+      if (best >= 0) { var ub = used[mk + "#" + best] || 0, tk = Math.max(0, Math.min(e.amount, fx[best].amount - ub)); used[mk + "#" + best] = ub + tk; e.fx = best; e.fxName = fx[best].name; e.varAmt = e.amount - tk; }
+    }
   });
   return entries;
 }
@@ -1167,6 +1179,13 @@ var NOTE = LS.get("pp-note");
 if (!NOTE && /[?&]demo/.test(location.search)) { NOTE = demoNote(); BOOT.demo = true; }
 var PARSED = NOTE ? parseNote(NOTE, CARD_LIST) : null;
 var NOTE_CFG = NOTE ? parseConfig(NOTE) : {};
+if (NOTE_CFG.fixed && !BOOT.demo) {
+  var fxSig = JSON.stringify(NOTE_CFG.fixed);
+  if (LS.get("pp-fixmemo-sig") !== fxSig) {
+    LS.set("pp-fixmemo-sig", fxSig);
+    try { var ls0 = JSON.parse(LS.get("pp-settings") || "{}") || {}; if (ls0.fixedMonths) { delete ls0.fixedMonths; LS.set("pp-settings", JSON.stringify(ls0)); } } catch (e) {}
+  }
+}
 // 메모에 고정비 시작 달이 없으면: 처음 본 달부터 (이 기기에 기억)
 if (NOTE_CFG.fixed && !NOTE_CFG.fixedFrom && !BOOT.demo) {
   var lsFrom = ""; try { lsFrom = (JSON.parse(LS.get("pp-settings") || "{}") || {}).fixedFrom || ""; } catch (e) {}
@@ -1568,12 +1587,12 @@ function viewHome() {
       s.fixed.forEach(function (f, fi) {
         var pd = f.transfer ? 1 : fixDay(f.name);
         var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done, lp = f.last ? keyParts(f.last) : null;
-        var sub = done && f.transfer ? "이체 · 매달 빠져나가요 ✓" : done ? lp.m + "/" + lp.d + " 납부 ✓" : part ? won(f.paid) + " 사용 · " + won(f.amount - f.paid) + " 남음" : pd ? s.m + "월 " + Math.min(pd, s.days) + "일 예정" : s.isFuture ? "예정" : "이번 달 예정";
+        var sub = done && f.transfer ? "이체 · 매달 빠져나가요 ✓" : done && f.memo && lp ? lp.m + "/" + lp.d + " 메모에서 확인 ✓" : done ? "매달 고정 · 1일부터 나간 돈으로 쳐요 ✓" : part ? won(f.paid) + " 사용 · " + won(f.amount - f.paid) + " 남음" : pd ? s.m + "월 " + Math.min(pd, s.days) + "일 예정" : s.isFuture ? "예정" : "이번 달 예정";
         if (f.spent > f.amount) sub += ' · <span class="up">' + won(f.spent - f.amount) + " 초과</span>";
         h += '<div class="it"><div class="av">' + fxIcon(f) + '</div><div class="main"><div class="n">' + esc(f.name) + '</div><div class="m">' + sub +
           '</div></div><div class="a"' + (done ? ' style="color:var(--text2)"' : "") + ">" + won(f.amount) + "</div></div>";
       });
-      h += '</div><div class="hint">메모에 같은 이름(보험, 유튜브, 주유 등)으로 기록되면 자동으로 납부 처리돼요. 고정비만 나간 날은 무지출로 쳐요. 고치려면 ⚙︎ 설정.</div>';
+      h += '</div><div class="hint">고정비는 메모에 없어도 매달 1일부터 나간 돈으로 쳐요. 메모에 같은 지출(보험, 유튜브, 주유 등)이 있으면 생활비에서 빼서 두 번 세지 않아요. 고정비만 나간 날은 무지출이에요. 고치려면 ⚙︎ 설정.</div>';
     }
     h += "</div>";
   }
@@ -1864,7 +1883,8 @@ function drawWeekday(s) {
 function fxCopy(l) { return (l || []).map(function (f) { var o = { name: f.name, amount: +f.amount || 0 }; if (f.transfer) o.transfer = true; return o; }); }
 var FXYM = "";
 function prevFixedFor(pym) {
-  var base = fxCopy(fixedListFor(SET, pym).list), y = +pym.slice(0, 4), m = +pym.slice(5, 7), memo = [];
+  var base = fxCopy(fixedListFor(SET, pym).list); if (!base.length) base = fxCopy(SET.fixed);
+  var y = +pym.slice(0, 4), m = +pym.slice(5, 7), memo = [];
   ENTRIES.forEach(function (e) {
     if (e.y !== y || e.m !== m || e.fx >= 0 || !/고정/.test(e.cat)) return;
     var n = cleanName(e.item) || e.cat;
