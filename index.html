@@ -685,6 +685,53 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .fxprev small{font-size:13px;font-weight:600;opacity:.8;white-space:nowrap}
 .fxprev:disabled{background:var(--fill);color:var(--text4)}
 .bbar .fp{background:var(--fixed)}
+/* 고정비 잠그기 */
+.lockrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--fill)}
+.lockrow span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lockrow b{font-size:14px;font-weight:700;color:var(--text-strong)}
+.lockrow small{font-size:12px;color:var(--text3)}
+.lockrow.on{background:var(--accent-soft)} .lockrow.on b{color:var(--accent-ink)}
+.pill.blue{background:var(--accent);color:#fff}
+/* 챌린지 첫 카드 */
+:root{--fire:#ff7a1a;--glass:rgba(255,255,255,.72)}
+@media (prefers-color-scheme: dark){:root{--glass:rgba(255,255,255,.07)}}
+.chero,.chero.fresh{position:relative;overflow:hidden;padding:20px;background:linear-gradient(165deg,#e4f0ff 0%,#eef0ff 45%,var(--card) 100%)}
+@media (prefers-color-scheme: dark){.chero,.chero.fresh{background:linear-gradient(165deg,#16284a 0%,#1e2140 45%,var(--card) 100%)}}
+.chtop{display:flex;justify-content:space-between;gap:8px}
+.chip2{font-size:13px;font-weight:700;padding:7px 11px;border-radius:999px;background:var(--glass);color:var(--text-strong);white-space:nowrap}
+.chmain{display:flex;flex-direction:column;align-items:center;margin-top:10px}
+.chemo,.fresh .chemo{font-size:62px;line-height:1.05;filter:drop-shadow(0 10px 16px rgba(49,130,246,.28));animation:floaty 3s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes flick{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.09) rotate(3deg)}}
+@keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-2px)}}
+@media (prefers-reduced-motion: reduce){.chemo{animation:none}}
+.chnum.big{font-size:58px;letter-spacing:-2.5px;margin:6px 0 0;line-height:1}
+.chnum .u{font-size:26px;margin-left:2px}
+.chmsg{text-align:center;font-size:15px;color:var(--text2);margin-top:10px;line-height:1.45}
+.chweek{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:18px 0 2px}
+.cw{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--text3)}
+.cw i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:15px;font-weight:800;background:var(--glass);color:var(--text4)}
+.cw.zero i,.fresh .cw.zero i{background:var(--accent);color:#fff;font-size:15px;box-shadow:0 4px 10px rgba(49,130,246,.28)}
+.cw.spend i{color:var(--text3);font-size:20px}
+.cw.today i{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text-strong)}
+.cw.today span{color:var(--text-strong)}
+.chstage{background:var(--glass);border-radius:16px;padding:13px 14px;margin-top:14px;font-size:14px;color:var(--text2)}
+.chstage b{color:var(--text-strong)}
+.sbar{height:8px;border-radius:4px;background:rgba(0,0,0,.06);margin-top:9px;overflow:hidden}
+@media (prefers-color-scheme: dark){.sbar{background:rgba(255,255,255,.08)}}
+.sbar i,.fresh .sbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#64a8ff,#3182f6)}
+.chstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.chstats div{background:var(--glass);border-radius:16px;padding:12px 6px 10px;text-align:center}
+.chstats span{font-size:18px;line-height:1}
+.chstats b{display:block;font-size:19px;letter-spacing:-0.5px;margin-top:4px;font-variant-numeric:tabular-nums}
+.chstats small{font-size:12px;color:var(--text3)}
+/* 목표 카드 */
+.goalcard .gtop{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:700}
+.goalcard .gtop b{font-variant-numeric:tabular-nums}
+.gbar{position:relative;height:12px;border-radius:6px;background:var(--fill);margin:14px 22px 12px 0}
+.gbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#5fe0a6,#03b26c)}
+.gbar em{position:absolute;right:-24px;top:50%;transform:translateY(-55%);font-style:normal;font-size:18px}
+.gbar.done em{animation:floaty 2s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -936,7 +983,8 @@ function monthStats(entries, y, m, today, settings, cards) {
   s.budget = budget;
   s.remainDays = s.isCurrent ? days - s.elapsed + 1 : 0;
   // 고정비: 예산에서 먼저 빼두고(회색), 메모에 같은 이름으로 기록되면 납부 처리
-  var fixed = fixedListFor(settings, dkey(y, m, 1).slice(0, 7)).list, fixedOn = fixed.length;
+  var fxInfo = fixedListFor(settings, dkey(y, m, 1).slice(0, 7)), fixed = fxInfo.list, fixedOn = fixed.length;
+  s.locked = !!fxInfo.locked;
   var started = dkey(y, m, 1) <= today;
   s.fixed = fixedOn ? fixed.map(function (f) {
     return { name: f.name, amount: +f.amount || 0, transfer: !!f.transfer, paid: 0, memo: 0, spent: 0, last: null };
@@ -1165,6 +1213,8 @@ function fixedOwnKey(set, ym) {
   return ks.length ? ks[ks.length - 1] : "";
 }
 function fixedListFor(set, ym) {
+  var lk = (set.fixedLocks || {})[ym];
+  if (lk) return { list: lk, own: "", locked: true };
   var own = fixedOwnKey(set, ym);
   if (own) return { list: set.fixedMonths[own] || [], own: own };
   if ((set.fixed || []).length && ym >= (set.fixedFrom || "0000-00")) return { list: set.fixed, own: "" };
@@ -1497,6 +1547,19 @@ function suggestBudget() {
   var avg = tot.reduce(function (a, b) { return a + b; }, 0) / tot.length;
   return avg > 0 ? { v: Math.ceil(avg / 10000) * 10000, n: tot.length } : null;
 }
+function fxLock(on) {
+  var ym = curYM(), k = ym.y + "-" + pad2(ym.m), locks = Object.assign({}, SET.fixedLocks || {}), prev = locks[k];
+  if (on) {
+    var l = fxCopy(fixedListFor(SET, k).list);
+    if (!l.length) { toast(ym.m + "월에는 잠글 고정비가 없어요"); return; }
+    locks[k] = l;
+  } else delete locks[k];
+  SET = Object.assign({}, SET, { fixedLocks: locks }); send({ type: "settings", settings: SET }); reparse(); renderApp();
+  if (on) { if (typeof wishBurst === "function") wishBurst(["🔒", "✨"]); toast("🔒 " + ym.m + "월 고정비 " + locks[k].length + "개를 잠갔어요 · 메모를 바꿔도 " + ym.m + "월은 그대로예요"); }
+  else toastAction("🔓 " + ym.m + "월 잠금을 풀었어요 · 이제 메모 목록을 따라가요", "되돌리기", function () {
+    var lk = Object.assign({}, SET.fixedLocks || {}); lk[k] = prev; SET = Object.assign({}, SET, { fixedLocks: lk }); send({ type: "settings", settings: SET }); reparse(); renderApp(); toast("🔒 다시 잠갔어요");
+  }, 5000);
+}
 function openMonthPicker() {
   var sh = document.getElementById("sheet"), nowK = NOW.getFullYear() * 12 + NOW.getMonth();
   var h = '<div class="grab"></div><div class="title">달 고르기</div><div class="mlist">';
@@ -1623,7 +1686,10 @@ function viewHome() {
   // 1-2. 고정비 현황 (기본은 접힘: 한 줄 요약)
   if (s.fixed.length) {
     var fxIcon = function (f) { var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done; return done ? (f.transfer ? "💸" : "✅") : part ? "⛽️" : "🗓️"; };
-    h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", "고정비", s.fixed.map(fxIcon).join(""), (s.isFuture ? s.fixed.length + "개 예정" : s.fixedDone + "/" + s.fixed.length + " 납부") + " · " + short(s.fixedPlan) + "원");
+    h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", s.locked ? "고정비 🔒" : "고정비", s.fixed.map(fxIcon).join(""), (s.isFuture ? s.fixed.length + "개 예정" : s.fixedDone + "/" + s.fixed.length + " 납부") + " · " + short(s.fixedPlan) + "원");
+    h += s.locked
+      ? '<div class="lockrow on"><span><b>🔒 ' + s.m + '월 고정비 잠김</b><small>메모를 바꿔도 ' + s.m + '월은 그대로예요</small></span><button class="pill" data-act="fxunlock">잠금 해제</button></div>'
+      : '<div class="lockrow"><span><b>🔓 ' + s.m + '월 고정비 잠그기</b><small>지금 목록 그대로 ' + s.m + '월에 고정해요</small></span><button class="pill blue" data-act="fxlock">잠그기</button></div>';
     if (OPEN.fixed) {
       h += '<div class="list">';
       s.fixed.forEach(function (f, fi) {
@@ -1705,18 +1771,33 @@ function viewChallenge() {
   else msg = "멋져요! 최고 기록 " + ch.longest + "일";
   var zeroHero = ch.start && ch.current === 0;
   if (zeroHero) msg = "연속 기록은 " + (ch.todayZero ? "오늘 지키면" : "내일") + " 다시 시작해요";
-  h += '<div class="card hero-streak"><div class="flame">' + (ch.current ? "🔥" : "🌱") + '</div><div class="n num">' + (zeroHero ? ch.weekZero : ch.current) + '<span class="u">일</span></div>' +
-    '<div class="msg">' + (zeroHero ? "이번 주 무지출 (" + ch.weekDays + "일 중) · " : "연속 무지출 · ") + esc(msg) + "</div>" +
-    '<div class="stats3"><div>최장 연속<b>' + ch.longest + "일</b></div><div>누적 무지출<b>" + ch.zeroDays + "일</b></div><div>성공률<b>" +
-    (ch.trackedDays ? Math.round(ch.zeroDays / ch.trackedDays * 100) : 0) + "%</b></div></div>";
+  // ── 챌린지 첫 카드: 연속 기록 + 단계 + 이번 주 + 숫자 타일 ──
+  var STAGES = [[0, "🪙", "동전"], [3, "💰", "주머니"], [7, "🐷", "저금통"], [14, "🏦", "금고"], [30, "💎", "다이아"]];
+  var cur = ch.current, si = 0; STAGES.forEach(function (x, i) { if (cur >= x[0]) si = i; });
+  var stg = STAGES[si], nx = STAGES[si + 1], fire = cur > 0;
+  var bigN = zeroHero ? ch.weekZero : cur;
+  var byV = sumVarByDay(counted(ENTRIES, SET.exclude)), st0 = startKey(ENTRIES), mon = addDays(TODAY, -((dow(TODAY) + 6) % 7));
+  var wk = "";
+  for (var wi = 0; wi < 7; wi++) {
+    var kd = addDays(mon, wi), sd = dayState(kd, st0, TODAY, byV);
+    wk += '<div class="cw ' + sd + (kd === TODAY ? " today" : "") + '"><i>' + (sd === "zero" ? "✓" : sd === "spend" ? "·" : "") + "</i><span>" + DOW[dow(kd)] + "</span></div>";
+  }
+  var rate = ch.trackedDays ? Math.round(ch.zeroDays / ch.trackedDays * 100) : 0;
+  h += '<div class="card chero ' + (fire ? "lit" : "idle") + '">' +
+    '<div class="chtop"><span class="chip2">' + (fire ? "💙 연속 무지출" : zeroHero ? "🗓️ 이번 주 무지출" : "✨ 첫 도전") + '</span><span class="chip2">🏆 최고 ' + ch.longest + "일</span></div>" +
+    '<div class="chmain"><div class="chemo">' + stg[1] + '</div><div class="big num chnum">' + bigN + '<span class="u">일</span></div></div>' +
+    '<div class="chmsg">' + esc(msg) + "</div>" +
+    '<div class="chweek">' + wk + "</div>" +
+    '<div class="chstage"><div><b>' + stg[1] + " " + stg[2] + "</b> 단계" + (nx ? " · 다음 <b>" + nx[1] + " " + nx[2] + "</b>까지 " + (nx[0] - cur) + "일" : " · 최고 단계예요 👑") + "</div>" +
+      (nx ? '<div class="sbar"><i style="width:' + Math.max(4, (cur - stg[0]) / (nx[0] - stg[0]) * 100).toFixed(0) + '%"></i></div>' : "") + "</div>" +
+    '<div class="chstats"><div><span>🏆</span><b>' + ch.longest + "일</b><small>최장 연속</small></div><div><span>📅</span><b>" + ch.zeroDays + "일</b><small>누적 무지출</small></div><div><span>🎯</span><b>" + rate + "%</b><small>성공률</small></div></div></div>";
 
-  // 목표 링
-  var goal = Math.max(1, SET.goal || 10), p = Math.min(1, s.noSpend / goal), R = 34, C = 2 * Math.PI * R;
+  // 이번 달 목표: 따로 한 장, 끝에 🏁
+  var goal = Math.max(1, SET.goal || 10), p = Math.min(1, s.noSpend / goal);
   var remain = Math.max(0, goal - s.noSpend), left = s.isCurrent ? s.days - s.elapsed + (ch.todayZero ? 1 : 0) : 0;
-  var gmsg = s.noSpend >= goal ? "목표 달성! 🎉" : s.isCurrent ? (remain <= left ? "남은 " + left + "일 중 " + remain + "일만 더 지키면 돼요" : "이번 달은 목표가 어려워졌어요. 다음 달 다시!") : s.isFuture ? s.m + "월 목표 " + goal + "일 · 아직 시작 전이에요" : "목표까지 " + remain + "일 남았었어요";
-  // 목표는 맨 위 카드 안에 한 줄로
-  h += '<div class="goalrow"><div class="gl"><span>' + s.m + "월 무지출 목표</span><b>" + s.noSpend + " / " + goal + "일</b></div>" +
-    '<div class="progress" style="margin:8px 0 6px"><i style="width:' + (p * 100).toFixed(1) + '%;background:var(--good)"></i></div><div class="sub" style="margin:0">' + esc(gmsg) + "</div></div></div>";
+  var gmsg = s.noSpend >= goal ? "🎉 목표 달성! 멋져요" : s.isCurrent ? (remain <= left ? "💪 남은 " + left + "일 중 " + remain + "일만 더 지키면 돼요" : "🌧️ 이번 달은 목표가 어려워졌어요. 다음 달 다시!") : s.isFuture ? "🗓️ " + s.m + "월 목표 " + goal + "일 · 아직 시작 전이에요" : "목표까지 " + remain + "일 남았었어요";
+  h += '<div class="card goalcard"><div class="gtop"><span>🎯 ' + s.m + "월 목표</span><b>" + s.noSpend + " / " + goal + "일</b></div>" +
+    '<div class="gbar' + (p >= 1 ? " done" : "") + '"><i style="width:' + Math.max(p ? 3 : 0, p * 100).toFixed(1) + '%"></i><em>🏁</em></div><div class="sub" style="margin:0">' + esc(gmsg) + "</div></div>";
 
   h += '<div class="card"><div class="title">' + s.m + "월 달력<small>칸을 탭하면 금액</small></div>" + calendar(s, true) + "</div>";
 
@@ -1950,11 +2031,17 @@ function openSettings() {
     var FM = +FXYM.slice(5, 7), PYM = prevYMOf(FXYM), PM = +PYM.slice(5, 7), PF = prevFixedFor(PYM), prevL = PF.list, curInfo = fixedListFor(SET, FXYM);
     var prevSum = prevL.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
     var stLine = fxChanged ? "저장하면 " + FM + "월부터 이 목록을 써요" : curInfo.own === FXYM ? FM + "월에 정한 고정비예요 · 다음 달도 이어서 써요" : curInfo.memo ? +curInfo.memo.slice(5, 7) + "월 메모에 '고정비'로 적은 지출로 만든 목록이에요 · 다음 달도 이어서 써요" : curInfo.own ? +curInfo.own.slice(5, 7) + "월에 정한 고정비를 이어 쓰는 중이에요" : "매달 같은 고정비를 이어 쓰는 중이에요";
+    if (curInfo.locked) {
+      h += '<div class="field"><label>' + FM + '월 고정비 🔒 잠김</label><div class="hint" style="margin:-4px 0 10px">잠근 달은 메모나 설정을 바꿔도 그대로예요. 바꾸려면 홈의 고정비 카드에서 잠금을 풀어 주세요.</div>' +
+        curInfo.list.map(function (f) { return '<div class="fixrow"><span>' + esc(f.name) + (f.transfer ? ' <span class="trbtn on">💸 이체</span>' : "") + '</span><b class="num">' + won(+f.amount || 0) + "</b></div>"; }).join("") +
+        '<div class="hint">합계 ' + won(curInfo.list.reduce(function (a, f) { return a + (+f.amount || 0); }, 0)) + "</div></div>";
+    } else {
     h += '<div class="field"><label>' + FM + '월 고정비 · 예산에서 먼저 빼둬요</label><div class="hint" style="margin:-4px 0 10px">' + stLine + "</div>" +
       '<button class="fxprev" id="fxprev"' + (prevL.length ? "" : " disabled") + '><span>📋 지난달 고정비 가져오기</span><small>' + (prevL.length ? PM + "월 " + (PF.memo && !PF.base ? "메모 " : "") + prevL.length + "개 · " + won(prevSum) : PM + "월 고정비가 없어요") + "</small></button>" +
       draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 이체" : "메모 확인") + '</button></span><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
       (NOTE_CFG.fixed ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" placeholder="이름 (예: 넷플릭스)"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
       (draft.fixed.length ? '<div class="hint">합계 ' + won(FT) + (draft.budget ? " · 생활비 한도 = 예산 " + won(draft.budget) + " − 고정비 = <b>" + won(draft.budget - FT) + "</b>" : "") + "</div>" : "") + "</div>";
+    }
     h += '<div class="field"><label>한 달 무지출 목표</label><div class="stepper"><button data-g="-1" aria-label="줄이기">−</button><b class="num">' + draft.goal + '일</b><button data-g="1" aria-label="늘리기">+</button></div></div>';
     h += '<div class="field"><label>합계·무지출에서 제외할 카테고리</label><div class="chips" style="flex-wrap:wrap;margin:0;padding:0">' +
       Object.keys(cats).map(function (c) { return '<button class="chip' + (draft.exclude.indexOf(c) >= 0 ? " on" : "") + '" data-ex="' + esc(c) + '" style="background:' + (draft.exclude.indexOf(c) >= 0 ? "" : "var(--fill)") + '">' + icon(c) + " " + esc(c) + "</button>"; }).join("") +
@@ -1977,8 +2064,8 @@ function openSettings() {
       var v = parseInt(bud.value.replace(/[^0-9]/g, ""), 10) || 0; draft.budget = v; bud.value = v ? num(v) : "";
     });
     var fxa = document.getElementById("fxa");
-    fxa.addEventListener("input", function () { var v = parseInt(fxa.value.replace(/[^0-9]/g, ""), 10) || 0; fxa.value = v ? num(v) : ""; });
-    document.getElementById("fxadd").onclick = function () {
+    if (fxa) fxa.addEventListener("input", function () { var v = parseInt(fxa.value.replace(/[^0-9]/g, ""), 10) || 0; fxa.value = v ? num(v) : ""; });
+    if (fxa) document.getElementById("fxadd").onclick = function () {
       var n = document.getElementById("fxn").value.trim(), v = parseInt(fxa.value.replace(/[^0-9]/g, ""), 10) || 0;
       if (!n || !v) { toast("이름과 금액을 적어 주세요"); return; }
       var nf = { name: n, amount: v }; if (/통장|이체|적금|저축|용돈/.test(n)) nf.transfer = true;
@@ -2690,6 +2777,7 @@ document.addEventListener("click", function (ev) {
     var act = a.getAttribute("data-act");
     if (act === "settings") openSettings();
     if (act === "month") openMonthPicker();
+    if (act === "fxlock" || act === "fxunlock") { fxLock(act === "fxlock"); return; }
     if (act === "tipnext") { nextTip(); renderApp(); return; }
     if (act === "wishadd") openWishForm(null);
     if (act === "clipclose") { CLIP.show = false; renderApp(); return; }
