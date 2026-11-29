@@ -775,6 +775,8 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .lockrow.slim b{font-size:13px;font-weight:600;color:var(--text2)}
 .lockrow.slim.on b{color:var(--accent-ink)}
 .lockrow.slim .pill{padding:6px 12px;font-size:13px}
+.chstats .cgoal{border:0;font:inherit;color:inherit;background:var(--glass);border-radius:16px;padding:12px 6px 10px;text-align:center;cursor:pointer}
+.chstats .cgoal b{color:var(--accent-ink)}
 </style>
 </head>
 <body>
@@ -1862,7 +1864,7 @@ function viewChallenge() {
     '<div class="chmain"><div class="chemo">' + stg[1] + '</div><div class="big num chnum">' + bigN + '<span class="u">일</span></div></div>' +
     '<div class="chmsg">' + esc(hmsg) + "</div>" +
     '<div class="chweek">' + wk + "</div>" +
-    '<div class="chstats"><div><span>🏆</span><b>' + ch.longest + "일</b><small>최장 연속</small></div><div><span>📅</span><b>" + ch.zeroDays + "일</b><small>누적 무지출</small></div><div><span>🎯</span><b>" + rate + "%</b><small>성공률</small></div></div></div>";
+    '<div class="chstats"><button class="cgoal" data-act="goalset" aria-label="한 달 무지출 목표 ' + goalN0 + '일, 눌러서 바꾸기"><span>🎯</span><b>' + goalN0 + "일</b><small>목표 ›</small></button><div><span>🏆</span><b>" + ch.longest + "일</b><small>최장 연속</small></div><div><span>📅</span><b>" + ch.zeroDays + "일</b><small>누적 무지출</small></div></div></div>";
 
   // 🪙 코인 지갑
   var cs = coinStats(ch), shown = Math.min(cs.avail, 12);
@@ -2872,6 +2874,7 @@ document.addEventListener("click", function (ev) {
     if (act === "month") openMonthPicker();
     if (act === "fxlock" || act === "fxunlock") { fxLock(act === "fxlock"); return; }
     if (act === "coinuse") { useCoin(); return; }
+    if (act === "goalset") { openSettings(); setTimeout(function () { var st = document.querySelector("#sheet .stepper"); if (st) st.scrollIntoView({ block: "center", behavior: "smooth" }); }, 120); return; }
     if (act === "tipnext") { nextTip(); renderApp(); return; }
     if (act === "wishadd") openWishForm(null);
     if (act === "clipclose") { hideBar("clip"); CLIP.show = false; renderApp(); toast("5시간 동안 숨길게요 · 업데이트는 위쪽 ↻ 버튼으로"); return; }
