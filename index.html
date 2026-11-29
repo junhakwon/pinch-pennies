@@ -346,6 +346,46 @@ textarea#pastebox{width:100%;height:220px;border:0;border-radius:14px;background
 .wf input[type=date].tin{-webkit-appearance:none;appearance:none;display:block}
 .rwrap{display:flex;flex-direction:column;gap:6px}
 .wgp{font-size:13px;color:var(--text2);margin-top:6px;min-height:18px}
+/* 접는 카드 */
+.card.fold{padding:16px 20px}
+.foldhd{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:2px 0;text-align:left;color:var(--text)}
+.foldhd .ft{font-size:17px;font-weight:700;flex:none}
+.foldhd .fmid{font-size:13px;letter-spacing:1px;white-space:nowrap;overflow:hidden;min-width:0}
+.foldhd .fs{margin-left:auto;font-size:13px;color:var(--text2);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.foldhd .fchev{color:var(--text3);display:grid;transition:transform .2s;flex:none}
+.fold.open .fchev{transform:rotate(90deg)}
+.fold .list{margin-top:8px}
+/* 팁 */
+.tipline{display:flex;gap:10px;align-items:flex-start;width:100%;border:0;border-top:1px solid var(--line);background:transparent;text-align:left;padding:12px 0 0;margin-top:14px;font-size:13px;color:var(--text2);line-height:1.45}
+.tipline b{color:var(--text)}
+.tipline>span:first-child{font-size:18px;line-height:1.1}
+.tipbig{display:flex;gap:14px;align-items:center;background:var(--fill);border-radius:16px;padding:16px}
+.tipbig .e{font-size:34px;line-height:1}
+.tipbig .t{font-size:16px;font-weight:700}
+.tipbig .s{font-size:14px;color:var(--text2);margin-top:3px;line-height:1.45}
+/* 배지 진열장 */
+.badges{grid-template-columns:repeat(4,1fr);gap:8px}
+.badge{border:0;padding:12px 4px 10px;color:var(--text);background:linear-gradient(160deg,var(--accent-soft),var(--fill) 70%)}
+.badge:not(.lock) .e{animation:bob 3.2s ease-in-out infinite}
+.badge:nth-child(2n) .e{animation-delay:-1.6s}
+@keyframes bob{0%,100%{transform:none}50%{transform:translateY(-3px) rotate(-4deg)}}
+@media (prefers-reduced-motion: reduce){.badge .e{animation:none!important}}
+.badge.lock{background:var(--fill)}
+.badge .e{font-size:26px}
+.badge .bn{font-size:12px;line-height:1.25;word-break:keep-all}
+.badge .bd{font-size:10.5px;color:var(--good-ink);font-weight:700}
+.bp{height:4px;border-radius:2px;background:var(--line);margin:6px 8px 0;overflow:hidden}
+.bp i{display:block;height:100%;background:var(--text3);border-radius:2px}
+.badge:active{transform:scale(.95)}
+.nextb{display:flex;gap:14px;align-items:center;background:var(--fill);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.nextb .e{font-size:30px;filter:grayscale(.6)}
+.nextb .main{flex:1;min-width:0}
+.nextb .n{font-size:15px;font-weight:700}
+.nextb .m{font-size:13px;color:var(--text2);margin-top:2px}
+.nextb .progress{background:var(--card)}
+.goalrow{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);text-align:left}
+.goalrow .gl{display:flex;justify-content:space-between;font-size:14px;color:var(--text2)}
+.goalrow .gl b{color:var(--text);font-size:15px}
 </style>
 </head>
 <body>
@@ -496,13 +536,38 @@ function challenge(entries, today, exclude) {
   for (var w2 = 0; w2 <= wk; w2++) { var kw = addDays(today, -w2); if (kw >= start && !by[kw]) r.weekZero++; }
   var maxMonth = 0;
   Object.keys(r.monthZero).forEach(function (m) { if (r.monthZero[m] > maxMonth) maxMonth = r.monthZero[m]; });
+  // 배지 재료: 주말 방어 횟수, 무지출 금요일, 카페 없이 버틴 날, 위시
+  var weekends = 0, fridays = 0, cafe = {}, cafeRun = 0, cafeBest = 0;
+  counted(entries, exclude).forEach(function (e) { if (/카페|커피/.test(e.cat)) cafe[e.key] = 1; });
+  for (var k2 = start; k2 <= today; k2 = addDays(k2, 1)) {
+    var dw = dow(k2);
+    if (k2 < today && dw === 5 && !by[k2]) fridays++;
+    if (dw === 0 && addDays(k2, -1) >= start && !by[k2] && !by[addDays(k2, -1)]) weekends++;
+    cafeRun = cafe[k2] ? 0 : cafeRun + 1; if (cafeRun > cafeBest) cafeBest = cafeRun;
+  }
+  var W = typeof WISH !== "undefined" ? WISH : [];
+  var gave = W.filter(function (w) { return w.status === "gaveup"; }), saved = gave.reduce(function (a, w) { return a + (w.price || 0); }, 0);
+  var ripe = W.filter(function (w) { return w.status === "bought" && w.doneAt && typeof wishReady === "function" && w.doneAt >= wishReady(w.date, w.price); });
+  function b(icon, name, desc, v, t) { return { id: name, icon: icon, name: name, desc: desc, v: Math.min(v, t), t: t, got: v >= t }; }
   r.badges = [
-    { id: "first", icon: "🌱", name: "첫 무지출", desc: "하루 지키기", got: r.zeroDays >= 1 },
-    { id: "s3", icon: "🔥", name: "3일 연속", desc: "사흘 내내", got: r.longest >= 3 },
-    { id: "weekend", icon: "🏖️", name: "주말 방어", desc: "토·일 모두 지키기", got: r.weekend },
-    { id: "s7", icon: "🏅", name: "7일 연속", desc: "일주일 내내", got: r.longest >= 7 },
-    { id: "m10", icon: "💎", name: "한 달 10일", desc: "한 달에 10일", got: maxMonth >= 10 },
-    { id: "s14", icon: "👑", name: "14일 연속", desc: "2주 내내", got: r.longest >= 14 }
+    b("🌱", "새싹 저축러", "첫 무지출 하루", r.zeroDays, 1),
+    b("🔥", "불씨 점화", "3일 연속 무지출", r.longest, 3),
+    b("🥷", "지갑 닌자", "5일 연속 무지출", r.longest, 5),
+    b("🧘", "일주일 수도승", "7일 연속 무지출", r.longest, 7),
+    b("🧊", "꽁꽁 언 지갑", "10일 연속 무지출", r.longest, 10),
+    b("👑", "무지출 왕", "14일 연속 무지출", r.longest, 14),
+    b("🐉", "전설의 짠돌이", "30일 연속 무지출", r.longest, 30),
+    b("🏖️", "주말 방어전", "토·일 모두 무지출", weekends, 1),
+    b("🍻", "불금 생존자", "금요일 무지출", fridays, 1),
+    b("🌓", "반달", "한 달에 무지출 10일", maxMonth, 10),
+    b("🌕", "보름달", "한 달에 무지출 15일", maxMonth, 15),
+    b("🧮", "누적 30일", "무지출 누적 30일", r.zeroDays, 30),
+    b("🏛️", "무지출 100일", "무지출 누적 100일", r.zeroDays, 100),
+    b("🧋", "카페 금식", "7일 동안 카페 0원", cafeBest, 7),
+    b("🧾", "기록의 달인", "지출 50건 기록", entries.length, 50),
+    b("🙅", "유혹 퇴치", "위시 하나 놓아주기", gave.length, 1),
+    b("🍜", "짬뽕 지킴이", "놓아준 돈 차돌짬뽕 10그릇", Math.floor(saved / 8500), 10),
+    b("🍎", "인내의 열매", "위시를 다 익혀서 사기", ripe.length, 1)
   ];
   return r;
 }
@@ -927,6 +992,69 @@ var I = {
   gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>',
   chev: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>'
 };
+// 접어 둔 카드 (기본: 접힘)
+var OPEN = {};
+try { OPEN = JSON.parse(LS.get("pp-open") || "{}") || {}; } catch (e) { OPEN = {}; }
+function toggleOpen(k) { OPEN[k] = !OPEN[k]; LS.set("pp-open", JSON.stringify(OPEN)); renderApp(); }
+function foldHead(key, title, mid, right) {
+  return '<button class="foldhd" data-toggle="' + key + '" aria-expanded="' + !!OPEN[key] + '"><span class="ft">' + title + "</span>" + (mid ? '<span class="fmid">' + mid + "</span>" : "") +
+    '<span class="fs">' + (right || "") + '</span><span class="fchev">' + I.chev + "</span></button>";
+}
+// 무지출 팁 50개: 앱을 열 때마다 하나씩, 🔀로 넘겨 보기
+var TIPS = [
+  ["🏢", "먹고 싶은 건 회식 메뉴로", "다음 회식 때 슬쩍 추천해 봐요. 법카는 위대해요"],
+  ["🍱", "구내식당은 나의 미슐랭", "점심은 회사 밥으로. 셰프님께 감사 인사도 잊지 말기"],
+  ["🛒", "장바구니에 하루 묵히기", "다음 날에도 필요하면 그때 사요. 대부분은 내일이면 시들해져요"],
+  ["💳", "체크카드 먼저", "신용카드는 다음 달의 나에게 청구서를 보내요"],
+  ["🧊", "아아는 사무실 커피머신으로", "2,000원도 세 번 모이면 짜장면 한 그릇이에요"],
+  ["📵", "쇼핑앱 알림 끄기", "세일 알림은 사실 지갑 털이 예고장이에요"],
+  ["🗂️", "쇼핑앱은 폴더 3페이지 구석으로", "손이 닿기 귀찮을수록 지갑은 안전해요"],
+  ["🚶", "편의점 앞은 빠른 걸음으로", "1+1의 유혹은 0+0으로 이겨요"],
+  ["🍳", "냉장고 파먹기 데이", "오늘 저녁 메뉴는 냉장고 사장님 마음대로"],
+  ["🎂", "생일인 동료 찾기", "케이크는 축하하는 사람이 얻어먹는 법이에요"],
+  ["🧃", "텀블러에 물 채워 출근", "음료 사 먹을 핑계를 원천 차단해요"],
+  ["🛋️", "주말 약속은 집에서", "홈파티는 각자 하나씩 들고 오기가 국룰"],
+  ["📚", "도서관은 무료 넷플릭스", "책, 잡지, 영화까지 전부 공짜예요"],
+  ["🏃", "운동은 공원에서", "러닝에는 회원권이 필요 없어요"],
+  ["🌱", "사고 싶으면 위시에 심기", "다 익을 때까지 기다리면 반은 잊혀요"],
+  ["💭", "‘오늘도 갖고 싶어요’ 누르기", "결제 버튼 대신 이 버튼을 눌러요"],
+  ["🥢", "가격을 짜장면으로 환산하기", "3만 원 = 짜장면 6그릇. 갑자기 비싸 보이죠?"],
+  ["🍜", "차돌짬뽕 테스트", "그 물건, 차돌짬뽕 몇 그릇만큼 행복한가요?"],
+  ["🧾", "쓰자마자 기록하기", "기록하는 순간 지출이 조금 아파져요. 그게 포인트"],
+  ["📦", "무료배송 금액 채우기 금지", "배송비 3,000원 아끼려고 2만 원 쓰는 마법이에요"],
+  ["🧥", "쇼핑몰 대신 내 옷장 구경", "잊고 있던 새 옷이 꼭 하나는 나와요"],
+  ["🍿", "영화는 이미 내는 OTT로", "구독료 본전 뽑는 것도 절약이에요"],
+  ["🍙", "도시락 싸기", "어제 저녁 반찬은 오늘의 점심 메뉴"],
+  ["💌", "선물은 손편지로", "편지 한 장이 비싼 선물보다 오래 남아요"],
+  ["🚌", "한 정거장 먼저 내려 걷기", "운동도 하고 마음도 가벼워져요"],
+  ["🍺", "‘딱 한 잔만’은 없다", "1차까지만, 귀가는 지하철로. 택시는 2차의 친구예요"],
+  ["🛵", "배달앱 지우기", "다시 깔기 귀찮음이 최고의 방어막이에요"],
+  ["😴", "일찍 자기", "잠든 사람은 야식을 시키지 않아요"],
+  ["🗑️", "세일 문자는 읽지 말고 삭제", "몰라야 안 사요"],
+  ["📮", "이번 달 택배 상자 세어 보기", "생각보다 많으면 그게 바로 신호예요"],
+  ["⏱️", "가격을 근무 시간으로 바꾸기", "그 물건, 몇 시간 일해야 살 수 있나요?"],
+  ["🧹", "대청소하기", "집에 이미 있는 물건을 다시 발견해요"],
+  ["🎨", "무료 전시·무료 공연 찾기", "재미는 가격과 비례하지 않아요"],
+  ["🍫", "간식은 회사 탕비실에서", "사장님 감사합니다 (꾸벅)"],
+  ["🌙", "밤 11시 이후 쇼핑 금지", "새벽 감성 결제는 아침의 내가 후회해요"],
+  ["🤝", "친구와 무지출 내기", "지는 사람이 밥 사기… 앗, 이건 지출이네요. 박수로 대신해요"],
+  ["🏞️", "산책 데이트", "한강, 공원, 동네 골목 투어는 전부 0원"],
+  ["🚰", "음료 대신 정수기", "회사 정수기는 무한 리필이에요"],
+  ["🔥", "‘품절 임박’ 무시하기", "품절되면 원래 인연이 아니었던 거예요"],
+  ["🗓️", "무지출 요일 정하기", "매주 수요일은 지갑도 쉬는 날"],
+  ["🎒", "지갑 두고 외출하기", "카드가 없으면 살 수도 없어요 (교통카드만 챙기기!)"],
+  ["🥡", "편의점 대신 미리 사 둔 간식", "집에 쟁여 둔 간식은 편의점의 반값이에요"],
+  ["🧑‍💼", "회사 복지 끝까지 쓰기", "복지포인트, 사내 헬스장, 사내 카페까지 알뜰하게"],
+  ["🥟", "냉동실 정리하기", "숨어 있던 만두가 오늘의 저녁이 돼요"],
+  ["🎧", "취미는 유튜브로 배우기", "학원비 대신 무료 강의로 시작해요"],
+  ["☕", "홈카페 오픈", "바리스타도 나, 손님도 나, 사장님도 나"],
+  ["📝", "‘사고 싶다’를 메모에 적기", "적고 나면 신기하게 덜 사고 싶어져요"],
+  ["🦸", "오늘의 나는 무지출 히어로", "망토는 이미 집에 있어요. 이불이요"],
+  ["📸", "사고 싶은 건 사진만 찍기", "소유 대신 기록. 사진은 공짜예요"],
+  ["🐷", "아낀 날엔 짜장면 값 저축", "무지출한 날 5,000원을 저축통장으로 옮겨요"]
+];
+var TIP_I = Math.floor(Math.random() * TIPS.length);
+function nextTip() { var n = TIP_I; while (n === TIP_I) n = Math.floor(Math.random() * TIPS.length); TIP_I = n; }
 var TABS = [["home", "홈", I.home], ["challenge", "챌린지", I.flame], ["analysis", "분석", I.chart], ["history", "내역", I.list], ["wish", "위시", I.gift]];
 
 function stats() { var ym = curYM(); return monthStats(ENTRIES, ym.y, ym.m, TODAY, SET, CARDS); }
@@ -1057,17 +1185,22 @@ function viewHome() {
     h += "</div>";
   }
 
-  // 1-2. 고정비 현황
+  // 1-2. 고정비 현황 (기본은 접힘: 한 줄 요약)
   if (s.fixed.length) {
-    h += '<div class="card"><div class="title">고정비<small>' + s.fixedDone + "/" + s.fixed.length + " 납부 · " + won(s.fixedPlan) + '</small></div><div class="list">';
-    s.fixed.forEach(function (f) {
-      var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done, lp = f.last ? keyParts(f.last) : null;
-      var sub = done ? lp.m + "/" + lp.d + " 납부 ✓" : part ? won(f.paid) + " 사용 · " + won(f.amount - f.paid) + " 남음" : s.isFuture ? "예정" : "이번 달 예정";
-      if (f.spent > f.amount) sub += ' · <span class="up">' + won(f.spent - f.amount) + " 초과</span>";
-      h += '<div class="it"><div class="av">' + (done ? "✅" : part ? "⛽️" : "🗓️") + '</div><div class="main"><div class="n">' + esc(f.name) + '</div><div class="m">' + sub +
-        '</div></div><div class="a"' + (done ? ' style="color:var(--text2)"' : "") + ">" + won(f.amount) + "</div></div>";
-    });
-    h += '</div><div class="hint">메모에 같은 이름(삼성생명, 유튜브, 주유 등)으로 기록되면 자동으로 납부 처리돼요. 고정비만 나간 날은 무지출로 쳐요. 고치려면 ⚙︎ 설정.</div></div>';
+    var fxIcon = function (f) { var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done; return done ? "✅" : part ? "⛽️" : "🗓️"; };
+    h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", "고정비", s.fixed.map(fxIcon).join(""), s.fixedDone + "/" + s.fixed.length + " 납부 · " + short(s.fixedPlan) + "원");
+    if (OPEN.fixed) {
+      h += '<div class="list">';
+      s.fixed.forEach(function (f) {
+        var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done, lp = f.last ? keyParts(f.last) : null;
+        var sub = done ? lp.m + "/" + lp.d + " 납부 ✓" : part ? won(f.paid) + " 사용 · " + won(f.amount - f.paid) + " 남음" : s.isFuture ? "예정" : "이번 달 예정";
+        if (f.spent > f.amount) sub += ' · <span class="up">' + won(f.spent - f.amount) + " 초과</span>";
+        h += '<div class="it"><div class="av">' + fxIcon(f) + '</div><div class="main"><div class="n">' + esc(f.name) + '</div><div class="m">' + sub +
+          '</div></div><div class="a"' + (done ? ' style="color:var(--text2)"' : "") + ">" + won(f.amount) + "</div></div>";
+      });
+      h += '</div><div class="hint">메모에 같은 이름(삼성생명, 유튜브, 주유 등)으로 기록되면 자동으로 납부 처리돼요. 고정비만 나간 날은 무지출로 쳐요. 고치려면 ⚙︎ 설정.</div>';
+    }
+    h += "</div>";
   }
 
   // 1-3. 자동 기록인데 카테고리를 못 정한 내역
@@ -1088,33 +1221,36 @@ function viewHome() {
       var tip = keyParts(k).m + "/" + keyParts(k).d + " · " + (stt === "zero" ? "무지출 ✓" : stt === "spend" ? won(by[k]) : "기록 전");
       h += '<div class="d">' + DOW[dow(k)] + '<div class="dot ' + stt + (k === TODAY ? " today" : "") + '" data-tip="' + esc(tip) + '">' + txt + "</div></div>";
     }
-    h += "</div></div>";
+    h += "</div>";
+    h += '<button class="tipline" data-act="tipnext"><span>' + TIPS[TIP_I][0] + '</span><span><b>' + esc(TIPS[TIP_I][1]) + '</b> · ' + esc(TIPS[TIP_I][2]) + '</span></button>';
+    h += "</div>";
   }
 
-  // 3. 결제수단 — 체크 vs 신용
+  // 3. 결제수단 — 체크 vs 신용 (기본은 접힘: 막대 + 한 줄)
   var tot = Math.max(1, s.check + s.credit);
-  if (!s.count) h += '<div class="card"><div class="title">결제수단</div><div class="sub" style="margin:0">이번 달 결제 내역이 없어요. 체크 · 신용 모두 0원 💚</div></div>';
-  else {
-  h += '<div class="card"><div class="title">결제수단<small>체크 ' + Math.round(s.check / tot * 100) + "% · 신용 " + Math.round(s.credit / tot * 100) + "%</small></div>";
-  h += '<div class="seg">' + s.cards.filter(function (c) { return c.amount; }).map(function (c) {
-    return '<i style="width:' + (c.amount / tot * 100) + "%;background:" + cardColor(c.key) + '" data-tip="' + esc(c.label + " " + c.type + " · " + won(c.amount)) + '"></i>';
-  }).join("") + "</div>";
-  h += '<div class="list cards-info">';
-  s.cards.forEach(function (c) {
-    var sub = c.type === "신용" ? "다음 달 결제 예정" : c.type === "체크" ? "통장에서 바로 출금" : "";
-    h += '<div class="it"><i class="sw" style="background:' + cardColor(c.key) + ';width:12px;height:12px"></i><div class="main"><div class="n">' + esc(c.label) + " " + typeTag(c.type) +
-      '</div><div class="m">' + c.count + "건 · " + sub + '</div></div><div class="a">' + won(c.amount) + "</div></div>";
-  });
-  h += "</div>";
-  if (s.credit > 0 && s.isCurrent) h += '<div class="sub" style="margin-top:12px;padding:12px 14px;background:var(--fill);border-radius:12px;line-height:1.5">💳 신용카드로 쓴 <b style="white-space:nowrap">' + won(s.credit) + "</b>은<br>다음 달 결제일에 통장에서 빠져나가요</div>";
-  h += "</div>";
+  if (s.count) {
+    h += '<div class="card fold' + (OPEN.cards ? " open" : "") + '">' + foldHead("cards", "결제수단", "", "체크 " + Math.round(s.check / tot * 100) + "% · 신용 " + Math.round(s.credit / tot * 100) + "%");
+    h += '<div class="seg" style="margin:12px 0 0">' + s.cards.filter(function (c) { return c.amount; }).map(function (c) {
+      return '<i style="width:' + (c.amount / tot * 100) + "%;background:" + cardColor(c.key) + '" data-tip="' + esc(c.label + " " + c.type + " · " + won(c.amount)) + '"></i>';
+    }).join("") + "</div>";
+    if (OPEN.cards) {
+      h += '<div class="list cards-info" style="margin-top:6px">';
+      s.cards.forEach(function (c) {
+        var sub = c.type === "신용" ? "다음 달 결제 예정" : c.type === "체크" ? "통장에서 바로 출금" : "";
+        h += '<div class="it"><i class="sw" style="background:' + cardColor(c.key) + ';width:12px;height:12px"></i><div class="main"><div class="n">' + esc(c.label) + " " + typeTag(c.type) +
+          '</div><div class="m">' + c.count + "건 · " + sub + '</div></div><div class="a">' + won(c.amount) + "</div></div>";
+      });
+      h += "</div>";
+    }
+    if (s.credit > 0 && s.isCurrent) h += '<div class="sub" style="margin-top:10px">💳 신용카드 <b class="num" style="color:var(--text)">' + won(s.credit) + "</b>은 다음 달 결제일에 빠져나가요</div>";
+    h += "</div>";
   }
 
   // 4. 최근 내역
   h += '<div class="card"><div class="title">최근 내역</div><div class="list">';
-  var recent = s.entries.slice(0, 4);
+  var recent = s.entries.slice(0, 3);
   h += recent.length ? recent.map(function (e) { return entryRow(e, true); }).join("") : '<div class="empty" style="padding:16px">이번 달은 아직 지출이 없어요 ✨</div>';
-  h += "</div>" + (s.entries.length > 4 ? '<button class="more" data-tab="history">전체 ' + s.entries.length + "건 보기</button>" : "") + "</div>";
+  h += "</div>" + (s.entries.length > 3 ? '<button class="more" data-tab="history">전체 ' + s.entries.length + "건 보기</button>" : "") + "</div>";
   return h;
 }
 
@@ -1131,31 +1267,45 @@ function viewChallenge() {
   h += '<div class="card hero-streak"><div class="flame">' + (ch.current ? "🔥" : "🌱") + '</div><div class="n num">' + (zeroHero ? ch.weekZero : ch.current) + '<span class="u">일</span></div>' +
     '<div class="msg">' + (zeroHero ? "이번 주 무지출 (" + ch.weekDays + "일 중) · " : "연속 무지출 · ") + esc(msg) + "</div>" +
     '<div class="stats3"><div>최장 연속<b>' + ch.longest + "일</b></div><div>누적 무지출<b>" + ch.zeroDays + "일</b></div><div>성공률<b>" +
-    (ch.trackedDays ? Math.round(ch.zeroDays / ch.trackedDays * 100) : 0) + "%</b></div></div></div>";
+    (ch.trackedDays ? Math.round(ch.zeroDays / ch.trackedDays * 100) : 0) + "%</b></div></div>";
 
   // 목표 링
   var goal = Math.max(1, SET.goal || 10), p = Math.min(1, s.noSpend / goal), R = 34, C = 2 * Math.PI * R;
   var remain = Math.max(0, goal - s.noSpend), left = s.isCurrent ? s.days - s.elapsed + (ch.todayZero ? 1 : 0) : 0;
   var gmsg = s.noSpend >= goal ? "목표 달성! 🎉" : s.isCurrent ? (remain <= left ? "남은 " + left + "일 중 " + remain + "일만 더 지키면 돼요" : "이번 달은 목표가 어려워졌어요. 다음 달 다시!") : s.isFuture ? s.m + "월 목표 " + goal + "일 · 아직 시작 전이에요" : "목표까지 " + remain + "일 남았었어요";
-  h += '<div class="card"><div class="ring"><svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="목표 진행률">' +
-    '<circle cx="42" cy="42" r="' + R + '" fill="none" stroke="var(--fill)" stroke-width="10"/>' +
-    '<circle cx="42" cy="42" r="' + R + '" fill="none" stroke="var(--good)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (C * p) + " " + C + '" transform="rotate(-90 42 42)"/>' +
-    '<text x="42" y="47" text-anchor="middle" style="font-size:16px;font-weight:700;fill:var(--text)">' + Math.round(p * 100) + "%</text></svg>" +
-    '<div><div class="label">' + s.m + "월 무지출 목표</div>" + '<div class="mid">' + s.noSpend + ' <span style="color:var(--text3);font-weight:600">/ ' + goal + "일</span></div>" +
-    '<div class="sub">' + esc(gmsg) + "</div></div></div></div>";
+  // 목표는 맨 위 카드 안에 한 줄로
+  h += '<div class="goalrow"><div class="gl"><span>' + s.m + "월 무지출 목표</span><b>" + s.noSpend + " / " + goal + "일</b></div>" +
+    '<div class="progress" style="margin:8px 0 6px"><i style="width:' + (p * 100).toFixed(1) + '%;background:var(--good)"></i></div><div class="sub" style="margin:0">' + esc(gmsg) + "</div></div></div>";
 
   h += '<div class="card"><div class="title">' + s.m + "월 달력<small>칸을 탭하면 금액</small></div>" + calendar(s, true) + "</div>";
 
-  h += '<div class="card"><div class="title">배지<small>' + ch.badges.filter(function (b) { return b.got; }).length + " / " + ch.badges.length + "</small></div>" + '<div class="badges">' +
-    ch.badges.map(function (b) {
-      return '<div class="badge' + (b.got ? "" : " lock") + '"><div class="e">' + b.icon + '</div><div class="bn">' + b.name + '</div><div class="bd">' + (b.got ? "획득 ✓" : b.desc) + "</div></div>";
-    }).join("") + "</div></div>";
+  var got = ch.badges.filter(function (x) { return x.got; });
+  var notYet = ch.badges.filter(function (x) { return !x.got; }).sort(function (a, z) { return z.v / z.t - a.v / a.t; });
+  var nb = notYet[0];
+  h += '<div class="card"><div class="title">배지 진열장<small>' + got.length + " / " + ch.badges.length + "</small></div>";
+  if (nb) h += '<div class="nextb"><div class="e">' + nb.icon + '</div><div class="main"><div class="n">다음 배지 · ' + esc(nb.name) + '</div><div class="m">' + esc(nb.desc) + " · <b>" + nb.v + " / " + nb.t + "</b></div>" +
+    '<div class="progress" style="margin:8px 0 0;height:8px"><i style="width:' + (nb.v / nb.t * 100).toFixed(1) + '%"></i></div></div></div>';
+  var shelf = OPEN.badges ? got.concat(notYet) : got.concat(notYet).slice(0, 8);
+  h += '<div class="badges">' + shelf.map(function (x) {
+    return '<button class="badge' + (x.got ? "" : " lock") + '" data-badge="' + esc(x.id) + '"><div class="e">' + x.icon + '</div><div class="bn">' + esc(x.name) + "</div>" +
+      (x.got ? '<div class="bd">획득 ✓</div>' : '<div class="bp"><i style="width:' + (x.v / x.t * 100).toFixed(0) + '%"></i></div>') + "</button>";
+  }).join("") + "</div>";
+  h += '<button class="more" data-toggle="badges">' + (OPEN.badges ? "접기" : "배지 " + ch.badges.length + "개 모두 보기") + "</button></div>";
+  // 새로 딴 배지 축하
+  if (!BOOT.demo) {
+    var seen = {}; try { seen = JSON.parse(LS.get("pp-badges-seen") || "{}") || {}; } catch (e) {}
+    var fresh = got.filter(function (x) { return !seen[x.id]; });
+    if (fresh.length) {
+      var first = !Object.keys(seen).length;
+      got.forEach(function (x) { seen[x.id] = TODAY; }); LS.set("pp-badges-seen", JSON.stringify(seen));
+      if (!first) setTimeout(function () { toast("🎉 새 배지! " + fresh.map(function (x) { return x.icon + " " + x.name; }).join(", ")); if (typeof wishBurst === "function") wishBurst([fresh[0].icon, "🎉", "✨"]); }, 350);
+    }
+  }
 
-  h += '<div class="card"><div class="title">무지출 팁</div>' + [
-    ["🛒", "<b>장바구니에 하루 묵히기</b> — 다음 날에도 필요하면 그때 사요"],
-    ["💳", "<b>체크카드 먼저</b> — 신용카드는 다음 달 나에게 청구서를 보내요"],
-    ["☕️", "<b>커피는 텀블러로</b> — 작은 지출이 연속 기록을 끊어요"]
-  ].map(function (t) { return '<div class="insight"><div class="e">' + t[0] + '</div><div class="t">' + t[1] + "</div></div>"; }).join("") + "</div>";
+  var tp = TIPS[TIP_I];
+  h += '<div class="card"><div class="title">오늘의 무지출 팁<small>#' + (TIP_I + 1) + " / " + TIPS.length + "</small></div>" +
+    '<div class="tipbig"><div class="e">' + tp[0] + '</div><div><div class="t">' + esc(tp[1]) + '</div><div class="s">' + esc(tp[2]) + "</div></div></div>" +
+    '<button class="more" data-act="tipnext">🔀 다른 팁 보기</button></div>';
   return h;
 }
 
@@ -1642,7 +1792,8 @@ function wishTierCard() {
   var cnt = {};
   WISH.forEach(function (w) { if (!wishState(w).done) { var t = wishTier(w.price).t; cnt[t] = (cnt[t] || 0) + 1; } });
   var lo = 0;
-  return '<div class="card"><div class="title">고민 기간표<small>비쌀수록 오래 익혀요</small></div>' +
+  if (!OPEN.tiers) return '<div class="card fold">' + foldHead("tiers", "고민 기간표", WISH_TIERS.map(function (t) { return t.e; }).join(""), "1주 ~ 1년") + "</div>";
+  return '<div class="card fold open">' + foldHead("tiers", "고민 기간표", "", "비쌀수록 오래") + '<div style="margin-top:8px"></div>' +
     WISH_TIERS.map(function (t) {
       var range = t.max === Infinity ? short(lo) + "원 이상" : (lo ? short(lo) + "~" : "") + short(t.max) + "원 미만";
       lo = t.max;
@@ -1936,6 +2087,14 @@ document.addEventListener("click", function (ev) {
     return;
   }
   if (ev.target.closest("#sheet")) return;
+  var tgl = ev.target.closest("[data-toggle]");
+  if (tgl) { toggleOpen(tgl.getAttribute("data-toggle")); return; }
+  var bdg = ev.target.closest("[data-badge]");
+  if (bdg) {
+    var bx = challenge(ENTRIES, TODAY, SET.exclude).badges.filter(function (x) { return x.id === bdg.getAttribute("data-badge"); })[0];
+    if (bx) toast(bx.icon + " " + bx.name + " · " + bx.desc + (bx.got ? " · 획득 ✓" : " · " + bx.v + " / " + bx.t));
+    return;
+  }
   var row = ev.target.closest(".it[data-id]");
   if (row) { if (Date.now() - LP_AT > 700) openDetail(Number(row.getAttribute("data-id"))); return; }
   var wpEl = ev.target.closest("[data-w]");
@@ -1947,6 +2106,7 @@ document.addEventListener("click", function (ev) {
   if (a) {
     var act = a.getAttribute("data-act");
     if (act === "settings") openSettings();
+    if (act === "tipnext") { nextTip(); renderApp(); return; }
     if (act === "wishadd") openWishForm(null);
     if (act === "clipclose") { CLIP.show = false; renderApp(); return; }
     if (act === "sync") runSync();
