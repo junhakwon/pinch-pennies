@@ -1466,12 +1466,23 @@ function freshLine() {
   return '<button class="fresh' + (stale ? " stale" : "") + '" data-act="sync">' + I.sync.replace('width="21" height="21"', 'width="15" height="15"') +
     " 메모 " + ago(DATA.synced) + " 업데이트 · " + (stale ? "눌러서 최신 내역 받기" : "새로고침") + "</button>";
 }
-function runSync() {
-  if (BOOT.demo) { toast("예시 데이터에서는 새로고침할 메모가 없어요"); return; }
-  toast("단축어로 최신 메모를 받아와요…");
+function runShortcutSync() {
+  toast("단축어로 최신 메모를 받아와요 · 끝나면 이 앱으로 돌아와 주세요");
   setTimeout(function () {
     location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SET.shortcut || "Pinch Pennies v5") + "&input=text&text=pinchsync";
   }, 300);
+}
+function runSync() {
+  if (BOOT.demo) { toast("예시 데이터에서는 새로고침할 메모가 없어요"); return; }
+  if (!navigator.clipboard || !navigator.clipboard.readText) { runShortcutSync(); return; }
+  navigator.clipboard.readText().then(function (t) {
+    if (looksLikeNote(t) && t !== LS.get("pp-note")) { ingest(t); location.replace(location.pathname + "?ok=1"); return; }
+    if (looksLikeNote(t)) {
+      LS.set("pp-synced", String(Date.now())); DATA.synced = Date.now(); CLIP.show = false; renderApp();
+      toastAction("이미 최신 메모예요 ✓", "단축어로 다시 받기", runShortcutSync, 4500); return;
+    }
+    toastAction("클립보드에 메모가 없어요", "단축어로 받기", runShortcutSync, 5000);
+  }, function () { toastAction("붙여넣기를 허용하면 바로 불러와요", "단축어로 받기", runShortcutSync, 5000); });
 }
 // 13. 예산 제안: 지난 최대 3달 평균 (만 원 단위 올림)
 function suggestBudget() {
@@ -2703,6 +2714,11 @@ if (BOOT.imported || /[?&]ok=1/.test(location.search)) {
   if (/[?&]ok=1/.test(location.search)) history.replaceState(null, "", location.pathname);
 }
 autoClipboard();
+var VIS_AT = 0;
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState !== "visible" || Date.now() - VIS_AT < 1500) return;
+  VIS_AT = Date.now(); BOOT.imported = false; autoClipboard();
+});
 if (BOOT.cfg) toast("예산과 고정비를 설정했어요 · ⚙︎에서 고칠 수 있어요");
 if (BOOT.cfgError) toast("설정 링크를 읽지 못했어요");
 if (BOOT.importError) toast("주소에 담긴 메모를 읽지 못했어요. 단축어의 Base64 ‘줄 바꿈: 없음’을 확인해 주세요.");
