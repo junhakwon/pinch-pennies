@@ -771,6 +771,8 @@ function parseNote(text, cards) {
     var parts = line.split("/").map(function (p) { return p.trim(); });
     var ai = -1;
     for (var i = parts.length - 1; i >= 0; i--) if (moneyRe.test(parts[i])) { ai = i; break; }
+    // 단축어가 결제 정보 없이 남긴 빈 자동 줄("자동 / / 원 /")은 조용히 건너뛰어요
+    if (ai < 0 && /^자동$/.test(parts[0]) && !/\d/.test(line)) return;
     if (!date || ai < 0) { skipped.push(raw.trim()); return; }
     entries.push({
       id: n++, key: dkey(date.y, date.m, date.d), y: date.y, m: date.m, d: date.d,
