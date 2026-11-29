@@ -708,7 +708,7 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .chnum.big{font-size:58px;letter-spacing:-2.5px;margin:6px 0 0;line-height:1}
 .chnum .u{font-size:26px;margin-left:2px}
 .chmsg{text-align:center;font-size:15px;color:var(--text2);margin-top:10px;line-height:1.45}
-.chweek{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:18px 0 2px}
+.chweek{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px;margin:18px 0 2px}
 .cw{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--text3)}
 .cw i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:15px;font-weight:800;background:var(--glass);color:var(--text4)}
 .cw.zero i,.fresh .cw.zero i{background:var(--accent);color:#fff;font-size:15px;box-shadow:0 4px 10px rgba(49,130,246,.28)}
@@ -732,6 +732,11 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .gbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#5fe0a6,#03b26c)}
 .gbar em{position:absolute;right:-24px;top:50%;transform:translateY(-55%);font-style:normal;font-size:18px}
 .gbar.done em{animation:floaty 2s ease-in-out infinite}
+.cw{width:42px}
+.cw span{text-align:center;line-height:1.25;font-size:11px}
+.cw.more i{background:var(--glass);color:var(--accent-ink);font-size:12px}
+.cw.none i{background:transparent;box-shadow:inset 0 0 0 2px var(--line2);color:var(--text3)}
+.cw.none{width:64px}
 </style>
 </head>
 <body>
@@ -1777,11 +1782,13 @@ function viewChallenge() {
   var stg = STAGES[si], nx = STAGES[si + 1], fire = cur > 0;
   var bigN = zeroHero ? ch.weekZero : cur;
   var byV = sumVarByDay(counted(ENTRIES, SET.exclude)), st0 = startKey(ENTRIES), mon = addDays(TODAY, -((dow(TODAY) + 6) % 7));
-  var wk = "";
-  for (var wi = 0; wi < 7; wi++) {
-    var kd = addDays(mon, wi), sd = dayState(kd, st0, TODAY, byV);
-    wk += '<div class="cw ' + sd + (kd === TODAY ? " today" : "") + '"><i>' + (sd === "zero" ? "✓" : sd === "spend" ? "·" : "") + "</i><span>" + DOW[dow(kd)] + "</span></div>";
-  }
+  var days = [];
+  if (zeroHero) { for (var wi = 0; wi < 7; wi++) { var kd = addDays(mon, wi); if (kd > TODAY) break; if (dayState(kd, st0, TODAY, byV) === "zero") days.push(kd); } }
+  else for (var dj = cur - 1; dj >= 0; dj--) days.push(addDays(TODAY, -dj));
+  var more = Math.max(0, days.length - 7); days = days.slice(-7);
+  var wk = (more ? '<div class="cw more"><i>+' + more + "</i><span>그 전<br>" + more + "일</span></div>" : "") +
+    days.map(function (k) { var p = keyParts(k); return '<div class="cw zero' + (k === TODAY ? " today" : "") + '"><i>✓</i><span>' + p.m + "월<br>" + p.d + "일</span></div>"; }).join("");
+  if (!days.length) wk = '<div class="cw none"><i>＋</i><span>오늘부터<br>시작해요</span></div>';
   var rate = ch.trackedDays ? Math.round(ch.zeroDays / ch.trackedDays * 100) : 0;
   h += '<div class="card chero ' + (fire ? "lit" : "idle") + '">' +
     '<div class="chtop"><span class="chip2">' + (fire ? "💙 연속 무지출" : zeroHero ? "🗓️ 이번 주 무지출" : "✨ 첫 도전") + '</span><span class="chip2">🏆 최고 ' + ch.longest + "일</span></div>" +
