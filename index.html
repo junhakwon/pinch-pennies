@@ -1810,14 +1810,14 @@ function viewChallenge() {
   var zeroHero = ch.start && ch.current === 0;
   if (zeroHero) msg = "연속 기록은 " + (ch.todayZero ? "오늘 지키면" : "내일") + " 다시 시작해요";
   // ── 챌린지 첫 카드: 연속 기록 + 단계 + 이번 주 + 숫자 타일 ──
-  var STAGES = [[0, "🪙", "동전"], [3, "💰", "주머니"], [7, "🐷", "저금통"], [14, "🏦", "금고"], [30, "💎", "다이아"]];
-  var cur = ch.current, si = 0; STAGES.forEach(function (x, i) { if (cur >= x[0]) si = i; });
+  var STAGES = [[0, "🪙", "동전"], [3, "💰", "주머니"], [7, "🐷", "저금통"], [14, "🏦", "금고"], [21, "💎", "다이아"]];
+  var cur = s.noSpend, si = 0; STAGES.forEach(function (x, i) { if (cur >= x[0]) si = i; });
   var stg = STAGES[si], nx = STAGES[si + 1], fire = cur > 0;
-  var bigN = zeroHero ? ch.weekZero : cur;
+  var bigN = cur, goalN0 = Math.max(1, SET.goal || 10);
+  var hmsg = s.isFuture ? "아직 시작 전이에요 · 목표 " + goalN0 + "일" : cur >= goalN0 ? "🎉 목표 " + goalN0 + "일 달성! 띄엄띄엄이어도 충분해요" : "목표까지 " + (goalN0 - cur) + "일 남았어요 · 연속이 아니어도 괜찮아요";
   var byV = sumVarByDay(counted(ENTRIES, SET.exclude)), st0 = startKey(ENTRIES), mon = addDays(TODAY, -((dow(TODAY) + 6) % 7));
   var days = [];
-  if (zeroHero) { for (var wi = 0; wi < 7; wi++) { var kd = addDays(mon, wi); if (kd > TODAY) break; if (dayState(kd, st0, TODAY, byV) === "zero") days.push(kd); } }
-  else for (var dj = cur - 1; dj >= 0; dj--) days.push(addDays(TODAY, -dj));
+  s.cal.forEach(function (c) { if (c.state === "zero") days.push(c.key); });
   var goalN = Math.max(1, SET.goal || 10), showN = Math.max(goalN, 7);
   var more = Math.max(0, days.length - showN); days = days.slice(-showN);
   var emptyN = Math.max(0, goalN - days.length - more);
@@ -1826,9 +1826,9 @@ function viewChallenge() {
   wk += new Array(emptyN + 1).join('<div class="cw goalslot"><i></i><span>&nbsp;<br>&nbsp;</span></div>');
   var rate = ch.trackedDays ? Math.round(ch.zeroDays / ch.trackedDays * 100) : 0;
   h += '<div class="card chero ' + (fire ? "lit" : "idle") + '">' +
-    '<div class="chtop"><span class="chip2">' + (fire ? "💙 연속 무지출" : zeroHero ? "🗓️ 이번 주 무지출" : "✨ 첫 도전") + '</span><span class="chip2">🏆 최고 ' + ch.longest + "일</span></div>" +
+    '<div class="chtop"><span class="chip2">' + ("🎯 " + s.m + "월 무지출") + '</span><span class="chip2">🏆 최고 연속 ' + ch.longest + "일</span></div>" +
     '<div class="chmain"><div class="chemo">' + stg[1] + '</div><div class="big num chnum">' + bigN + '<span class="u">일</span></div></div>' +
-    '<div class="chmsg">' + esc(msg) + "</div>" +
+    '<div class="chmsg">' + esc(hmsg) + "</div>" +
     '<div class="chweek">' + wk + "</div>" +
     '<div class="chstage"><div><b>' + stg[1] + " " + stg[2] + "</b> 단계" + (nx ? " · 다음 <b>" + nx[1] + " " + nx[2] + "</b>까지 " + (nx[0] - cur) + "일" : " · 최고 단계예요 👑") + "</div>" +
       (nx ? '<div class="sbar"><i style="width:' + Math.max(4, (cur - stg[0]) / (nx[0] - stg[0]) * 100).toFixed(0) + '%"></i></div>' : "") + "</div>" +
