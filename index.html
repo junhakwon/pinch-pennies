@@ -258,6 +258,30 @@ textarea#pastebox{width:100%;height:220px;border:0;border-radius:14px;background
 .wav.noimg .wph::before{content:attr(data-i);font-weight:700;color:var(--accent)}
 .wav.done .wph{filter:grayscale(1);opacity:.55}
 .wgr{position:absolute;right:-3px;top:-3px;font-size:14px;line-height:1;background:var(--card);border-radius:50%;padding:3px;box-shadow:var(--shadow)}
+.wst{position:absolute;right:-3px;bottom:-3px;font-size:14px;line-height:1;background:var(--card);border-radius:50%;padding:3px;box-shadow:var(--shadow)}
+.wav.ripe{animation:ripe 2.4s ease-in-out infinite}
+@keyframes ripe{0%,100%{transform:none}50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion: reduce){.wav.ripe{animation:none}}
+.wfun{font-size:13px;color:var(--text2);margin-top:12px;line-height:1.5}
+.wtier{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.wtier:first-of-type{border-top:0}
+.wtier .e{width:26px;text-align:center;font-size:18px}
+.wtier .n{flex:1;font-weight:600}
+.wtier .n small{display:block;font-size:12px;color:var(--text2);font-weight:500;margin-top:1px}
+.wtier b{font-variant-numeric:tabular-nums}
+.wtier i{font-style:normal;font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 7px}
+.wping{display:block;width:100%;border:0;border-radius:14px;background:var(--fill);color:var(--text);font-size:15px;font-weight:600;padding:13px;margin:8px 0 0}
+.wping.on{background:var(--accent-soft);color:var(--accent)}
+.wping:active{transform:scale(.98)}
+.wreasons.chk{list-style:none;padding:0}
+.wreasons.chk li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--fill);margin:5px 0;cursor:pointer;transition:background-color .15s}
+.wreasons.chk li::before{content:"";width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--text3);flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff}
+.wreasons.chk li.on{background:var(--good-soft)}
+.wreasons.chk li.on::before{content:"✓";background:var(--good);box-shadow:none}
+.primary:disabled{opacity:.45}
+.wburst{position:fixed;left:50%;bottom:30%;width:0;height:0;pointer-events:none;z-index:40}
+.wburst span{position:absolute;font-size:26px;animation:wb 1.3s cubic-bezier(.2,.7,.3,1) forwards;opacity:0}
+@keyframes wb{0%{opacity:1;transform:translate(0,0) scale(.6)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1.1)}}
 .wok{position:absolute;right:-1px;bottom:-1px;width:22px;height:22px;border-radius:50%;background:var(--good);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}
 .wn{font-size:14px;font-weight:600;margin-top:8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wpr{font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums;margin-top:1px}
@@ -1441,19 +1465,32 @@ window.addEventListener("scroll", hideTip, { passive: true });
 
 // ───────── 사고 싶은 물건 (위시) ─────────
 // 목록은 이 기기(localStorage "pp-wish")에만 저장돼요. 사진은 물건 이름으로 위키백과·위키미디어 공용에서 찾아와요 (이름만 보내요).
-// 규칙: 등록한 날부터 3개월이 지나도 갖고 싶으면 사도 돼요. 10만 원 이상은 주의, 30만 원 이상은 매우 주의.
-var WISH_WAIT_M = 3;
+// 규칙: 비쌀수록 오래 고민해요. 고민 기간이 지나도 갖고 싶으면 사도 돼요. 물건은 그동안 "익어 가요" 🌱 → 🌿 → 🍏 → 🍎
+var WISH_TIERS = [
+  { max: 30000, e: "🍬", t: "소소한 지름", k: "ok", d: 7, wl: "1주", msg: "커피 몇 잔 값이에요. 일주일 뒤에도 생각나면 가볍게 사요." },
+  { max: 100000, e: "🙂", t: "가벼운 지름", k: "ok", d: 14, wl: "2주", msg: "2주만 지켜봐요. 생각보다 금방 잊히는 물건이 많아요." },
+  { max: 300000, e: "⚠️", t: "주의", k: "warn", m: 1, wl: "1개월", msg: "10만 원이 넘어요. 한 달 동안 더 싼 대안이나 중고도 찾아봐요." },
+  { max: 700000, e: "🚨", t: "매우 주의", k: "hot", m: 3, wl: "3개월", msg: "30만 원이 넘는 큰 소비예요. 3개월 뒤 이유 3가지를 다시 읽어 봐요." },
+  { max: 1500000, e: "🔥", t: "큰 결심", k: "hot", m: 6, wl: "6개월", msg: "70만 원이 넘어요. 반년 동안 계속 원하면 그건 진짜 필요한 거예요." },
+  { max: Infinity, e: "🏔️", t: "인생 결정", k: "hot", m: 12, wl: "1년", msg: "150만 원이 넘는 인생급 소비예요. 사계절을 지나 보고 정해요." }
+];
+var COFFEE = 4500;
+function wishTier(p) { p = p || 0; for (var i = 0; i < WISH_TIERS.length; i++) if (p < WISH_TIERS[i].max) return WISH_TIERS[i]; return WISH_TIERS[WISH_TIERS.length - 1]; }
 function addMonths(k, n) {
   var p = keyParts(k), m0 = p.m - 1 + n, y = p.y + Math.floor(m0 / 12), m = ((m0 % 12) + 12) % 12 + 1;
   return dkey(y, m, Math.min(p.d, new Date(y, m, 0).getDate()));
 }
+function wishReady(date, price) { var t = wishTier(price); return t.d ? addDays(date, t.d) : addMonths(date, t.m); }
 function dayDiff(a, b) { var pa = keyParts(a), pb = keyParts(b); return Math.round((Date.UTC(pb.y, pb.m - 1, pb.d) - Date.UTC(pa.y, pa.m - 1, pa.d)) / 86400000); }
 function fmtK(k) { var p = keyParts(k); return p.y + "." + p.m + "." + p.d + " (" + DOW[dow(k)] + ")"; }
 var WISH = (function () {
   if (BOOT.demo) return [
-    { id: 1, name: "에어팟 프로", price: 359000, purpose: "출퇴근길 노이즈 캔슬링", reasons: ["지하철 소음이 커요", "지금 이어폰 배터리가 1시간", "통화 품질"], date: addMonths(TODAY, -4), status: "wait", img: "" },
-    { id: 2, name: "러닝화", price: 129000, purpose: "하프 마라톤 준비", reasons: ["지금 신발 600km 넘음", "무릎 보호", "대회가 3월"], date: addDays(TODAY, -40), status: "wait", img: "" },
-    { id: 3, name: "책상 조명", price: 39000, purpose: "밤에 책 읽기", reasons: ["눈이 피로해요", "방 조명이 어두워요", "오래 써요"], date: addDays(TODAY, -10), status: "wait", img: "" }
+    { id: 1, name: "에어팟 프로", price: 359000, purpose: "출퇴근길 노이즈 캔슬링", reasons: ["지하철 소음이 커요", "지금 이어폰 배터리가 1시간", "통화가 잘 안 들려요"], date: addMonths(TODAY, -4), status: "wait",
+      img: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/AirPods_Pro_%282nd_generation%29.jpg/500px-AirPods_Pro_%282nd_generation%29.jpg", pings: [addDays(TODAY, -3), addDays(TODAY, -20), addDays(TODAY, -51)] },
+    { id: 2, name: "닌텐도 스위치", price: 398000, purpose: "주말에 친구랑 게임", reasons: ["친구들이 다 있어요", "퇴근 후 쉬는 시간", "하고 싶은 게임이 있어요"], date: addDays(TODAY, -40), status: "wait", img: "", pings: [addDays(TODAY, -2)] },
+    { id: 3, name: "맥북 에어", price: 1390000, purpose: "사이드 프로젝트", reasons: ["지금 노트북이 7년 됐어요", "배터리가 30분", "카페에서 작업"], date: addDays(TODAY, -100), status: "wait", img: "" },
+    { id: 4, name: "책상 조명", price: 39000, purpose: "밤에 책 읽기", reasons: ["눈이 피로해요", "방 조명이 어두워요", "오래 써요"], date: addDays(TODAY, -5), status: "wait", img: "" },
+    { id: 5, name: "캠핑 의자", price: 89000, purpose: "한강 피크닉", reasons: ["돗자리는 허리가 아파요", "가벼워요", "가을이에요"], date: addDays(TODAY, -60), status: "gaveup", doneAt: addDays(TODAY, -30), img: "" }
   ];
   try { var a = JSON.parse(LS.get("pp-wish") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
 })();
@@ -1464,34 +1501,36 @@ function saveWish() {
 var wst = { sort: "old", filter: "all" };
 try { var ws0 = JSON.parse(LS.get("pp-wish-view") || "{}"); if (ws0.sort) wst.sort = ws0.sort; } catch (e) {}
 
-function wishGrade(p) {
-  return p >= 300000 ? { k: "hot", t: "매우 주의", e: "🚨" } : p >= 100000 ? { k: "warn", t: "주의", e: "⚠️" } : { k: "ok", t: "가벼운 소비", e: "🙂" };
-}
 function wishState(w) {
-  var ready = addMonths(w.date, WISH_WAIT_M), total = Math.max(1, dayDiff(w.date, ready)), left = dayDiff(TODAY, ready);
-  var done = w.status === "bought" || w.status === "gaveup";
-  return {
-    ready: ready, left: left, done: done, ok: !done && left <= 0,
-    p: done ? 1 : Math.max(0, Math.min(1, 1 - left / total)),
-    waited: Math.max(0, dayDiff(w.date, done && w.doneAt ? w.doneAt : TODAY))
-  };
+  var ready = wishReady(w.date, w.price), total = Math.max(1, dayDiff(w.date, ready)), left = dayDiff(TODAY, ready);
+  var done = w.status === "bought" || w.status === "gaveup", ok = !done && left <= 0;
+  var p = done ? 1 : Math.max(0, Math.min(1, 1 - left / total));
+  var stage = w.status === "bought" ? ["🛍️", "샀어요"] : w.status === "gaveup" ? ["🍃", "놓아줬어요"] : ok ? ["🍎", "다 익었어요"] : p >= 0.67 ? ["🍏", "거의 다 익었어요"] : p >= 0.34 ? ["🌿", "자라는 중"] : ["🌱", "새싹"];
+  return { ready: ready, left: left, done: done, ok: ok, p: p, stage: stage, total: total,
+    waited: Math.max(0, dayDiff(w.date, done && w.doneAt ? w.doneAt : TODAY)), pings: (w.pings || []).length, pingedToday: (w.pings || []).indexOf(TODAY) >= 0 };
 }
 function wishInitial(n) { var c = String(n || "?").trim().charAt(0); return c ? c.toUpperCase() : "?"; }
-// 프로필 사진 + 3개월 진행 링
+// 프로필 사진 + 고민 기간 진행 링 + 등급(위)·익은 정도(아래)
 function wishAv(w, size, noRing) {
-  var s = wishState(w), g = wishGrade(w.price || 0), R = size / 2 - 2.5, C = 2 * Math.PI * R, c = size / 2;
+  var s = wishState(w), g = wishTier(w.price), R = size / 2 - 2.5, C = 2 * Math.PI * R, c = size / 2;
   var col = s.done ? "var(--fixed)" : s.ok ? "var(--good)" : "var(--accent)";
   var ring = noRing ? "" : '<svg class="wring" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + " " + size + '" aria-hidden="true">' +
     '<circle cx="' + c + '" cy="' + c + '" r="' + R + '" fill="none" stroke="var(--line)" stroke-width="3"/>' +
     '<circle cx="' + c + '" cy="' + c + '" r="' + R + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (C * s.p).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 ' + c + " " + c + ')"/></svg>';
   var img = w.img ? '<img src="' + esc(w.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.parentNode.classList.add(\'noimg\');this.remove()">' : "";
-  return '<div class="wav' + (w.img ? "" : " noimg") + (s.done && !noRing ? " done" : "") + '" style="width:' + size + "px;height:" + size + 'px">' + ring +
+  return '<div class="wav' + (w.img ? "" : " noimg") + (s.done && !noRing ? " done" : "") + (s.ok && !noRing ? " ripe" : "") + '" style="width:' + size + "px;height:" + size + 'px">' + ring +
     '<div class="wph" data-i="' + esc(wishInitial(w.name)) + '" style="inset:' + (noRing ? 0 : 6) + "px;font-size:" + Math.round(size * 0.36) + 'px">' + img + "</div>" +
-    (!noRing && g.k !== "ok" ? '<span class="wgr">' + g.e + "</span>" : "") + (!noRing && s.ok ? '<span class="wok">✓</span>' : "") + "</div>";
+    (!noRing ? '<span class="wgr" title="' + esc(g.t) + '">' + g.e + '</span><span class="wst">' + s.stage[0] + "</span>" : "") + "</div>";
 }
 function wishAvail() {
   if (!(SET.budget > 0)) return 0;
   return SET.budget - (SET.fixed || []).reduce(function (a, f) { return a + (Number(f.amount) || 0); }, 0);
+}
+// 값으로 바꿔 보기: 아메리카노 몇 잔, 생활비 며칠치
+function wishEquiv(p) {
+  var out = ["☕ 아메리카노 " + num(Math.round(p / COFFEE)) + "잔"], avail = wishAvail();
+  if (avail > 0) out.push("🍚 생활비 " + Math.max(1, Math.round(p / (avail / 30))) + "일치");
+  return out.join(" · ");
 }
 
 function viewWish() {
@@ -1499,8 +1538,8 @@ function viewWish() {
     '<button class="iconbtn" data-act="wishadd" aria-label="물건 추가">' + I.plus + "</button>" +
     '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button></div></div>";
   if (!WISH.length) {
-    return h + '<div class="card"><div class="empty" style="padding:24px 8px 8px"><div class="e">🎁</div>사고 싶은 물건을 적어 두고<br><b>3개월</b> 동안 기다려 봐요.<br>그때도 갖고 싶으면 사도 괜찮아요.</div>' +
-      '<button class="primary" data-act="wishadd">＋ 첫 물건 등록하기</button></div>' + wishRuleHint();
+    return h + '<div class="card"><div class="empty" style="padding:24px 8px 8px"><div class="e">🌱</div>사고 싶은 물건을 <b>심어</b> 두고<br>값에 맞는 기간만큼 익혀 봐요.<br>다 익을 때까지 갖고 싶으면 사도 괜찮아요.</div>' +
+      '<button class="primary" data-act="wishadd">＋ 첫 물건 심기</button></div>' + wishTierCard();
   }
   var act = WISH.filter(function (w) { return !wishState(w).done; });
   var ready = act.filter(function (w) { return wishState(w).ok; });
@@ -1508,14 +1547,16 @@ function viewWish() {
   var gave = WISH.filter(function (w) { return w.status === "gaveup"; }), bought = WISH.filter(function (w) { return w.status === "bought"; });
   var sum = function (l) { return l.reduce(function (a, w) { return a + (w.price || 0); }, 0); };
   var doneW = gave.concat(bought), avgWait = doneW.length ? Math.round(doneW.reduce(function (a, w) { return a + wishState(w).waited; }, 0) / doneW.length) : 0;
+  var saved = sum(gave);
 
-  h += '<div class="card"><div class="label">기다리는 물건</div><div class="big num">' + act.length + '<span class="u">개</span></div>' +
-    '<div class="sub">' + (act.length ? "모두 사면 " + won(sum(act)) : "지금은 기다리는 물건이 없어요") +
+  h += '<div class="card"><div class="label">익어 가는 물건</div><div class="big num">' + act.length + '<span class="u">개</span></div>' +
+    '<div class="sub">' + (act.length ? "모두 사면 " + won(sum(act)) : "지금은 익어 가는 물건이 없어요") +
     (waiting.length ? " · 다음은 <b>" + esc(waiting[0].name) + "</b> D-" + wishState(waiting[0]).left : "") + "</div>" +
-    (ready.length ? '<button class="cta wready" data-w="' + ready[0].id + '"><span>✅ 3개월을 기다린 물건 ' + ready.length + "개 · 이제 결정해요</span>" + I.chev + "</button>" : "") +
-    '<div class="stats3"><div>참아서 아낀 돈<b>' + (sum(gave) >= 10000 ? short(sum(gave)) + "원" : won(sum(gave))) + "</b></div><div>산 물건<b>" + bought.length + "개</b></div><div>평균 기다림<b>" + (doneW.length ? avgWait + "일" : "–") + "</b></div></div></div>";
+    (ready.length ? '<button class="cta wready" data-w="' + ready[0].id + '"><span>🍎 다 익은 물건 ' + ready.length + "개 · 이제 결정해요</span>" + I.chev + "</button>" : "") +
+    '<div class="stats3"><div>참아서 아낀 돈<b>' + (saved >= 10000 ? short(saved) + "원" : won(saved)) + "</b></div><div>산 물건<b>" + bought.length + "개</b></div><div>평균 고민<b>" + (doneW.length ? avgWait + "일" : "–") + "</b></div></div>" +
+    (saved ? '<div class="wfun">🌱 놓아준 물건 덕분에 ' + wishEquiv(saved) + "을 지켰어요</div>" : "") + "</div>";
 
-  var F = [["all", "전체", WISH.length], ["wait", "기다리는 중", waiting.length], ["ready", "살 수 있어요", ready.length], ["done", "결정함", doneW.length]];
+  var F = [["all", "전체", WISH.length], ["wait", "익는 중", waiting.length], ["ready", "다 익음", ready.length], ["done", "결정함", doneW.length]];
   h += '<div class="chips">' + F.map(function (f) { return '<button class="chip' + (wst.filter === f[0] ? " on" : "") + '" data-wfil="' + f[0] + '">' + f[1] + " " + f[2] + "</button>"; }).join("") +
     '<button class="chip" data-wsort="1">↕ ' + (wst.sort === "old" ? "오래된 순" : "최근 순") + "</button></div>";
 
@@ -1524,54 +1565,96 @@ function viewWish() {
     return wst.filter === "all" || (wst.filter === "wait" && !s.done && !s.ok) || (wst.filter === "ready" && s.ok) || (wst.filter === "done" && s.done);
   }).sort(function (a, b) { var d = a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id; return wst.sort === "old" ? d : -d; });
 
-  h += '<div class="card"><div class="title">' + (wst.sort === "old" ? "먼저 등록한 순서" : "최근 등록한 순서") + "<small>탭하면 자세히</small></div>";
+  h += '<div class="card"><div class="title">' + (wst.sort === "old" ? "먼저 심은 순서" : "최근 심은 순서") + "<small>탭하면 자세히</small></div>";
   if (!list.length) h += '<div class="empty" style="padding:20px">여기에 해당하는 물건이 없어요</div>';
   else h += '<div class="wgrid">' + list.map(function (w) {
     var s = wishState(w);
-    var st2 = w.status === "bought" ? ["done", "샀어요"] : w.status === "gaveup" ? ["done", "안 사기로"] : s.ok ? ["ok", "살 수 있어요"] : ["", "D-" + s.left];
+    var st2 = w.status === "bought" ? ["done", "샀어요"] : w.status === "gaveup" ? ["done", "놓아줬어요"] : s.ok ? ["ok", "다 익었어요"] : ["", "D-" + s.left];
     return '<button class="wp" data-w="' + w.id + '">' + wishAv(w, 78) + '<div class="wn">' + esc(w.name) + '</div><div class="wpr">' + won(w.price || 0) + '</div><div class="ws ' + st2[0] + '">' + st2[1] + "</div></button>";
   }).join("") + "</div>";
-  h += "</div>" + wishRuleHint();
+  h += "</div>" + wishTierCard();
   return h;
 }
-function wishRuleHint() {
-  return '<div class="hint" style="text-align:center;margin:4px 8px 12px">3개월 동안 계속 갖고 싶으면 사도 돼요<br>⚠️ 10만 원 이상은 주의 · 🚨 30만 원 이상은 매우 주의<br>🔒 이 목록은 이 기기에만 저장돼요</div>';
+function wishTierCard() {
+  var cnt = {};
+  WISH.forEach(function (w) { if (!wishState(w).done) { var t = wishTier(w.price).t; cnt[t] = (cnt[t] || 0) + 1; } });
+  var lo = 0;
+  return '<div class="card"><div class="title">고민 기간표<small>비쌀수록 오래 익혀요</small></div>' +
+    WISH_TIERS.map(function (t) {
+      var range = t.max === Infinity ? short(lo) + "원 이상" : (lo ? short(lo) + "~" : "") + short(t.max) + "원 미만";
+      lo = t.max;
+      return '<div class="wtier"><span class="e">' + t.e + '</span><span class="n">' + t.t + "<small>" + range + '</small></span><b>' + t.wl + "</b>" + (cnt[t.t] ? '<i>' + cnt[t.t] + "</i>" : "") + "</div>";
+    }).join("") +
+    '<div class="hint" style="margin-top:10px">🌱 새싹 → 🌿 자라는 중 → 🍏 거의 다 → 🍎 다 익음 · 🔒 이 목록은 이 기기에만 저장돼요</div></div>';
+}
+
+// 작은 축하 효과
+function wishBurst(emojis) {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var box = document.createElement("div"); box.className = "wburst";
+  for (var i = 0; i < 16; i++) {
+    var sp = document.createElement("span");
+    sp.textContent = emojis[i % emojis.length];
+    sp.style.setProperty("--x", (Math.random() * 240 - 120).toFixed(0) + "px");
+    sp.style.setProperty("--y", (-180 - Math.random() * 200).toFixed(0) + "px");
+    sp.style.setProperty("--r", (Math.random() * 120 - 60).toFixed(0) + "deg");
+    sp.style.animationDelay = (Math.random() * 0.15).toFixed(2) + "s";
+    box.appendChild(sp);
+  }
+  document.body.appendChild(box);
+  setTimeout(function () { box.remove(); }, 1600);
 }
 
 function openWish(id) {
   var w = WISH.filter(function (x) { return x.id === id; })[0];
   if (!w) return;
-  var s = wishState(w), g = wishGrade(w.price || 0), sh = document.getElementById("sheet"), avail = wishAvail();
+  var s = wishState(w), g = wishTier(w.price), sh = document.getElementById("sheet"), avail = wishAvail();
   var h = '<div class="grab"></div><div class="wdh">' + wishAv(w, 116) + '<div class="dn">' + esc(w.name) + "</div>" +
-    '<div class="da num">' + won(w.price || 0) + ' <span class="gtag ' + g.k + '">' + g.e + " " + g.t + "</span></div></div>";
-  if (w.status === "bought") h += '<div class="wcount done"><b>🛍️ ' + fmtK(w.doneAt || TODAY) + "에 샀어요</b><span>" + s.waited + "일 기다렸어요</span></div>";
-  else if (w.status === "gaveup") h += '<div class="wcount done"><b>🌱 안 사기로 했어요 · ' + won(w.price || 0) + " 아꼈어요</b><span>" + s.waited + "일 기다려 보고 정했어요</span></div>";
+    '<div class="da num">' + won(w.price || 0) + ' <span class="gtag ' + g.k + '">' + g.e + " " + g.t + " · " + g.wl + " 고민</span></div>" +
+    '<div class="wfun" style="margin-top:6px">' + wishEquiv(w.price || 0) + "</div></div>";
+  if (w.status === "bought") h += '<div class="wcount done"><b>🛍️ ' + fmtK(w.doneAt || TODAY) + "에 샀어요</b><span>" + s.waited + "일 고민했어요" + (s.pings ? " · " + s.pings + "번 다시 원했어요" : "") + "</span></div>";
+  else if (w.status === "gaveup") h += '<div class="wcount done"><b>🍃 놓아줬어요 · ' + won(w.price || 0) + " 아꼈어요</b><span>" + s.waited + "일 고민해 보고 정했어요</span></div>";
   else h += '<div class="wcount' + (s.ok ? " ok" : "") + '">' +
-    (s.ok ? "<b>✅ 3개월을 기다렸어요</b><span>" + s.waited + "일째 갖고 싶은 물건이에요. 아래 이유가 지금도 맞다면 사도 괜찮아요.</span>"
-          : "<b>D-" + s.left + " · " + fmtK(s.ready) + "부터 살 수 있어요</b><span>" + s.waited + "일째 기다리는 중 · 3개월 중 " + Math.round(s.p * 100) + "%</span>") +
+    (s.ok ? "<b>🍎 다 익었어요</b><span>" + s.waited + "일 동안 " + (s.pings ? s.pings + "번 다시 원했어요" : "기다렸어요") + ". 아래 이유 3가지가 아직 그대로인지 하나씩 눌러 확인해 봐요.</span>"
+          : "<b>" + s.stage[0] + " " + s.stage[1] + " · D-" + s.left + "</b><span>" + fmtK(s.ready) + "에 다 익어요 · " + g.wl + " 중 " + Math.round(s.p * 100) + "% 지났어요</span>") +
     '<div class="progress"><i style="width:' + (s.p * 100).toFixed(1) + '%"></i></div></div>';
-  var gmsg = g.k === "hot" ? "30만 원이 넘는 큰 소비예요. 3개월 뒤 이유 3가지를 다시 읽어 보고, 하나라도 흐려졌다면 한 번 더 기다려요."
-    : g.k === "warn" ? "10만 원이 넘어요. 기다리는 동안 더 싼 대안이나 중고가 있는지 찾아봐요." : "가벼운 소비지만 3개월 규칙은 똑같아요.";
+  if (!s.done && !s.ok) h += '<button class="wping' + (s.pingedToday ? " on" : "") + '" data-wa="ping">' + (s.pingedToday ? "💭 오늘도 갖고 싶다고 체크했어요 · " + s.pings + "번째" : "💭 오늘도 갖고 싶어요" + (s.pings ? " · 지금까지 " + s.pings + "번" : "")) + "</button>";
+  var gmsg = g.msg;
   if (avail > 0 && w.price) {
     var pct = Math.round(w.price / avail * 100);
     gmsg += " 한 달 생활비 한도(" + won(avail) + ")의 <b>" + pct + "%</b>" + (pct >= 100 ? "로, 한 달 생활비보다 비싸요." : "예요.");
   }
   h += '<div class="wnote">' + gmsg + "</div>";
-  h += '<div class="kv"><span>등록한 날</span><b>' + fmtK(w.date) + "</b></div>";
-  h += '<div class="kv"><span>살 수 있는 날</span><b>' + fmtK(s.ready) + "</b></div>";
+  h += '<div class="kv"><span>심은 날</span><b>' + fmtK(w.date) + "</b></div>";
+  h += '<div class="kv"><span>다 익는 날</span><b>' + fmtK(s.ready) + "</b></div>";
   h += '<div class="kv"><span>목적</span><b>' + esc(w.purpose || "") + "</b></div>";
-  h += '<div class="kv col"><span>사고 싶은 이유 3가지</span><ol class="wreasons">' + (w.reasons || []).map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ol></div>";
+  var check = s.ok;
+  h += '<div class="kv col"><span>사고 싶은 이유 3가지' + (check ? " · 아직 그대로면 눌러요" : "") + '</span><ol class="wreasons' + (check ? " chk" : "") + '">' +
+    (w.reasons || []).map(function (r, i) { return "<li" + (check ? ' data-rc="' + i + '"' : "") + ">" + esc(r) + "</li>"; }).join("") + "</ol></div>";
   if (!s.done) {
-    if (s.ok) h += '<button class="primary" data-wa="buy">🛍️ 샀어요</button><button class="ghost" data-wa="gaveup">🌱 이제 안 사도 돼요</button>';
-    else h += '<button class="ghost" data-wa="gaveup">🌱 참을래요 · 안 사기로 했어요</button><button class="link" data-wa="early" style="width:100%;color:var(--text2);font-size:14px">기다리지 않고 샀어요</button>';
-  } else h += '<button class="ghost" data-wa="rewait">다시 기다리는 목록으로</button>';
+    if (s.ok) h += '<button class="primary" data-wa="buy" id="wbuy" disabled>이유 0 / 3 확인</button><button class="ghost" data-wa="gaveup">🍃 이제 안 사도 돼요</button>';
+    else h += '<button class="ghost" data-wa="gaveup">🍃 열기가 식었어요 · 안 살래요</button><button class="link" data-wa="early" style="width:100%;color:var(--text2);font-size:14px">기다리지 않고 샀어요</button>';
+  } else h += '<button class="ghost" data-wa="rewait">다시 익히기</button>';
   h += '<div class="suggest" style="margin-top:10px"><button class="no" data-wa="edit" style="flex:1">✏️ 수정</button><button class="no" data-wa="del" style="flex:1;color:var(--bad)">삭제</button></div>';
   sh.innerHTML = h;
-  var delArmed = false, earlyArmed = false;
+  var delArmed = false, earlyArmed = false, checked = {};
   sh.onclick = function (ev) {
-    var b = ev.target.closest("[data-wa]"); if (!b) return;
+    var rc = ev.target.closest("[data-rc]");
+    if (rc) {
+      var k = rc.getAttribute("data-rc"); checked[k] = !checked[k]; rc.classList.toggle("on", !!checked[k]);
+      var n = Object.keys(checked).filter(function (x) { return checked[x]; }).length, bb = document.getElementById("wbuy");
+      bb.disabled = n < 3; bb.textContent = n < 3 ? "이유 " + n + " / 3 확인" : "🛍️ 이유가 그대로예요 · 샀어요";
+      return;
+    }
+    var b = ev.target.closest("[data-wa]"); if (!b || b.disabled) return;
     var a = b.getAttribute("data-wa");
     if (a === "edit") { openWishForm(w.id); return; }
+    if (a === "ping") {
+      if (s.pingedToday) { toast("오늘은 이미 체크했어요 · 내일 또 눌러 주세요"); return; }
+      w.pings = (w.pings || []).concat([TODAY]); saveWish(); wishBurst(["💭", "✨"]);
+      toast("💭 " + w.pings.length + "번째로 다시 원했어요 · " + (wishState(w).left) + "일 남았어요");
+      openWish(w.id); renderApp(); return;
+    }
     if (a === "del") {
       if (!delArmed) { delArmed = true; b.textContent = "한 번 더 누르면 삭제"; return; }
       var i = WISH.indexOf(w), copy = WISH.slice();
@@ -1579,14 +1662,15 @@ function openWish(id) {
       toastAction("‘" + w.name + "’ 삭제했어요", "되돌리기", function () { WISH = copy; saveWish(); renderApp(); });
       return;
     }
-    if (a === "early" && !earlyArmed) { earlyArmed = true; b.textContent = "3개월 전이에요. 한 번 더 누르면 산 것으로 기록해요"; b.style.color = "var(--bad)"; return; }
+    if (a === "early" && !earlyArmed) { earlyArmed = true; b.textContent = "아직 덜 익었어요. 한 번 더 누르면 산 것으로 기록해요"; b.style.color = "var(--bad)"; return; }
     if (a === "buy" || a === "early" || a === "gaveup") {
       var prev = { status: w.status, doneAt: w.doneAt };
       w.status = a === "gaveup" ? "gaveup" : "bought"; w.doneAt = TODAY; saveWish(); closeSheet(); renderApp();
-      toastAction(a === "gaveup" ? "안 사기로 했어요 · " + won(w.price || 0) + " 아꼈어요 🌱" : "산 것으로 기록했어요 🛍️", "되돌리기", function () { w.status = prev.status; w.doneAt = prev.doneAt; saveWish(); renderApp(); });
+      if (a === "gaveup") wishBurst(["🍃", "💸", "✨", "🌱"]); else if (a === "buy") wishBurst(["🎉", "🛍️", "✨", "🍎"]);
+      toastAction(a === "gaveup" ? "놓아줬어요 · " + won(w.price || 0) + " 아꼈어요 🍃" : a === "buy" ? "잘 익혀서 샀어요 🎉" : "산 것으로 기록했어요", "되돌리기", function () { w.status = prev.status; w.doneAt = prev.doneAt; saveWish(); renderApp(); });
       return;
     }
-    if (a === "rewait") { w.status = "wait"; delete w.doneAt; saveWish(); closeSheet(); renderApp(); toast("다시 기다리는 목록으로 옮겼어요"); }
+    if (a === "rewait") { w.status = "wait"; delete w.doneAt; saveWish(); closeSheet(); renderApp(); toast("다시 익히는 중이에요 🌱"); }
   };
   SHEET_AT = Date.now();
   document.body.classList.add("sheet-open");
@@ -1620,6 +1704,22 @@ function wishImages(name) {
     return out;
   });
 }
+// 사진이 없는 물건은 목록을 열 때 알아서 찾아 붙여요 (직접 고른 사진은 건드리지 않아요)
+var WIMG_TRIED = {}, WIMG_BUSY = false;
+function wishAutoImages() {
+  if (WIMG_BUSY) return;
+  var w = WISH.filter(function (x) { return !x.img && !x.own && x.name && !WIMG_TRIED[x.id]; })[0];
+  if (!w) return;
+  WIMG_BUSY = true; WIMG_TRIED[w.id] = 1;
+  wishImages(w.name).then(function (list) {
+    WIMG_BUSY = false;
+    if (list.length && !w.img && !w.own) {
+      w.img = list[0]; w.imgs = list.slice(0, 8); saveWish();
+      if (st.tab === "wish" && !document.body.classList.contains("sheet-open")) renderApp();
+    }
+    setTimeout(wishAutoImages, 400);
+  });
+}
 // 앨범에서 고른 사진: 가운데를 정사각형으로 잘라 360px로 줄여서 저장
 function shrinkPhoto(file) {
   return new Promise(function (ok, bad) {
@@ -1641,38 +1741,43 @@ function openWishForm(id) {
   d.imgs = d.imgs || []; d.reasons = (d.reasons || []).concat(["", "", ""]).slice(0, 3);
   var sh = document.getElementById("sheet"), searched = orig ? d.name : "", seq = 0, T = null;
   var inp = function (idn, ph, v, extra) { return '<input class="tin" id="' + idn + '" placeholder="' + ph + '" value="' + esc(v || "") + '"' + (extra || "") + ">"; };
-  sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">' + (orig ? "물건 수정" : "사고 싶은 물건 등록") + "</div>" +
+  sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">' + (orig ? "물건 수정" : "🌱 사고 싶은 물건 심기") + "</div>" +
     '<div class="wpick"><div id="wav"></div><div style="min-width:0"><div class="hint" id="wimgst" style="margin:0"></div><div class="btns">' +
     '<button class="minibtn" data-wf="next">🔄 다른 사진</button><button class="minibtn" data-wf="pick">🖼️ 내 사진</button><button class="minibtn" data-wf="query">🔍 다른 이름으로</button></div></div>' +
     '<input type="file" id="wfile" accept="image/*" hidden></div>' +
     '<div class="wf"><div class="field"><label>물건 이름</label>' + inp("wname", "예) 에어팟 프로", d.name, ' autocomplete="off"') + "</div>" +
-    '<div class="field"><label>가격</label>' + inp("wprice", "예) 359,000", d.price ? num(d.price) : "", ' inputmode="numeric" autocomplete="off"') + '<div class="wgp" id="wgp"></div></div>' +
+    '<div class="field"><label>가격 <small>비쌀수록 오래 고민해요</small></label>' + inp("wprice", "예) 359,000", d.price ? num(d.price) : "", ' inputmode="numeric" autocomplete="off"') + '<div class="wgp" id="wgp"></div></div>' +
     '<div class="field"><label>목적 <small>어디에 쓰려고요?</small></label>' + inp("wpurp", "예) 출퇴근길 노이즈 캔슬링", d.purpose) + "</div>" +
-    '<div class="field"><label>사고 싶은 이유 3가지 <small>3개월 뒤에 다시 읽어 봐요</small></label><div class="rwrap">' +
+    '<div class="field"><label>사고 싶은 이유 3가지 <small>다 익으면 다시 확인해요</small></label><div class="rwrap">' +
     [0, 1, 2].map(function (i) { return inp("wr" + i, ["첫 번째 이유", "두 번째 이유", "세 번째 이유"][i], d.reasons[i]); }).join("") + "</div></div>" +
-    '<div class="field"><label>등록한 날 <small>예전부터 갖고 싶었다면 그날로</small></label><input class="tin" type="date" id="wdate" max="' + TODAY + '" value="' + esc(d.date) + '"><div class="hint" id="wready"></div></div>' +
-    '<button class="primary" id="wsave">' + (orig ? "저장" : "등록하기") + "</button></div>";
+    '<div class="field"><label>심은 날 <small>예전부터 갖고 싶었다면 그날로</small></label><input class="tin" type="date" id="wdate" max="' + TODAY + '" value="' + esc(d.date) + '"><div class="hint" id="wready"></div></div>' +
+    '<button class="primary" id="wsave">' + (orig ? "저장" : "🌱 심기") + "</button></div>";
   function $(x) { return document.getElementById(x); }
+  function priceNow() { return Number(String($("wprice").value).replace(/[^0-9]/g, "")) || 0; }
   function photo(msg) {
     $("wav").innerHTML = wishAv(d, 92, true);
-    $("wimgst").textContent = msg != null ? msg : d.own ? "내가 고른 사진이에요" : d.img ? "인터넷에서 찾은 사진 " + (Math.max(0, d.imgs.indexOf(d.img)) + 1) + " / " + d.imgs.length : d.name ? "사진을 못 찾았어요 · 내 사진을 골라 주세요" : "이름을 적으면 사진을 찾아와요";
+    $("wimgst").textContent = msg != null ? msg : d.own ? "내가 고른 사진이에요" : d.img ? "인터넷에서 찾은 사진 " + (Math.max(0, d.imgs.indexOf(d.img)) + 1) + " / " + Math.max(1, d.imgs.length) : d.name ? "사진을 못 찾았어요 · 내 사진을 골라 주세요" : "이름을 적으면 사진을 찾아와요";
   }
   function search(q) {
     q = String(q || "").trim(); if (!q) { photo(); return; }
     var my = ++seq; photo("사진 찾는 중…");
     wishImages(q).then(function (list) {
       if (my !== seq) return;
-      searched = q;
-      if (d.own) { d.imgs = list; photo(); return; }
-      d.imgs = list; d.img = list[0] || ""; photo();
+      searched = q; d.imgs = list;
+      if (!d.own) d.img = list[0] || "";
+      photo();
     });
   }
   function grade() {
-    var p = Number(String($("wprice").value).replace(/[^0-9]/g, "")) || 0, g = wishGrade(p), avail = wishAvail();
-    $("wgp").innerHTML = p ? '<span class="gtag ' + g.k + '">' + g.e + " " + g.t + "</span>" + (avail > 0 ? " 한 달 생활비 한도의 " + Math.round(p / avail * 100) + "%" : "") : "";
+    var p = priceNow(), g = wishTier(p), avail = wishAvail();
+    $("wgp").innerHTML = p ? '<span class="gtag ' + g.k + '">' + g.e + " " + g.t + " · " + g.wl + " 고민</span> " + wishEquiv(p) + (avail > 0 ? " · 생활비 한도의 " + Math.round(p / avail * 100) + "%" : "") : "";
+    readyLine();
   }
-  function readyLine() { var v = $("wdate").value || TODAY; $("wready").textContent = "→ " + fmtK(addMonths(v, WISH_WAIT_M)) + "부터 살 수 있어요"; }
-  photo(); grade(); readyLine();
+  function readyLine() {
+    var v = $("wdate").value || TODAY, p = priceNow();
+    $("wready").textContent = p ? "→ " + fmtK(wishReady(v, p)) + "에 다 익어요" : "가격을 적으면 다 익는 날을 알려 줘요";
+  }
+  photo(); grade();
   if (orig && !d.img && d.name) search(d.name);
   $("wname").addEventListener("input", function () {
     d.name = $("wname").value; clearTimeout(T);
@@ -1696,26 +1801,28 @@ function openWishForm(id) {
       var a = b.getAttribute("data-wf");
       if (a === "pick") $("wfile").click();
       if (a === "next") {
-        if (!d.imgs.length) { search($("wname").value); return; }
+        if (!d.imgs.length) { d.own = false; search($("wname").value); return; }
         var i = d.imgs.indexOf(d.img); d.img = d.imgs[(i + 1) % d.imgs.length]; d.own = false; photo();
       }
       if (a === "query") { var q = prompt("사진을 찾을 검색어 (영어 이름이 잘 찾아져요)", $("wname").value); if (q) { d.own = false; search(q); } }
       return;
     }
     if (ev.target.closest("#wsave")) {
-      var name = $("wname").value.trim(), price = Number(String($("wprice").value).replace(/[^0-9]/g, "")) || 0, purpose = $("wpurp").value.trim();
+      var name = $("wname").value.trim(), price = priceNow(), purpose = $("wpurp").value.trim();
       var reasons = [0, 1, 2].map(function (i) { return $("wr" + i).value.trim(); }), date = $("wdate").value || TODAY;
       if (!name) { toast("물건 이름을 적어 주세요"); $("wname").focus(); return; }
-      if (!price) { toast("가격을 적어 주세요 · 주의 등급을 정할 때 써요"); $("wprice").focus(); return; }
+      if (!price) { toast("가격을 적어 주세요 · 고민 기간을 정할 때 써요"); $("wprice").focus(); return; }
       if (!purpose) { toast("목적을 적어 주세요"); $("wpurp").focus(); return; }
       var miss = reasons.indexOf("");
-      if (miss >= 0) { toast("이유 3가지를 모두 적어 주세요 · 3개월 뒤에 다시 읽어 볼 거예요"); $("wr" + miss).focus(); return; }
+      if (miss >= 0) { toast("이유 3가지를 모두 적어 주세요 · 다 익으면 다시 확인해요"); $("wr" + miss).focus(); return; }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > TODAY) date = TODAY;
-      var rec = { name: name, price: price, purpose: purpose, reasons: reasons, date: date, img: d.img || "", imgs: d.own ? d.imgs.slice(0, 8) : d.imgs.slice(0, 8), own: !!d.own };
+      var rec = { name: name, price: price, purpose: purpose, reasons: reasons, date: date, img: d.img || "", imgs: d.imgs.slice(0, 8), own: !!d.own };
       if (orig) Object.assign(orig, rec);
-      else { rec.id = Date.now(); rec.status = "wait"; WISH.push(rec); }
+      else { rec.id = Date.now(); rec.status = "wait"; rec.pings = []; WISH.push(rec); }
       saveWish(); closeSheet(); renderApp();
-      toast(orig ? "저장했어요" : "등록했어요 · " + fmtK(addMonths(date, WISH_WAIT_M)) + "부터 살 수 있어요");
+      if (!orig) wishBurst(["🌱", "✨"]);
+      var t = wishTier(price);
+      toast(orig ? "저장했어요" : "🌱 심었어요 · " + t.wl + " 뒤 " + fmtK(wishReady(date, price)) + "에 다 익어요");
     }
   };
   SHEET_AT = Date.now();
@@ -1742,6 +1849,7 @@ function renderApp() {
     return '<button class="' + (st.tab === t[0] ? "on" : "") + '" data-tab="' + t[0] + '" aria-label="' + t[1] + '">' + t[2] + t[1] + "</button>";
   }).join("");
   if (st.tab === "analysis") { drawCum(s); drawDaily(s); drawWeekday(s); }
+  if (st.tab === "wish") setTimeout(wishAutoImages, 300);
   var q = document.getElementById("q");
   if (q) q.addEventListener("input", function () { st.q = q.value; var pos = q.selectionStart; renderApp(); var nq = document.getElementById("q"); nq.focus(); try { nq.setSelectionRange(pos, pos); } catch (e) {} });
 }
