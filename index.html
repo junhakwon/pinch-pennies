@@ -737,6 +737,22 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .cw.more i{background:var(--glass);color:var(--accent-ink);font-size:12px}
 .cw.none i{background:transparent;box-shadow:inset 0 0 0 2px var(--line2);color:var(--text3)}
 .cw.none{width:64px}
+/* 코인 지갑 */
+.coincard{background:linear-gradient(160deg,#fff6dc 0%,#fffaf0 45%,var(--card) 100%)}
+@media (prefers-color-scheme: dark){.coincard{background:linear-gradient(160deg,#3a3016 0%,#2a2619 45%,var(--card) 100%)}}
+.cctop{display:flex;align-items:center;gap:16px}
+.ccoin{font-size:54px;line-height:1;filter:drop-shadow(0 8px 14px rgba(180,140,40,.35));animation:coinflip 5s ease-in-out infinite}
+@keyframes coinflip{0%,70%,100%{transform:rotateY(0) translateY(0)}80%{transform:rotateY(180deg) translateY(-6px)}90%{transform:rotateY(360deg) translateY(0)}}
+@media (prefers-reduced-motion: reduce){.ccoin{animation:none}}
+.coincard .big{margin-top:2px}
+.ccrow{display:flex;flex-wrap:wrap;gap:2px;font-size:22px;margin:12px 0 2px;align-items:center}
+.ccrow span{animation:floaty 3s ease-in-out infinite}
+.ccrow span:nth-child(2n){animation-delay:-1.5s}
+.ccrow em{font-style:normal;font-size:14px;font-weight:700;color:var(--text2);margin-left:6px}
+.ccnext{background:var(--glass);border-radius:16px;padding:12px 14px;margin-top:14px;font-size:14px;color:var(--text2)}
+.ccnext b{color:var(--text-strong)}
+.ccnext .sbar i{background:linear-gradient(90deg,#ffd45c,#f5a623)}
+.coinbtn{margin-top:14px}
 </style>
 </head>
 <body>
@@ -1565,6 +1581,22 @@ function fxLock(on) {
     var lk = Object.assign({}, SET.fixedLocks || {}); lk[k] = prev; SET = Object.assign({}, SET, { fixedLocks: lk }); send({ type: "settings", settings: SET }); reparse(); renderApp(); toast("🔒 다시 잠갔어요");
   }, 5000);
 }
+var COINS = { used: [], seen: -1 };
+try { COINS = Object.assign(COINS, JSON.parse(LS.get("pp-coins") || "{}") || {}); } catch (e) {}
+function saveCoins() { if (!BOOT.demo) LS.set("pp-coins", JSON.stringify(COINS)); }
+function coinStats(ch) {
+  var g = Math.max(1, SET.goal || 10), earned = 0;
+  Object.keys(ch.monthZero || {}).forEach(function (k) { earned += Math.floor(ch.monthZero[k] / g); });
+  var cur = (ch.monthZero || {})[TODAY.slice(0, 7)] || 0;
+  return { goal: g, earned: earned, used: COINS.used.length, avail: Math.max(0, earned - COINS.used.length), cur: cur, toNext: g - (cur % g) };
+}
+function useCoin() {
+  var c = coinStats(challenge(ENTRIES, TODAY, SET.exclude));
+  if (!c.avail) { toast("코인이 아직 없어요 · 무지출 " + c.toNext + "일만 더!"); return; }
+  COINS.used.push(TODAY); saveCoins(); renderApp();
+  if (typeof wishBurst === "function") wishBurst(["🧊", "☕", "🪙", "✨"]);
+  toastAction("🧊 아아 한 잔 쿠폰을 썼어요! 맛있게 마셔요 · 남은 코인 " + (c.avail - 1) + "개", "되돌리기", function () { COINS.used.pop(); saveCoins(); renderApp(); toast("코인을 돌려놨어요 🪙"); }, 5000);
+}
 function openMonthPicker() {
   var sh = document.getElementById("sheet"), nowK = NOW.getFullYear() * 12 + NOW.getMonth();
   var h = '<div class="grab"></div><div class="title">달 고르기</div><div class="mlist">';
@@ -1805,6 +1837,23 @@ function viewChallenge() {
   var gmsg = s.noSpend >= goal ? "🎉 목표 달성! 멋져요" : s.isCurrent ? (remain <= left ? "💪 남은 " + left + "일 중 " + remain + "일만 더 지키면 돼요" : "🌧️ 이번 달은 목표가 어려워졌어요. 다음 달 다시!") : s.isFuture ? "🗓️ " + s.m + "월 목표 " + goal + "일 · 아직 시작 전이에요" : "목표까지 " + remain + "일 남았었어요";
   h += '<div class="card goalcard"><div class="gtop"><span>🎯 ' + s.m + "월 목표</span><b>" + s.noSpend + " / " + goal + "일</b></div>" +
     '<div class="gbar' + (p >= 1 ? " done" : "") + '"><i style="width:' + Math.max(p ? 3 : 0, p * 100).toFixed(1) + '%"></i><em>🏁</em></div><div class="sub" style="margin:0">' + esc(gmsg) + "</div></div>";
+
+  // 🪙 코인 지갑
+  var cs = coinStats(ch), shown = Math.min(cs.avail, 12);
+  h += '<div class="card coincard"><div class="cctop"><div class="ccoin">🪙</div><div><div class="label">내 코인 · 🧊 아아 쿠폰</div><div class="big num">' + cs.avail + '<span class="u">개</span></div></div></div>' +
+    '<div class="sub">무지출 <b>' + cs.goal + "일</b>마다 🪙 1개 · 코인 1개 = 🧊 아이스 아메리카노 1잔</div>" +
+    (cs.avail ? '<div class="ccrow">' + new Array(shown + 1).join("<span>🪙</span>") + (cs.avail > shown ? "<em>+" + (cs.avail - shown) + "</em>" : "") + "</div>" : "") +
+    (s.isCurrent ? '<div class="ccnext"><div>다음 코인까지 무지출 <b>' + cs.toNext + "일</b></div>" + '<div class="sbar"><i style="width:' + Math.max(4, (cs.goal - cs.toNext) / cs.goal * 100).toFixed(0) + '%"></i></div></div>' : "") +
+    '<button class="primary coinbtn" data-act="coinuse"' + (cs.avail ? "" : " disabled") + ">" + (cs.avail ? "🧊 아아 한 잔 마시기 · 코인 1개" : "코인을 모으면 아아를 마실 수 있어요") + "</button>" +
+    (cs.used ? '<div class="hint" style="text-align:center;margin-top:10px">지금까지 아아 ' + cs.used + "잔 · 마지막 " + fmtShortK(COINS.used[COINS.used.length - 1]) + "</div>" : "") + "</div>";
+  // 새 코인을 따면 축하
+  if (!BOOT.demo && s.isCurrent) {
+    if (COINS.seen < 0) { COINS.seen = cs.earned; saveCoins(); }
+    else if (cs.earned > COINS.seen) {
+      var gotN = cs.earned - COINS.seen; COINS.seen = cs.earned; saveCoins();
+      setTimeout(function () { toast("🪙 코인 " + gotN + "개 획득! 아이스 아메리카노 한 잔 쿠폰이에요 🧊"); if (typeof wishBurst === "function") wishBurst(["🪙", "✨", "🧊"]); }, 400);
+    }
+  }
 
   h += '<div class="card"><div class="title">' + s.m + "월 달력<small>칸을 탭하면 금액</small></div>" + calendar(s, true) + "</div>";
 
@@ -2785,6 +2834,7 @@ document.addEventListener("click", function (ev) {
     if (act === "settings") openSettings();
     if (act === "month") openMonthPicker();
     if (act === "fxlock" || act === "fxunlock") { fxLock(act === "fxlock"); return; }
+    if (act === "coinuse") { useCoin(); return; }
     if (act === "tipnext") { nextTip(); renderApp(); return; }
     if (act === "wishadd") openWishForm(null);
     if (act === "clipclose") { CLIP.show = false; renderApp(); return; }
