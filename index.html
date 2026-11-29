@@ -649,7 +649,7 @@ function monthStats(entries, y, m, today, settings, cards) {
   s.fixedPlan = s.fixed.reduce(function (a, f) { return a + f.amount; }, 0);
   s.fixedPaid = s.fixed.reduce(function (a, f) { return a + f.paid; }, 0);
   s.fixedDone = s.fixed.filter(function (f) { return f.amount > 0 && f.paid >= f.amount; }).length;
-  // 이체형(데이트 통장 등)은 메모 지출이 아니라서 생활비 계산에서는 빼지 않아요
+  // 이체형(통장 이체 등)은 메모 지출이 아니라서 생활비 계산에서는 빼지 않아요
   s.transferPaid = s.fixed.reduce(function (a, f) { return a + (f.transfer ? f.paid : 0); }, 0);
   s.variable = s.total - (s.fixedPaid - s.transferPaid);
   s.avail = budget - s.fixedPlan;
@@ -698,11 +698,19 @@ function ingest(text) {
 }
 
 // 메모 안 설정 줄: "예산: 800,000" · "목표: 10" · "제외: 이체, 적금"
+//   "고정비: 적금 통장 100,000 이체" (줄마다 하나, 끝에 '이체'면 메모에서 찾지 않고 매달 납부 처리) · "고정비 시작: 2026.11"
+// 메모는 어디서 열든 똑같이 들어와서, 홈 화면 앱과 Safari의 저장 공간이 달라도 설정이 따라가요.
 function parseConfig(text) {
   var cfg = {};
   String(text || "").split(/\r?\n/).forEach(function (raw) {
-    var m = raw.trim().match(/^(예산|목표|제외)\s*[:：]\s*(.+)$/);
+    var m = raw.trim().match(/^(예산|목표|제외|고정비\s*시작|고정비)\s*[:：]\s*(.+)$/);
     if (!m) return;
+    if (m[1] === "고정비") {
+      var fm = m[2].trim().match(/^(.*?)\s*([\d,]+)\s*원?\s*(이체)?\s*$/);
+      if (fm && fm[1]) { var fo = { name: fm[1].trim(), amount: parseInt(fm[2].replace(/,/g, ""), 10) || 0 }; if (fm[3]) fo.transfer = true; (cfg.fixed = cfg.fixed || []).push(fo); }
+      return;
+    }
+    if (/^고정비\s*시작$/.test(m[1])) { var ym = m[2].match(/(\d{4})\D+(\d{1,2})/); if (ym) cfg.fixedFrom = ym[1] + "-" + pad2(+ym[2]); return; }
     if (m[1] === "예산") cfg.budget = parseAmount(m[2]);
     if (m[1] === "목표") cfg.goal = parseInt(m[2].replace(/[^0-9]/g, ""), 10) || undefined;
     if (m[1] === "제외") cfg.exclude = m[2].split(/[,，·]/).map(function (x) { return x.trim(); }).filter(Boolean);
@@ -851,6 +859,12 @@ var NOTE = LS.get("pp-note");
 if (!NOTE && /[?&]demo/.test(location.search)) { NOTE = demoNote(); BOOT.demo = true; }
 var PARSED = NOTE ? parseNote(NOTE, CARD_LIST) : null;
 var NOTE_CFG = NOTE ? parseConfig(NOTE) : {};
+// 메모에 고정비 시작 달이 없으면: 처음 본 달부터 (이 기기에 기억)
+if (NOTE_CFG.fixed && !NOTE_CFG.fixedFrom && !BOOT.demo) {
+  var lsFrom = ""; try { lsFrom = (JSON.parse(LS.get("pp-settings") || "{}") || {}).fixedFrom || ""; } catch (e) {}
+  if (!lsFrom) { lsFrom = new Date().getFullYear() + "-" + pad2(new Date().getMonth() + 1); LS.set("pp-fixfrom-memo", lsFrom); }
+  NOTE_CFG.fixedFrom = LS.get("pp-fixfrom-memo") || lsFrom;
+}
 var DATE_ISSUES = NOTE && !BOOT.demo ? dateIssues(NOTE) : [];
 var LS_SET = {};
 try { LS_SET = JSON.parse(LS.get("pp-settings") || "{}"); } catch (e) {}
@@ -1503,7 +1517,7 @@ function openSettings() {
     var FT = draft.fixed.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
     h += '<div class="field"><label>매달 고정비 · 예산에서 먼저 빼둬요</label>' +
       draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 이체" : "메모 확인") + '</button></span><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
-      '<div class="fixin"><input class="tin" id="fxn" placeholder="이름 (예: 넷플릭스)"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
+      (NOTE_CFG.fixed ? '<div class="hint" style="color:var(--accent)">메모의 ‘고정비:’ 줄이 우선이에요. 바꾸려면 메모를 고쳐 주세요.</div>' : "") + '<div class="fixin"><input class="tin" id="fxn" placeholder="이름 (예: 넷플릭스)"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
       (draft.fixed.length ? '<div class="hint">합계 ' + won(FT) + (draft.budget ? " · 생활비 한도 = 예산 " + won(draft.budget) + " − 고정비 = <b>" + won(draft.budget - FT) + "</b>" : "") + "</div>" : "") + "</div>";
     h += '<div class="field"><label>한 달 무지출 목표</label><div class="stepper"><button data-g="-1" aria-label="줄이기">−</button><b class="num">' + draft.goal + '일</b><button data-g="1" aria-label="늘리기">+</button></div></div>';
     h += '<div class="field"><label>합계·무지출에서 제외할 카테고리</label><div class="chips" style="flex-wrap:wrap;margin:0;padding:0">' +
