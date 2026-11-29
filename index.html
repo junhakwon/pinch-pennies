@@ -508,6 +508,27 @@ function demoNote() {
   return lines.join("\n");
 }
 
+// 앱에서 지운 내역: 메모에 그 줄이 남아 있어도 숨겨요. 메모에서 그 줄을 지우면 기록도 저절로 정리돼요.
+// { "날짜|줄": { h: 숨길 개수, c: 지울 때 메모에 있던 같은 줄 개수 } }
+var HIDDEN = {};
+try { HIDDEN = JSON.parse(LS.get("pp-hidden") || "{}") || {}; } catch (e) { HIDDEN = {}; }
+function sigOf(e) { return e.key + "|" + e.raw; }
+function saveHidden() { if (!BOOT.demo) { if (Object.keys(HIDDEN).length) LS.set("pp-hidden", JSON.stringify(HIDDEN)); else LS.del("pp-hidden"); } }
+function applyHidden(entries) {
+  var count = {}, seen = {};
+  entries.forEach(function (e) { var k = sigOf(e); count[k] = (count[k] || 0) + 1; });
+  Object.keys(HIDDEN).forEach(function (k) {
+    var r = HIDDEN[k], cur = count[k] || 0;
+    if (cur < r.c) { r.h -= r.c - cur; r.c = cur; }   // the line was removed from the memo
+    if (r.h <= 0 || !cur) delete HIDDEN[k];
+  });
+  saveHidden();
+  return entries.filter(function (e) {
+    var k = sigOf(e); if (!HIDDEN[k]) return true;
+    seen[k] = (seen[k] || 0) + 1; return seen[k] > HIDDEN[k].h;
+  });
+}
+
 var NOTE = LS.get("pp-note");
 if (!NOTE && /[?&]demo/.test(location.search)) { NOTE = demoNote(); BOOT.demo = true; }
 var PARSED = NOTE ? parseNote(NOTE, CARD_LIST) : null;
@@ -516,7 +537,7 @@ var DATE_ISSUES = NOTE && !BOOT.demo ? dateIssues(NOTE) : [];
 var LS_SET = {};
 try { LS_SET = JSON.parse(LS.get("pp-settings") || "{}"); } catch (e) {}
 var DATA = {
-  entries: PARSED ? PARSED.entries : [],
+  entries: PARSED ? applyHidden(PARSED.entries) : [],
   skipped: PARSED ? PARSED.skipped : [],
   settings: Object.assign({}, DEFAULT_SETTINGS, LS_SET, NOTE_CFG),
   cards: CARD_LIST, icons: CAT_ICON_MAP,
@@ -998,6 +1019,7 @@ function openSettings() {
     h += '<div class="field" style="margin-top:28px"><label>데이터</label><div class="list">' +
       '<button class="rowbtn" data-sh="clip">📋 복사한 메모로 업데이트</button>' +
       '<button class="rowbtn" data-sh="help">⚡️ 단축어로 자동 연결하기</button>' +
+      (Object.keys(HIDDEN).length ? '<button class="rowbtn" data-sh="unhide">↩️ 앱에서 지운 내역 다시 보기 (' + Object.keys(HIDDEN).reduce(function (a, k) { return a + HIDDEN[k].h; }, 0) + "개)</button>" : "") +
       '<button class="rowbtn danger" data-sh="clear">이 기기에서 데이터 지우기</button></div>' +
       '<div class="hint">지출 내역은 이 기기 브라우저에만 저장돼요. 서버로 보내지 않아요.</div></div>';
     document.getElementById("sheet").innerHTML = h;
@@ -1015,7 +1037,8 @@ function openSettings() {
       var k = sh.getAttribute("data-sh");
       if (k === "clip") { closeSheet(); importFromClipboard(); }
       if (k === "help") openHelp();
-      if (k === "clear" && confirm("이 기기에 저장된 메모와 설정을 지울까요? 메모 앱의 원본은 그대로예요.")) { LS.del("pp-note"); LS.del("pp-settings"); LS.del("pp-synced"); location.replace(location.pathname); }
+      if (k === "unhide") restoreHidden();
+      if (k === "clear" && confirm("이 기기에 저장된 메모와 설정을 지울까요? 메모 앱의 원본은 그대로예요.")) { LS.del("pp-note"); LS.del("pp-hidden"); LS.del("pp-settings"); LS.del("pp-synced"); location.replace(location.pathname); }
       return;
     }
     if (g) { draft.goal = Math.max(1, Math.min(31, draft.goal + Number(g.getAttribute("data-g")))); render(); }
@@ -1028,31 +1051,22 @@ function closeSheet() { document.body.classList.remove("sheet-open"); }
 document.getElementById("sheet-bg").onclick = function () { if (Date.now() - SHEET_AT > 450) closeSheet(); };
 
 // ── 꾹 눌러 삭제 ──
-// 앱 안의 메모 사본에서 그 줄을 바로 지우고, 단축어 "Pinch Pennies 삭제"를 열어 메모 앱의 원본에서도 같은 줄을 지워요.
-// 단축어에는 "그 날짜 아래의 그 줄"만 찾는 패턴을 넘겨요 (같은 줄이 다른 날짜에 있어도 건드리지 않게).
-var DEL_SHORTCUT = "Pinch Pennies 삭제";
-function reEsc(t) { return String(t).replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&"); }
-function deletePattern(e) {
-  return "(?m)(^[ \\t]*" + reEsc(e.dateRaw) + "[ \\t]*\\r?\\n(?:(?![ \\t]*\\d{4}[ \\t]*[.\\-/년]).*\\r?\\n)*?)[ \\t]*" + reEsc(e.raw) + "[ \\t]*(?:\\r?\\n|$)";
-}
+// 앱에서는 바로 숨기고 메모 앱을 열어요. 메모의 그 줄은 직접 지워요 (단축어는 메모를 고칠 수 없어서 메모는 건드리지 않아요).
 function reparse() {
   PARSED = parseNote(NOTE, CARD_LIST);
-  DATA.entries = PARSED.entries; DATA.skipped = PARSED.skipped; ENTRIES = DATA.entries;
-  DATE_ISSUES = BOOT.demo ? [] : dateIssues(NOTE);
+  DATA.entries = applyHidden(PARSED.entries); DATA.skipped = PARSED.skipped; ENTRIES = DATA.entries;
   var cur = MK[st.mk]; MK = monthKeys(); st.mk = Math.max(0, MK.indexOf(cur));
 }
 function deleteEntry(e) {
-  var lines = NOTE.split(/\r?\n/);
-  if (lines[e.ln] === undefined || lines[e.ln].trim() !== e.raw) { closeSheet(); toast("메모가 바뀌었어요. 다시 불러온 뒤 지워 주세요."); return; }
-  lines.splice(e.ln, 1);
-  NOTE = lines.join("\n");
-  if (!BOOT.demo) { LS.set("pp-note", NOTE); }
+  var k = sigOf(e), all = PARSED.entries.filter(function (x) { return sigOf(x) === k; }).length;
+  var r = HIDDEN[k] || { h: 0, c: all };
+  r.h = Math.min(all, r.h + 1); r.c = all; HIDDEN[k] = r; saveHidden();
   reparse(); closeSheet(); renderApp();
   if (BOOT.demo) { toast("삭제했어요 (예시 데이터)"); return; }
-  toast("삭제했어요 · 메모에서도 지우는 중…");
-  var url = "shortcuts://run-shortcut?name=" + encodeURIComponent(DEL_SHORTCUT) + "&input=text&text=" + encodeURIComponent(deletePattern(e));
-  setTimeout(function () { location.href = url; }, 400);
+  toast("앱에서 지웠어요 · 메모에서 그 줄도 지워 주세요");
+  setTimeout(function () { location.href = "mobilenotes://"; }, 900);
 }
+function restoreHidden() { HIDDEN = {}; saveHidden(); reparse(); closeSheet(); renderApp(); toast("지운 내역을 다시 보여줘요"); }
 var SHEET_AT = 0;
 function openDelete(id) {
   var e = ENTRIES.filter(function (x) { return x.id === id; })[0];
@@ -1060,7 +1074,7 @@ function openDelete(id) {
   var c = cardOf(e.card, CARDS), sh = document.getElementById("sheet");
   sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">이 내역을 삭제할까요?</div>' +
     '<div class="delprev list">' + entryRow(e, true).replace(/ data-id="\d+"/, "") + "</div>" +
-    '<div class="hint" style="margin-bottom:14px">' + e.y + "." + e.m + "." + e.d + " · 메모 앱의 Pinch Pennies 메모에서도 이 줄이 지워져요.</div>" +
+    '<div class="hint" style="margin-bottom:14px">' + e.y + "." + e.m + "." + e.d + " · 앱에서 바로 사라지고 메모 앱이 열려요. 메모의 이 줄은 직접 지워 주세요.<br><span class=\"code\">" + esc(e.raw) + "</span></div>" +
     '<button class="primary dangerbtn" id="delgo">삭제</button><button class="ghost" id="delno">취소</button>';
   sh.onclick = function (ev) {
     if (ev.target.closest("#delgo")) deleteEntry(e);
