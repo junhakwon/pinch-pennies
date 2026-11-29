@@ -652,7 +652,7 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .tipcard .more{padding-top:12px}
 /* 내역 이모지 날아오기 */
 .av.await{font-size:0!important}
-.flyemo{position:fixed;left:0;top:0;width:42px;height:42px;display:grid;place-items:center;font-size:20px;pointer-events:none;z-index:25;will-change:transform}
+.flyemo{position:absolute;left:0;top:0;width:42px;height:42px;display:grid;place-items:center;font-size:20px;pointer-events:none;z-index:25;will-change:transform}
 .av.pop{animation:avpop .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes avpop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 </style>
@@ -2387,6 +2387,7 @@ function openWishForm(id) {
 
 // ── 렌더 ──
 function renderApp() {
+  if (typeof flyStop === "function") flyStop();
   if (!PARSED) {
     document.getElementById("app").innerHTML = onboardingHTML();
     document.getElementById("tabs").style.display = "none";
@@ -2411,35 +2412,48 @@ function renderApp() {
 }
 
 var ANIM = true;
+// 내역 이모지: 처음 보이는 것들은 바로, 아래 것들은 스크롤해서 화면에 들어올 때 날아와서 자리 찾기
+var FLY = { obs: null };
+function flyStop() {
+  if (FLY.obs) { FLY.obs.disconnect(); FLY.obs = null; }
+  Array.prototype.forEach.call(document.querySelectorAll(".flyemo"), function (x) { x.remove(); });
+}
+function flyOne(a, i, quick) {
+  var H = window.innerHeight, W = document.documentElement.clientWidth, sx = window.scrollX, sy = window.scrollY;
+  var r = a.getBoundingClientRect();
+  var tx = sx + r.left + (r.width - 42) / 2, ty = sy + r.top + (r.height - 42) / 2;
+  var rx = function () { return sx + 16 + Math.random() * (W - 74); }, ry = function () { return sy + 70 + Math.random() * (H - 230); };
+  var rr = function () { return (Math.random() * 140 - 70).toFixed(0) + "deg"; };
+  var el = document.createElement("div"); el.className = "flyemo"; el.textContent = a.textContent; document.body.appendChild(el);
+  var x0 = rx(), y0 = ry(), x1 = rx(), y1 = ry(), x2 = rx(), y2 = ry();
+  var anim = el.animate([
+    { transform: "translate(" + x0 + "px," + y0 + "px) rotate(" + rr() + ") scale(.4)", opacity: 0 },
+    { transform: "translate(" + x1 + "px," + y1 + "px) rotate(" + rr() + ") scale(1.5)", opacity: 1, offset: 0.3, easing: "ease-in-out" },
+    { transform: "translate(" + x2 + "px," + y2 + "px) rotate(" + rr() + ") scale(1.3)", opacity: 1, offset: 0.68, easing: "cubic-bezier(.5,0,.2,1.25)" },
+    { transform: "translate(" + tx + "px," + ty + "px) rotate(0deg) scale(1)", opacity: 1 }
+  ], { duration: (quick ? 900 : 1150) + Math.random() * 350, delay: i * 45, easing: "linear", fill: "forwards" });
+  var done = function () { el.remove(); if (a.isConnected) { a.classList.remove("await"); a.classList.add("pop"); setTimeout(function () { a.classList.remove("pop"); }, 400); } };
+  anim.onfinish = done; anim.oncancel = done;
+}
 function flyIn() {
+  flyStop();
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  if (!document.body.animate) return;
-  var H = window.innerHeight, W = window.innerWidth;
-  var avs = Array.prototype.filter.call(document.querySelectorAll("#app .hist .av"), function (a) {
-    var r = a.getBoundingClientRect(); return r.bottom > 0 && r.top < H - 40;
-  }).slice(0, 14);
+  if (!document.body.animate || !window.IntersectionObserver) return;
+  var avs = Array.prototype.slice.call(document.querySelectorAll("#app .hist .av"));
+  if (!avs.length) return;
   avs.forEach(function (a) { a.classList.add("await"); });
+  var first = true, batch = 0, bt = null;
   setTimeout(function () {
-    avs.forEach(function (a, i) {
-      var r = a.getBoundingClientRect(), tx = r.left + (r.width - 42) / 2, ty = r.top + (r.height - 42) / 2;
-      var rx = function () { return 20 + Math.random() * (W - 80); }, ry = function () { return 60 + Math.random() * (H - 220); };
-      var rr = function () { return (Math.random() * 120 - 60).toFixed(0) + "deg"; };
-      var el = document.createElement("div"); el.className = "flyemo"; el.textContent = a.textContent; document.body.appendChild(el);
-      var x0 = rx(), y0 = ry(), x1 = rx(), y1 = ry(), x2 = rx(), y2 = ry();
-      var anim = el.animate([
-        { transform: "translate(" + x0 + "px," + y0 + "px) rotate(" + rr() + ") scale(.4)", opacity: 0 },
-        { transform: "translate(" + x1 + "px," + y1 + "px) rotate(" + rr() + ") scale(1.5)", opacity: 1, offset: 0.3, easing: "ease-in-out" },
-        { transform: "translate(" + x2 + "px," + y2 + "px) rotate(" + rr() + ") scale(1.3)", opacity: 1, offset: 0.68, easing: "cubic-bezier(.5,0,.2,1.25)" },
-        { transform: "translate(" + tx + "px," + ty + "px) rotate(0deg) scale(1)", opacity: 1 }
-      ], { duration: 1150 + Math.random() * 350, delay: i * 45, easing: "linear", fill: "forwards" });
-      anim.onfinish = function () { el.remove(); a.classList.remove("await"); a.classList.add("pop"); setTimeout(function () { a.classList.remove("pop"); }, 400); };
-    });
+    var obs = FLY.obs = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        obs.unobserve(en.target);
+        flyOne(en.target, Math.min(batch++, 12), !first);
+      });
+      first = false; clearTimeout(bt); bt = setTimeout(function () { batch = 0; }, 120);
+    }, { rootMargin: "0px 0px -60px 0px", threshold: 0.5 });
+    avs.forEach(function (a) { obs.observe(a); });
   }, 180);
-  // 혹시 중간에 화면이 바뀌어도 이모지가 사라지지 않게
-  setTimeout(function () {
-    Array.prototype.forEach.call(document.querySelectorAll(".flyemo"), function (x) { x.remove(); });
-    Array.prototype.forEach.call(document.querySelectorAll(".av.await"), function (x) { x.classList.remove("await"); });
-  }, 2600);
 }
 function countUp() {
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
