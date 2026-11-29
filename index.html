@@ -666,6 +666,20 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
   48%{opacity:.9;transform:translate(-50%,-53%) scale(1.02);filter:blur(0);letter-spacing:-2px}
   100%{opacity:0;transform:translate(-50%,-95%) scale(1.12);filter:blur(12px);letter-spacing:4px}}
 @media (prefers-reduced-motion: reduce){.cheer{animation:fadeonly 1.4s ease forwards}@keyframes fadeonly{0%,60%{opacity:.9}100%{opacity:0}}}
+/* 남은 돈 옆 말풍선 */
+.tapme{position:relative;display:inline-block;vertical-align:middle;margin:-4px 0 0 12px;padding:6px 10px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink);
+  font-size:12px;font-weight:700;letter-spacing:-0.2px;line-height:1.2;white-space:nowrap;animation:tapbob 2.6s ease-in-out infinite;transform-origin:left center}
+.tapme::before{content:"";position:absolute;left:-5px;top:50%;margin-top:-5px;border:5px solid transparent;border-left:0;border-right:6px solid var(--accent-soft)}
+.tapme.tapped{animation:tappop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tapbob{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(3px) rotate(-3deg)}}
+@keyframes tappop{0%{transform:scale(1)}40%{transform:scale(.85)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.tapme{animation:none}}
+/* 예정 고정비 */
+.it.plan .av{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line2);font-size:18px}
+.it.plan .n,.it.plan .a{color:var(--text2)}
+.tag.plan{background:var(--accent-soft);color:var(--accent-ink);margin-right:2px}
+.hplan{font-size:13px;color:var(--text3);margin-top:4px;font-weight:500}
+.plancard{padding-bottom:10px}
 </style>
 </head>
 <body>
@@ -1418,6 +1432,24 @@ function openMonthPicker() {
   sh.onclick = function (ev) { var b = ev.target.closest("[data-mk]"); if (!b) return; st.mk = Number(b.getAttribute("data-mk")); st.sel = null; ANIM = true; closeSheet(); renderApp(); };
   SHEET_AT = Date.now(); document.body.classList.add("sheet-open");
 }
+function fixDay(i) { var d = null, k = ""; ENTRIES.forEach(function (e) { if (e.fx === i && e.key > k) { k = e.key; d = e.d; } }); return d; }
+function fixedPlans(s) {
+  if (!(s.isFuture || s.isCurrent)) return [];
+  return s.fixed.map(function (f, i) {
+    if (!(f.amount > 0) || f.paid >= f.amount) return null;
+    var d0 = f.transfer ? 1 : fixDay(i), guess = d0 == null, d = Math.min(d0 || 1, s.days), key = dkey(s.y, s.m, d);
+    if (s.isCurrent && !guess && key <= TODAY) return null;
+    return { name: f.name, amount: f.amount - f.paid, day: d, key: key, guess: guess, transfer: f.transfer, part: f.paid > 0 };
+  }).filter(Boolean).sort(function (a, b) { return a.guess - b.guess || a.day - b.day; });
+}
+function planCard(s, plans) {
+  var sum = plans.reduce(function (a, p) { return a + p.amount; }, 0);
+  return '<div class="card hist plancard"><div class="dhd"><span>' + (s.isFuture ? s.m + "월에 나갈 고정비" : "이번 달 남은 고정비") + '</span><span class="num">-' + num(sum) + '원</span></div><div class="list">' +
+    plans.map(function (p) {
+      return '<div class="it plan"><div class="av">' + (p.transfer ? "💸" : "🗓️") + '</div><div class="main"><div class="n">' + esc(p.name) + '</div><div class="m"><span class="tag plan">예정</span>' +
+        (p.guess ? "날짜 미정" : s.m + "월 " + p.day + "일 (" + DOW[dow(p.key)] + ")") + (p.transfer ? " · 이체" : p.part ? " · 남은 한도" : "") + '</div></div><div class="a">-' + num(p.amount) + "원</div></div>";
+    }).join("") + "</div></div>";
+}
 function header(title, withMonth) {
   var ym = curYM();
   var right = '<button class="iconbtn" data-act="sync" aria-label="단축어로 최신 메모 받기">' + I.sync + "</button>" + '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button>";
@@ -1480,7 +1512,7 @@ function viewHome() {
     var lrow = function (col, name, val, note) { return '<div class="lrow"><i style="background:' + col + '"></i><span>' + name + (note ? "<small>" + note + "</small>" : "") + "</span><b>" + val + "</b></div>"; };
     h += '<div class="card"><div class="hhead"><div class="label">' + s.m + "월 " + (s.isFuture ? "쓸 수 있는 돈" : s.left >= 0 ? "남은 돈" : "예산 초과") + "</div>" +
       '<button class="pill" data-act="settings">예산 ' + short(s.budget) + "원</button></div>" +
-      '<div class="big num cheerable"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span></div>' +
+      '<div class="big num cheerable"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>' +
       '<div class="sub">' + (s.isFuture ? "아직 시작 전이에요 · 생활비 한도 <b>" + won(s.avail) + "</b>" : (F ? "생활비 " + won(s.avail) + " 중 <b>" + won(V) + "</b> 썼어요" : "예산 " + won(s.budget) + " 중 <b>" + won(V) + "</b> 썼어요")) + "</div>";
     h += '<div class="bwrap"><div class="bbar">' +
       (s.fixedPaid ? '<i class="fp" style="width:' + pw(s.fixedPaid) + '" data-tip="고정비 납부 ' + won(s.fixedPaid) + '"></i>' : "") +
@@ -1488,16 +1520,16 @@ function viewHome() {
       '<i class="vv' + (s.left < 0 ? " over" : "") + '" style="width:' + pw(V) + '" data-tip="생활비 ' + won(V) + '"></i></div>' +
       (s.isCurrent && s.avail > 0 ? '<b style="left:calc(' + ((F + s.avail * s.pace) / scale * 100) + '% - 1px)" data-tip="오늘까지 적정 사용선"></b>' : "") + "</div>";
     h += '<div class="lrows">' +
-      (F ? lrow("var(--fixed)", "고정비", won(F), s.fixed.length ? s.fixedDone + "/" + s.fixed.length + " 납부" : "") : "") +
+      (F ? lrow("var(--fixed)", "고정비", won(F), s.fixed.length ? (s.isFuture ? s.fixed.length + "개 예정" : s.fixedDone + "/" + s.fixed.length + " 납부") : "") : "") +
       lrow(s.left < 0 ? "var(--bad)" : "var(--accent)", "생활비", won(V)) +
       lrow("var(--line2)", s.left < 0 ? "초과" : "남은 돈", won(Math.abs(s.left))) + "</div>";
     if (s.isCurrent && s.left > 0) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>오늘 포함 ' + s.remainDays + "일 남았어요</small></span><b>" + won(s.perDay) + "</b></div>";
     var diffB = s.total - s.prevTotal;
-    h += '<div class="hfoot"><span>고정비 포함 <b class="num">' + won(s.total + (s.transferPaid || 0)) + "</b> 나갔어요</span>" +
+    h += '<div class="hfoot"><span>' + (s.isFuture ? "고정비 <b class=\"num\">" + won(s.fixedPlan) + "</b>이 나갈 예정이에요" : "고정비 포함 <b class=\"num\">" + won(s.total + (s.transferPaid || 0)) + "</b> 나갔어요") + "</span>" +
       (s.prevKnown ? '<span class="' + (diffB > 0 ? "up" : "down") + '">지난달보다 ' + (diffB > 0 ? "+" : "−") + short(Math.abs(diffB)) + "원</span>" : "") + "</div>";
     h += "</div>";
   } else {
-    h += '<div class="card"><div class="label">' + s.m + "월에 쓴 돈</div>" + '<div class="big num cheerable">' + num(s.total) + '<span class="u">원</span></div>';
+    h += '<div class="card"><div class="label">' + s.m + "월에 쓴 돈</div>" + '<div class="big num cheerable">' + num(s.total) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>';
     if (s.prevKnown) {
       var diff = s.total - s.prevTotal;
       h += '<div class="sub">지난달 같은 기간보다 <b class="' + (diff > 0 ? "up" : "down") + '">' + won(Math.abs(diff)) + (diff > 0 ? " 더" : " 덜") + "</b> 썼어요</div>";
@@ -1514,12 +1546,13 @@ function viewHome() {
   // 1-2. 고정비 현황 (기본은 접힘: 한 줄 요약)
   if (s.fixed.length) {
     var fxIcon = function (f) { var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done; return done ? (f.transfer ? "💸" : "✅") : part ? "⛽️" : "🗓️"; };
-    h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", "고정비", s.fixed.map(fxIcon).join(""), s.fixedDone + "/" + s.fixed.length + " 납부 · " + short(s.fixedPlan) + "원");
+    h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", "고정비", s.fixed.map(fxIcon).join(""), (s.isFuture ? s.fixed.length + "개 예정" : s.fixedDone + "/" + s.fixed.length + " 납부") + " · " + short(s.fixedPlan) + "원");
     if (OPEN.fixed) {
       h += '<div class="list">';
-      s.fixed.forEach(function (f) {
+      s.fixed.forEach(function (f, fi) {
+        var pd = f.transfer ? 1 : fixDay(fi);
         var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done, lp = f.last ? keyParts(f.last) : null;
-        var sub = done && f.transfer ? "이체 · 매달 빠져나가요 ✓" : done ? lp.m + "/" + lp.d + " 납부 ✓" : part ? won(f.paid) + " 사용 · " + won(f.amount - f.paid) + " 남음" : s.isFuture ? "예정" : "이번 달 예정";
+        var sub = done && f.transfer ? "이체 · 매달 빠져나가요 ✓" : done ? lp.m + "/" + lp.d + " 납부 ✓" : part ? won(f.paid) + " 사용 · " + won(f.amount - f.paid) + " 남음" : pd ? s.m + "월 " + Math.min(pd, s.days) + "일 예정" : s.isFuture ? "예정" : "이번 달 예정";
         if (f.spent > f.amount) sub += ' · <span class="up">' + won(f.spent - f.amount) + " 초과</span>";
         h += '<div class="it"><div class="av">' + fxIcon(f) + '</div><div class="main"><div class="n">' + esc(f.name) + '</div><div class="m">' + sub +
           '</div></div><div class="a"' + (done ? ' style="color:var(--text2)"' : "") + ">" + won(f.amount) + "</div></div>";
@@ -1640,7 +1673,7 @@ function viewChallenge() {
 function viewAnalysis() {
   var s = stats(), h = header("분석", true);
   h += '<div class="card"><div class="label">' + s.m + "월 지출</div>" + '<div class="big num">' + num(s.total) + '<span class="u">원</span></div>' +
-    (s.prevKnown && s.total !== s.prevTotal ? '<div class="cmp">지난달 같은 기간보다 <b class="' + (s.total > s.prevTotal ? "up" : "down") + '">' + short(Math.abs(s.total - s.prevTotal)) + "원 " + (s.total > s.prevTotal ? "더" : "덜") + "</b> 썼어요</div>" : "") + '<div class="sub">하루 평균 ' + won(s.tracked ? s.total / s.tracked : 0) + " · 무지출 " + s.noSpend + "일" + (s.fixedPaid ? " · 고정비 " + won(s.fixedPaid) + " 포함" : "") + "</div></div>";
+    (s.prevKnown && s.total !== s.prevTotal ? '<div class="cmp">지난달 같은 기간보다 <b class="' + (s.total > s.prevTotal ? "up" : "down") + '">' + short(Math.abs(s.total - s.prevTotal)) + "원 " + (s.total > s.prevTotal ? "더" : "덜") + "</b> 썼어요</div>" : "") + '<div class="sub">하루 평균 ' + won(s.tracked ? s.total / s.tracked : 0) + " · 무지출 " + s.noSpend + "일" + (s.fixedPaid ? " · 고정비 " + won(s.fixedPaid) + " 포함" : "") + (s.isFuture && s.fixedPlan ? " · 고정비 " + won(s.fixedPlan) + " 예정" : "") + "</div></div>";
 
   // 인사이트
   var ins = [];
@@ -1699,9 +1732,13 @@ function viewHistory() {
     return true;
   });
   var total = list.reduce(function (a, e) { return a + e.amount; }, 0);
-  h += '<div class="card hsum"><div><div class="label">' + (st.sel ? esc(dateLabel(st.sel)) : st.cat ? esc(st.cat) + " · " + s.m + "월" : s.m + "월에 쓴 돈") + '</div><div class="mid num">' + won(total) + "</div></div>" +
-    '<div class="hcnt">' + list.length + "건" + (st.sel ? '<button class="pill" data-sel-clear="1">전체 보기</button>' : "") + "</div></div>";
-  if (!list.length) return h + '<div class="card"><div class="empty"><div class="e">🔍</div>조건에 맞는 내역이 없어요</div></div>';
+  var plans = !q && st.filter === "all" && !st.cat && !st.sel ? fixedPlans(s) : [], planSum = plans.reduce(function (a, p) { return a + p.amount; }, 0);
+  var futureView = s.isFuture && plans.length;
+  h += '<div class="card hsum"><div><div class="label">' + (st.sel ? esc(dateLabel(st.sel)) : st.cat ? esc(st.cat) + " · " + s.m + "월" : futureView ? s.m + "월에 나갈 돈 (예정)" : s.m + "월에 쓴 돈") + '</div><div class="mid num">' + won(total + (futureView ? planSum : 0)) + "</div>" +
+    (plans.length && !futureView ? '<div class="hplan">+ 남은 고정비 ' + won(planSum) + " 예정</div>" : "") + "</div>" +
+    '<div class="hcnt">' + (futureView && !list.length ? "예정 " + plans.length + "건" : list.length + "건" + (plans.length ? " · 예정 " + plans.length : "")) + (st.sel ? '<button class="pill" data-sel-clear="1">전체 보기</button>' : "") + "</div></div>";
+  if (plans.length) h += planCard(s, plans);
+  if (!list.length) return h + (plans.length ? "" : '<div class="card"><div class="empty"><div class="e">🔍</div>조건에 맞는 내역이 없어요</div></div>');
   var groups = [], cur = null;
   list.forEach(function (e) { if (!cur || cur.key !== e.key) { cur = { key: e.key, items: [], sum: 0 }; groups.push(cur); } cur.items.push(e); cur.sum += e.amount; });
   h += '<div class="card hist">' + groups.map(function (g) {
@@ -2424,15 +2461,29 @@ function renderApp() {
 
 var ANIM = true;
 // 남은 돈을 탭할 때마다 무작위로 한마디 (같은 말이 연달아 나오지 않게)
-var CHEERS = ["쓰지마","아껴","참아내","이겨내","버텨","멈춰","내려놔","지갑 닫아","카드 넣어","숨 쉬어","한 번 더 생각해","오늘은 참자","넌 할 수 있어","잘하고 있어","조금만 더","거의 다 왔어","흔들리지 마","유혹 금지","장바구니 비워","결제 금지","정말 필요해?","내일 다시 봐","그냥 걷자","집에 가자","물 마셔","냉장고 열어","참는 자가 이긴다","0원의 기적","오늘도 0원","지켜내","단단하게","흔들려도 괜찮아","다시 시작","포기하지 마","할 수 있다","멋져","대단해","최고야","지갑이 웃는다","통장이 고마워해","미래의 내가 고마워해","적금이 자란다","꾹 참아","눈 감아","앱 닫아","알림 꺼","세일은 함정","1+1은 함정","배달 금지","택시 금지","편의점 패스","커피는 회사에서","오늘은 도시락","걸어가자","한 정거장 더","무지출 히어로","짠테크 장인","절약 천재","지갑 닌자","버티면 이긴다","이 순간만 넘겨","3초만 참아","10초만 버텨","없어도 돼","이미 충분해","있는 걸 써","위시에 심어","익을 때까지 기다려","스스로를 믿어","넌 강하다","오늘의 승리","한 걸음씩","습관이 된다","작은 돈이 큰 돈","티끌 모아 태산","아낀 만큼 자유","충동은 지나간다","꾹","참자","잘 참았어","브라보","파이팅","가보자고","다 왔어","지켜보고 있다","정신 차려","진정해","심호흡","내려놓기","비워내기","단호하게","안 사도 행복해","지름신 퇴치","통장을 지켜","나를 믿어","오늘만 버텨","지출 제로","돈 쓰는 척 금지","천천히","이길 수 있어"];
-var CHEER_LAST = -1;
+var CHEERS = ["쓰지마","아껴","참아내","이겨내","버텨","멈춰","내려놔","지갑 닫아","카드 넣어","숨 쉬어","한 번 더 생각해","오늘은 참자","넌 할 수 있어","잘하고 있어","조금만 더","거의 다 왔어","흔들리지 마","유혹 금지","장바구니 비워","결제 금지","정말 필요해?","내일 다시 봐","그냥 걷자","집에 가자","물 마셔","냉장고 열어","참는 자가 이긴다","0원의 기적","오늘도 0원","지켜내","단단하게","흔들려도 괜찮아","다시 시작","포기하지 마","할 수 있다","멋져","대단해","최고야","지갑이 웃는다","통장이 고마워해","미래의 내가 고마워해","적금이 자란다","꾹 참아","눈 감아","앱 닫아","알림 꺼","세일은 함정","1+1은 함정","배달 금지","택시 금지","편의점 패스","커피는 회사에서","오늘은 도시락","걸어가자","한 정거장 더","무지출 히어로","짠테크 장인","절약 천재","지갑 닌자","버티면 이긴다","이 순간만 넘겨","3초만 참아","10초만 버텨","없어도 돼","이미 충분해","있는 걸 써","위시에 심어","익을 때까지 기다려","스스로를 믿어","넌 강하다","오늘의 승리","한 걸음씩","습관이 된다","작은 돈이 큰 돈","티끌 모아 태산","아낀 만큼 자유","충동은 지나간다","꾹","참자","잘 참았어","브라보","파이팅","가보자고","다 왔어","지켜보고 있다","정신 차려","진정해","심호흡","내려놓기","비워내기","단호하게","안 사도 행복해","지름신 퇴치","통장을 지켜","나를 믿어","오늘만 버텨","지출 제로","돈 쓰는 척 금지","천천히","이길 수 있어","지갑은 잠금 중","오늘은 쉬는 날","돈은 잠들었다","그냥 지나쳐","뒤돌아 걷기","카트에서 빼","결제 창 닫아","새로고침 금지","구경만 하자","눈으로만 쇼핑","그 돈이면 짜장면","아아 한 잔도 참자","배부르면 안 산다","배고플 땐 마트 금지","밤 쇼핑 금지","새벽 결제 금지","내일의 나를 믿어","어제의 나보다 낫다","오늘도 해냈다","끝까지 간다","흔들리면 숨 고르기","3번 생각하기","통장 잔고 봐","적금 생각해","목표를 떠올려","왜 아끼는지 기억해","꿈에 가까워진다","자유가 다가온다","부자는 참는다","부자 습관 장착","짠돌이 모드 ON","절약 모드","방어력 +10","인내력 만렙","의지력 충전 완료","레벨 업","콤보 이어가","연속 기록 지켜","불꽃 꺼트리지 마","새싹이 자란다","지갑 다이어트","소비 단식 중","무지출 수행 중","마음의 평화","미니멀하게","필요와 욕구 구분","사고 싶다 ≠ 필요하다","장바구니는 전시장","택배 상자 그만","포장지에 속지 마","광고는 광고일 뿐","한정판은 또 나온다","품절이 나를 구한다","할인도 지출이다","공짜 배송의 덫","포인트에 낚이지 마","쿠폰은 미끼","충동은 10분이면 끝","기다리면 식는다","생각보다 안 필요해","이미 비슷한 거 있어","집에 다 있어","빌려 쓰자","중고로 생각해","다음 달에 보자","월급날까지 버텨","월말의 나를 위해","휴대폰 내려놔","산책하고 와","샤워하고 생각해","양치하고 자자","일찍 자자","수다로 대신해","책 한 장 읽기","스트레칭 하자","물 한 잔 하고 다시","심장 진정","손 떼","놓아줘","보내줘","잊어버려","미련 버려","쿨하게 패스","노 땡큐","거절도 실력","단호박","오늘은 NO","내 돈은 소중해","한 푼도 소중해","동전도 모이면 산","아낀 돈은 번 돈","저축은 미래 선물","돈 모으는 재미","잔고가 웃는다","통장 근육 키우기","재테크의 시작은 참기","부자 되는 중","절약왕 등극","오늘의 MVP","넌 이미 이기고 있어"];
+var CHEER_Q = [];
+try { CHEER_Q = JSON.parse(LS.get("pp-cheer-q") || "[]") || []; } catch (e) { CHEER_Q = []; }
+function cheerNext() {
+  CHEER_Q = CHEER_Q.filter(function (x) { return x >= 0 && x < CHEERS.length; });
+  if (!CHEER_Q.length) {
+    var last = Number(LS.get("pp-cheer-last")), q = CHEERS.map(function (_, k) { return k; });
+    for (var a = q.length - 1; a > 0; a--) { var b = Math.floor(Math.random() * (a + 1)), t = q[a]; q[a] = q[b]; q[b] = t; }
+    if (q[0] === last) q.push(q.shift());
+    CHEER_Q = q;
+  }
+  var i = CHEER_Q.shift();
+  LS.set("pp-cheer-q", JSON.stringify(CHEER_Q)); LS.set("pp-cheer-last", String(i));
+  return i;
+}
 function cheer() {
-  var i; do { i = Math.floor(Math.random() * CHEERS.length); } while (i === CHEER_LAST && CHEERS.length > 1);
-  CHEER_LAST = i;
+  var i = cheerNext();
+  var tm = document.querySelector("#app .tapme"); if (tm) tm.classList.add("tapped");
   Array.prototype.forEach.call(document.querySelectorAll(".cheer"), function (x) { x.remove(); });
   var el = document.createElement("div"); el.className = "cheer"; el.setAttribute("aria-live", "polite"); el.textContent = CHEERS[i];
   document.body.appendChild(el);
   setTimeout(function () { el.remove(); }, 1800);
+  setTimeout(function () { if (tm) tm.classList.remove("tapped"); }, 380);
 }
 // 내역 이모지: 처음 보이는 것들은 바로, 아래 것들은 스크롤해서 화면에 들어올 때 날아와서 자리 찾기
 var FLY = { obs: null };
