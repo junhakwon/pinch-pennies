@@ -245,6 +245,26 @@ function normCard(raw, cards) {
   return s || "기타";
 }
 
+// 카테고리가 "자동"(또는 비어 있음)이면 가맹점 이름으로 추측해요. 단축어가 결제 알림 / Apple Pay에서 자동으로 적은 줄이 이렇게 들어와요.
+// 메모에서 "자동"을 원하는 카테고리로 바꾸면 그게 우선이에요. 키워드는 여기서 고치면 돼요.
+var AUTO_CATS = [
+  ["카페", /스타벅스|starbucks|커피|카페|cafe|coffee|투썸|이디야|메가|빽다방|폴바셋|블루보틀|공차|컴포즈|할리스|탐앤탐스|파스쿠찌|매머드|더벤티|베이커리|파리바게뜨|뚜레쥬르/i],
+  ["식사", /식당|김밥|국밥|분식|맥도날드|mcdonald|버거|롯데리아|kfc|피자|치킨|배민|배달의민족|요기요|쿠팡이츠|도시락|한솥|본죽|서브웨이|subway|bhc|bbq|교촌|굽네|도미노|맘스터치|순대|냉면|라멘|돈까스|초밥|고기|갈비|삼겹|족발|보쌈|중국집|짜장|마라|쌀국수|샐러드|푸드|food|restaurant|kitchen|주점|포차|이자카야/i],
+  ["생활", /gs25|(?:^|[^a-z])cu(?:[^a-z]|$)|세븐일레븐|7-eleven|이마트24|emart24|편의점|다이소|올리브영|olive young|이마트|emart|홈플러스|롯데마트|코스트코|costco|마트|세탁|미용|헤어|네일/i],
+  ["교통", /택시|taxi|카카오t|kakao t|티머니|tmoney|코레일|korail|srt|지하철|버스|주유|칼텍스|sk에너지|s-oil|에쓰오일|오일뱅크|주차|parking|타다|우티|uber/i],
+  ["구독", /넷플릭스|netflix|유튜브|youtube|apple\.com|애플|spotify|스포티파이|멜론|디즈니|disney|티빙|웨이브|쿠팡플레이|chatgpt|openai|claude|anthropic|icloud/i],
+  ["쇼핑", /쿠팡|coupang|무신사|29cm|지그재그|11번가|g마켓|gmarket|옥션|ssg|올웨이즈|알리|aliexpress|테무|temu|에이블리|ably|유니클로|uniqlo|자라|zara|h&m|나이키|nike|아디다스/i],
+  ["통신", /skt|sk텔레콤|kt |케이티|lg u|유플러스|알뜰폰/i],
+  ["의료", /병원|의원|약국|치과|한의원|클리닉|clinic/i],
+  ["운동", /헬스|짐|gym|필라테스|요가|수영장|클라이밍|풋살|축구/i],
+];
+function guessCat(cat, item) {
+  var c = String(cat || "").trim();
+  if (c && c !== "자동") return c;
+  for (var i = 0; i < AUTO_CATS.length; i++) if (AUTO_CATS[i][1].test(item || "")) return AUTO_CATS[i][0];
+  return "기타";
+}
+
 function parseAmount(t) {
   var s = String(t).replace(/[₩원,\s]/g, ""), m = s.match(/^(\d+(?:\.\d+)?)만(?:(\d+)(천)?)?$/);
   if (m) return Math.round(parseFloat(m[1]) * 10000 + (m[2] ? +m[2] * (m[3] ? 1000 : 1) : 0));
@@ -271,7 +291,7 @@ function parseNote(text, cards) {
     if (!date || ai < 0) { skipped.push(raw.trim()); return; }
     entries.push({
       id: n++, key: dkey(date.y, date.m, date.d), y: date.y, m: date.m, d: date.d,
-      cat: parts[0] || "기타",
+      cat: guessCat(parts[0], ai >= 2 ? parts.slice(1, ai).join(" ") : ""),
       item: ai >= 2 ? parts.slice(1, ai).join(" / ") : "",
       amount: parseAmount(parts[ai]),
       card: normCard(parts.slice(ai + 1).join(" "), cards)
