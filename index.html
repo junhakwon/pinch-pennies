@@ -659,20 +659,40 @@ var BOOT = { imported: false, importError: false, demo: false };
   history.replaceState(null, "", location.pathname + location.search);
 })();
 
+var DEMO_FIXED = [
+  { name: "보험", amount: 95000, day: 3, line: "자동 / 한화생명 보험료 / 95,000원 / 현대" },
+  { name: "통신비", amount: 49000, day: 10, line: "자동 / SKT 통신요금 / 49,000원 / 현대" },
+  { name: "헬스장", amount: 59000, day: 15, line: "자동 / 헬스장 월회비 / 59,000원 / 카카오" },
+  { name: "유류비 (자동차)", amount: 100000, day: 8, line: "자동차 / GS칼텍스 주유 / 52,000원 / 현대" },
+  { name: "", amount: 0, day: 22, line: "자동차 / SK에너지 주유 / 45,000원 / 현대" },
+  { name: "넷플릭스 (구독)", amount: 13500, day: 30, line: "자동 / 넷플릭스 / 13,500원 / 현대" }
+];
+function demoSettings() {
+  var p = new Date(NOW0.getFullYear(), NOW0.getMonth() - 1, 1);
+  return Object.assign({}, DEFAULT_SETTINGS, {
+    budget: 800000, goal: 10, fixedFrom: p.getFullYear() + "-" + pad2(p.getMonth() + 1),
+    fixed: DEMO_FIXED.filter(function (x) { return x.name; }).map(function (x) { return { name: x.name, amount: x.amount }; })
+  });
+}
+var NOW0 = new Date();
 function demoNote() {
   // 둘러보기용 예시 (실제 데이터 아님)
   var now = new Date(), lines = [], items = [
-    ["식사", "점심", 9000], ["카페", "아메리카노", 4500], ["교통", "지하철", 1550], ["생활", "세제", 7800],
-    ["친목", "저녁 모임", 32000], ["자동차", "주유", 50000], ["쇼핑", "운동화", 89000], ["도서", "책", 16800]
+    ["식사", "점심", 9000], ["카페", "아이스 아메리카노", 2000], ["교통", "지하철", 1550], ["생활", "세제", 7800],
+    ["식사", "짜장면", 6000], ["친목", "저녁 모임", 28000], ["카페", "아이스 아메리카노", 2000], ["도서", "책", 14800]
   ], seed = 7;
   function rnd(n) { seed = (seed * 9301 + 49297) % 233280; return Math.floor(seed / 233280 * n); }
   var start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   for (var d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) {
-    if (rnd(10) < 4) continue;
+    var fx = DEMO_FIXED.filter(function (x) { return x.line && x.day === d.getDate(); });
+    var skip = rnd(10) < 5;
+    if (skip && !fx.length) continue;
     lines.push(d.getFullYear() + "." + pad2(d.getMonth() + 1) + "." + pad2(d.getDate()));
-    for (var i = 0, n = 1 + rnd(3); i < n; i++) {
+    var no = 0;
+    fx.forEach(function (x) { lines.push((++no) + ". " + x.line); });
+    if (!skip) for (var i = 0, n = 1 + rnd(2); i < n; i++) {
       var it = items[rnd(items.length)];
-      lines.push((i + 1) + ". " + it[0] + " / " + it[1] + " / " + (it[2] + rnd(4) * 1000).toLocaleString("ko-KR") + "원 / " + CARD_LIST[rnd(CARD_LIST.length)].key);
+      lines.push((++no) + ". " + it[0] + " / " + it[1] + " / " + (it[2] + rnd(4) * 1000).toLocaleString("ko-KR") + "원 / " + CARD_LIST[rnd(CARD_LIST.length)].key);
     }
     lines.push("");
   }
@@ -761,7 +781,7 @@ try { LS_SET = JSON.parse(LS.get("pp-settings") || "{}"); } catch (e) {}
 var DATA = {
   entries: PARSED ? prepare(PARSED.entries) : [],
   skipped: PARSED ? PARSED.skipped : [],
-  settings: Object.assign({}, DEFAULT_SETTINGS, LS_SET, NOTE_CFG),
+  settings: BOOT.demo ? demoSettings() : Object.assign({}, DEFAULT_SETTINGS, LS_SET, NOTE_CFG),
   cards: CARD_LIST, icons: CAT_ICON_MAP,
   synced: BOOT.demo ? null : Number(LS.get("pp-synced")) || null
 };
