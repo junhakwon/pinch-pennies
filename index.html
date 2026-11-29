@@ -14,6 +14,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Nanum+Brush+Script&display=swap">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -991,6 +993,57 @@ body.cd-open{overflow:hidden}
 body.has-msn #toast{bottom:calc(178px + env(safe-area-inset-bottom))}
 body.has-msn #app{padding-bottom:90px}
 @media (prefers-reduced-motion: reduce){.cdrays{animation:none}.cdc.face::after{animation:none}.cddeck .pile .cdc{animation:none}}
+/* v44 빈티지 카드 */
+.cdc{box-shadow:0 1px 0 rgba(0,0,0,.18),0 2px 0 rgba(0,0,0,.16),0 3px 0 rgba(0,0,0,.14),0 4px 0 rgba(0,0,0,.12),0 22px 44px rgba(0,0,0,.5);
+  background-image:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.22),transparent 60%),radial-gradient(rgba(80,50,0,.06) 1px,transparent 1.3px);background-size:100% 100%,4px 4px;border-radius:10px}
+.cdc.y{background-color:#f2d57c}.cdc.o{background-color:#f28b3f}
+.cdc .pb{fill:#f2d57c}.cdc.o .pb{fill:#f28b3f}
+.cdc.face{display:grid;grid-template-columns:1fr 40%;grid-template-rows:auto 1fr auto;padding:12px 14px 8px 16px;color:#1a1612}
+.cdc.face::after{opacity:.35}
+.cdc.face .fl{grid-column:1/-1;font-family:"Nanum Brush Script",cursive;font-size:30px;font-weight:400;font-style:normal;line-height:1;border:0;transform:rotate(-3deg);padding:0;letter-spacing:0}
+.cdc.face .ftx{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding-right:4px}
+.cdc.face h3{font-family:"Black Han Sans","Pretendard Variable",sans-serif;font-weight:400;font-size:clamp(21px,6.6vw,27px);line-height:1.12;letter-spacing:0;margin:0;word-break:keep-all}
+.cdc.face .fs{font-family:"Do Hyeon","Pretendard Variable",sans-serif;font-size:clamp(14px,4.2vw,17px);font-weight:400;margin:0;color:#1a1612;line-height:1.2}
+.cdc.face .fa{font-family:"Black Han Sans","Pretendard Variable",sans-serif;font-size:clamp(18px,5.4vw,22px);margin:4px 0 0;border:0;background:none;padding:0;letter-spacing:0}
+.cdc.face .fart{grid-column:2;grid-row:1/4;display:flex;align-items:center;justify-content:center}
+.cdc.face .fart svg{width:100%;height:auto}
+.cdc.face .fc{grid-column:1;grid-row:3;font-family:"Do Hyeon",sans-serif;font-size:10px;letter-spacing:1px;opacity:.6;text-align:center}
+.cdc.back .bk{inset:9px;border:3px solid #1a1612;border-radius:7px;background:none;gap:2px}
+.cdc.back .bk .q{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:64px;width:auto;height:auto;border:0;background:none;line-height:1}
+.cdc.back .bk .chest{color:#1a1612;display:flex}
+.cdc.back .bk .sc{font-family:"Nanum Brush Script",cursive;font-size:26px;font-style:normal;font-weight:400;letter-spacing:0}
+.cddeck .bk .q{font-size:40px}.cddeck .bk .chest svg{width:38px;height:38px}.cddeck .bk .sc{font-size:18px}
+.cddeck .pile i{background:#c9a84f}.cddeck.o .pile i{background:#c4652a}
+.cdflip.done{transform:none!important;transform-style:flat}
+.cdflip.done .cdc.back{display:none}
+.cdflip.done .cdc.face{transform:none;-webkit-backface-visibility:visible;backface-visibility:visible}
+.cdfloat{transform-style:flat}
+.cdfloat.grab .cdc{box-shadow:0 1px 0 rgba(0,0,0,.18),0 2px 0 rgba(0,0,0,.16),0 3px 0 rgba(0,0,0,.14),0 4px 0 rgba(0,0,0,.12),0 34px 60px rgba(0,0,0,.55)}
+.fxt{font-weight:600;color:var(--text3)}
+.it .a.fxa{color:var(--text3)}
+.dhd .fxs{font-size:12px;color:var(--text3);font-weight:500}
+/* v44 라운드: 카드 레이아웃·토스 정돈 */
+.cdc.face .fl{grid-row:1;grid-column:1}
+.cdc.face .ftx{grid-row:2}
+.cdc.face .fart{grid-row:1/4}
+.cdc.face .fc{grid-row:3}
+.cdc.face .fl{font-size:34px;margin:-2px 0 2px -2px}
+.cddeck .bk{gap:0;justify-content:center}.cddeck .bk .q{font-size:28px;line-height:1.05;display:block}
+.cddeck .bk .sc{font-size:17px;line-height:1}
+.cddeck:focus-visible .pile,.cchip:focus-visible{outline:2px solid #3182f6;outline-offset:4px;border-radius:14px}
+.cdh{font-size:28px}
+.cdlater{color:rgba(255,255,255,.55);text-decoration:none;font-weight:600;padding:12px 16px}
+.cchip.on{background:var(--card);color:var(--text2)}
+.cchip.on b{color:var(--text-strong);display:block;font-size:15px}
+.cchip.on small{display:block;font-size:13px;color:var(--text3);margin-top:2px}
+.cchip.on i{background:#3182f6;color:#fff;border-radius:12px;padding:9px 14px;font-size:14px}
+.cchip.on .ci{font-size:26px}
+.msn{border-radius:22px;padding:14px;background:#191f28}
+.msn .mb [data-m=yes]{background:#3182f6;color:#fff}
+.msn .mb [data-m=no]{background:rgba(255,255,255,.1)}
+.msn.angry{background:#3a1214;box-shadow:0 10px 30px rgba(240,68,82,.35)}
+.msn.angry .mt em{color:#ff8a93}
+@media (prefers-reduced-motion: reduce){.msn.shake{animation:none}}
 </style>
 </head>
 <body>
@@ -1921,8 +1974,8 @@ function dispName(e) { return cleanName(e.item) || e.cat; }
 function entryRow(e, showDate) {
   var c = cardOf(e.card, CARDS);
   return '<div class="it" data-id="' + e.id + '"><div class="av">' + icon(e.cat) + '</div><div class="main"><div class="n">' + esc(dispName(e)) + "</div>" +
-    '<div class="m"><span class="mt">' + esc(e.cat) + (e.fx >= 0 ? " · 고정" : "") + " · " + esc(c.label) + (c.type === "신용" ? ' <em class="cr">신용</em>' : "") + "</span></div></div>" +
-    '<div class="a">-' + num(e.amount) + "원" + (showDate ? "<small>" + e.m + "." + e.d + "</small>" : "") + "</div></div>";
+    '<div class="m"><span class="mt">' + esc(e.cat) + (e.fx >= 0 && !/고정/.test(e.cat) ? ' · <b class="fxt">고정비</b>' : "") + " · " + esc(c.label) + (c.type === "신용" ? ' <em class="cr">신용</em>' : "") + "</span></div></div>" +
+    '<div class="a' + (e.fx >= 0 && !e.varAmt ? " fxa" : "") + '">-' + num(e.amount) + "원" + (showDate ? "<small>" + e.m + "." + e.d + "</small>" : "") + "</div></div>";
 }
 
 function calendar(s, interactive) {
@@ -1962,47 +2015,68 @@ var CD_IC = {
 };
 function cdSvg(k, w) { return '<svg viewBox="0 0 64 64" width="' + (w || 64) + '" height="' + (w || 64) + '" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (CD_IC[k] || CD_IC.star) + "</svg>"; }
 var CD_DECK = {
-  vault: { name: "금고 카드", c: "y", tag: "차곡차곡 모으는 카드", list: [
-    ["v1", "vault", "은행이 실수했어요", "…라고 믿고 싶겠지만 아니에요. 5,000원을 안전한 저금 통장으로 옮기세요.", 5000],
-    ["v2", "gift", "생일 축하해요 (아님)", "생일인 척 나에게 10,000원을 선물하세요. 단, 저금 통장으로.", 10000],
-    ["v3", "coffee", "커피값 압류", "오늘 마실 커피값 4,500원은 금고가 가져갑니다. 이의 없음.", 4500],
-    ["v4", "coin", "잔돈 소탕 작전", "페이·통장의 천 원 아래 잔돈을 싹 모아 저금하세요. 최소 2,000원.", 2000],
-    ["v5", "phone", "구독 청문회", "구독 하나를 법정에 세우세요. 이번 달 안 썼다면 해지 판결.", 0],
-    ["v6", "cart", "중고 장터 개장", "안 쓰는 물건 하나를 지금 중고로 올리세요. 사진 3장, 5분 컷.", 0],
-    ["v7", "star", "칭찬 배당금", "어제 무지출이었다면 3,000원 저금하고 셀프 박수. 아니었다면 6,000원.", 3000],
-    ["v8", "clock", "내일의 나에게 송금", "내일 아침 커피값 4,000원을 지금 미리 저금하세요. 내일의 내가 고마워해요.", 4000],
-    ["v9", "vault", "금고 정기 점검", "저금 통장 잔액을 소리 내어 읽고, 7,000원을 더 넣으세요.", 7000],
-    ["v10", "gift", "한정판 면제권", "오늘 커피 한 잔은 봐드릴게요. 대신 내일 하루 무지출을 서약하세요.", 0]
+  vault: { name: "공동기금", c: "y", tag: "착하게 모으는 카드", list: [
+    ["v1", "vault", "은행 오류 발견", "당신에게 불리하게", "5,000원 저금", 5000],
+    ["v2", "gift", "생일 축하금", "나에게 주는 선물", "10,000원 저금", 10000],
+    ["v3", "coffee", "커피값 압류", "오늘 커피는 없다", "4,500원 저금", 4500],
+    ["v4", "coin", "잔돈 정리의 날", "천 원 아래 잔돈 전부", "2,000원 이상 저금", 2000],
+    ["v5", "phone", "구독 청문회", "이번 달 안 쓴 구독", "하나 해지할 것", 0],
+    ["v6", "cart", "중고 장터 개장", "안 쓰는 물건 하나", "지금 판매 등록", 0],
+    ["v7", "star", "무지출 배당금", "어제 무지출이었다면", "3,000원 저금", 3000],
+    ["v8", "clock", "내일의 나에게 송금", "내일 아침 커피값", "4,000원 저금", 4000],
+    ["v9", "vault", "금고 정기 점검", "잔액을 소리 내어 읽고", "7,000원 추가 저금", 7000],
+    ["v10", "gift", "무지출 면제권", "오늘 커피 한 잔 허락", "단, 내일은 무지출", 0]
   ] },
-  fate: { name: "운명 카드", c: "o", tag: "조금 매운맛 🌶️", list: [
-    ["f1", "siren", "곧장 금고로 가시오", "변명 금지, 핑계 압수. 지금 바로 5,000원을 이체하세요.", 5000],
-    ["f2", "cart", "장바구니 체포", "장바구니에 담긴 걸 전부 비우세요. 전부요. 지금.", 0],
-    ["f3", "phone", "배달앱 접근 금지", "24시간 동안 배달앱을 열면 벌금 10,000원. 지금 홈 화면에서 숨기세요.", 0],
-    ["f4", "clock", "운명의 시계", "지금 시각의 분 × 100원을 저금하세요. 지금은 {M}분, 그러니까 {A}원.", "min"],
-    ["f5", "bolt", "세 칸 뒤로", "어제 쓴 돈 중 제일 쓸데없던 것, 그 금액의 절반을 저금하세요.", 0],
-    ["f6", "coffee", "카페 출입 금지령", "오늘 카페에 가면 커피값의 2배를 저금. 다 지켜보고 있어요.", 0],
-    ["f7", "siren", "편의점 단속", "오늘 편의점 들른 횟수 × 3,000원을 저금. 0번이면 무죄 석방.", 0],
-    ["f8", "vault", "지갑 감금형", "신용카드는 오늘 서랍 속에. 체크카드만 외출을 허가합니다.", 0],
-    ["f9", "bolt", "무지출 서바이벌", "오늘은 0원 생존 모드. 실패하면 내일 10,000원 저금.", 0],
-    ["f10", "star", "깜짝 보너스!?", "보너스를 받았다고 치고, 그 기분 그대로 3,000원 저금하세요.", 3000],
-    ["f11", "coin", "벌금 고지서", "이번 주 외식 횟수 × 2,000원을 금고에 납부하세요.", 0]
+  fate: { name: "찬스", c: "o", tag: "각오는 됐죠?", list: [
+    ["f1", "siren", "곧장 금고로 가시오", "변명 금지 · 핑계 압수", "5,000원 저금", 5000],
+    ["f2", "cart", "장바구니 체포", "담아 둔 것 전부", "지금 비울 것", 0],
+    ["f3", "phone", "배달앱 접근 금지", "24시간 동안", "어기면 10,000원 저금", 0],
+    ["f4", "clock", "운명의 시계", "지금은 {M}분", "{A}원 저금", "min"],
+    ["f5", "bolt", "어제의 실수", "가장 쓸데없던 지출", "그 금액의 절반 저금", 0],
+    ["f6", "coffee", "카페 출입 금지", "오늘 카페에 가면", "커피값 2배 저금", 0],
+    ["f7", "siren", "편의점 단속", "들른 횟수 × 3,000원", "0번이면 무죄 석방", 0],
+    ["f8", "vault", "지갑 감금형", "신용카드는 서랍에", "체크카드만 외출 허가", 0],
+    ["f9", "bolt", "무지출 서바이벌", "오늘은 0원 생존", "실패 시 내일 10,000원", 0],
+    ["f10", "star", "깜짝 보너스", "받았다 치고", "3,000원 저금", 3000],
+    ["f11", "coin", "외식 벌금 고지서", "이번 주 외식 1회당", "2,000원 저금", 0]
   ] }
 };
-var CD_SCOLD = ["아직이라고요? 금고가 훌쩍이고 있어요 🥲", "카드는 거짓말 안 해요. 당신은요? 🤨", "변명은 압수입니다. 지금 하세요 🚨", "이 알림은 할 때까지 절대 안 사라져요 😈", "미래의 내가 팔짱 끼고 보고 있어요 👀", "고작 이걸로 자존심 걸지 마세요 😤", "카드가 실망했어요. 저도요 💔"];
+/* 카드 그림: 저금통 돼지 + 소품 (직접 그린 선화) */
+function cdArt(p) {
+  var run = CD_DECK[p.deck].c === "o";
+  return '<svg class="cdart" viewBox="0 0 140 120" aria-hidden="true" fill="none" stroke="#1a1612" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<g transform="translate(4,2) scale(.66)">' + (CD_IC[p.ic] || CD_IC.star) + "</g>" +
+    (run ? '<path d="M24 78h-14M28 90h-18M26 102h-12" stroke-width="2.6"/>' : '<path d="M30 112h96" stroke-width="2.6"/>') +
+    '<g transform="' + (run ? "rotate(-6 80 80)" : "") + '">' +
+    '<rect x="48" y="88" width="11" height="' + (run ? 16 : 22) + '" rx="3" fill="#1a1612" transform="' + (run ? "rotate(28 53 92)" : "") + '"/>' +
+    '<rect x="64" y="92" width="11" height="19" rx="3" fill="#1a1612"/><rect x="86" y="92" width="11" height="19" rx="3" fill="#1a1612"/>' +
+    '<rect x="101" y="86" width="11" height="' + (run ? 16 : 24) + '" rx="3" fill="#1a1612" transform="' + (run ? "rotate(-30 106 90)" : "") + '"/>' +
+    '<ellipse class="pb" cx="80" cy="72" rx="38" ry="27"/>' +
+    '<path d="M42 66c-9-2-10-11-3-12 5-1 4 7-1 6"/>' +
+    '<path d="M93 48l5-16 11 13z" fill="#1a1612"/>' +
+    '<rect x="66" y="44" width="22" height="4.5" rx="2" fill="#1a1612" stroke="none"/>' +
+    '<ellipse class="pb" cx="118" cy="69" rx="8.5" ry="10.5"/>' +
+    '<ellipse cx="115.5" cy="66" rx="1.7" ry="2.8" fill="#1a1612" stroke="none"/><ellipse cx="121" cy="66" rx="1.7" ry="2.8" fill="#1a1612" stroke="none"/>' +
+    '<circle cx="104" cy="58" r="3.2" fill="#1a1612" stroke="none"/><path d="' + (run ? "M98 50l11 3" : "M99 51l10-3") + '" stroke-width="2.6"/>' +
+    '<path d="' + (run ? "M101 82c3 3 8 3 11 0" : "M100 80c4 2 8 2 11 0") + '" stroke-width="2.6"/>' +
+    '<path d="M56 62c4-6 10-9 17-10" stroke-width="2" opacity=".55"/>' +
+    "</g></svg>";
+}
+var CD_SCOLD = ["아직이라고요? 금고가 훌쩍이고 있어요 🥲", "카드는 거짓말 안 해요. 당신은요? 🤨", "변명은 압수입니다. 지금 하세요 🚨", "이 알림은 할 때까지 절대 안 사라져요 😈", "미래의 내가 팔짱 끼고 보고 있어요 👀", "고작 이걸로 자존심 걸지 마세요 😤", "카드가 실망했어요. 저도요 💔", "앱 지워도 소용없어요. 기억할 거예요 🐷", "솔직히 30초면 끝나잖아요 ⏱️", "좋아요, 계속 버텨 보세요. 저도 안 비켜요 🧱"];
 function cdLoad() { var o; try { o = JSON.parse(LS.get("pp-card") || "{}") || {}; } catch (e) { o = {}; } return o; }
 function cdSave(o) { LS.set("pp-card", JSON.stringify(o)); }
 function cdReady(o) { return !o.pending && Date.now() - (o.last || 0) >= CARD_GAP; }
 function cdLeft(o) { var ms = Math.max(0, CARD_GAP - (Date.now() - (o.last || 0))), h = Math.floor(ms / 3600000), m = Math.ceil(ms % 3600000 / 60000); if (m === 60) { h++; m = 0; } return (h ? h + "시간 " : "") + m + "분"; }
-function cdAmt(p) { return p.a > 0 ? "💰 " + num(p.a) + "원 저금" : "🎯 오늘의 미션"; }
+function cdAmt(p) { return p.act || (p.a > 0 ? num(p.a) + "원 저금" : "오늘의 미션"); }
 function cdFace(p, side) {
   var D = CD_DECK[p.deck];
-  if (side === "back") return '<div class="cdc back ' + D.c + '"><div class="bk"><b>?</b><span>' + D.name + "</span></div></div>";
-  return '<div class="cdc face ' + D.c + '"><div class="fl">' + D.name + '</div><div class="fb"><div class="fi">' + cdSvg(p.ic, 70) + '</div><div class="ft"><h3>' + esc(p.t) + "</h3><p>" + esc(p.b) + '</p></div></div><div class="fa">' + cdAmt(p) + "</div></div>";
+  if (side === "back") return '<div class="cdc back ' + D.c + '"><div class="bk">' + (D.c === "o" ? '<b class="q">?</b>' : '<span class="chest">' + cdSvg("vault", 64) + "</span>") + '<span class="sc">' + D.name + "</span></div></div>";
+  return '<div class="cdc face ' + D.c + '"><div class="fl">' + D.name + '</div><div class="ftx"><h3>' + esc(p.t) + "</h3>" + (p.s ? '<p class="fs">' + esc(p.s) + "</p>" : "") + '<p class="fa">' + esc(cdAmt(p)) + '</p></div><div class="fart">' + cdArt(p) + '</div><div class="fc">PINCH PENNIES</div></div>';
 }
 function cdChip() {
   var o = cdLoad();
-  if (o.pending) return '<button class="cchip pend" data-act="cardshow"><span class="ci">' + cdSvg(o.pending.ic, 22) + '</span><span>카드 미션 진행 중 · <b>' + esc(o.pending.t) + "</b></span><i>›</i></button>";
-  if (cdReady(o)) return '<button class="cchip on" data-act="carddraw"><span class="ci">🃏</span><span><b>카드 뽑을 시간이에요!</b></span><i>뽑기</i></button>';
+  if (o.pending) return '<button class="cchip pend" data-act="cardshow"><span class="ci">' + cdSvg(o.pending.ic, 22) + '</span><span>아직 안 끝난 미션 · <b>' + esc(o.pending.t) + "</b></span><i>›</i></button>";
+  if (cdReady(o)) return '<button class="cchip on" data-act="carddraw"><span class="ci">🃏</span><span><b>카드가 기다리고 있어요</b><small>도망치지 말고 한 장 뽑아요</small></span><i>뽑기</i></button>';
   return '<div class="cchip"><span class="ci">🃏</span><span>다음 카드까지 ' + cdLeft(o) + (o.saved ? " · 카드로 모은 돈 <b>" + short(o.saved) + "원</b>" : "") + "</span></div>";
 }
 var CD_RAF = 0;
@@ -2014,39 +2088,48 @@ function cdClose(ov, after) {
   setTimeout(function () { ov.remove(); document.body.classList.remove("cd-open"); if (after) after(); }, 400);
 }
 function cdPhysics(ov) {
-  var fl = ov.querySelector(".cdfloat"), st = { x: 0, y: 0, vx: 0, vy: 0, drag: false }, p0 = null, t0 = performance.now();
-  fl.addEventListener("pointerdown", function (e) { st.drag = true; p0 = { x: e.clientX, y: e.clientY, sx: st.x, sy: st.y, lx: e.clientX, ly: e.clientY, lt: e.timeStamp }; st.vx = st.vy = 0; try { fl.setPointerCapture(e.pointerId); } catch (er) {} fl.classList.add("grab"); });
+  var fl = ov.querySelector(".cdfloat"), st = { x: 0, y: 0, vx: 0, vy: 0, rz: 0, sc: 1, tx: 0, ty: 0, drag: false }, p0 = null, t0 = performance.now(), hist = [];
+  fl.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); st.drag = true; p0 = { x: e.clientX, y: e.clientY, sx: st.x, sy: st.y }; st.tx = st.x; st.ty = st.y; hist = [];
+    try { fl.setPointerCapture(e.pointerId); } catch (er) {} fl.classList.add("grab");
+  });
   fl.addEventListener("pointermove", function (e) {
     if (!st.drag) return;
-    var dt = Math.max(8, e.timeStamp - p0.lt);
-    st.vx = st.vx * 0.4 + (e.clientX - p0.lx) / dt * 16 * 0.6; st.vy = st.vy * 0.4 + (e.clientY - p0.ly) / dt * 16 * 0.6;
-    p0.lx = e.clientX; p0.ly = e.clientY; p0.lt = e.timeStamp;
-    st.x = p0.sx + e.clientX - p0.x; st.y = p0.sy + e.clientY - p0.y;
+    st.tx = p0.sx + e.clientX - p0.x; st.ty = p0.sy + e.clientY - p0.y;
+    hist.push({ t: e.timeStamp, x: e.clientX, y: e.clientY }); if (hist.length > 6) hist.shift();
   });
-  function up() { if (!st.drag) return; st.drag = false; fl.classList.remove("grab"); st.vx = Math.max(-40, Math.min(40, st.vx)); st.vy = Math.max(-45, Math.min(45, st.vy)); }
+  function up() {
+    if (!st.drag) return; st.drag = false; fl.classList.remove("grab");
+    if (hist.length > 1) { var a = hist[0], b = hist[hist.length - 1], dt = Math.max(16, b.t - a.t); st.vx = (b.x - a.x) / dt * 16 * 0.7; st.vy = (b.y - a.y) / dt * 16 * 0.7; }
+    st.vx = Math.max(-26, Math.min(26, st.vx)); st.vy = Math.max(-30, Math.min(30, st.vy));
+  }
   fl.addEventListener("pointerup", up); fl.addEventListener("pointercancel", up);
   (function loop(now) {
     var t = (now - t0) / 1000;
-    if (!st.drag) {
-      var by = Math.sin(t * 1.6) * 9, k = st.vy < -2 ? 0.006 : 0.016, c = st.vy < -2 ? 0.035 : 0.075;
-      st.vx += -k * st.x - c * st.vx; st.vy += -k * (st.y - by) - c * st.vy;
+    if (st.drag) {
+      var nx = st.x + (st.tx - st.x) * 0.3, ny = st.y + (st.ty - st.y) * 0.3;
+      st.vx = nx - st.x; st.vy = ny - st.y; st.x = nx; st.y = ny;
+    } else {
+      var by = Math.sin(t * 1.7) * 5, k = 0.011, c = 0.16;
+      st.vx += -k * st.x - c * st.vx; st.vy += -k * (st.y - by) - c * st.vy + 0.05;
       st.x += st.vx; st.y += st.vy;
     }
-    var rx = Math.max(-28, Math.min(28, -st.vy * 1.3 - st.y * 0.04)), ry = Math.max(-28, Math.min(28, st.vx * 1.3 + st.x * 0.04)), rz = st.x * 0.03 + (st.drag ? 0 : Math.sin(t * 1.1) * 1.2);
-    fl.style.transform = "translate3d(" + st.x.toFixed(1) + "px," + st.y.toFixed(1) + "px,0) rotateX(" + rx.toFixed(1) + "deg) rotateY(" + ry.toFixed(1) + "deg) rotate(" + rz.toFixed(2) + "deg)" + (st.drag ? " scale(1.04)" : "");
+    var trz = Math.max(-9, Math.min(9, st.vx * 0.9)) + st.x * 0.012 + (st.drag ? 0 : Math.sin(t * 1.1) * 0.8);
+    st.rz += (trz - st.rz) * 0.12; st.sc += ((st.drag ? 1.03 : 1) - st.sc) * 0.15;
+    fl.style.transform = "translate3d(" + st.x.toFixed(1) + "px," + st.y.toFixed(1) + "px,0) rotate(" + st.rz.toFixed(2) + "deg) scale(" + st.sc.toFixed(3) + ")";
     CD_RAF = requestAnimationFrame(loop);
   })(performance.now());
 }
 function cdStage(ov, p, fromEl, reveal) {
   var D = CD_DECK[p.deck];
   var stg = document.createElement("div"); stg.className = "cdstage " + D.c;
-  stg.innerHTML = '<div class="cdglow"></div><div class="cdrays"></div><div class="cdslide"><div class="cdfloat"><div class="cdflip' + (reveal ? "" : " shown") + '">' + cdFace(p, "back") + cdFace(p, "face") + '</div></div></div><div class="cdhint">카드를 잡고 끌어 보세요 · 위로 던지면 떠올라요</div>';
+  stg.innerHTML = '<div class="cdglow"></div><div class="cdrays"></div><div class="cdslide"><div class="cdfloat"><div class="cdflip' + (reveal ? "" : " shown") + '">' + cdFace(p, "back") + cdFace(p, "face") + '</div></div></div><div class="cdhint">잡아서 끌어 봐요 · 위로 던지면 붕 떠요</div>';
   ov.appendChild(stg);
   var x = document.createElement("button"); x.className = "cdx"; x.setAttribute("aria-label", "카드 닫기"); x.textContent = "✕"; ov.appendChild(x);
   x.onclick = function () { cdClose(ov, function () { cdMission(true); }); };
   var sl = stg.querySelector(".cdslide"), fp = stg.querySelector(".cdflip"), rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   cdPhysics(ov);
-  if (!reveal || rm) { stg.classList.add("lit"); return; }
+  if (!reveal || rm) { stg.classList.add("lit"); fp.classList.add("shown", "done"); return; }
   var r = fromEl.getBoundingClientRect(), cx = innerWidth / 2, cy = innerHeight / 2;
   var dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy;
   sl.animate([{ transform: "translate(" + dx + "px," + dy + "px) scale(.42) rotate(-12deg)" }, { transform: "translate(" + dx * 0.4 + "px," + (dy * 0.4 - 60) + "px) scale(.8) rotate(4deg)", offset: 0.55 }, { transform: "none" }], { duration: 720, easing: "cubic-bezier(.2,.8,.2,1)" });
@@ -2054,6 +2137,7 @@ function cdStage(ov, p, fromEl, reveal) {
     fp.animate([{ transform: "rotateY(0deg) scale(1)" }, { transform: "rotateY(100deg) scale(1.08)", offset: 0.5 }, { transform: "rotateY(192deg) scale(1.02)", offset: 0.82 }, { transform: "rotateY(180deg) scale(1)" }], { duration: 820, easing: "cubic-bezier(.3,.7,.3,1)" });
     fp.classList.add("shown");
     setTimeout(function () { stg.classList.add("lit"); try { navigator.vibrate && navigator.vibrate(18); } catch (e) {} }, 420);
+    setTimeout(function () { fp.classList.add("done"); }, 860);
   }, 760);
 }
 function openCardDraw() {
@@ -2061,9 +2145,9 @@ function openCardDraw() {
   var o = cdLoad(); if (o.pending) { showCardAgain(); return; }
   if (!cdReady(o)) { toast("🃏 다음 카드는 " + cdLeft(o) + " 뒤에 뽑을 수 있어요"); return; }
   var ov = document.createElement("div"); ov.id = "cdov"; ov.className = "cdov";
-  ov.innerHTML = '<div class="cdpick"><div class="cdh">카드를 뽑을 시간이에요</div><div class="cds">6시간마다 한 장 · 뽑으면 무조건 따라야 해요</div><div class="cddecks">' +
+  ov.innerHTML = '<div class="cdpick"><div class="cdh">운명의 시간이에요 🃏</div><div class="cds">6시간마다 한 장 · 뽑았으면 무조건 따르는 거예요</div><div class="cddecks">' +
     ["vault", "fate"].map(function (k) { var D = CD_DECK[k]; return '<button class="cddeck ' + D.c + '" data-deck="' + k + '"><span class="pile"><i></i><i></i>' + cdFace({ deck: k }, "back") + '</span><b>' + D.name + "</b><small>" + D.tag + "</small></button>"; }).join("") +
-    '</div><button class="cdlater">나중에 뽑을게요</button></div>';
+    '</div><button class="cdlater">무서우니까 나중에 할래요</button></div>';
   document.body.appendChild(ov); document.body.classList.add("cd-open");
   requestAnimationFrame(function () { ov.classList.add("in"); });
   ov.querySelector(".cdlater").onclick = function () { cdClose(ov); };
@@ -2071,9 +2155,9 @@ function openCardDraw() {
     b.onclick = function () {
       var k = b.getAttribute("data-deck"), D = CD_DECK[k], o2 = cdLoad(), used = (o2.used || {})[k] || [];
       var pool = D.list.filter(function (c) { return used.indexOf(c[0]) < 0; }); if (!pool.length) { pool = D.list; used = []; }
-      var c = pool[Math.floor(Math.random() * pool.length)], a = c[4], body = c[3];
-      if (a === "min") { var mi = new Date().getMinutes() || 30; a = mi * 100; body = body.replace("{M}", mi).replace("{A}", num(a)); }
-      var p = { deck: k, id: c[0], ic: c[1], t: c[2], b: body, a: a, at: Date.now(), no: 0 };
+      var c = pool[Math.floor(Math.random() * pool.length)], a = c[5], sub = c[3], act = c[4];
+      if (a === "min") { var mi = new Date().getMinutes() || 30; a = mi * 100; sub = sub.replace("{M}", mi); act = act.replace("{A}", num(a)); }
+      var p = { deck: k, id: c[0], ic: c[1], t: c[2], s: sub, act: act, a: a, at: Date.now(), no: 0 };
       o2.used = o2.used || {}; o2.used[k] = used.concat(c[0]); o2.last = Date.now(); o2.pending = p; cdSave(o2);
       ov.querySelector(".cdpick").classList.add("gone");
       b.querySelector(".pile").style.visibility = "hidden";
@@ -2093,8 +2177,8 @@ function cdMission(enter) {
   if (!o.pending) { if (el) el.remove(); document.body.classList.remove("has-msn"); return; }
   if (!el) { el = document.createElement("div"); el.id = "mission"; el.setAttribute("role", "alertdialog"); document.body.appendChild(el); }
   var p = o.pending, D = CD_DECK[p.deck];
-  el.className = "msn " + D.c + (enter ? " enter" : "");
-  el.innerHTML = '<button class="mc" data-m="show" aria-label="카드 다시 보기">' + cdSvg(p.ic, 26) + '</button><div class="mt"><b>' + (p.no ? "그래서, 했어요?" : "카드 미션, 했어요?") + "</b><small>" + esc(p.t) + " · " + cdAmt(p).replace(/^\S+ /, "") + "</small>" + (p.no ? '<em>' + CD_SCOLD[(p.no - 1) % CD_SCOLD.length] + "</em>" : "") + '</div><div class="mb"><button data-m="no">아직…</button><button data-m="yes">했어요</button></div>';
+  el.className = "msn " + D.c + (enter ? " enter" : "") + ((p.no || 0) >= 3 ? " angry" : "");
+  el.innerHTML = '<button class="mc" data-m="show" aria-label="카드 다시 보기">' + cdSvg(p.ic, 26) + '</button><div class="mt"><b>' + (p.no ? "그래서, 했어요?" : "카드 미션, 했어요?") + "</b><small>" + esc(p.t) + " · " + esc(cdAmt(p)) + "</small>" + (p.no ? '<em>' + CD_SCOLD[(p.no - 1) % CD_SCOLD.length] + "</em>" : "") + '</div><div class="mb"><button data-m="no">아직…</button><button data-m="yes">했어요</button></div>';
   document.body.classList.add("has-msn");
   el.onclick = function (ev) {
     var b = ev.target.closest("[data-m]"); if (!b) return;
@@ -2110,7 +2194,7 @@ function cdMission(enter) {
     o2.saved = (o2.saved || 0) + amt; o2.done = (o2.done || 0) + 1; o2.pending = null; cdSave(o2);
     el.classList.add("bye"); setTimeout(function () { cdMission(false); renderApp(); }, 320);
     if (typeof wishBurst === "function") wishBurst(["💰", "✨", "🪙"]);
-    toast(amt ? "착하다! 카드로 모은 돈 " + num(o2.saved) + "원이 됐어요 💰" : "미션 완료! 다음 카드는 6시간 뒤에 💪");
+    toast(amt ? "이 정도면 금고가 당신을 존경해요 💰 카드로 모은 돈 " + num(o2.saved) + "원" : "해냈네요. 솔직히 좀 멋있어요 😎 다음 카드는 6시간 뒤");
   };
 }
 function perfLine(s) {
@@ -2241,7 +2325,7 @@ function viewHome() {
   // 4. 최근 내역
   h += '<div class="card"><div class="title">최근 내역</div><div class="list">';
   var recent = s.entries.slice(0, 3);
-  h += recent.length ? recent.map(function (e) { return entryRow(e, true); }).join("") : '<div class="empty" style="padding:16px">이번 달은 아직 지출이 없어요 ✨</div>';
+  h += recent.length ? recent.map(function (e) { return entryRow(e, true); }).join("") : '<div class="empty" style="padding:16px">아직 0원. 이대로만 가요 😎</div>';
   h += "</div>" + (s.entries.length > 3 ? '<button class="more" data-tab="history">전체 ' + s.entries.length + "건 보기</button>" : "") + "</div>";
   h += habitCard();
   return h;
@@ -2270,7 +2354,7 @@ function habitCard() {
   var today = o.done[TODAY] || {}, di = habitDay(TODAY), sel = HABITS.filter(function (x) { return o.sel.indexOf(x.id) >= 0; });
   var nd = sel.filter(function (x) { return today[x.id]; }).length;
   h += '<div class="title">오늘의 습관<button class="pill" data-toggle="habitedit">습관 바꾸기</button></div>' +
-    '<div class="hbig">' + (nd === sel.length ? "오늘 할 일을 다 했어요 👏" : sel.length - nd + "개 남았어요") + "<small>" + nd + " / " + sel.length + '</small></div><div class="hbar"><i style="width:' + (nd / sel.length * 100).toFixed(0) + '%"></i></div>';
+    '<div class="hbig">' + (nd === sel.length ? "오늘 다 했어요. 좀 멋있는데요 😎" : sel.length - nd + "개 남았어요") + "<small>" + nd + " / " + sel.length + '</small></div><div class="hbar"><i style="width:' + (nd / sel.length * 100).toFixed(0) + '%"></i></div>';
   h += sel.map(function (x) {
     var on = !!today[x.id], st = habitStreak(o, x.id);
     return '<button class="htask' + (on ? " on" : "") + '" data-act="hdone" data-h="' + x.id + '" aria-pressed="' + on + '"><i class="ck">' + (on ? "✓" : "") + '</i><span class="t"><b>' + x.t[di % x.t.length] + "</b><small>" + x.e + " " + x.n + (st ? " · 🔥 " + st + "일째" : "") + "</small></span></button>";
@@ -2281,13 +2365,13 @@ function habitCard() {
   return h + '<div class="hweek">' + wk + '</div><div class="hint" style="margin-top:8px;text-align:center">할 일은 매일 바뀌어요 · 이 기기에만 저장돼요</div></div>';
 }
 function habitPick(id) { var o = habitLoad(), i = o.sel.indexOf(id); if (i >= 0) o.sel.splice(i, 1); else o.sel.push(id); habitSave(o); if (!OPEN.habitedit) { OPEN.habitedit = true; LS.set("pp-open", JSON.stringify(OPEN)); } renderApp(); }
-function habitStart() { OPEN.habitedit = false; LS.set("pp-open", JSON.stringify(OPEN)); renderApp(); toast("좋아요! 오늘 할 일부터 하나씩 해봐요"); }
+function habitStart() { OPEN.habitedit = false; LS.set("pp-open", JSON.stringify(OPEN)); renderApp(); toast("좋아요. 말로만 하는 거 아니죠? 오늘 것부터 해봐요"); }
 function habitDone(id) {
   var o = habitLoad(), d = o.done[TODAY] = o.done[TODAY] || {};
   if (d[id]) delete d[id]; else d[id] = 1;
   habitSave(o); renderApp();
   var n = o.sel.filter(function (x) { return d[x]; }).length;
-  if (d[id] && n === o.sel.length) toast("🎉 오늘 습관을 모두 지켰어요!");
+  if (d[id] && n === o.sel.length) toast("🎉 오늘 습관 올클리어! 내일의 내가 박수 치는 중");
 }
 
 // ── 챌린지 ──
@@ -2616,7 +2700,7 @@ function perfNudge(s) {
   var last = +LS.get("pp-perf-toast") || 0;
   if (Date.now() - last < 3 * 86400000) return;
   LS.set("pp-perf-toast", String(Date.now()));
-  setTimeout(function () { toast("💳 " + ps.card + "카드 실적 " + short(ps.goal) + "원 달성! 이제부터는 체크카드만 쓰세요", 4200); }, 700);
+  setTimeout(function () { toast("💳 " + ps.card + "카드 실적 " + short(ps.goal) + "원 채웠어요. 이제 신용카드는 서랍에, 체크카드만 쓰세요. 진심이에요", 4200); }, 700);
 }
 function openProfile() {
   var p = Object.assign({ by: 0, bm: 0, sex: "", income: 0 }, SET.profile || {}), y = NOW.getFullYear(), yo = "", mo = "";
@@ -2738,14 +2822,15 @@ function viewHistory() {
   var plans = !q && st.filter === "all" && !st.cat && !st.sel ? fixedPlans(s) : [], planSum = plans.reduce(function (a, p) { return a + p.amount; }, 0);
   var futureView = s.isFuture && plans.length;
   h += '<div class="card hsum"><div><div class="label">' + (st.sel ? esc(dateLabel(st.sel)) : st.cat ? esc(st.cat) + " · " + s.m + "월" : futureView ? s.m + "월에 나갈 돈 (예정)" : s.m + "월에 쓴 돈") + '</div><div class="mid num">' + won(total + (futureView ? planSum : 0)) + "</div>" +
+    (function () { var fxl = list.reduce(function (a, e) { return a + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); }, 0); return fxl ? '<div class="hplan">생활비 ' + won(total - fxl) + " · 고정비 " + won(fxl) + " (따로 계산)</div>" : ""; })() +
     (plans.length && !futureView ? '<div class="hplan">+ 남은 고정비 ' + won(planSum) + " 예정</div>" : "") + "</div>" +
     '<div class="hcnt">' + (futureView && !list.length ? "예정 " + plans.length + "건" : list.length + "건" + (plans.length ? " · 예정 " + plans.length : "")) + (st.sel ? '<button class="pill" data-sel-clear="1">전체 보기</button>' : "") + "</div></div>";
   if (plans.length) h += planCard(s, plans);
   if (!list.length) return h + (plans.length ? "" : '<div class="card"><div class="empty"><div class="e">🔍</div>조건에 맞는 내역이 없어요</div></div>');
   var groups = [], cur = null;
-  list.forEach(function (e) { if (!cur || cur.key !== e.key) { cur = { key: e.key, items: [], sum: 0 }; groups.push(cur); } cur.items.push(e); cur.sum += e.amount; });
+  list.forEach(function (e) { if (!cur || cur.key !== e.key) { cur = { key: e.key, items: [], sum: 0 }; groups.push(cur); } cur.items.push(e); cur.sum += e.fx >= 0 ? (e.varAmt || 0) : e.amount; cur.fx = (cur.fx || 0) + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); });
   h += '<div class="card hist">' + groups.map(function (g) {
-    return '<div class="dsec"><div class="dhd"><span>' + dateLabel(g.key) + '</span><span class="num">-' + num(g.sum) + '원</span></div><div class="list">' +
+    return '<div class="dsec"><div class="dhd"><span>' + dateLabel(g.key) + '</span><span class="num">' + (g.sum ? "-" + num(g.sum) + "원" : "") + (g.fx ? '<small class="fxs">' + (g.sum ? " + " : "") + "고정비 " + num(g.fx) + "원</small>" : "") + '</span></div><div class="list">' +
       g.items.map(function (e) { return entryRow(e, false); }).join("") + "</div></div>";
   }).join("") + '</div><div class="presshint">내역을 꾹 누르면 삭제할 수 있어요</div>';
   return h;
