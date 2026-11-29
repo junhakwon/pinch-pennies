@@ -684,6 +684,7 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .fxprev{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;border-radius:16px;background:var(--accent-soft);color:var(--accent-ink);padding:15px 16px;font-size:15px;font-weight:700;text-align:left;margin-bottom:6px}
 .fxprev small{font-size:13px;font-weight:600;opacity:.8;white-space:nowrap}
 .fxprev:disabled{background:var(--fill);color:var(--text4)}
+.bbar .fp{background:var(--fixed)}
 </style>
 </head>
 <body>
@@ -1135,17 +1136,42 @@ function tokHit(hay, t) {
   if (/^[a-z0-9+\-]{1,3}$/.test(t)) return new RegExp("(^|[^a-z])" + t.replace(/[+\-]/g, "\\$&") + "([^a-z]|$)").test(hay);
   return hay.indexOf(t) >= 0;
 }
+var FX_MEMO = {};
+function buildMemoFixed(entries) {
+  FX_MEMO = {};
+  entries.forEach(function (e) {
+    if (e.auto || !/고정/.test(e.cat)) return;
+    var ym = e.key.slice(0, 7), n = cleanName(e.item) || e.cat, l = FX_MEMO[ym] = FX_MEMO[ym] || [];
+    var ex = l.filter(function (x) { return x.name === n; })[0];
+    if (ex) ex.amount += e.amount; else l.push({ name: n, amount: e.amount });
+  });
+}
+// 메모로 만든 목록: 그 달 기록 + 바로 전 기록 달의 항목 (이번 달에 아직 안 적은 고정비도 이어서)
+function memoFixedFor(ym) {
+  var ks = Object.keys(FX_MEMO).filter(function (k) { return k <= ym; }).sort();
+  if (!ks.length) return null;
+  var last = ks[ks.length - 1], prev = last === ym ? ks[ks.length - 2] : null, out = [];
+  (prev ? FX_MEMO[prev] : []).concat(FX_MEMO[last]).forEach(function (x) {
+    var ex = out.filter(function (o) { return o.name === x.name; })[0];
+    if (ex) ex.amount = x.amount; else out.push({ name: x.name, amount: x.amount });
+  });
+  return { list: out, from: last };
+}
 function fixedOwnKey(set, ym) {
-  var ks = Object.keys(set.fixedMonths || {}).filter(function (k) { return k <= ym; }).sort();
+  var fm = set.fixedMonths || {};
+  var ks = Object.keys(fm).filter(function (k) { return k <= ym && fm[k] && fm[k].length; }).sort();
   return ks.length ? ks[ks.length - 1] : "";
 }
 function fixedListFor(set, ym) {
   var own = fixedOwnKey(set, ym);
   if (own) return { list: set.fixedMonths[own] || [], own: own };
-  return { list: ym >= (set.fixedFrom || "0000-00") ? set.fixed || [] : [], own: "" };
+  if ((set.fixed || []).length && ym >= (set.fixedFrom || "0000-00")) return { list: set.fixed, own: "" };
+  var mf = memoFixedFor(ym);
+  return mf ? { list: mf.list, own: "", memo: mf.from } : { list: [], own: "" };
 }
 function prevYMOf(ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1; if (m < 1) { m = 12; y--; } return y + "-" + pad2(m); }
 function annotateFixed(entries, set) {
+  buildMemoFixed(entries);
   var cache = {}, used = {};
   function fxFor(mk) {
     if (!cache[mk]) { var l = fixedListFor(set, mk).list; cache[mk] = l.map(function (f) { return { name: f.name, amount: +f.amount || 0, transfer: !!f.transfer, toks: f.transfer ? [] : fixTokens(f.name) }; }); }
@@ -1193,6 +1219,10 @@ if (NOTE_CFG.fixed && !NOTE_CFG.fixedFrom && !BOOT.demo) {
   NOTE_CFG.fixedFrom = LS.get("pp-fixfrom-memo") || lsFrom;
 }
 var DATE_ISSUES = NOTE && !BOOT.demo ? dateIssues(NOTE) : [];
+if (!BOOT.demo && LS.get("pp-fxm-reset") !== "v27") {
+  try { var ls1 = JSON.parse(LS.get("pp-settings") || "{}") || {}; if (ls1.fixedMonths) { delete ls1.fixedMonths; LS.set("pp-settings", JSON.stringify(ls1)); } } catch (e) {}
+  LS.set("pp-fxm-reset", "v27");
+}
 var LS_SET = {};
 try { LS_SET = JSON.parse(LS.get("pp-settings") || "{}"); } catch (e) {}
 var DATA = {
@@ -1550,8 +1580,7 @@ function viewHome() {
       '<div class="big num cheerable"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>' +
       '<div class="sub">' + (s.isFuture ? "아직 시작 전이에요 · 생활비 한도 <b>" + won(s.avail) + "</b>" : (F ? "생활비 " + won(s.avail) + " 중 <b>" + won(V) + "</b> 썼어요" : "예산 " + won(s.budget) + " 중 <b>" + won(V) + "</b> 썼어요")) + "</div>";
     h += '<div class="bwrap"><div class="bbar">' +
-      (s.fixedPaid ? '<i class="fp" style="width:' + pw(s.fixedPaid) + '" data-tip="고정비 납부 ' + won(s.fixedPaid) + '"></i>' : "") +
-      (F - s.fixedPaid > 0 ? '<i class="fu" style="width:' + pw(F - s.fixedPaid) + '" data-tip="고정비 예정 ' + won(F - s.fixedPaid) + '"></i>' : "") +
+      (F ? '<i class="fp" style="width:' + pw(F) + '" data-tip="고정비 ' + (s.isFuture ? "예정 " : "") + won(F) + '"></i>' : "") +
       '<i class="vv' + (s.left < 0 ? " over" : "") + '" style="width:' + pw(V) + '" data-tip="생활비 ' + won(V) + '"></i></div>' +
       (s.isCurrent && s.avail > 0 ? '<b style="left:calc(' + ((F + s.avail * s.pace) / scale * 100) + '% - 1px)" data-tip="오늘까지 적정 사용선"></b>' : "") + "</div>";
     h += '<div class="lrows">' +
@@ -1907,7 +1936,7 @@ function openSettings() {
     var FT = draft.fixed.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
     var FM = +FXYM.slice(5, 7), PYM = prevYMOf(FXYM), PM = +PYM.slice(5, 7), PF = prevFixedFor(PYM), prevL = PF.list, curInfo = fixedListFor(SET, FXYM);
     var prevSum = prevL.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
-    var stLine = fxChanged ? "저장하면 " + FM + "월부터 이 목록을 써요" : curInfo.own === FXYM ? FM + "월에 정한 고정비예요 · 다음 달도 이어서 써요" : curInfo.own ? +curInfo.own.slice(5, 7) + "월에 정한 고정비를 이어 쓰는 중이에요" : "매달 같은 고정비를 이어 쓰는 중이에요";
+    var stLine = fxChanged ? "저장하면 " + FM + "월부터 이 목록을 써요" : curInfo.own === FXYM ? FM + "월에 정한 고정비예요 · 다음 달도 이어서 써요" : curInfo.memo ? +curInfo.memo.slice(5, 7) + "월 메모에 '고정비'로 적은 지출로 만든 목록이에요 · 다음 달도 이어서 써요" : curInfo.own ? +curInfo.own.slice(5, 7) + "월에 정한 고정비를 이어 쓰는 중이에요" : "매달 같은 고정비를 이어 쓰는 중이에요";
     h += '<div class="field"><label>' + FM + '월 고정비 · 예산에서 먼저 빼둬요</label><div class="hint" style="margin:-4px 0 10px">' + stLine + "</div>" +
       '<button class="fxprev" id="fxprev"' + (prevL.length ? "" : " disabled") + '><span>📋 지난달 고정비 가져오기</span><small>' + (prevL.length ? PM + "월 " + (PF.memo && !PF.base ? "메모 " : "") + prevL.length + "개 · " + won(prevSum) : PM + "월 고정비가 없어요") + "</small></button>" +
       draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 이체" : "메모 확인") + '</button></span><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
