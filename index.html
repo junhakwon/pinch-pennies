@@ -1509,8 +1509,8 @@ var WISH_TIERS = [
   { max: 1500000, e: "🔥", t: "큰 결심", k: "hot", m: 6, wl: "6개월", msg: "70만 원이 넘어요. 반년 동안 계속 원하면 그건 진짜 필요한 거예요." },
   { max: Infinity, e: "🏔️", t: "인생 결정", k: "hot", m: 12, wl: "1년", msg: "150만 원이 넘는 인생급 소비예요. 사계절을 지나 보고 정해요." }
 ];
-// 이 돈이면: 아메리카노 4,500원 · 차돌짬뽕 8,500원 · 짜장면 5,000원
-var EQUIV = [["☕", "아메리카노", 4500, "잔"], ["🍜", "차돌짬뽕", 8500, "그릇"], ["🥢", "짜장면", 5000, "그릇"]];
+// 이 돈이면: 아이스 아메리카노 2,000원 · 차돌짬뽕 8,500원 · 짜장면 5,000원
+var EQUIV = [["🧊", "아이스 아메리카노", 2000, "잔"], ["🍜", "차돌짬뽕", 8500, "그릇"], ["🥢", "짜장면", 5000, "그릇"]];
 function wishTier(p) { p = p || 0; for (var i = 0; i < WISH_TIERS.length; i++) if (p < WISH_TIERS[i].max) return WISH_TIERS[i]; return WISH_TIERS[WISH_TIERS.length - 1]; }
 function addMonths(k, n) {
   var p = keyParts(k), m0 = p.m - 1 + n, y = p.y + Math.floor(m0 / 12), m = ((m0 % 12) + 12) % 12 + 1;
