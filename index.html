@@ -2311,7 +2311,12 @@ function viewHome() {
   if (s.fixed.length) {
     var fxIcon = function (f) { var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done; return done ? (f.transfer ? "💸" : "✅") : part ? "⛽️" : "🗓️"; };
     h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", s.locked ? "고정비 🔒" : "고정비", s.fixed.map(fxIcon).join(""), (s.isFuture ? s.fixed.length + "개 예정" : s.fixedDone + "/" + s.fixed.length + " 납부") + " · " + short(s.fixedPlan) + "원");
-    if (s.budget && s.fixedPlan / s.budget >= 0.6) h += '<div class="fxwarn">⚠️ 고정비가 예산의 <b>' + Math.round(s.fixedPlan / s.budget * 100) + '%</b>예요. 60%를 넘으면 생활비가 늘 빠듯해요 · 구독·보험부터 하나씩 점검해 봐요</div>';
+    if (s.budget && s.fixedPlan / s.budget >= 0.6) h += '<div class="fxwarn">⚠️ 고정비가 예산의 <b>' + Math.round(s.fixedPlan / s.budget * 100) + '%</b>예요. 60%를 넘으면 생활비가 늘 빠듯해요' + (function () {
+      var big = s.fixed.filter(function (x) { return !x.transfer && x.amount > 0; }).sort(function (a, b) { return b.amount - a.amount; })[0];
+      if (!big) return " · 구독·보험부터 하나씩 점검해 봐요";
+      var np = Math.round((s.fixedPlan - big.amount / 2) / s.budget * 100);
+      return "<br>제일 큰 <b>" + esc(big.name) + "</b> " + won(big.amount) + "을 반만 줄여도 " + np + "%, 생활비가 한 달 " + won(big.amount / 2) + " 늘어요";
+    })() + '</div>';
     h += s.locked
       ? '<div class="lockrow on slim"><span><b>🔒 ' + s.m + '월 고정비 고정됨</b></span><button class="pill" data-act="fxunlock">고정 풀기</button></div>'
       : '<div class="lockrow slim"><span><b>🔓 메모가 바뀌어도 ' + s.m + '월은 그대로</b></span><button class="pill blue" data-act="fxlock">고정하기</button></div>';
@@ -2341,7 +2346,8 @@ function viewHome() {
   // 2. 오늘 + 최근 7일
   if (s.isCurrent) {
     var ic, t1, t2;
-    if (ch.todayZero) { ic = '<div class="ic good">💚</div>'; t1 = "오늘은 아직 무지출이에요"; t2 = "이대로 마치면 " + ch.current + "일 연속 무지출!"; }
+    if (ch.todayZero) { ic = '<div class="ic good">💚</div>'; t1 = "오늘은 아직 무지출이에요"; t2 = "이대로 마치면 " + ch.current + "일 연속 무지출!";
+      var nh = new Date(); if (nh.getHours() >= 18) { var mleft = (24 - nh.getHours()) * 60 - nh.getMinutes(); t1 = "자정까지 " + (mleft >= 60 ? Math.floor(mleft / 60) + "시간 " : "") + (mleft % 60) + "분만 버티면 돼요 🔒"; t2 = "오늘 무지출 거의 다 왔어요 · 지금 결제 앱 닫기"; } }
     else { ic = '<div class="ic spend">🧾</div>'; t1 = "오늘 " + won(s.todaySpend) + " 썼어요"; t2 = "내일 다시 무지출에 도전해요"; }
     h += '<div class="card"><div class="status">' + ic + '<div><div class="t">' + t1 + '</div><div class="s">' + t2 + "</div></div></div>";
     h += '<div class="week">';
