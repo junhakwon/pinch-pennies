@@ -1087,6 +1087,14 @@ body.has-msn #app{padding-bottom:90px}
 .cdc.face .fs{font-family:inherit;font-weight:600;font-size:clamp(13px,3.8vw,15px)}
 .cdc.face .fa{font-size:clamp(23px,7vw,29px);line-height:1.1;margin-top:6px;text-wrap:balance}
 .cdc.face h3,.cdc.face .fa{font-synthesis:none}
+/* v53 카드 앞면 = 뒷면과 같은 틀 */
+.cdc.face{background:#fbfaf6!important;padding:calc(6% + 10px) calc(6% + 12px) calc(6% + 8px)}
+.cdc.face::before{content:"";position:absolute;inset:6%;border-radius:3px;z-index:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.cdc.face.y::before{background:#f3cf45}.cdc.face.o::before{background:#f2862f}
+.cdc.face>*{position:relative;z-index:1}
+.cdc.face::after{z-index:2}
+.cdc.y .pb{fill:#f3cf45}.cdc.o .pb{fill:#f2862f}
+.cddeck .pile i,.cddeck.o .pile i{background:#ece8de;border-radius:10px}
 </style>
 </head>
 <body>
@@ -1392,10 +1400,12 @@ function monthStats(entries, y, m, today, settings, cards) {
 }
 
 // ───────── 저장소 (이 기기 안에만 저장) ─────────
+var LS_MEM = {};
+function lsDemo() { return typeof BOOT !== "undefined" && BOOT.demo; }
 var LS = {
-  get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set: function (k, v) { if (typeof BOOT !== "undefined" && BOOT.demo && k !== "pp-tab") return true; try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
-  del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  get: function (k) { if (lsDemo() && Object.prototype.hasOwnProperty.call(LS_MEM, k)) return LS_MEM[k]; try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: function (k, v) { if (lsDemo() && k !== "pp-tab") { LS_MEM[k] = String(v); return true; } try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  del: function (k) { if (lsDemo()) { LS_MEM[k] = null; return; } try { localStorage.removeItem(k); } catch (e) {} }
 };
 var DEFAULT_SETTINGS = { budget: 0, goal: 10, exclude: [], fixed: [], fixedFrom: "", shortcut: "Pinch Pennies v5" };
 
@@ -2073,24 +2083,24 @@ var CD_DECK = {
     ["v3", "coffee", "커피값 압류", "오늘 커피는 없다", "4,500원 저금", 4500],
     ["v4", "coin", "잔돈 정리의 날", "천 원 아래 잔돈 전부", "2,000원 이상 저금", 2000],
     ["v5", "phone", "구독 청문회", "이번 달 안 쓴 구독", "하나 해지할 것", 0],
-    ["v6", "cart", "중고 장터 개장", "안 쓰는 물건 하나", "지금 판매 등록", 0],
+    ["v11", "clock", "오늘 날짜 적금", "오늘은 {D}일", "{A}원 저금", "day"],
     ["v7", "star", "무지출 배당금", "어제 무지출이었다면", "3,000원 저금", 3000],
     ["v8", "clock", "내일의 나에게 송금", "내일 아침 커피값", "4,000원 저금", 4000],
     ["v9", "vault", "금고 정기 점검", "잔액을 소리 내어 읽고", "7,000원 추가 저금", 7000],
-    ["v10", "gift", "무지출 면제권", "오늘 커피 한 잔 허락", "단, 내일은 무지출", 0]
+    ["v12", "coin", "하루치 십일조", "오늘 쓸 돈 {B}원의 10%", "{A}원 저금", "bud"]
   ] },
   fate: { name: "찬스", c: "o", tag: "각오는 됐죠?", list: [
     ["f1", "siren", "곧장 금고로 가시오", "변명 금지 · 핑계 압수", "5,000원 저금", 5000],
     ["f2", "cart", "장바구니 체포", "담아 둔 것 전부", "지금 비울 것", 0],
-    ["f3", "phone", "배달앱 접근 금지", "24시간 동안", "어기면 10,000원 저금", 0],
+    ["f12", "bolt", "어제의 영수증세", "어제 쓴 돈 {Y}원", "세금 10% · {A}원 저금", "yday"],
     ["f4", "clock", "운명의 시계", "지금은 {M}분", "{A}원 저금", "min"],
     ["f5", "bolt", "어제의 실수", "가장 쓸데없던 지출", "그 금액의 절반 저금", 0],
-    ["f6", "coffee", "카페 출입 금지", "오늘 카페에 가면", "커피값 2배 저금", 0],
+    ["f13", "gift", "위시 몸값 1%", "{N} {W}원", "{A}원 저금", "wish"],
     ["f7", "siren", "편의점 단속", "들른 횟수 × 3,000원", "0번이면 무죄 석방", 0],
-    ["f8", "vault", "지갑 감금형", "신용카드는 서랍에", "체크카드만 외출 허가", 0],
-    ["f9", "bolt", "무지출 서바이벌", "오늘은 0원 생존", "실패 시 내일 10,000원", 0],
+    ["f14", "clock", "월말 카운트다운", "이번 달 {R}일 남았어요", "{A}원 저금", "left"],
+    ["f15", "cart", "위시 할부 1회차", "{N} 30일 할부로", "오늘치 {A}원 저금", "wish30"],
     ["f10", "star", "깜짝 보너스", "받았다 치고", "3,000원 저금", 3000],
-    ["f11", "coin", "외식 벌금 고지서", "이번 주 외식 1회당", "2,000원 저금", 0]
+    ["f16", "siren", "요일 벌금", "오늘은 {K}요일", "{A}원 저금", "dow"]
   ] }
 };
 /* 카드 그림: 저금통 돼지 + 소품 (직접 그린 선화) */
@@ -2121,6 +2131,24 @@ var CD_DEMO = null;
 function cdReady(o) { return !o.pending && Date.now() - (o.last || 0) >= CARD_GAP; }
 function cdLeft(o) { var ms = Math.max(0, CARD_GAP - (Date.now() - (o.last || 0))), h = Math.floor(ms / 3600000), m = Math.ceil(ms % 3600000 / 60000); if (m === 60) { h++; m = 0; } return (h ? h + "시간 " : "") + m + "분"; }
 function cdAmt(p) { return p.act || (p.a > 0 ? num(p.a) + "원 저금" : "오늘의 미션"); }
+/* 카드 금액을 실제 숫자로 (1,000~30,000원, 100원 단위) */
+function cdFill(c) {
+  var a = c[5], s = c[3], act = c[4], v = {}, r = function (x) { return Math.min(30000, Math.max(1000, Math.round(x / 100) * 100)); };
+  var t = keyParts(TODAY);
+  if (typeof a === "number") return { a: a, s: s, act: act };
+  if (a === "min") { var mi = new Date().getMinutes(); v.M = mi || 60; a = v.M * 100; if (!mi) s = "정각! 60분으로 칠게요"; }
+  else if (a === "day") { v.D = t.d; a = r(t.d * 100); if (t.d < 10) s = "오늘은 " + t.d + "일 · 한 자릿수는 1,000원으로 올려요"; }
+  else if (a === "bud") { var st = monthStats(ENTRIES, t.y, t.m, TODAY, SET, CARDS), pd = st.perDay > 0 ? st.perDay : 0; if (pd) { v.B = num(Math.round(pd)); a = r(pd * 0.1); } else { a = 1000; s = "오늘 쓸 돈이 바닥이라 1,000원만 받을게요"; } }
+  else if (a === "yday") { var yk = addDays(TODAY, -1), y = ENTRIES.filter(function (e) { return e.key === yk; }).reduce(function (x, e) { return x + (e.fx >= 0 ? (e.varAmt || 0) : e.amount); }, 0); v.Y = num(y); if (y) a = r(y * 0.1); else { a = 1000; s = "어제 0원? 무지출 축하금 1,000원"; } }
+  else if (a === "wish" || a === "wish30") { var w = (WISH || []).filter(function (x) { return x.status === "wait" && x.price > 0; }).sort(function (x, z) { return z.price - x.price; })[0];
+    if (w) { v.N = w.name.length > 8 ? w.name.slice(0, 8) + "…" : w.name; v.W = num(w.price); a = r(w.price / (a === "wish" ? 100 : 30)); } else { a = 3000; s = "찜한 게 없네요? 기본 3,000원"; } }
+  else if (a === "left") { var R = new Date(t.y, t.m, 0).getDate() - t.d + 1; v.R = R; a = r(R * 300); }
+  else if (a === "dow") { var k = (new Date().getDay() + 6) % 7; v.K = "월화수목금토일"[k]; a = (k + 1) * 1000; }
+  else a = 1000;
+  v.A = num(a);
+  Object.keys(v).forEach(function (k) { s = s.split("{" + k + "}").join(v[k]); act = act.split("{" + k + "}").join(v[k]); });
+  return { a: a, s: s, act: act };
+}
 function cdFace(p, side) {
   var D = CD_DECK[p.deck];
   if (side === "back") return '<div class="cdc back2 ' + D.c + '"><div class="cbp"><div class="cbpi"></div>' + (D.c === "o"
@@ -2137,6 +2165,7 @@ function cdChip() {
 }
 var CD_RAF = 0;
 function cdClose(ov, after) {
+  if (ov._gone) return; ov._gone = true;
   cancelAnimationFrame(CD_RAF);
   var sl = ov.querySelector(".cdslide");
   ov.classList.add("out");
@@ -2161,7 +2190,9 @@ function cdPhysics(ov) {
     if (Math.sqrt(st.vx * st.vx + st.vy * st.vy) > 11) throwAway();
   }
   function throwAway() {
-    if (st.gone) return; st.gone = true; cancelAnimationFrame(CD_RAF);
+    if (st.gone || ov._gone) return; st.gone = true; ov._gone = true; cancelAnimationFrame(CD_RAF);
+    var xb = ov.querySelector(".cdx"); if (xb) { xb.disabled = true; xb.style.pointerEvents = "none"; }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { ov.classList.add("out"); setTimeout(function () { ov.remove(); document.body.classList.remove("cd-open"); cdMission(true); }, 220); return; }
     var stg = ov.querySelector(".cdstage"), x = ov.querySelector(".cdx"); if (x) x.style.visibility = "hidden";
     var dk = stg.classList.contains("o") ? "fate" : "vault", pile = document.createElement("div");
     pile.className = "cdret"; pile.innerHTML = "<i></i><i></i>" + cdFace({ deck: dk }, "back"); stg.appendChild(pile);
@@ -2237,7 +2268,7 @@ function openCardDraw() {
       var k = b.getAttribute("data-deck"), D = CD_DECK[k], o2 = cdLoad(), used = (o2.used || {})[k] || [];
       var pool = D.list.filter(function (c) { return used.indexOf(c[0]) < 0; }); if (!pool.length) { pool = D.list; used = []; }
       var c = pool[Math.floor(Math.random() * pool.length)], a = c[5], sub = c[3], act = c[4];
-      if (a === "min") { var mi = new Date().getMinutes(); a = (mi || 60) * 100; sub = mi ? sub.replace("{M}", mi) : "정각! 60분으로 칠게요"; act = act.replace("{A}", num(a)); }
+      var fill = cdFill(c); a = fill.a; sub = fill.s; act = fill.act;
       var p = { deck: k, id: c[0], ic: c[1], t: c[2], s: sub, act: act, a: a, at: Date.now(), no: 0 };
       o2.used = o2.used || {}; o2.used[k] = used.concat(c[0]); o2.last = Date.now(); o2.pending = p; cdSave(o2);
       ov.querySelector(".cdpick").classList.add("gone");
@@ -2276,7 +2307,8 @@ function cdMission(enter) {
     o2.saved = (o2.saved || 0) + amt; o2.done = (o2.done || 0) + 1; o2.pending = null;
     var ymk = TODAY.slice(0, 7); o2.byMonth = o2.byMonth || {}; o2.byMonth[ymk] = (o2.byMonth[ymk] || 0) + amt; cdSave(o2);
     el.classList.add("bye"); setTimeout(function () { cdMission(false); renderApp(); }, 320);
-    if (typeof wishBurst === "function") wishBurst(["💰", "✨", "🪙"]);
+    var firstCel = LS.get("pp-cel-day") !== TODAY; LS.set("pp-cel-day", TODAY);
+    if (firstCel && typeof wishBurst === "function") wishBurst(["💰", "✨", "🪙"]);
     o2.cnt = o2.cnt || {}; o2.cnt[ymk] = (o2.cnt[ymk] || 0) + 1; cdSave(o2);
     toast((o2.cnt[ymk] >= 2 ? "이번 달 " + o2.cnt[ymk] + "번째 미션 완료! " : "") + (amt ? "금고가 당신을 존경해요 💰 카드로 모은 돈 " + num(o2.saved) + "원" : "해냈네요. 솔직히 좀 멋있어요 😎"));
   };
@@ -2309,7 +2341,8 @@ function wrapCard() {
   } else h += '<div class="wbig">' + won(w.outNow) + " 썼어요</div>";
   var pm = m - 1, py = y; if (pm < 1) { pm = 12; py--; }
   var pw = monthStats(ENTRIES, py, pm, TODAY, SET, CARDS);
-  var dv = Math.max(0, w.variable) - Math.max(0, pw.variable); if (pw.count && Math.round(dv)) { h += '<div class="wcmp">' + pm + "월보다 생활비 <b class=\"" + (dv > 0 ? "up" : "down") + '">' + (dv > 0 ? "+" : "−") + won(Math.abs(dv)) + "</b>" + (dv > 0 ? " 더 썼어요" : " 덜 썼어요 👏") + "</div>"; }
+  var pvar = live ? ENTRIES.filter(function (e) { return e.key.slice(0, 7) === py + "-" + pad2(pm) && +e.key.slice(8, 10) <= t.d; }).reduce(function (a, e) { return a + (e.fx >= 0 ? (e.varAmt || 0) : e.amount); }, 0) : Math.max(0, pw.variable);
+  var dv = Math.max(0, w.variable) - pvar; if (pw.count && Math.round(dv)) { h += '<div class="wcmp">' + pm + "월" + (live ? " 같은 기간" : "") + "보다 생활비 <b class=\"" + (dv > 0 ? "up" : "down") + '">' + (dv > 0 ? "+" : "−") + won(Math.abs(dv)) + "</b>" + (dv > 0 ? " 더 썼어요" : " 덜 썼어요 👏") + "</div>"; }
   h += '<div class="wgrid"><div><b>' + w.noSpend + '일</b><small>무지출</small></div><div><b>' + won(w.tracked ? Math.max(0, w.variable) / w.tracked : 0) + '</b><small>생활비 하루 평균</small></div><div><b>' + (cats[0] ? esc(cats[0].name) : "-") + '</b><small>제일 많이 쓴 곳</small></div></div>';
   // 실제 저축률: 적금·저축 이체 + 결산 저금 + 카드 미션 저금만 저축으로. 나머지는 '기록 밖 돈'
   var inc = SET.profile && SET.profile.income;
@@ -2371,7 +2404,7 @@ function viewHome() {
     if (s.isCurrent && s.left <= 0 && s.budget) h += '<div class="perday over"><span>예산을 ' + won(-s.left) + ' 넘었어요<small>남은 ' + s.remainDays + '일은 0원 모드로 버텨요. 다음 달 예산에서 이만큼 먼저 빼 두면 안전해요</small></span><b>0원</b></div>';
     if (s.isCurrent && s.left > 0) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>오늘 포함 ' + s.remainDays + "일 남았어요</small></span><b>" + won(s.perDay) + "</b></div>";
     var diffB = s.total - s.prevTotal;
-    h += '<div class="hfoot"><span>' + (s.isFuture ? "고정비 <b class=\"num\">" + won(s.fixedPlan) + "</b>이 나갈 예정이에요" : "고정비 포함 <b class=\"num\">" + won(s.outNow) + "</b> 나갔어요" + (s.reserved ? " · 주유 등 " + short(s.reserved) + "원 잡아둠" : "")) + "</span>" +
+    h += '<div class="hfoot"><span>' + (s.isFuture ? "고정비 <b class=\"num\">" + won(s.fixedSpend) + "</b>이 나갈 예정이에요" : "고정비 포함 <b class=\"num\">" + won(s.outNow - (s.savFx || 0)) + "</b> 나갔어요" + (s.reserved ? " · 주유 등 " + short(s.reserved) + "원 잡아둠" : "")) + "</span>" +
       (s.prevKnown && Math.round(diffB) ? '<span class="' + (diffB > 0 ? "up" : "down") + '">지난달보다 ' + (diffB > 0 ? "+" : "−") + short(Math.abs(diffB)) + "원</span>" : "") + "</div>";
     h += "</div>";
   } else {
@@ -2840,7 +2873,9 @@ function perfConf() { var pc = (NOTE_CFG && NOTE_CFG.perf) || SET.perf; return p
 function perfStat(s) {
   var pc = perfConf(); if (!pc) return null;
   var key = String(pc.card).replace(/카드$/, "").trim(), spent = 0, label = key;
-  (s.cards || []).forEach(function (c) { if (c.key === key || String(c.label).indexOf(key) >= 0 || key.indexOf(String(c.label)) >= 0) { spent += c.amount; label = c.label; } });
+  var cs = (s.cards || []), hit = cs.filter(function (c) { return c.key === key || String(c.label) === key; });
+  if (!hit.length) hit = cs.filter(function (c) { return c.type !== "체크" && (String(c.label).indexOf(key) >= 0 || key.indexOf(String(c.label)) >= 0); }).slice(0, 1);
+  hit.forEach(function (c) { spent += c.amount; label = c.label; });
   return { card: label, goal: pc.amount, spent: spent, done: spent >= pc.amount, left: Math.max(0, pc.amount - spent) };
 }
 function perfNudge(s) {
@@ -2922,9 +2957,9 @@ function viewAnalysis() {
   // ⑥ 가장 많이 쓴 곳
   if (vcats.length) { var tc = vcats[0]; ins.push(["비중@" + tc.name, ICONS[tc.name] || "📌", "<b>" + esc(tc.name) + "</b>이 생활비의 <b>" + Math.round(tc.amount / Math.max(1, vtot) * 100) + "%</b> · " + won(tc.amount)]); }
   if (s.tracked && s.isCurrent) ins.push(["예측", "🗓️", "이 페이스면 이번 달 무지출은 약 <b>" + Math.round(s.noSpend / s.tracked * s.days) + "일</b>" + (SET.goal ? " · 목표 " + SET.goal + "일" : "")]);
-  h += peerCard(s, vlist) + saveCard(s);
   if (ins.length) h += '<div class="card"><div class="title">이번 달 분석<small>생활비 기준</small></div>' + ins.map(function (t) { var tg = t[0].split("@"); return tg[1] ? '<button class="insight ai tap" data-cat="' + esc(tg[1]) + '"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + '</div><i class="chev">›</i></button>' : '<div class="insight ai"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + "</div></div>"; }).join("") + "</div>";
 
+  h += peerCard(s, vlist) + saveCard(s);
   h += '<div class="card"><div class="title">누적 지출' + (s.budget ? "<small>예산 페이스와 비교</small>" : "<small>터치해서 날짜별 확인</small>") + '</div><div id="cum"></div>' +
     (s.budget || s.fixedPlan ? '<div class="legend"><span><i class="sw" style="background:var(--s1);height:3px;width:14px;border-radius:2px"></i>누적 지출</span>' + (s.fixedPlan ? '<span><i class="sw" style="background:var(--fixed);opacity:.6;width:12px;height:10px;border-radius:3px"></i>고정비</span>' : "") +
     (s.budget ? '<span><i class="sw" style="height:0;width:14px;border-top:2px dashed var(--text3);border-radius:0"></i>예산 페이스</span>' : "") + "</div>" : "") +
