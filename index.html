@@ -1063,6 +1063,12 @@ body.has-msn #app{padding-bottom:90px}
 .wgr{position:absolute;top:18px;right:20px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;transform:rotate(-8deg);box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .wgr.gS{background:linear-gradient(135deg,#ffcf3f,#ff9a3c)}.wgr.gA{background:#3182f6}.wgr.gB{background:#5b9df9}.wgr.gC{background:#8b95a1}.wgr.gF{background:#f04452}
 .wrapcard .wgr~.title small{margin-right:54px}
+/* v50 결산 정리 */
+.wrapcard .title span{display:flex;align-items:center;gap:8px}
+.wgr{position:static;width:28px;height:28px;border:0;font-size:15px;transform:rotate(-8deg);box-shadow:0 2px 6px rgba(0,0,0,.15);flex:none;cursor:pointer;padding:0}
+.wrapcard .wgr~.title small{margin-right:0}
+.wrapcard.tight .title{margin-bottom:8px}
+.wcmp.sm{font-size:12px;color:var(--text3);margin-top:4px}
 </style>
 </head>
 <body>
@@ -1198,7 +1204,7 @@ function dayState(k, start, today, by) {
 
 function challenge(entries, today, exclude) {
   var start = startKey(entries), by = sumVarByDay(counted(entries, exclude));
-  var r = { start: start, current: 0, longest: 0, zeroDays: 0, trackedDays: 0, weekend: false, monthZero: {}, todayZero: false };
+  var r = { start: start, current: 0, longest: 0, zeroDays: 0, trackedDays: 0, weekend: false, monthZero: {}, todayZero: false, badges: [], weekZero: 0 };
   if (!start) return r;
   var run = 0;
   for (var k = start; k <= today; k = addDays(k, 1)) {
@@ -1230,7 +1236,7 @@ function challenge(entries, today, exclude) {
   function b(icon, name, desc, v, t) { return { id: name, icon: icon, name: name, desc: desc, v: Math.min(v, t), t: t, got: v >= t }; }
   r.badges = [
     b("🌱", "새싹 저축러", "첫 무지출 하루", r.zeroDays, 1),
-    b("🔥", "불씨 점화", "3일 연속 무지출", r.longest, 3),
+    b("🌱", "새싹 돋음", "3일 연속 무지출", r.longest, 3),
     b("🥷", "지갑 닌자", "5일 연속 무지출", r.longest, 5),
     b("🧘", "일주일 수도승", "7일 연속 무지출", r.longest, 7),
     b("🧊", "꽁꽁 언 지갑", "10일 연속 무지출", r.longest, 10),
@@ -1343,6 +1349,8 @@ function monthStats(entries, y, m, today, settings, cards) {
   s.variable = s.total - (s.fixedPaid - s.transferPaid);
   s.reserved = s.fixed.reduce(function (a, f) { return a + (f.actual && f.multi ? Math.max(0, f.amount - f.memo) : 0); }, 0);
   s.outNow = s.total + s.transferPaid - s.reserved;
+  s.savFx = s.fixed.reduce(function (a, f) { return a + (f.transfer && /적금|저축|저금|투자|청약|연금/.test(f.name) ? f.amount : 0); }, 0);
+
   // 누적(고정비 포함): 날짜를 정한 고정비는 그날, 메모로 낸 건 낸 날, 나머지는 1일에 깔고 시작
   s.fixed.forEach(function (f) { f.at = f.actual ? +f.last.slice(8, 10) : f.day ? Math.min(f.day, days) : f.last ? +f.last.slice(8, 10) : 1; });
   s.cumFx = []; s.fixedAt = [];
@@ -1834,7 +1842,7 @@ var TIPS = [
   ["🤝", "친구와 무지출 내기", "지는 사람이 밥 사기… 앗, 이건 지출이네요. 박수로 대신해요"],
   ["🏞️", "산책 데이트", "한강, 공원, 동네 골목 투어는 전부 0원"],
   ["🚰", "음료 대신 정수기", "회사 정수기는 무한 리필이에요"],
-  ["🔥", "‘품절 임박’ 무시하기", "품절되면 원래 인연이 아니었던 거예요"],
+  ["🏷️", "‘품절 임박’ 무시하기", "품절되면 원래 인연이 아니었던 거예요"],
   ["🗓️", "무지출 요일 정하기", "매주 수요일은 지갑도 쉬는 날"],
   ["🎒", "지갑 두고 외출하기", "카드가 없으면 살 수도 없어요 (교통카드만 챙기기!)"],
   ["🥡", "편의점 대신 미리 사 둔 간식", "집에 쟁여 둔 간식은 편의점의 반값이에요"],
@@ -2083,9 +2091,10 @@ function cdArt(p) {
     '<path d="M56 62c4-6 10-9 17-10" stroke-width="2" opacity=".55"/>' +
     "</g></svg>";
 }
-var CD_SCOLD = ["아직이라고요? 금고가 훌쩍이고 있어요 🥲", "카드는 거짓말 안 해요. 당신은요? 🤨", "변명은 압수입니다. 지금 하세요 🚨", "이 알림은 할 때까지 절대 안 사라져요 😈", "미래의 내가 팔짱 끼고 보고 있어요 👀", "고작 이걸로 자존심 걸지 마세요 😤", "카드가 실망했어요. 저도요 💔", "앱 지워도 소용없어요. 기억할 거예요 🐷", "솔직히 30초면 끝나잖아요 ⏱️", "좋아요, 계속 버텨 보세요. 저도 안 비켜요 🧱"];
-function cdLoad() { var o; try { o = JSON.parse(LS.get("pp-card") || "{}") || {}; } catch (e) { o = {}; } return o; }
-function cdSave(o) { LS.set("pp-card", JSON.stringify(o)); }
+var CD_SCOLD = ["아직이라고요? 금고가 훌쩍이고 있어요 🥲", "카드는 거짓말 안 해요. 당신은요? 🤨", "변명은 압수입니다. 지금 하세요 🚨", "좋아요, 딜 🤝 금액 반만이라도 지금 해요", "1,000원부터 시작해도 쳐줄게요. 시작이 반이에요", "솔직히 30초면 끝나잖아요 ⏱️ 지금 이체 앱 열어요", "오늘 안 되면 내일 아침 첫 일로 해요. 약속?"];
+function cdLoad() { if (BOOT.demo) return CD_DEMO || {}; var o; try { o = JSON.parse(LS.get("pp-card") || "{}") || {}; } catch (e) { o = {}; } return o; }
+function cdSave(o) { if (BOOT.demo) { CD_DEMO = o; return; } LS.set("pp-card", JSON.stringify(o)); }
+var CD_DEMO = null;
 function cdReady(o) { return !o.pending && Date.now() - (o.last || 0) >= CARD_GAP; }
 function cdLeft(o) { var ms = Math.max(0, CARD_GAP - (Date.now() - (o.last || 0))), h = Math.floor(ms / 3600000), m = Math.ceil(ms % 3600000 / 60000); if (m === 60) { h++; m = 0; } return (h ? h + "시간 " : "") + m + "분"; }
 function cdAmt(p) { return p.act || (p.a > 0 ? num(p.a) + "원 저금" : "오늘의 미션"); }
@@ -2098,7 +2107,7 @@ function cdChip() {
   var o = cdLoad();
   if (o.pending) return ""; if (false) return '<button class="cchip pend" data-act="cardshow"><span class="ci">' + cdSvg(o.pending.ic, 22) + '</span><span>아직 안 끝난 미션 · <b>' + esc(o.pending.t) + "</b></span><i>›</i></button>";
   if (cdReady(o)) return '<button class="cchip on" data-act="carddraw"><span class="ci">🃏</span><span><b>카드가 기다리고 있어요</b><small>도망치지 말고 한 장 뽑아요</small></span><i>뽑기</i></button>';
-  return '<div class="cchip"><span class="ci">🃏</span><span>다음 카드까지 ' + cdLeft(o) + (o.saved ? " · 카드로 모은 돈 <b>" + short(o.saved) + "원</b>" : "") + (o.streak >= 2 ? " · 🔥" + o.streak + "연속" : "") + "</span></div>";
+  return '<div class="cchip"><span class="ci">🃏</span><span>다음 카드까지 ' + cdLeft(o) + (o.saved ? " · 카드로 모은 돈 <b>" + short(o.saved) + "원</b>" : "") + (o.streak >= 2 ? " · ✓" + o.streak + "연속" : "") + "</span></div>";
 }
 var CD_RAF = 0;
 function cdClose(ov, after) {
@@ -2214,10 +2223,11 @@ function cdMission(enter) {
     var amt = o2.pending.a > 0 ? o2.pending.a : 0;
     var fast = Date.now() - (o2.pending.at || 0) < 86400000 && !o2.pending.no;
     o2.streak = fast ? (o2.streak || 0) + 1 : 1; o2.best = Math.max(o2.best || 0, o2.streak);
-    o2.saved = (o2.saved || 0) + amt; o2.done = (o2.done || 0) + 1; o2.pending = null; cdSave(o2);
+    o2.saved = (o2.saved || 0) + amt; o2.done = (o2.done || 0) + 1; o2.pending = null;
+    var ymk = TODAY.slice(0, 7); o2.byMonth = o2.byMonth || {}; o2.byMonth[ymk] = (o2.byMonth[ymk] || 0) + amt; cdSave(o2);
     el.classList.add("bye"); setTimeout(function () { cdMission(false); renderApp(); }, 320);
     if (typeof wishBurst === "function") wishBurst(["💰", "✨", "🪙"]);
-    toast((o2.streak >= 2 ? "🔥 " + o2.streak + "연속 바로 성공! " : "") + (amt ? "금고가 당신을 존경해요 💰 카드로 모은 돈 " + num(o2.saved) + "원" : "해냈네요. 솔직히 좀 멋있어요 😎"));
+    toast((o2.streak >= 2 ? "✓ " + o2.streak + "연속 바로 성공! " : "") + (amt ? "금고가 당신을 존경해요 💰 카드로 모은 돈 " + num(o2.saved) + "원" : "해냈네요. 솔직히 좀 멋있어요 😎"));
   };
 }
 /* 월말 결산: 그달 마지막 2일 ~ 다음 달 5일까지 홈에 */
@@ -2228,29 +2238,46 @@ function wrapCard() {
   var cy = curYM(); if (cy.y !== t.y || cy.m !== t.m) return "";
   var w = monthStats(ENTRIES, y, m, TODAY, SET, CARDS); if (!w.count && !w.fixedPlan) return "";
   var k = y + "-" + pad2(m), done = LS.get("pp-wrap-" + k), live = y === t.y && m === t.m;
-  var cats = (w.categories || []).filter(function (c) { return !/고정/.test(c.name); }).sort(function (a, b) { return b.amount - a.amount; });
-  var gr = !w.budget ? "" : w.left < 0 ? "F" : w.left / w.budget >= 0.3 ? "S" : w.left / w.budget >= 0.15 ? "A" : w.left / w.budget >= 0.05 ? "B" : "C";
-  var h = '<div class="card wrapcard">' + (gr ? '<span class="wgr g' + gr + '" title="결산 등급">' + gr + "</span>" : "") + '<div class="title">' + m + "월 결산" + (live ? "<small>" + (dim === t.d ? "오늘 마감" : "마감 " + (dim - t.d) + "일 전") + "</small>" : "") + "</div>";
+  var vc = {}; (w.entries || []).forEach(function (e) { var v = e.fx >= 0 ? (e.varAmt || 0) : e.amount; if (v > 0 && !/고정/.test(e.cat)) vc[e.cat] = (vc[e.cat] || 0) + v; });
+  var cats = Object.keys(vc).map(function (n) { return { name: n, amount: vc[n] }; }).sort(function (a, b) { return b.amount - a.amount; });
+  // T5 동기화 안 된 달은 등급·저금 판단을 하지 않기
+  var lastK = ENTRIES.map(function (e) { return e.key; }).sort().pop() || "", refK = live ? TODAY : dkey(y, m, dim), stale = !lastK || lastK < addDays(refK, -3);
+  if (stale) return '<div class="card wrapcard"><div class="title">' + m + '월 결산</div><div class="prec">🔄 ' + (lastK ? keyParts(lastK).m + "월 " + keyParts(lastK).d + "일" : "처음") + " 이후 기록이 비어 있어요. 먼저 메모를 동기화하면 정확한 결산을 보여드릴게요</div></div>";
+  var avail = w.budget - w.fixedPlan, base = avail > 0 ? avail : w.budget, rr = w.budget ? w.left / base : 0;
+  var gr = !w.budget ? "" : w.left < 0 ? "F" : rr >= 0.3 ? "S" : rr >= 0.15 ? "A" : rr >= 0.05 ? "B" : "C";
+  var chip = gr ? '<button class="wgr g' + gr + '" data-act="wrapgrade" data-g="' + gr + '" aria-label="결산 등급 ' + gr + '">' + gr + "</button>" : "";
+  var due = live ? (dim === t.d ? "오늘 마감" : "마감 " + (dim - t.d) + "일 전") : "";
+  // 저금을 마쳤으면 한 줄로
+  if (done && w.left > 0) return '<div class="card wrapcard tight"><div class="title"><span>' + m + "월 결산 " + chip + "</span>" + (due ? "<small>" + due + "</small>" : "") + '</div><div class="wdone">✅ ' + won(+done) + " 저금 완료 · 이게 진짜 절약이에요" + (wrapTotal() > (+done || 0) ? "<small>결산 저금 누적 " + won(wrapTotal()) + "</small>" : "") + "</div></div>";
+  var h = '<div class="card wrapcard"><div class="title"><span>' + m + "월 결산 " + chip + "</span>" + (due ? "<small>" + due + "</small>" : "") + "</div>";
   if (w.budget) {
     var left = w.left;
     h += '<div class="wbig ' + (left >= 0 ? "good" : "bad") + '">' + (left >= 0 ? won(left) + " 남기는 중" : won(-left) + " 넘었어요") + "</div>" +
-      '<div class="sub">예산 ' + won(w.budget) + " · 고정비 " + won(w.fixedPlan) + " · 생활비 " + won(Math.max(0, w.variable)) + "</div>";
+      '<div class="sub">생활비 한도 ' + won(Math.max(0, avail)) + " 중 " + won(Math.max(0, w.variable)) + " 사용 · 고정비 " + won(w.fixedPlan) + "</div>";
   } else h += '<div class="wbig">' + won(w.outNow) + " 썼어요</div>";
   var pm = m - 1, py = y; if (pm < 1) { pm = 12; py--; }
   var pw = monthStats(ENTRIES, py, pm, TODAY, SET, CARDS);
-  if (pw.count) { var dv = Math.max(0, w.variable) - Math.max(0, pw.variable); h += '<div class="wcmp">' + pm + "월보다 생활비 <b class=\"" + (dv > 0 ? "up" : "down") + '">' + (dv > 0 ? "+" : "−") + won(Math.abs(dv)) + "</b>" + (dv > 0 ? " 더 썼어요" : " 덜 썼어요 👏") + "</div>"; }
-  var cd = cdLoad();
+  var dv = Math.max(0, w.variable) - Math.max(0, pw.variable); if (pw.count && Math.round(dv)) { h += '<div class="wcmp">' + pm + "월보다 생활비 <b class=\"" + (dv > 0 ? "up" : "down") + '">' + (dv > 0 ? "+" : "−") + won(Math.abs(dv)) + "</b>" + (dv > 0 ? " 더 썼어요" : " 덜 썼어요 👏") + "</div>"; }
   h += '<div class="wgrid"><div><b>' + w.noSpend + '일</b><small>무지출</small></div><div><b>' + won(w.tracked ? Math.max(0, w.variable) / w.tracked : 0) + '</b><small>생활비 하루 평균</small></div><div><b>' + (cats[0] ? esc(cats[0].name) : "-") + '</b><small>제일 많이 쓴 곳</small></div></div>';
-  // 재무 매니저의 한마디: 결과에 따라 구체적인 다음 행동
+  // 실제 저축률: 적금·저축 이체 + 결산 저금 + 카드 미션 저금만 저축으로. 나머지는 '기록 밖 돈'
+  var inc = SET.profile && SET.profile.income;
+  if (inc) {
+    var cdm = ((cdLoad().byMonth || {})[k]) || 0, saved = w.savFx + (+done || 0) + cdm;
+    var outside = inc - (w.outNow - w.savFx) - saved, sr = Math.round(saved / inc * 100);
+    h += '<div class="wcmp">실제 저축률 <b class="' + (sr >= 20 ? "down" : "up") + '">' + sr + "%</b> (" + won(saved) + ")" + (sr >= 20 ? " · 20% 넘기면 합격" : " · 목표 20%까지 " + won(inc * 0.2 - saved)) + "</div>";
+    if (outside > 0) h += '<div class="wcmp sm">기록 밖 돈 ' + won(outside) + " · 어디로 갔는지 모르면 저축이 아니에요</div>";
+  }
+  // 저금할 금액: 마감 전이면 남은 날 생활비(하루 평균 기준)는 남겨 두기
+  var avgDay = w.tracked ? Math.max(0, w.variable) / w.tracked : 0, keep = live ? Math.min(Math.max(0, w.left), Math.round(avgDay * Math.max(0, dim - t.d))) : 0, give = Math.max(0, Math.round(w.left - keep));
   var tip = !w.budget ? "다음 달엔 예산부터 정해요. 기준이 없으면 아낀 건지 알 수가 없어요"
     : w.left < 0 ? "다음 달 예산에서 " + won(-w.left) + "을 먼저 빼 두세요. 이번 달 초과분은 다음 달이 갚는 거예요" + (cats[0] ? " · 특히 " + esc(cats[0].name) + "부터 줄여요" : "")
-    : "남은 " + won(w.left) + "은 그냥 두면 사라져요. 오늘 저금 통장으로 옮기세요";
-  var inc = SET.profile && SET.profile.income;
-  if (inc) { var sv = inc - w.outNow, sr = Math.round(sv / inc * 100); h += '<div class="wcmp">실수령 ' + won(inc) + " 기준 저축률 <b class=\"" + (sr >= 20 ? "down" : "up") + '">' + sr + "%</b>" + (sr >= 20 ? " · 20% 넘기면 합격이에요" : " · 목표는 20%예요") + "</div>"; }
+    : give > 0 ? won(give) + "은 그냥 두면 사라져요. 오늘 저금 통장으로 옮기세요" : "남은 돈은 남은 날 생활비로 지켜요";
+  if (w.credit > 0 && w.budget) tip += "<br>💳 다음 달 카드값 " + won(w.credit) + "은 통장에 남겨 두세요";
   h += '<div class="prec">💬 ' + tip + "</div>";
-  if (w.budget && w.left > 0) h += done ? '<div class="wdone">✅ ' + won(+done || w.left) + " 저금 완료 · 이게 진짜 절약이에요" + (wrapTotal() > (+done || 0) ? "<small>결산 저금 누적 " + won(wrapTotal()) + "</small>" : "") + "</div>" : '<button class="primary" data-act="wrapsave" data-k="' + k + '" data-v="' + Math.round(w.left) + '">남은 ' + won(w.left) + " 저금했어요</button>";
+  if (w.budget && give > 0) h += '<button class="primary" data-act="wrapsave" data-k="' + k + '" data-v="' + give + '">' + (keep ? "남은 " + (dim - t.d) + "일 생활비 " + won(keep) + " 빼고 " : "") + won(give) + " 저금했어요</button>";
   return h + "</div>";
 }
+var WRAP_QUIP = { S: "통장이 당신 이름으로 삼행시 짓는 중 🐷", A: "거의 완벽. 다음 달엔 S 가봅시다", B: "턱걸이 합격. 칭찬은 반만 할게요", C: "남기긴 했네요… 아슬아슬했죠?", F: "이번 달은 반성문. 다음 달 예산에서 초과분 먼저 빼 두기, 약속?" };
 function perfLine(s) {
   var ps = perfStat(s); if (!ps || !s.isCurrent) return "";
   return '<div class="perfl' + (ps.done ? " done" : "") + '">' + (ps.done ? "✅ " + esc(ps.card) + "카드 실적 달성 · 이제 체크카드만 써요" : "💳 " + esc(ps.card) + "카드 실적까지 <b>" + short(ps.left) + "원</b> 남았어요") + '<i style="width:' + Math.min(100, ps.spent / ps.goal * 100).toFixed(0) + '%"></i></div>';
@@ -2289,7 +2316,7 @@ function viewHome() {
     if (s.isCurrent && s.left > 0) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>오늘 포함 ' + s.remainDays + "일 남았어요</small></span><b>" + won(s.perDay) + "</b></div>";
     var diffB = s.total - s.prevTotal;
     h += '<div class="hfoot"><span>' + (s.isFuture ? "고정비 <b class=\"num\">" + won(s.fixedPlan) + "</b>이 나갈 예정이에요" : "고정비 포함 <b class=\"num\">" + won(s.outNow) + "</b> 나갔어요" + (s.reserved ? " · 주유 등 " + short(s.reserved) + "원 잡아둠" : "")) + "</span>" +
-      (s.prevKnown ? '<span class="' + (diffB > 0 ? "up" : "down") + '">지난달보다 ' + (diffB > 0 ? "+" : "−") + short(Math.abs(diffB)) + "원</span>" : "") + "</div>";
+      (s.prevKnown && Math.round(diffB) ? '<span class="' + (diffB > 0 ? "up" : "down") + '">지난달보다 ' + (diffB > 0 ? "+" : "−") + short(Math.abs(diffB)) + "원</span>" : "") + "</div>";
     h += "</div>";
   } else {
     h += '<div class="card"><div class="label">' + s.m + "월에 쓴 돈</div>" + '<div class="big num cheerable">' + num(s.total) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>';
@@ -2311,7 +2338,7 @@ function viewHome() {
   if (s.fixed.length) {
     var fxIcon = function (f) { var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done; return done ? (f.transfer ? "💸" : "✅") : part ? "⛽️" : "🗓️"; };
     h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", s.locked ? "고정비 🔒" : "고정비", s.fixed.map(fxIcon).join(""), (s.isFuture ? s.fixed.length + "개 예정" : s.fixedDone + "/" + s.fixed.length + " 납부") + " · " + short(s.fixedPlan) + "원");
-    if (s.budget && s.fixedPlan / s.budget >= 0.6) h += '<div class="fxwarn">⚠️ 고정비가 예산의 <b>' + Math.round(s.fixedPlan / s.budget * 100) + '%</b>예요. 60%를 넘으면 생활비가 늘 빠듯해요' + (function () {
+    if (s.budget && (s.fixedPlan - s.savFx) / s.budget >= 0.6) h += '<div class="fxwarn">⚠️ 고정비가 예산의 <b>' + Math.round((s.fixedPlan - s.savFx) / s.budget * 100) + '%</b>예요. 60%를 넘으면 생활비가 늘 빠듯해요' + (function () {
       var big = s.fixed.filter(function (x) { return !x.transfer && x.amount > 0; }).sort(function (a, b) { return b.amount - a.amount; })[0];
       if (!big) return " · 구독·보험부터 하나씩 점검해 봐요";
       var np = Math.round((s.fixedPlan - big.amount / 2) / s.budget * 100);
@@ -2402,7 +2429,7 @@ var HABITS = [
   { id: "save", e: "🐷", n: "매일 조금씩 저금하기", d: "모으는 재미가 붙으면 계속돼요", t: ["오늘 아낀 만큼 저금 통장으로 옮기기", "1,000원이라도 저금하기", "이번 주 저금 목표 정하기", "무지출이면 5,000원 저금하기", "적금 자동이체 날짜 확인하기", "오늘 날짜 × 100원 저금하기", "모은 돈 잔액 한 번 확인하기"] }
 ];
 function habitLoad() { var o; try { o = JSON.parse(LS.get("pp-habits") || "{}"); } catch (e) { o = {}; } o.sel = o.sel || []; o.done = o.done || {}; return o; }
-function habitSave(o) { var cut = dkeyAdd(TODAY, -60); Object.keys(o.done).forEach(function (k) { if (k < cut) delete o.done[k]; }); LS.set("pp-habits", JSON.stringify(o)); }
+function habitSave(o) { if (BOOT.demo) { toast("둘러보기에서는 저장되지 않아요"); return; } var cut = dkeyAdd(TODAY, -60); Object.keys(o.done).forEach(function (k) { if (k < cut) delete o.done[k]; }); LS.set("pp-habits", JSON.stringify(o)); }
 function dkeyAdd(k, n) { var p = keyParts(k), d = new Date(p.y, p.m - 1, p.d + n); return dkey(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
 function habitDay(k) { var p = keyParts(k); return Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 86400000); }
 function habitStreak(o, id) { var k = (o.done[TODAY] || {})[id] ? TODAY : dkeyAdd(TODAY, -1), n = 0; while ((o.done[k] || {})[id]) { n++; k = dkeyAdd(k, -1); } return n; }
@@ -2420,7 +2447,7 @@ function habitCard() {
     '<div class="hbig">' + (nd === sel.length ? "오늘 다 했어요. 좀 멋있는데요 😎" : sel.length - nd + "개 남았어요") + "<small>" + nd + " / " + sel.length + '</small></div><div class="hbar"><i style="width:' + (nd / sel.length * 100).toFixed(0) + '%"></i></div>';
   h += sel.map(function (x) {
     var on = !!today[x.id], st = habitStreak(o, x.id);
-    return '<button class="htask' + (on ? " on" : "") + '" data-act="hdone" data-h="' + x.id + '" aria-pressed="' + on + '"><i class="ck">' + (on ? "✓" : "") + '</i><span class="t"><b>' + x.t[di % x.t.length] + "</b><small>" + x.e + " " + x.n + (st ? " · 🔥 " + st + "일째" : "") + "</small></span></button>";
+    return '<button class="htask' + (on ? " on" : "") + '" data-act="hdone" data-h="' + x.id + '" aria-pressed="' + on + '"><i class="ck">' + (on ? "✓" : "") + '</i><span class="t"><b>' + x.t[di % x.t.length] + "</b><small>" + x.e + " " + x.n + (st ? " · 🌱 " + st + "일째" : "") + "</small></span></button>";
   }).join("");
   // 최근 7일
   var wk = "";
@@ -3282,7 +3309,7 @@ var WISH_TIERS = [
   { max: 100000, e: "🙂", t: "가벼운 지름", k: "ok", d: 14, wl: "2주", msg: "2주만 지켜봐요. 생각보다 금방 잊히는 물건이 많아요." },
   { max: 300000, e: "⚠️", t: "주의", k: "warn", m: 1, wl: "1개월", msg: "10만 원이 넘어요. 한 달 동안 더 싼 대안이나 중고도 찾아봐요." },
   { max: 700000, e: "🚨", t: "매우 주의", k: "hot", m: 3, wl: "3개월", msg: "30만 원이 넘는 큰 소비예요. 3개월 뒤 이유 3가지를 다시 읽어 봐요." },
-  { max: 1500000, e: "🔥", t: "큰 결심", k: "hot", m: 6, wl: "6개월", msg: "70만 원이 넘어요. 반년 동안 계속 원하면 그건 진짜 필요한 거예요." },
+  { max: 1500000, e: "⏳", t: "큰 결심", k: "hot", m: 6, wl: "6개월", msg: "70만 원이 넘어요. 반년 동안 계속 원하면 그건 진짜 필요한 거예요." },
   { max: Infinity, e: "🏔️", t: "인생 결정", k: "hot", m: 12, wl: "1년", msg: "150만 원이 넘는 인생급 소비예요. 사계절을 지나 보고 정해요." }
 ];
 // 이 돈이면: 아이스 아메리카노 2,000원 · 차돌짬뽕 8,500원 · 짜장면 5,000원
@@ -3806,7 +3833,8 @@ document.addEventListener("click", function (ev) {
     if (act === "fxlock" || act === "fxunlock") { fxLock(act === "fxlock"); return; }
     if (act === "fxsync") { fxSync(); return; }
     if (act === "carddraw") { openCardDraw(); return; }
-    if (act === "wrapsave") { LS.set("pp-wrap-" + a.getAttribute("data-k"), a.getAttribute("data-v")); if (typeof wishBurst === "function") wishBurst(["💰", "🎉", "🐷"]); renderApp(); toast("🎉 이번 달 승리! 결산 저금 누적 " + won(wrapTotal())); return; }
+    if (act === "wrapgrade") { toast(a.getAttribute("data-g") + "등급 · " + WRAP_QUIP[a.getAttribute("data-g")] + " (생활비 한도 대비 남긴 비율로 매겨요)"); return; }
+    if (act === "wrapsave") { if (BOOT.demo) { toast("둘러보기에서는 저장되지 않아요"); return; } LS.set("pp-wrap-" + a.getAttribute("data-k"), a.getAttribute("data-v")); if (typeof wishBurst === "function") wishBurst(["💰", "🎉", "🐷"]); renderApp(); toast("🎉 이번 달 승리! 결산 저금 누적 " + won(wrapTotal())); return; }
     if (act === "cardshow") { showCardAgain(); return; }
     if (act === "coinuse") { useCoin(); return; }
     if (act === "profile") { openProfile(); return; }
@@ -3846,9 +3874,19 @@ setTimeout(function () {
   openProfile();
 }, 900);
 cdMission(false);
-function cdAuto() { if (!PARSED || !ENTRIES || !ENTRIES.length) return; if (document.body.classList.contains("sheet-open") || document.getElementById("cdov")) return; if (cdReady(cdLoad())) openCardDraw(); }
+function cdAuto() { if (BOOT.demo) return; if (!PARSED || !ENTRIES || !ENTRIES.length) return; if (document.body.classList.contains("sheet-open") || document.getElementById("cdov")) return; if (cdReady(cdLoad())) openCardDraw(); }
 setTimeout(cdAuto, 1500);
-document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") setTimeout(cdAuto, 900); });
+function dayRoll() {
+  var n = new Date(), k = dkey(n.getFullYear(), n.getMonth() + 1, n.getDate());
+  if (k === TODAY) return false;
+  var onCur = MK[st.mk] === NOW.getFullYear() * 12 + NOW.getMonth();
+  NOW = n; TODAY = k; MK = monthKeys();
+  if (onCur) st.mk = Math.max(0, MK.indexOf(NOW.getFullYear() * 12 + NOW.getMonth()));
+  try { reparse(); } catch (e) {}
+  renderApp(); return true;
+}
+setInterval(function () { if (document.visibilityState === "visible") dayRoll(); }, 60000);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { dayRoll(); setTimeout(cdAuto, 900); } });
 var VIS_AT = 0;
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible" || Date.now() - VIS_AT < 1500) return;
