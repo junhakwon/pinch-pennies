@@ -1057,6 +1057,12 @@ body.has-msn #app{padding-bottom:90px}
 .wdone{margin-top:12px;font-size:14px;font-weight:700;color:var(--accent)}
 .wcmp{font-size:14px;color:var(--text2);margin-top:8px}
 .wdone small{display:block;font-size:12px;color:var(--text3);font-weight:600;margin-top:2px}
+.fxwarn{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--bad-soft);color:var(--text2);font-size:13px;line-height:1.45}
+.fxwarn b{color:var(--bad)}
+.wrapcard{position:relative}
+.wgr{position:absolute;top:18px;right:20px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;transform:rotate(-8deg);box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.wgr.gS{background:linear-gradient(135deg,#ffcf3f,#ff9a3c)}.wgr.gA{background:#3182f6}.wgr.gB{background:#5b9df9}.wgr.gC{background:#8b95a1}.wgr.gF{background:#f04452}
+.wrapcard .wgr~.title small{margin-right:54px}
 </style>
 </head>
 <body>
@@ -2223,7 +2229,8 @@ function wrapCard() {
   var w = monthStats(ENTRIES, y, m, TODAY, SET, CARDS); if (!w.count && !w.fixedPlan) return "";
   var k = y + "-" + pad2(m), done = LS.get("pp-wrap-" + k), live = y === t.y && m === t.m;
   var cats = (w.categories || []).filter(function (c) { return !/고정/.test(c.name); }).sort(function (a, b) { return b.amount - a.amount; });
-  var h = '<div class="card wrapcard"><div class="title">' + m + "월 결산" + (live ? "<small>" + (dim === t.d ? "오늘 마감" : "마감 " + (dim - t.d) + "일 전") + "</small>" : "") + "</div>";
+  var gr = !w.budget ? "" : w.left < 0 ? "F" : w.left / w.budget >= 0.3 ? "S" : w.left / w.budget >= 0.15 ? "A" : w.left / w.budget >= 0.05 ? "B" : "C";
+  var h = '<div class="card wrapcard">' + (gr ? '<span class="wgr g' + gr + '" title="결산 등급">' + gr + "</span>" : "") + '<div class="title">' + m + "월 결산" + (live ? "<small>" + (dim === t.d ? "오늘 마감" : "마감 " + (dim - t.d) + "일 전") + "</small>" : "") + "</div>";
   if (w.budget) {
     var left = w.left;
     h += '<div class="wbig ' + (left >= 0 ? "good" : "bad") + '">' + (left >= 0 ? won(left) + " 남기는 중" : won(-left) + " 넘었어요") + "</div>" +
@@ -2238,6 +2245,8 @@ function wrapCard() {
   var tip = !w.budget ? "다음 달엔 예산부터 정해요. 기준이 없으면 아낀 건지 알 수가 없어요"
     : w.left < 0 ? "다음 달 예산에서 " + won(-w.left) + "을 먼저 빼 두세요. 이번 달 초과분은 다음 달이 갚는 거예요" + (cats[0] ? " · 특히 " + esc(cats[0].name) + "부터 줄여요" : "")
     : "남은 " + won(w.left) + "은 그냥 두면 사라져요. 오늘 저금 통장으로 옮기세요";
+  var inc = SET.profile && SET.profile.income;
+  if (inc) { var sv = inc - w.outNow, sr = Math.round(sv / inc * 100); h += '<div class="wcmp">실수령 ' + won(inc) + " 기준 저축률 <b class=\"" + (sr >= 20 ? "down" : "up") + '">' + sr + "%</b>" + (sr >= 20 ? " · 20% 넘기면 합격이에요" : " · 목표는 20%예요") + "</div>"; }
   h += '<div class="prec">💬 ' + tip + "</div>";
   if (w.budget && w.left > 0) h += done ? '<div class="wdone">✅ ' + won(+done || w.left) + " 저금 완료 · 이게 진짜 절약이에요" + (wrapTotal() > (+done || 0) ? "<small>결산 저금 누적 " + won(wrapTotal()) + "</small>" : "") + "</div>" : '<button class="primary" data-act="wrapsave" data-k="' + k + '" data-v="' + Math.round(w.left) + '">남은 ' + won(w.left) + " 저금했어요</button>";
   return h + "</div>";
@@ -2302,6 +2311,7 @@ function viewHome() {
   if (s.fixed.length) {
     var fxIcon = function (f) { var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done; return done ? (f.transfer ? "💸" : "✅") : part ? "⛽️" : "🗓️"; };
     h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", s.locked ? "고정비 🔒" : "고정비", s.fixed.map(fxIcon).join(""), (s.isFuture ? s.fixed.length + "개 예정" : s.fixedDone + "/" + s.fixed.length + " 납부") + " · " + short(s.fixedPlan) + "원");
+    if (s.budget && s.fixedPlan / s.budget >= 0.6) h += '<div class="fxwarn">⚠️ 고정비가 예산의 <b>' + Math.round(s.fixedPlan / s.budget * 100) + '%</b>예요. 60%를 넘으면 생활비가 늘 빠듯해요 · 구독·보험부터 하나씩 점검해 봐요</div>';
     h += s.locked
       ? '<div class="lockrow on slim"><span><b>🔒 ' + s.m + '월 고정비 고정됨</b></span><button class="pill" data-act="fxunlock">고정 풀기</button></div>'
       : '<div class="lockrow slim"><span><b>🔓 메모가 바뀌어도 ' + s.m + '월은 그대로</b></span><button class="pill blue" data-act="fxlock">고정하기</button></div>';
