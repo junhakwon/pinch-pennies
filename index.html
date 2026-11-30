@@ -531,9 +531,9 @@ nav#tabs button.on{color:var(--text)}
 .cal .c.today{box-shadow:inset 0 0 0 2px var(--today)}
 .legend{font-size:12px;color:var(--text3);margin-top:16px}
 /* R17 최근 7일 점 */
-.week{gap:4px;margin-top:20px}
+.week{gap:4px;margin-top:20px;grid-template-columns:repeat(7,minmax(0,1fr))}
 .week .d{font-size:12px;font-weight:600;color:var(--text3)}
-.week .dot{width:38px;height:38px;background:transparent;color:var(--text4);box-shadow:inset 0 0 0 1.5px var(--line2)}
+.week .dot{width:100%;max-width:38px;height:34px;background:transparent;color:var(--text4);box-shadow:inset 0 0 0 1.5px var(--line2)}
 .week .dot.zero{background:var(--good-soft);color:var(--good-ink);box-shadow:none;font-size:15px;font-weight:800}
 .week .dot.spend{background:var(--accent-soft);color:var(--accent-ink);box-shadow:none}
 .week .dot.today{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--today)}
@@ -1123,6 +1123,13 @@ body.has-msn #app{padding-bottom:80px}
 .foldhd .fbadge{flex:none;display:flex;align-items:center}
 .foldhd .fmid{min-width:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* v56 스테퍼 다듬기 */
+.stp>button{width:44px;height:44px}
+.stp .stx{width:32px;background:transparent;color:rgba(255,255,255,.6);font-size:16px}
+.stp input{height:44px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28)}
+.stp [data-m=ok]{background:#1b64da}
+.stp>button:focus-visible,.stp input:focus-visible,.msn .mb button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@supports (aspect-ratio:1){.week .dot{height:auto;aspect-ratio:1}}
 </style>
 </head>
 <body>
@@ -1275,6 +1282,8 @@ function challenge(entries, today, exclude) {
   for (var w2 = 0; w2 <= wk; w2++) { var kw = addDays(today, -w2); if (kw >= start && !by[kw]) r.weekZero++; }
   var maxMonth = 0;
   Object.keys(r.monthZero).forEach(function (m) { if (r.monthZero[m] > maxMonth) maxMonth = r.monthZero[m]; });
+  r.maxMonth = maxMonth;
+  function lv(old, t) { return r.longest >= old ? t : maxMonth; } // 예전 기준으로 이미 받은 배지는 그대로
   // 배지 재료: 주말 방어 횟수, 무지출 금요일, 카페 없이 버틴 날, 위시
   var weekends = 0, fridays = 0, cafe = {}, cafeRun = 0, cafeBest = 0;
   counted(entries, exclude).forEach(function (e) { if (/카페|커피/.test(e.cat)) cafe[e.key] = 1; });
@@ -1290,12 +1299,12 @@ function challenge(entries, today, exclude) {
   function b(icon, name, desc, v, t) { return { id: name, icon: icon, name: name, desc: desc, v: Math.min(v, t), t: t, got: v >= t }; }
   r.badges = [
     b("🌱", "새싹 저축러", "첫 무지출 하루", r.zeroDays, 1),
-    b("🌱", "새싹 돋음", "3일 연속 무지출", r.longest, 3),
-    b("🥷", "지갑 닌자", "5일 연속 무지출", r.longest, 5),
-    b("🧘", "일주일 수도승", "7일 연속 무지출", r.longest, 7),
-    b("🧊", "꽁꽁 언 지갑", "10일 연속 무지출", r.longest, 10),
-    b("👑", "무지출 왕", "14일 연속 무지출", r.longest, 14),
-    b("🐉", "전설의 짠돌이", "30일 연속 무지출", r.longest, 30),
+    b("🌱", "새싹 돋음", "한 달에 무지출 3일", lv(3, 3), 3),
+    b("🥷", "지갑 닌자", "한 달에 무지출 5일", lv(5, 5), 5),
+    b("🧘", "일주일 수도승", "한 달에 무지출 7일", lv(7, 7), 7),
+    b("🧊", "꽁꽁 언 지갑", "한 달에 무지출 12일", lv(10, 12), 12),
+    b("👑", "무지출 왕", "한 달에 무지출 20일", lv(14, 20), 20),
+    b("🐉", "전설의 짠돌이", "한 달에 무지출 25일", lv(30, 25), 25),
     b("🏖️", "주말 방어전", "토·일 모두 무지출", weekends, 1),
     b("🍻", "불금 생존자", "금요일 무지출", fridays, 1),
     b("🌓", "반달", "한 달에 무지출 10일", maxMonth, 10),
@@ -2321,21 +2330,28 @@ function cdMission(enter, thrown) {
   var p = o.pending, D = CD_DECK[p.deck];
   el.className = "msn " + D.c + (enter ? " enter" : "") + ((p.no || 0) >= 2 && (p.no || 0) <= 3 ? " angry" : "");
   el.innerHTML = '<button class="mc" data-m="show" aria-label="카드 다시 보기">' + cdSvg(p.ic, 26) + '</button><div class="mt"><b>' + (p.no ? "그래서, 했어요?" : "카드 미션, 했어요?") + "</b><small>" + esc(p.t) + " · " + esc(cdAmt(p)) + "</small>" + (p.no ? '<em>' + CD_SCOLD[Math.min(p.no - 1, CD_SCOLD.length - 1)] + "</em>" : thrown ? "<em>던진다고 안 사라져요 😏</em>" : "") + '</div><div class="mb"><button data-m="no">아직…</button><button data-m="yes">했어요</button></div>' +
-    (p.a > 0 ? '<div class="stp"><button data-m="dec" aria-label="1,000원 빼기">−</button><input inputmode="numeric" aria-label="실제로 넣은 금액" value="' + num(p.a) + '"><button data-m="inc" aria-label="1,000원 더하기">＋</button><button data-m="ok">확인</button></div>' : "");
+    (p.a > 0 ? '<div class="stp"><button data-m="back" class="stx" aria-label="금액 입력 닫기">✕</button><button data-m="dec" aria-label="1,000원 빼기">−</button><input inputmode="numeric" aria-label="실제로 넣은 금액, 카드는 ' + num(p.a) + '원" value="' + num(p.a) + '"><button data-m="inc" aria-label="1,000원 더하기">＋</button><button data-m="ok">확인</button></div>' : "");
   var stIn = el.querySelector(".stp input");
-  if (stIn) stIn.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); el.querySelector('[data-m="ok"]').click(); } };
+  if (stIn) {
+    stIn.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); el.querySelector('[data-m="ok"]').click(); } else if (e.key === "Escape") { e.preventDefault(); el.classList.remove("step"); var yb = el.querySelector('[data-m="yes"]'); if (yb) yb.focus(); } };
+    stIn.oninput = function () { var ob = el.querySelector('[data-m="ok"]'); ob.removeAttribute("data-sure"); ob.textContent = "확인"; var n = parseInt(String(stIn.value).replace(/[^0-9]/g, ""), 10); if (n > 1000000) stIn.value = num(1000000); };
+    stIn.onblur = function () { var n = parseInt(String(stIn.value).replace(/[^0-9]/g, ""), 10); stIn.value = isNaN(n) ? "" : num(Math.min(n, 1000000)); };
+  }
+  el.onpointerdown = function (e) { if (e.target.closest('[data-m="dec"],[data-m="inc"]')) e.preventDefault(); };
+  if (window.visualViewport && !cdMission._vv) { cdMission._vv = 1; var vvFix = function () { var m = document.getElementById("mission"); if (!m) return; var kb = window.innerHeight - visualViewport.height - visualViewport.offsetTop; m.style.bottom = kb > 80 ? (kb + 12) + "px" : ""; }; visualViewport.addEventListener("resize", vvFix); visualViewport.addEventListener("scroll", vvFix); }
   document.body.classList.add("has-msn");
   el.onclick = function (ev) {
     var b = ev.target.closest("[data-m]"); if (!b) return;
     var k = b.getAttribute("data-m"), o2 = cdLoad(); if (!o2.pending) return;
     if (k === "show") { showCardAgain(); return; }
     var inp = el.querySelector(".stp input"), cur = function () { var n = parseInt(String(inp ? inp.value : "").replace(/[^0-9]/g, ""), 10); return isNaN(n) ? 0 : n; };
+    if (k === "back") { el.classList.remove("step"); var yb0 = el.querySelector('[data-m="yes"]'); if (yb0) yb0.focus(); return; }
     if (k === "yes" && o2.pending.a > 0) { el.classList.add("step"); if (inp) { inp.focus(); try { inp.select(); } catch (er) {} } return; }
     if (k === "dec" || k === "inc") { inp.value = num(Math.max(0, cur() + (k === "inc" ? 1000 : -1000))); var okb = el.querySelector('[data-m="ok"]'); okb.removeAttribute("data-sure"); okb.textContent = "확인"; return; }
     if (k === "ok") {
       var v0 = cur();
-      if (v0 <= 0) { o2.pending.no = (o2.pending.no || 0) + 1; cdSave(o2); cdMission(false); toast("0원은 저금이 아니에요 · 아직으로 둘게요 🤨"); return; }
-      if (v0 > o2.pending.a * 10 && b.getAttribute("data-sure") !== "1") { b.setAttribute("data-sure", "1"); b.textContent = "진짜 " + num(Math.min(v0, 1000000)) + "원?"; return; }
+      if (v0 <= 0) { o2.pending.no = (o2.pending.no || 0) + 1; cdSave(o2); cdMission(false); toast("0원은 저금이 아니에요 · 아직으로 둘게요 🤨"); var yb1 = document.querySelector('#mission [data-m="yes"]'); if (yb1) yb1.focus(); return; }
+      if (v0 > o2.pending.a * 10 && b.getAttribute("data-sure") !== "1") { b.setAttribute("data-sure", "1"); b.textContent = "진짜요?"; return; }
     }
     if (k === "no") {
       o2.pending.no = (o2.pending.no || 0) + 1; cdSave(o2); cdMission(false);
@@ -2350,7 +2366,7 @@ function cdMission(enter, thrown) {
     if (firstCel && typeof wishBurst === "function") wishBurst(["💰", "✨", "🪙"]);
     o2.cnt = o2.cnt || {}; o2.cnt[ymk] = (o2.cnt[ymk] || 0) + 1; cdSave(o2);
     var diffMsg = k === "ok" && amt !== plan ? (amt > plan ? "카드보다 " + num(amt - plan) + "원 더?! 금고가 기절했어요 🤯 " : num(amt) + "원 접수 🪙 넣은 돈이 진짜 돈이에요 · ") : "";
-    toast(diffMsg + (o2.cnt[ymk] >= 2 ? "이번 달 " + o2.cnt[ymk] + "번째 미션 완료! " : "") + (amt ? "금고가 당신을 존경해요 💰 카드로 모은 돈 " + num(o2.saved) + "원" : "해냈네요. 솔직히 좀 멋있어요 😎"));
+    toast(diffMsg + (o2.cnt[ymk] >= 2 && ymk === TODAY.slice(0, 7) ? "이번 달 " + o2.cnt[ymk] + "번째 미션 완료! " : "") + (amt ? "금고가 당신을 존경해요 💰 카드로 모은 돈 " + num(o2.saved) + "원" : "해냈네요. 솔직히 좀 멋있어요 😎"));
   };
 }
 /* 월말 결산: 그달 마지막 2일 ~ 다음 달 5일까지 홈에 */
@@ -2441,6 +2457,12 @@ function viewHome() {
       lrow(s.left < 0 ? "var(--bad)" : "var(--accent)", "생활비", won(V)) +
       lrow("var(--line2)", s.left < 0 ? "초과" : "남은 돈", won(Math.abs(s.left))) + "</div>";
     if (s.savFx > 0 && s.budget) h += '<div class="hint" style="margin-top:6px">🏦 적금·저축 ' + won(s.savFx) + "은 예산 밖으로 따로 쳐요 · 저축은 벌이 아니라 상이에요</div>";
+    var inc0 = SET.profile && SET.profile.income;
+    if (s.isCurrent && inc0 && s.tracked >= 7) {
+      var outM0 = Math.max(0, s.variable) / s.tracked * s.days + s.fixedSpend, sur0 = Math.round(inc0 - outM0);
+      if (sur0 < 0) h += '<div class="' + (s.left <= 0 ? "hint" : "perday over") + '"' + (s.left <= 0 ? ' style="margin-top:6px"' : "") + '><span>이 페이스면 실수령보다 ' + won(-sur0) + " 더 나가요<small>실수령 " + short(inc0) + "원 · 예상 지출 " + short(outM0) + "원 (고정비 포함, 적금 제외)</small></span>" + (s.left <= 0 ? "" : "<b>−" + short(-sur0) + "원</b>") + "</div>";
+      else if (s.savFx > sur0) h += '<div class="hint" style="margin-top:6px">🏦 이 페이스면 적금 ' + won(s.savFx) + " 중 " + won(s.savFx - sur0) + "이 실수령에서 모자라요</div>";
+    }
     if (s.isCurrent && s.left <= 0 && s.budget) h += '<div class="perday over"><span>예산을 ' + won(-s.left) + ' 넘었어요<small>남은 ' + s.remainDays + '일은 0원 모드로 버텨요. 다음 달 예산에서 이만큼 먼저 빼 두면 안전해요</small></span><b>0원</b></div>';
     if (s.isCurrent && s.left > 0) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>오늘 포함 ' + s.remainDays + "일 남았어요</small></span><b>" + won(s.perDay) + "</b></div>";
     var diffB = Math.max(0, s.variable) - Math.max(0, s.prevVar || 0);
@@ -2607,12 +2629,8 @@ function viewChallenge() {
     '<button class="more" data-act="tipnext">🔀 다른 팁 보기</button></div>';
   var msg;
   if (!ch.start) msg = "첫 기록부터 시작해요";
-  else if (ch.current === 0) msg = ch.longest ? "오늘은 쉬어가요. 내일 다시 시작!" : "첫 무지출에 도전해 보세요";
-  else if (ch.todayZero) msg = "오늘도 지키는 중이에요. 최고 기록 " + ch.longest + "일";
-  else msg = "멋져요! 최고 기록 " + ch.longest + "일";
-  var zeroHero = ch.start && ch.current === 0;
-  if (zeroHero) msg = "연속 기록은 " + (ch.todayZero ? "오늘 지키면" : "내일") + " 다시 시작해요";
-  // ── 챌린지 첫 카드: 연속 기록 + 단계 + 이번 주 + 숫자 타일 ──
+  else msg = "이번 달 무지출 " + s.noSpend + "일";
+  // ── 챌린지 첫 카드: 이번 달 무지출 + 단계 + 이번 주 + 숫자 타일 ──
   var STAGES = [[0, "🪙", "동전"], [3, "💰", "주머니"], [7, "🐷", "저금통"], [14, "🏦", "금고"], [21, "💎", "다이아"]];
   var cur = s.noSpend, si = 0; STAGES.forEach(function (x, i) { if (cur >= x[0]) si = i; });
   var stg = STAGES[si], nx = STAGES[si + 1], fire = cur > 0;
@@ -2641,7 +2659,7 @@ function viewChallenge() {
     '<div class="chmain"><div class="chemo">' + stg[1] + '</div><div class="big num chnum">' + bigN + '<span class="u">일</span></div></div>' +
     '<div class="chmsg">' + esc(hmsg) + "</div>" +
     '<div class="chweek">' + wk + "</div>" +
-    '<div class="chstats"><button class="cgoal" data-act="goalset" aria-label="한 달 무지출 목표 ' + goalN0 + '일, 눌러서 바꾸기"><span>🎯</span><b>' + goalN0 + "일</b><small>목표 ›</small></button><div><span>🏆</span><b>" + ch.longest + "일</b><small>최장 연속</small></div><div><span>📅</span><b>" + ch.zeroDays + "일</b><small>누적 무지출</small></div></div></div>";
+    '<div class="chstats"><button class="cgoal" data-act="goalset" aria-label="한 달 무지출 목표 ' + goalN0 + '일, 눌러서 바꾸기"><span>🎯</span><b>' + goalN0 + "일</b><small>목표 ›</small></button><div><span>🏆</span><b>" + (ch.maxMonth || 0) + "일</b><small>한 달 최고</small></div><div><span>📅</span><b>" + ch.zeroDays + "일</b><small>누적 무지출</small></div></div></div>";
 
   // 🪙 코인 지갑
   var cs = coinStats(ch), shown = Math.min(cs.avail, 12);
@@ -2794,7 +2812,7 @@ function saveCard(s) {
       '<div class="sleg"><span><i class="c"></i>소비 ' + short(S.cons) + '</span><span><i class="n"></i>세금·보험·이자 ' + short(S.nonc) + '</span><span><i class="v"></i>남는 돈 ' + short(S.sur) + "</span></div>" +
       '<div class="hint" style="margin-top:6px">월 소득 ' + short(S.inc) + "원 기준</div>";
     if (p.income) {
-      var outM = (s.total + (s.transferPaid || 0) - (s.fixedPaid || 0)) * (s.isCurrent ? s.days / Math.max(1, s.elapsed) : 1) + (s.fixedSpend || 0);
+      var outM = (s.isCurrent ? Math.max(0, s.variable) / Math.max(1, s.tracked) * s.days : Math.max(0, s.variable)) + (s.fixedSpend || 0);
       var mySur = p.income - outM, myRate = Math.round(mySur / p.income * 100);
       h += '<div class="prec" style="margin-top:12px">나는 ' + (s.isCurrent ? "이번 달 페이스면" : s.m + "월에") + " 실수령 " + short(p.income) + "원 중 <b class=\"" + (mySur >= 0 ? "good" : "bad") + '">' + (mySur >= 0 ? short(mySur) + "원을 남겨요 (" + myRate + "%)" : short(-mySur) + "원이 모자라요") + "</b> · 또래 " + rate + "%</div>";
     } else h += '<button class="more" data-act="profile">실수령액을 넣으면 나와 비교해 드려요</button>';
@@ -2963,7 +2981,7 @@ function openProfile() {
 function viewAnalysis() {
   var s = stats(), h = header("분석", true);
   h += '<div class="card"><div class="label">' + s.m + "월 지출</div>" + '<div class="big num">' + num(s.outNow) + '<span class="u">원</span></div>' +
-    (s.prevKnown && s.total !== s.prevTotal ? '<div class="cmp">지난달 같은 기간보다 <b class="' + (s.total > s.prevTotal ? "up" : "down") + '">' + short(Math.abs(s.total - s.prevTotal)) + "원 " + (s.total > s.prevTotal ? "더" : "덜") + "</b> 썼어요</div>" : "") + '<div class="sub">생활비 하루 평균 ' + won(s.tracked ? Math.max(0, s.variable) / s.tracked : 0) + " · 무지출 " + s.noSpend + "일" + (s.fixedPaid ? " · 고정비 " + won(s.fixedPaid) + " 포함" : "") + (s.isFuture && s.fixedPlan ? " · 고정비 " + won(s.fixedPlan) + " 예정" : "") + "</div></div>";
+    (function () { var dA = Math.max(0, s.variable) - Math.max(0, s.prevVar || 0); return s.prevKnown && Math.round(dA) ? '<div class="cmp">생활비 ' + (s.isCurrent ? "지난달 같은 기간" : "지난달") + '보다 <b class="' + (dA > 0 ? "up" : "down") + '">' + short(Math.abs(dA)) + "원 " + (dA > 0 ? "더" : "덜") + "</b> 썼어요</div>" : ""; })() + '<div class="sub">생활비 하루 평균 ' + won(s.tracked ? Math.max(0, s.variable) / s.tracked : 0) + " · 무지출 " + s.noSpend + "일" + (s.fixedPaid ? " · 고정비 " + won(s.fixedPaid) + " 포함" : "") + (s.isFuture && s.fixedPlan ? " · 고정비 " + won(s.fixedPlan) + " 예정" : "") + "</div></div>";
 
   // 인사이트
   var ins = [];
