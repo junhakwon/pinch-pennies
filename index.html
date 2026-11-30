@@ -954,7 +954,7 @@ body.cd-open{overflow:hidden}
 @keyframes cdspin{to{transform:rotate(360deg)}}
 .cdslide{position:relative;z-index:2}
 .cdfloat{width:min(88vw,360px);aspect-ratio:3/2;transform-style:preserve-3d;cursor:grab;touch-action:none;will-change:transform}
-.cdfloat.grab{cursor:grabbing}
+.cdfloat.held{cursor:grabbing}
 .cdflip{position:relative;width:100%;height:100%;transform-style:preserve-3d}
 .cdflip.shown{transform:rotateY(180deg)}
 .cdflip .cdc{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
@@ -1018,7 +1018,7 @@ body.has-msn #app{padding-bottom:90px}
 .cdflip.done .cdc.back{display:none}
 .cdflip.done .cdc.face{transform:none;-webkit-backface-visibility:visible;backface-visibility:visible}
 .cdfloat{transform-style:flat}
-.cdfloat.grab .cdc{box-shadow:0 1px 0 rgba(0,0,0,.18),0 2px 0 rgba(0,0,0,.16),0 3px 0 rgba(0,0,0,.14),0 4px 0 rgba(0,0,0,.12),0 34px 60px rgba(0,0,0,.55)}
+.cdfloat.held .cdc{box-shadow:0 1px 0 rgba(0,0,0,.18),0 2px 0 rgba(0,0,0,.16),0 3px 0 rgba(0,0,0,.14),0 4px 0 rgba(0,0,0,.12),0 34px 60px rgba(0,0,0,.55)}
 .fxt{font-weight:600;color:var(--text3)}
 .it .a.fxa{color:var(--text3)}
 .dhd .fxs{font-size:12px;color:var(--text3);font-weight:500}
@@ -1085,6 +1085,17 @@ body.has-msn #app{padding-bottom:90px}
 .cddeck .pile .cdc.back2{position:absolute;inset:0}
 .cdflip .cdc.back2{position:absolute;inset:0}
 .cdc.face .fl{font-family:"Black Han Sans","Pretendard Variable",sans-serif;font-size:20px;letter-spacing:0;transform:skewX(-10deg);margin:0 0 2px}
+/* v51.1 끌 때 모서리 흰 띠 수정: 반짝이(::after)가 둥근 모서리 밖으로 새지 않게 카드 자체를 둥글게 잘라내고, 두께 그림자는 바깥 틀로 옮김 */
+.cdflip.flat{border-radius:10px;box-shadow:0 1px 0 rgba(0,0,0,.18),0 2px 0 rgba(0,0,0,.16),0 3px 0 rgba(0,0,0,.14),0 4px 0 rgba(0,0,0,.12),0 22px 44px rgba(0,0,0,.5);transition:box-shadow .2s}
+.cdfloat.held .cdflip.flat{box-shadow:0 1px 0 rgba(0,0,0,.18),0 2px 0 rgba(0,0,0,.16),0 3px 0 rgba(0,0,0,.14),0 4px 0 rgba(0,0,0,.12),0 34px 60px rgba(0,0,0,.55)}
+.cdflip.flat .cdc,.cdfloat.held .cdflip.flat .cdc{box-shadow:none;clip-path:inset(0 round 10px);-webkit-mask-image:-webkit-radial-gradient(white,black);isolation:isolate}
+.cdflip.flat .cdc.face::after{border-radius:inherit}
+/* 던진 카드가 돌아가는 카드 더미 */
+.cdret{position:absolute;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));width:120px;height:80px;transform:translateX(-50%);opacity:0;z-index:1}
+.cdret i,.cdret .cdc{position:absolute;inset:0;border-radius:8px}
+.cdret i{background:#ece8de;box-shadow:0 4px 10px rgba(0,0,0,.3);transform:translate(4px,4px) rotate(3deg)}
+.cdret i+i{transform:translate(2px,2px) rotate(1.5deg)}
+.cdret .cdc{box-shadow:0 6px 14px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -2143,7 +2154,7 @@ function cdPhysics(ov) {
   var fl = ov.querySelector(".cdfloat"), st = { x: 0, y: 0, vx: 0, vy: 0, rz: 0, sc: 1, tx: 0, ty: 0, drag: false }, p0 = null, t0 = performance.now(), hist = [];
   fl.addEventListener("pointerdown", function (e) {
     e.preventDefault(); st.drag = true; p0 = { x: e.clientX, y: e.clientY, sx: st.x, sy: st.y }; st.tx = st.x; st.ty = st.y; hist = [];
-    try { fl.setPointerCapture(e.pointerId); } catch (er) {} fl.classList.add("grab");
+    try { fl.setPointerCapture(e.pointerId); } catch (er) {} fl.classList.add("held");
   });
   fl.addEventListener("pointermove", function (e) {
     if (!st.drag) return;
@@ -2151,9 +2162,33 @@ function cdPhysics(ov) {
     hist.push({ t: e.timeStamp, x: e.clientX, y: e.clientY }); if (hist.length > 6) hist.shift();
   });
   function up() {
-    if (!st.drag) return; st.drag = false; fl.classList.remove("grab");
+    if (!st.drag) return; st.drag = false; fl.classList.remove("held");
     if (hist.length > 1) { var a = hist[0], b = hist[hist.length - 1], dt = Math.max(16, b.t - a.t); st.vx = (b.x - a.x) / dt * 16 * 0.7; st.vy = (b.y - a.y) / dt * 16 * 0.7; }
     st.vx = Math.max(-26, Math.min(26, st.vx)); st.vy = Math.max(-30, Math.min(30, st.vy));
+    if (Math.sqrt(st.vx * st.vx + st.vy * st.vy) > 11) throwAway();
+  }
+  function throwAway() {
+    if (st.gone) return; st.gone = true; cancelAnimationFrame(CD_RAF);
+    var stg = ov.querySelector(".cdstage"), x = ov.querySelector(".cdx"); if (x) x.style.visibility = "hidden";
+    var dk = stg.classList.contains("o") ? "fate" : "vault", pile = document.createElement("div");
+    pile.className = "cdret"; pile.innerHTML = "<i></i><i></i>" + cdFace({ deck: dk }, "back"); stg.appendChild(pile);
+    pile.animate([{ opacity: 0, transform: "translate(-50%,30px) scale(.9)" }, { opacity: 1, transform: "translate(-50%,0) scale(1)" }], { duration: 280, easing: "ease-out", fill: "forwards" });
+    var pr = pile.getBoundingClientRect(), base = fl.parentNode.getBoundingClientRect();
+    var bx = base.left + base.width / 2, by = base.top + base.height / 2, tx = pr.left + pr.width / 2 - bx, ty = pr.top + pr.height / 2 - by - 30, sc = 120 / fl.offsetWidth;
+    var cur = fl.style.transform || "none", fx = st.x + st.vx * 9, fy = st.y + st.vy * 9, rz = st.rz + st.vx * 0.8;
+    fl.animate([
+      { transform: cur, opacity: 1 },
+      { transform: "translate3d(" + fx + "px," + fy + "px,0) rotate(" + rz + "deg) scale(.92)", opacity: 1, offset: 0.3 },
+      { transform: "translate3d(" + tx + "px," + (ty - 40) + "px,0) rotate(" + (rz > 0 ? -6 : 6) + "deg) scale(" + sc * 1.05 + ")", opacity: 1, offset: 0.72 },
+      { transform: "translate3d(" + tx + "px," + (ty + 30) + "px,0) rotate(0deg) scale(" + sc + ")", opacity: 0 }
+    ], { duration: 900, easing: "cubic-bezier(.33,.6,.3,1)", fill: "forwards" });
+    setTimeout(function () {
+      var cs = pile.querySelectorAll("i, .cdc");
+      Array.prototype.forEach.call(cs, function (c, i) { c.animate([{ transform: "translateX(0)" }, { transform: "translateX(" + (i % 2 ? 14 : -14) + "px) rotate(" + (i % 2 ? 4 : -4) + "deg)" }, { transform: "translateX(0)" }, { transform: "translateX(" + (i % 2 ? -10 : 10) + "px)" }, { transform: "translateX(0)" }], { duration: 420, easing: "ease-in-out" }); });
+      try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+    }, 820);
+    setTimeout(function () { pile.animate([{ opacity: 1 }, { opacity: 0, transform: "translate(-50%,10px) scale(.94)" }], { duration: 320, fill: "forwards" }); ov.classList.add("out"); }, 1280);
+    setTimeout(function () { ov.remove(); document.body.classList.remove("cd-open"); cdMission(true); }, 1650);
   }
   fl.addEventListener("pointerup", up); fl.addEventListener("pointercancel", up);
   (function loop(now) {
@@ -2175,7 +2210,7 @@ function cdPhysics(ov) {
 function cdStage(ov, p, fromEl, reveal) {
   var D = CD_DECK[p.deck];
   var stg = document.createElement("div"); stg.className = "cdstage " + D.c;
-  stg.innerHTML = '<div class="cdglow"></div><div class="cdrays"></div><div class="cdslide"><div class="cdfloat"><div class="cdflip' + (reveal ? "" : " shown") + '">' + cdFace(p, "back") + cdFace(p, "face") + '</div></div></div><div class="cdhint">잡아서 끌어 봐요 · 위로 던지면 붕 떠요</div>';
+  stg.innerHTML = '<div class="cdglow"></div><div class="cdrays"></div><div class="cdslide"><div class="cdfloat"><div class="cdflip' + (reveal ? "" : " shown") + '">' + cdFace(p, "back") + cdFace(p, "face") + '</div></div></div>';
   ov.appendChild(stg);
   var x = document.createElement("button"); x.className = "cdx"; x.setAttribute("aria-label", "카드 닫기"); x.textContent = "✕"; ov.appendChild(x);
   x.onclick = function () { cdClose(ov, function () { cdMission(true); }); };
