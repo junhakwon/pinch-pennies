@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Nanum+Brush+Script&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&display=swap">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -935,16 +935,11 @@ body.cd-open{overflow:hidden}
 .cddeck .pile .cdc{position:absolute;inset:0;animation:cdbob 3s ease-in-out infinite}
 .cddeck.o .pile .cdc{animation-delay:-1.5s}
 @keyframes cdbob{50%{transform:translateY(-6px) rotate(-1deg)}}
-.cddeck .bk b{width:54px;height:54px;font-size:36px}.cddeck .bk span{font-size:12px}
 .cdrays{filter:opacity(.75)}
 .cdlater{margin-top:34px;border:0;background:transparent;color:rgba(255,255,255,.6);font:inherit;font-size:14px;text-decoration:underline}
 .cdc{border-radius:14px;color:#1d1a16;box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.08);overflow:hidden;
   background-image:radial-gradient(rgba(0,0,0,.05) 1px,transparent 1.2px),radial-gradient(rgba(255,255,255,.18) 1px,transparent 1.2px);background-size:5px 5px,7px 7px}
 .cdc.y{background-color:#f7cd3f}.cdc.o{background-color:#f27c3a}
-.cdc.back .bk{position:absolute;inset:10px;border:2.5px solid #1d1a16;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  background:repeating-linear-gradient(45deg,rgba(0,0,0,.07) 0 6px,transparent 6px 14px)}
-.cdc.back .bk b{font-size:64px;line-height:1;font-weight:900;font-family:Georgia,"Times New Roman",serif;width:92px;height:92px;border:3px solid #1d1a16;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.25)}
-.cdc.back .bk span{font-size:15px;font-weight:900;font-style:italic;letter-spacing:.5px}
 .cdstage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1200px}
 .cdglow{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,90,.55),rgba(255,180,60,.12) 45%,transparent 70%);opacity:0;transition:opacity .8s}
 .cdstage.o .cdglow{background:radial-gradient(circle,rgba(255,140,70,.55),rgba(255,110,40,.12) 45%,transparent 70%)}
@@ -1000,7 +995,7 @@ body.has-msn #app{padding-bottom:90px}
 .cdc .pb{fill:#f2d57c}.cdc.o .pb{fill:#f28b3f}
 .cdc.face{display:grid;grid-template-columns:1fr 40%;grid-template-rows:auto 1fr auto;padding:12px 14px 8px 16px;color:#1a1612}
 .cdc.face::after{opacity:.35}
-.cdc.face .fl{grid-column:1/-1;font-family:"Nanum Brush Script",cursive;font-size:30px;font-weight:400;font-style:normal;line-height:1;border:0;transform:rotate(-3deg);padding:0;letter-spacing:0}
+.cdc.face .fl{grid-column:1/-1;font-size:30px;font-weight:400;font-style:normal;line-height:1;border:0;transform:rotate(-3deg);padding:0;letter-spacing:0}
 .cdc.face .ftx{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding-right:4px}
 .cdc.face h3{font-family:"Black Han Sans","Pretendard Variable",sans-serif;font-weight:400;font-size:clamp(21px,6.6vw,27px);line-height:1.12;letter-spacing:0;margin:0;word-break:keep-all}
 .cdc.face .fs{font-family:"Do Hyeon","Pretendard Variable",sans-serif;font-size:clamp(14px,4.2vw,17px);font-weight:400;margin:0;color:#1a1612;line-height:1.2}
@@ -1008,15 +1003,7 @@ body.has-msn #app{padding-bottom:90px}
 .cdc.face .fart{grid-column:2;grid-row:1/4;display:flex;align-items:center;justify-content:center}
 .cdc.face .fart svg{width:100%;height:auto}
 .cdc.face .fc{grid-column:1;grid-row:3;font-family:"Do Hyeon",sans-serif;font-size:10px;letter-spacing:1px;opacity:.6;text-align:center}
-.cdc.back .bk{inset:9px;border:3px solid #1a1612;border-radius:7px;background:none;gap:2px}
-.cdc.back .bk .q{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:64px;width:auto;height:auto;border:0;background:none;line-height:1}
-.cdc.back .bk .chest{color:#1a1612;display:flex}
-.cdc.back .bk .sc{font-family:"Nanum Brush Script",cursive;font-size:26px;font-style:normal;font-weight:400;letter-spacing:0}
-.cddeck .bk .q{font-size:40px}.cddeck .bk .chest svg{width:38px;height:38px}.cddeck .bk .sc{font-size:18px}
 .cddeck .pile i{background:#c9a84f}.cddeck.o .pile i{background:#c4652a}
-.cdflip.done{transform:none!important;transform-style:flat}
-.cdflip.done .cdc.back{display:none}
-.cdflip.done .cdc.face{transform:none;-webkit-backface-visibility:visible;backface-visibility:visible}
 .cdfloat{transform-style:flat}
 .cdfloat.held .cdc{box-shadow:0 1px 0 rgba(0,0,0,.18),0 2px 0 rgba(0,0,0,.16),0 3px 0 rgba(0,0,0,.14),0 4px 0 rgba(0,0,0,.12),0 34px 60px rgba(0,0,0,.55)}
 .fxt{font-weight:600;color:var(--text3)}
@@ -1028,8 +1015,6 @@ body.has-msn #app{padding-bottom:90px}
 .cdc.face .fart{grid-row:1/4}
 .cdc.face .fc{grid-row:3}
 .cdc.face .fl{font-size:34px;margin:-2px 0 2px -2px}
-.cddeck .bk{gap:0;justify-content:center}.cddeck .bk .q{font-size:28px;line-height:1.05;display:block}
-.cddeck .bk .sc{font-size:17px;line-height:1}
 .cddeck:focus-visible .pile,.cchip:focus-visible{outline:2px solid #3182f6;outline-offset:4px;border-radius:14px}
 .cdh{font-size:28px}
 .cdlater{color:rgba(255,255,255,.55);text-decoration:none;font-weight:600;padding:12px 16px}
@@ -1096,6 +1081,12 @@ body.has-msn #app{padding-bottom:90px}
 .cdret i{background:#ece8de;box-shadow:0 4px 10px rgba(0,0,0,.3);transform:translate(4px,4px) rotate(3deg)}
 .cdret i+i{transform:translate(2px,2px) rotate(1.5deg)}
 .cdret .cdc{box-shadow:0 6px 14px rgba(0,0,0,.35)}
+/* v52 카드 글씨: 금액이 주인공, 디스플레이 글꼴은 하나 */
+.cdc.face .fl{font-family:inherit;font-weight:800;font-size:15px;transform:none;letter-spacing:-.2px;opacity:.85}
+.cdc.face h3{font-size:clamp(17px,5vw,20px)}
+.cdc.face .fs{font-family:inherit;font-weight:600;font-size:clamp(13px,3.8vw,15px)}
+.cdc.face .fa{font-size:clamp(23px,7vw,29px);line-height:1.1;margin-top:6px;text-wrap:balance}
+.cdc.face h3,.cdc.face .fa{font-synthesis:none}
 </style>
 </head>
 <body>
@@ -1376,7 +1367,9 @@ function monthStats(entries, y, m, today, settings, cards) {
   s.variable = s.total - (s.fixedPaid - s.transferPaid);
   s.reserved = s.fixed.reduce(function (a, f) { return a + (f.actual && f.multi ? Math.max(0, f.amount - f.memo) : 0); }, 0);
   s.outNow = s.total + s.transferPaid - s.reserved;
-  s.savFx = s.fixed.reduce(function (a, f) { return a + (f.transfer && /적금|저축|저금|투자|청약|연금/.test(f.name) ? f.amount : 0); }, 0);
+  s.fixed.forEach(function (f) { f.sav = !!(f.transfer && /적금|저축|저금|투자|청약/.test(f.name) && !/국민연금|보험/.test(f.name)); });
+  s.savFx = s.fixed.reduce(function (a, f) { return a + (f.sav ? f.amount : 0); }, 0);
+  s.savPaid = s.fixed.reduce(function (a, f) { return a + (f.sav && (monthOver || dkey(y, m, Math.min(f.day || 1, days)) <= today) ? f.amount : 0); }, 0);
 
   // 누적(고정비 포함): 날짜를 정한 고정비는 그날, 메모로 낸 건 낸 날, 나머지는 1일에 깔고 시작
   s.fixed.forEach(function (f) { f.at = f.actual ? +f.last.slice(8, 10) : f.day ? Math.min(f.day, days) : f.last ? +f.last.slice(8, 10) : 1; });
@@ -1384,7 +1377,7 @@ function monthStats(entries, y, m, today, settings, cards) {
   var vr = 0;
   for (var dc = 1; dc <= days; dc++) {
     vr += vby[dkey(y, m, dc)] || 0;
-    var fa = 0; s.fixed.forEach(function (f) { if (f.actual) f.ln.forEach(function (l) { if (l.d <= dc) fa += l.a; }); else if (f.at <= dc) fa += f.amount; });
+    var fa = 0; s.fixed.forEach(function (f) { if (f.sav) return; if (f.actual) f.ln.forEach(function (l) { if (l.d <= dc) fa += l.a; }); else if (f.at <= dc) fa += f.amount; });
     s.fixedAt.push(fa);
     s.cumFx.push(s.cum[dc - 1] == null ? null : vr + fa);
   }
@@ -1401,7 +1394,7 @@ function monthStats(entries, y, m, today, settings, cards) {
 // ───────── 저장소 (이 기기 안에만 저장) ─────────
 var LS = {
   get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set: function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  set: function (k, v) { if (typeof BOOT !== "undefined" && BOOT.demo && k !== "pp-tab") return true; try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
   del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
 var DEFAULT_SETTINGS = { budget: 0, goal: 10, exclude: [], fixed: [], fixedFrom: "", shortcut: "Pinch Pennies v5" };
@@ -2134,13 +2127,13 @@ function cdFace(p, side) {
     ? '<svg class="bsym" viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="84" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="104" fill="#fff" stroke="#1a1612" stroke-width="4.5" paint-order="stroke" stroke-linejoin="round">?</text></svg>'
     : '<svg class="bsym" viewBox="0 0 120 92" aria-hidden="true" fill="#fff" stroke="#1a1612" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M18 42 L28 8 H98 L104 42 Z"/><path d="M30 14 H96 L100 36 H24 Z" fill="none" stroke-width="2"/><path d="M52 44c-6-10 0-20 9-22 9 2 15 12 9 22z"/><path d="M56 26c3 2 7 2 10 0" fill="none" stroke-width="2"/><rect x="10" y="42" width="100" height="44" rx="3"/><rect x="26" y="42" width="11" height="44" fill="none" stroke-width="2.4"/><rect x="83" y="42" width="11" height="44" fill="none" stroke-width="2.4"/><path d="M10 54 H110" fill="none" stroke-width="2.4"/><rect x="52" y="50" width="16" height="20" rx="2"/><circle cx="60" cy="58" r="2.4" fill="#1a1612" stroke="none"/><path d="M60 60v5" stroke-width="2"/></svg>')
     + "</div></div>";
-  return '<div class="cdc face ' + D.c + '"><div class="fl">' + D.name + '</div><div class="ftx"><h3>' + esc(p.t) + "</h3>" + (p.s ? '<p class="fs">' + esc(p.s) + "</p>" : "") + '<p class="fa">' + esc(cdAmt(p)) + '</p></div><div class="fart">' + cdArt(p) + '</div><div class="fc">PINCH PENNIES</div></div>';
+  return '<div class="cdc face ' + D.c + '"><div class="fl">' + D.name + '</div><div class="ftx"><h3>' + esc(p.t) + "</h3>" + (p.s ? '<p class="fs">' + esc(p.s) + "</p>" : "") + '<p class="fa">' + esc(cdAmt(p)) + '</p></div><div class="fart">' + cdArt(p) + '</div></div>';
 }
 function cdChip() {
   var o = cdLoad();
   if (o.pending) return ""; if (false) return '<button class="cchip pend" data-act="cardshow"><span class="ci">' + cdSvg(o.pending.ic, 22) + '</span><span>아직 안 끝난 미션 · <b>' + esc(o.pending.t) + "</b></span><i>›</i></button>";
   if (cdReady(o)) return '<button class="cchip on" data-act="carddraw"><span class="ci">🃏</span><span><b>카드가 기다리고 있어요</b><small>도망치지 말고 한 장 뽑아요</small></span><i>뽑기</i></button>';
-  return '<div class="cchip"><span class="ci">🃏</span><span>다음 카드까지 ' + cdLeft(o) + (o.saved ? " · 카드로 모은 돈 <b>" + short(o.saved) + "원</b>" : "") + (o.streak >= 2 ? " · ✓" + o.streak + "연속" : "") + "</span></div>";
+  return '<div class="cchip"><span class="ci">🃏</span><span>다음 카드까지 ' + cdLeft(o) + (o.saved ? " · 카드로 모은 돈 <b>" + short(o.saved) + "원</b>" : "") + (((o.cnt || {})[TODAY.slice(0, 7)]) ? " · 이번 달 미션 " + o.cnt[TODAY.slice(0, 7)] + "번" : "") + "</span></div>";
 }
 var CD_RAF = 0;
 function cdClose(ov, after) {
@@ -2275,7 +2268,6 @@ function cdMission(enter) {
     if (k === "no") {
       o2.pending.no = (o2.pending.no || 0) + 1; cdSave(o2); cdMission(false);
       var e2 = document.getElementById("mission"); e2.classList.remove("shake"); void e2.offsetWidth; e2.classList.add("shake");
-      try { navigator.vibrate && navigator.vibrate([40, 60, 40]); } catch (er) {}
       return;
     }
     var amt = o2.pending.a > 0 ? o2.pending.a : 0;
@@ -2285,7 +2277,8 @@ function cdMission(enter) {
     var ymk = TODAY.slice(0, 7); o2.byMonth = o2.byMonth || {}; o2.byMonth[ymk] = (o2.byMonth[ymk] || 0) + amt; cdSave(o2);
     el.classList.add("bye"); setTimeout(function () { cdMission(false); renderApp(); }, 320);
     if (typeof wishBurst === "function") wishBurst(["💰", "✨", "🪙"]);
-    toast((o2.streak >= 2 ? "✓ " + o2.streak + "연속 바로 성공! " : "") + (amt ? "금고가 당신을 존경해요 💰 카드로 모은 돈 " + num(o2.saved) + "원" : "해냈네요. 솔직히 좀 멋있어요 😎"));
+    o2.cnt = o2.cnt || {}; o2.cnt[ymk] = (o2.cnt[ymk] || 0) + 1; cdSave(o2);
+    toast((o2.cnt[ymk] >= 2 ? "이번 달 " + o2.cnt[ymk] + "번째 미션 완료! " : "") + (amt ? "금고가 당신을 존경해요 💰 카드로 모은 돈 " + num(o2.saved) + "원" : "해냈네요. 솔직히 좀 멋있어요 😎"));
   };
 }
 /* 월말 결산: 그달 마지막 2일 ~ 다음 달 5일까지 홈에 */
@@ -2312,7 +2305,7 @@ function wrapCard() {
   if (w.budget) {
     var left = w.left;
     h += '<div class="wbig ' + (left >= 0 ? "good" : "bad") + '">' + (left >= 0 ? won(left) + " 남기는 중" : won(-left) + " 넘었어요") + "</div>" +
-      '<div class="sub">생활비 한도 ' + won(Math.max(0, avail)) + " 중 " + won(Math.max(0, w.variable)) + " 사용 · 고정비 " + won(w.fixedPlan) + "</div>";
+      '<div class="sub">생활비 한도 ' + won(Math.max(0, avail)) + " 중 " + won(Math.max(0, w.variable)) + " 사용 · 고정비 " + won(w.fixedSpend) + (w.savFx ? " · 적금 " + won(w.savFx) + " 별도" : "") + "</div>";
   } else h += '<div class="wbig">' + won(w.outNow) + " 썼어요</div>";
   var pm = m - 1, py = y; if (pm < 1) { pm = 12; py--; }
   var pw = monthStats(ENTRIES, py, pm, TODAY, SET, CARDS);
@@ -2321,7 +2314,7 @@ function wrapCard() {
   // 실제 저축률: 적금·저축 이체 + 결산 저금 + 카드 미션 저금만 저축으로. 나머지는 '기록 밖 돈'
   var inc = SET.profile && SET.profile.income;
   if (inc) {
-    var cdm = ((cdLoad().byMonth || {})[k]) || 0, saved = w.savFx + (+done || 0) + cdm;
+    var cdm = ((cdLoad().byMonth || {})[k]) || 0, saved = w.savPaid + (+done || 0) + cdm;
     var outside = inc - (w.outNow - w.savFx) - saved, sr = Math.round(saved / inc * 100);
     h += '<div class="wcmp">실제 저축률 <b class="' + (sr >= 20 ? "down" : "up") + '">' + sr + "%</b> (" + won(saved) + ")" + (sr >= 20 ? " · 20% 넘기면 합격" : " · 목표 20%까지 " + won(inc * 0.2 - saved)) + "</div>";
     if (outside > 0) h += '<div class="wcmp sm">기록 밖 돈 ' + won(outside) + " · 어디로 갔는지 모르면 저축이 아니에요</div>";
@@ -2359,7 +2352,7 @@ function viewHome() {
 
   // 1. 예산이 있으면: 고정비를 뺀 남은 돈 / 없으면: 이번 달 쓴 돈
   if (s.budget) {
-    var F = s.fixedPlan, V = s.variable, scale = Math.max(s.budget, F + V);
+    var F = s.fixedSpend, V = s.variable, scale = Math.max(s.budget, F + V);
     var pw = function (v) { return (Math.max(0, v) / scale * 100) + "%"; };
     var lrow = function (col, name, val, note) { return '<div class="lrow"><i style="background:' + col + '"></i><span>' + name + (note ? "<small>" + note + "</small>" : "") + "</span><b>" + val + "</b></div>"; };
     h += '<div class="card"><div class="hhead"><div class="label">' + s.m + "월 " + (s.isFuture ? "쓸 수 있는 돈" : s.left >= 0 ? "남은 돈" : "예산 초과") + "</div>" +
@@ -2404,7 +2397,7 @@ function viewHome() {
     if (s.budget && (s.fixedPlan - s.savFx) / s.budget >= 0.6) h += '<div class="fxwarn">⚠️ 고정비가 예산의 <b>' + Math.round((s.fixedPlan - s.savFx) / s.budget * 100) + '%</b>예요. 60%를 넘으면 생활비가 늘 빠듯해요' + (function () {
       var big = s.fixed.filter(function (x) { return !x.transfer && x.amount > 0; }).sort(function (a, b) { return b.amount - a.amount; })[0];
       if (!big) return " · 구독·보험부터 하나씩 점검해 봐요";
-      var np = Math.round((s.fixedPlan - big.amount / 2) / s.budget * 100);
+      var np = Math.round((s.fixedSpend - big.amount / 2) / s.budget * 100);
       return "<br>제일 큰 <b>" + esc(big.name) + "</b> " + won(big.amount) + "을 반만 줄여도 " + np + "%, 생활비가 한 달 " + won(big.amount / 2) + " 늘어요";
     })() + '</div>';
     h += s.locked
@@ -2725,13 +2718,13 @@ function saveCard(s) {
       '<div class="sleg"><span><i class="c"></i>소비 ' + short(S.cons) + '</span><span><i class="n"></i>세금·보험·이자 ' + short(S.nonc) + '</span><span><i class="v"></i>남는 돈 ' + short(S.sur) + "</span></div>" +
       '<div class="hint" style="margin-top:6px">월 소득 ' + short(S.inc) + "원 기준</div>";
     if (p.income) {
-      var outM = (s.total + (s.transferPaid || 0) - (s.fixedPaid || 0)) * (s.isCurrent ? s.days / Math.max(1, s.elapsed) : 1) + (s.fixedPlan || 0);
+      var outM = (s.total + (s.transferPaid || 0) - (s.fixedPaid || 0)) * (s.isCurrent ? s.days / Math.max(1, s.elapsed) : 1) + (s.fixedSpend || 0);
       var mySur = p.income - outM, myRate = Math.round(mySur / p.income * 100);
       h += '<div class="prec" style="margin-top:12px">나는 ' + (s.isCurrent ? "이번 달 페이스면" : s.m + "월에") + " 실수령 " + short(p.income) + "원 중 <b class=\"" + (mySur >= 0 ? "good" : "bad") + '">' + (mySur >= 0 ? short(mySur) + "원을 남겨요 (" + myRate + "%)" : short(-mySur) + "원이 모자라요") + "</b> · 또래 " + rate + "%</div>";
     } else h += '<button class="more" data-act="profile">실수령액을 넣으면 나와 비교해 드려요</button>';
   }
   var cdo = cdLoad();
-  if (cdo.done) h += '<div class="prec" style="margin-top:12px">🃏 카드 미션 <b>' + cdo.done + "번</b> 성공 · 카드로 모은 돈 <b>" + won(cdo.saved || 0) + "</b>" + (cdo.best >= 2 ? " · 최고 " + cdo.best + "연속" : "") + "</div>";
+  if (cdo.done) h += '<div class="prec" style="margin-top:12px">🃏 카드 미션 <b>' + cdo.done + "번</b> 성공 · 카드로 모은 돈 <b>" + won(cdo.saved || 0) + "</b>" + (((cdo.cnt || {})[TODAY.slice(0, 7)]) ? " · 이번 달 " + cdo.cnt[TODAY.slice(0, 7)] + "번" : "") + "</div>";
   h += moneyFacts(p, age) + '</div>';
   return h;
 }
@@ -3039,7 +3032,7 @@ function drawCum(s) {
   function X(d) { return L + pw * (d - 1) / Math.max(1, n - 1); }
   function Y(v) { return T + ph * (1 - v / top); }
   var g = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="누적 지출 선 그래프">' + axisY(ticks, top, L, W - R, T, ph);
-  var F0 = s.fixedPlan || 0, P = function (d) { return F0 + (s.budget - F0) * d / n; };
+  var F0 = s.fixedSpend || 0, P = function (d) { return F0 + (s.budget - F0) * d / n; };
   if (s.budget) g += '<path d="M' + X(1) + "," + Y(P(1)) + "L" + X(n) + "," + Y(P(n)) + '" stroke="var(--text3)" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>';
   var pts = []; CUM.forEach(function (v, i) { if (v != null) pts.push([X(i + 1), Y(v)]); });
   if (FXA) {
