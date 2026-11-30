@@ -1055,6 +1055,8 @@ body.has-msn #app{padding-bottom:90px}
 .wgrid small{font-size:11px;color:var(--text3)}
 .wrapcard .primary{margin-top:12px}
 .wdone{margin-top:12px;font-size:14px;font-weight:700;color:var(--accent)}
+.wcmp{font-size:14px;color:var(--text2);margin-top:8px}
+.wdone small{display:block;font-size:12px;color:var(--text3);font-weight:600;margin-top:2px}
 </style>
 </head>
 <body>
@@ -2213,6 +2215,7 @@ function cdMission(enter) {
   };
 }
 /* 월말 결산: 그달 마지막 2일 ~ 다음 달 5일까지 홈에 */
+function wrapTotal() { var t = 0; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^pp-wrap-\d{4}-\d{2}$/.test(k)) t += +LS.get(k) || 0; } } catch (e) {} return t; }
 function wrapCard() {
   var t = keyParts(TODAY), dim = new Date(t.y, t.m, 0).getDate(), y = t.y, m = t.m;
   if (t.d <= 5) { m--; if (m < 1) { m = 12; y--; } } else if (t.d < dim - 1) return "";
@@ -2226,6 +2229,9 @@ function wrapCard() {
     h += '<div class="wbig ' + (left >= 0 ? "good" : "bad") + '">' + (left >= 0 ? won(left) + " 남기는 중" : won(-left) + " 넘었어요") + "</div>" +
       '<div class="sub">예산 ' + won(w.budget) + " · 고정비 " + won(w.fixedPlan) + " · 생활비 " + won(Math.max(0, w.variable)) + "</div>";
   } else h += '<div class="wbig">' + won(w.outNow) + " 썼어요</div>";
+  var pm = m - 1, py = y; if (pm < 1) { pm = 12; py--; }
+  var pw = monthStats(ENTRIES, py, pm, TODAY, SET, CARDS);
+  if (pw.count) { var dv = Math.max(0, w.variable) - Math.max(0, pw.variable); h += '<div class="wcmp">' + pm + "월보다 생활비 <b class=\"" + (dv > 0 ? "up" : "down") + '">' + (dv > 0 ? "+" : "−") + won(Math.abs(dv)) + "</b>" + (dv > 0 ? " 더 썼어요" : " 덜 썼어요 👏") + "</div>"; }
   var cd = cdLoad();
   h += '<div class="wgrid"><div><b>' + w.noSpend + '일</b><small>무지출</small></div><div><b>' + won(w.tracked ? Math.max(0, w.variable) / w.tracked : 0) + '</b><small>생활비 하루 평균</small></div><div><b>' + (cats[0] ? esc(cats[0].name) : "-") + '</b><small>제일 많이 쓴 곳</small></div></div>';
   // 재무 매니저의 한마디: 결과에 따라 구체적인 다음 행동
@@ -2233,7 +2239,7 @@ function wrapCard() {
     : w.left < 0 ? "다음 달 예산에서 " + won(-w.left) + "을 먼저 빼 두세요. 이번 달 초과분은 다음 달이 갚는 거예요" + (cats[0] ? " · 특히 " + esc(cats[0].name) + "부터 줄여요" : "")
     : "남은 " + won(w.left) + "은 그냥 두면 사라져요. 오늘 저금 통장으로 옮기세요";
   h += '<div class="prec">💬 ' + tip + "</div>";
-  if (w.budget && w.left > 0) h += done ? '<div class="wdone">✅ ' + won(+done || w.left) + " 저금 완료 · 이게 진짜 절약이에요</div>" : '<button class="primary" data-act="wrapsave" data-k="' + k + '" data-v="' + Math.round(w.left) + '">남은 ' + won(w.left) + " 저금했어요</button>";
+  if (w.budget && w.left > 0) h += done ? '<div class="wdone">✅ ' + won(+done || w.left) + " 저금 완료 · 이게 진짜 절약이에요" + (wrapTotal() > (+done || 0) ? "<small>결산 저금 누적 " + won(wrapTotal()) + "</small>" : "") + "</div>" : '<button class="primary" data-act="wrapsave" data-k="' + k + '" data-v="' + Math.round(w.left) + '">남은 ' + won(w.left) + " 저금했어요</button>";
   return h + "</div>";
 }
 function perfLine(s) {
@@ -2291,6 +2297,7 @@ function viewHome() {
     h += "</div>";
   }
 
+  h += wrapCard();
   // 1-2. 고정비 현황 (기본은 접힘: 한 줄 요약)
   if (s.fixed.length) {
     var fxIcon = function (f) { var done = f.amount > 0 && f.paid >= f.amount, part = f.paid > 0 && !done; return done ? (f.transfer ? "💸" : "✅") : part ? "⛽️" : "🗓️"; };
@@ -2361,7 +2368,6 @@ function viewHome() {
     h += "</div>";
   }
 
-  h += wrapCard();
   h += cdChip();
   // 4. 최근 내역
   h += '<div class="card"><div class="title">최근 내역</div><div class="list">';
@@ -3784,7 +3790,7 @@ document.addEventListener("click", function (ev) {
     if (act === "fxlock" || act === "fxunlock") { fxLock(act === "fxlock"); return; }
     if (act === "fxsync") { fxSync(); return; }
     if (act === "carddraw") { openCardDraw(); return; }
-    if (act === "wrapsave") { LS.set("pp-wrap-" + a.getAttribute("data-k"), a.getAttribute("data-v")); if (typeof wishBurst === "function") wishBurst(["💰", "🎉", "🐷"]); renderApp(); toast("🎉 이번 달 승리! 남긴 돈이 진짜 내 돈이 됐어요"); return; }
+    if (act === "wrapsave") { LS.set("pp-wrap-" + a.getAttribute("data-k"), a.getAttribute("data-v")); if (typeof wishBurst === "function") wishBurst(["💰", "🎉", "🐷"]); renderApp(); toast("🎉 이번 달 승리! 결산 저금 누적 " + won(wrapTotal())); return; }
     if (act === "cardshow") { showCardAgain(); return; }
     if (act === "coinuse") { useCoin(); return; }
     if (act === "profile") { openProfile(); return; }
@@ -3824,7 +3830,7 @@ setTimeout(function () {
   openProfile();
 }, 900);
 cdMission(false);
-function cdAuto() { if (document.body.classList.contains("sheet-open") || document.getElementById("cdov")) return; if (cdReady(cdLoad())) openCardDraw(); }
+function cdAuto() { if (!PARSED || !ENTRIES || !ENTRIES.length) return; if (document.body.classList.contains("sheet-open") || document.getElementById("cdov")) return; if (cdReady(cdLoad())) openCardDraw(); }
 setTimeout(cdAuto, 1500);
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") setTimeout(cdAuto, 900); });
 var VIS_AT = 0;
