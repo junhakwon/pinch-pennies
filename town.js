@@ -1228,8 +1228,8 @@
       var goOn = true;
       if (M.jail) {
         var wj = AUTO, canPay = M.cash >= JAIL_FEE; AUTO = false;
-        fsShow("jail", '<div class="fs-top jail-top"><b>🛒 장바구니 감옥</b><span>' + (M.jail > 1 ? "더블 실패 " + (M.jail - 1) + "번 · " : "") + "더블이 나오면 탈출</span></div>" +
-          '<div class="fs-body"><div class="jail-art">🛒</div><p class="fs-p">주사위를 굴려 <b>더블</b>이 나오면 탈출하고, <b>다음 턴부터</b> 움직여요. 더블이 안 나오면 한 바퀴 더 갇혀요.</p>' +
+        fsShow("jail", '<div class="fs-top jail-top"><b>🛒 장바구니 감옥</b><span>' + (M.jail > 1 ? "마지막 턴 · " : "1번째 턴 · ") + "더블이 나오면 탈출</span></div>" +
+          '<div class="fs-body"><div class="jail-art">🛒</div><p class="fs-p">주사위를 굴려 <b>더블</b>이 나오면 탈출하고, <b>다음 턴부터</b> 움직여요. ' + (M.jail > 1 ? "이번에 더블이 안 나와도 <b>무료로 풀려나요</b> (감옥은 최대 두 턴)." : "더블이 안 나오면 한 턴 더 갇혀요. 두 번째 턴이 지나면 무료로 풀려나요.") + '</p>' +
           '<p class="fs-p">아니면 보석금 <b>' + won(JAIL_FEE) + "</b>을 내고 바로 나가서 이번 턴에 굴려요. 보석금은 🐷 티끌 저금통에 쌓여요.</p>" +
           '<div class="fs-btns jail-btns"><button class="primary" data-town="pk_jroll">🎲 더블 노리기</button><button class="ghost" data-town="pk_jpay"' + (canPay ? "" : " disabled") + ">💸 " + won(JAIL_FEE) + " 내고 나가기</button></div>" +
           '<div class="auc-cash">내 돈 ' + won(M.cash) + (canPay ? "" : " · 보석금이 모자라요") + "</div></div>");
@@ -1240,7 +1240,8 @@
         } else {
           dice = await rollAnim(); goOn = false;
           if (dice[0] === dice[1]) { M.jail = 0; log("🔓", "주사위 " + dice[0] + " + " + dice[1] + " · 더블! 감옥 탈출 · 다음 턴부터 움직여요"); buzz([20, 40, 20]); burst(["🔓", "🎉"]); }
-          else { M.jail++; log("🛒", "주사위 " + dice[0] + " + " + dice[1] + " · 더블 실패 · 한 바퀴 더 갇혀요"); }
+          else if (M.jail >= 2) { M.jail = 0; log("🔓", "주사위 " + dice[0] + " + " + dice[1] + " · 감옥 두 턴을 채워서 무료 석방 · 다음 턴부터 움직여요"); burst(["🔓"]); }
+          else { M.jail++; log("🛒", "주사위 " + dice[0] + " + " + dice[1] + " · 더블 실패 · 한 턴 더 갇혀요 (다음 턴엔 무조건 석방)"); }
           draw(); await sleep(400);
         }
       }
@@ -1258,7 +1259,8 @@
           } else {
             var jd = rollTwo();
             if (jd[0] === jd[1]) { P.jail = 0; log("🔓", nm(P) + " " + jd[0] + " + " + jd[1] + " 더블 · 감옥 탈출! 다음 턴부터 움직여요"); }
-            else { P.jail++; log(P.e, nm(P) + " 더블 실패 (" + jd[0] + " + " + jd[1] + ") · 한 바퀴 더 감옥"); }
+            else if (P.jail >= 2) { P.jail = 0; log("🔓", nm(P) + " 감옥 두 턴을 채워서 무료 석방 · 다음 턴부터 움직여요"); }
+            else { P.jail++; log(P.e, nm(P) + " 더블 실패 (" + jd[0] + " + " + jd[1] + ") · 한 턴 더 감옥"); }
             draw(); continue;
           }
         }
@@ -1533,7 +1535,7 @@
       "<li><b>🐷 내 자금</b>은 시작 20만 + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션). <b>악마 자금</b>은 시작 20만 + <b>내가 실제로 쓴 생활비의 10%</b>를 나눠 가져요.</li>" +
       "<li><b>🏨 호텔</b>은 동네마다 모양이 달라요: 캡슐 · 한옥 스테이 · 부티크 · 레지던스 · 비즈니스 · 스터디 · 루프탑 · 펜트하우스</li>" +
       "<li><b>🎲 더블</b> 나오면 +1만 원에 한 번 더 굴려요. 두 번 연속 더블이면 과속 소비로 🛒 감옥행!</li>" +
-      "<li><b>🛒 감옥</b> 더블이 나오면 탈출(다음 턴부터 이동), 아니면 한 바퀴 더. 보석금 " + won(JAIL_FEE) + "을 내면 바로 나가요 (저금통으로)</li>" +
+      "<li><b>🛒 감옥</b> 최대 두 턴. 더블이 나오면 탈출, 두 번째 턴이 지나면 무료 석방 (둘 다 다음 턴부터 이동). 보석금 " + won(JAIL_FEE) + "을 내면 바로 나가요 (저금통으로)</li>" +
       "<li><b>😰 조심</b> 경매에서 땅값보다 비싸게 산 악마는 그 판 내내 돈을 덜 써요</li>" +
       "<li><b>🎲 주사위</b> 받는 법: 무지출한 날 20개 · 만 원 이하 10개 · 예산 지킨 날 10개 · 📅 출석 10개 · 🙅 참기 버튼 10개(하루 3번) · 🪙 아아 코인 1개 = 30개 · 🔋 1시간마다 10개 자동 충전(최대 50개). 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
       "<li>👹 지름신은 웬만하면 사고, 😈 할부귀신은 돈이 없어도 사고, 👺 배달마왕은 핫플·망원 라인을 노려요.</li>" +
@@ -1559,7 +1561,7 @@
   // 🎲 주사위 더 받기
   var RESIST = [["☕", "커피", 4500], ["🍰", "디저트", 6000], ["🛵", "배달 음식", 20000], ["🚕", "택시", 12000], ["🛍️", "충동 쇼핑", 30000], ["🍺", "술자리 2차", 25000]];
   function coinInfo() { try { return coinStats(challenge(ENTRIES, TODAY, SET.exclude)); } catch (e) { return { avail: 0 }; } }
-  var FEE = 3001, FEE_DICE = 100, FEE_NEXT = 0;
+  var FEE = 3000, FEE_DICE = 100, FEE_NEXT = 0;
   function feeHTML(big) {
     var tot = Number(LS.get("pp-town-fee") || 0);
     return '<div class="feebox' + (big ? " big" : "") + '"><div class="fee-e">🐷</div><div><b>게임비 ' + won(FEE) + '을 내 저금통에 입금하기</b>' +
