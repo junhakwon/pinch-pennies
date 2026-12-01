@@ -205,7 +205,11 @@
     return G;
   }
   function save() { if (!BOOT.demo) LS.set(KEY, JSON.stringify(G)); }
-  function log(e, msg) { G.log.unshift([e, msg]); if (G.log.length > 50) G.log.length = 50; }
+  function log(e, msg) {
+    G.log.unshift([e, msg]); if (G.log.length > 50) G.log.length = 50;
+    // 📰 신문감이 될 만한 사건은 따로 모아 둬요 (티끌 일보 호외)
+    if (/파산|뿅망치|한 방|올인|헐값|낙찰|독점|완공|긴급 속보|호재 특보|빌렸어요|유산|흥정|압류|급매/.test(msg)) { G.hl = G.hl || []; G.hl.push([e, msg, G.played || 0]); if (G.hl.length > 60) G.hl.shift(); }
+  }
   function baseLeft() { return Math.max(0, rollStats().earned - load().used); }
   function rollsLeft() { load(); return baseLeft() + (G.extra || 0) + chargeTick().n; }
   // 주사위 하나 쓰기: 기록으로 번 것 → 보너스 → 충전 순서
@@ -815,6 +819,49 @@
     root.appendChild(d); log("🍃", "“" + q[0] + "” — " + q[1]); draw();
   }
   var WIN_DICE = 30;
+  // 📰 티끌 일보 호외: 판이 끝나면 이번 판 사건으로 신문 1면을 만들어요
+  function paperData() {
+    var g = G.gs || {}, hl = G.hl || [], win = G.over === "win", tok = G.tok || "🐷";
+    var tname = (TOKENS.filter(function (x) { return x[0] === tok; })[0] || TOKENS[0])[1];
+    function find(re) { for (var k = hl.length - 1; k >= 0; k--) if (re.test(hl[k][1])) return hl[k][1]; return null; }
+    function who(m) { var P = G.pl.slice(1).filter(function (p) { return m.indexOf(p.n) >= 0; })[0]; return P ? P.e + " " + P.n : "악마"; }
+    var H = [], L = allyLeader(), dead = G.pl.slice(1).filter(function (p) { return p.out; });
+    if (G.sharkBan) H.push(["[단독] " + tname + ", 대부업 상어에 뿅망치… 샤크캐피탈 “다신 안 간다” 눈물", "업계 관계자 “턱시도까지 빼입고 갔는데 혹만 달고 돌아와”… 동네 금리 일제히 하락"]);
+    if (win) H.push(["티끌 모아 태산… " + tok + " " + tname + ", 악마 " + dead.length + "명 모두 파산시켜", "“숨만 쉬어도 돈 나가는 세상, 버티는 게 이기는 것” 소감 밝혀"]);
+    else H.push([(L ? L.e + " " + L.n + " 연합" : "악마들") + ", 짠돌이 " + tname + " 꺾었다", tname + " “다음 판에 복수전… 오늘부터 도시락 싼다” 각오"]);
+    var m;
+    if ((m = find(/한 방|올인|역전/))) H.push([who(m) + ", 빚더미 속 ‘한 방’ 올인… 전문가 “전형적인 패턴”", "“이거 하나면 역전이다” 외치며 땅 매입… 이자는 여전히 매 턴 빠져나가"]);
+    if ((m = find(/헐값/))) H.push(["빚 독촉에 쫓긴 " + tname + ", 땅 헐값 매각", "악마들 “급한 사정 다 보인다”… 쫓기는 삶의 씁쓸한 단면"]);
+    if (g.haggle) H.push(["‘흥정의 신’ 등장? 악마들 “짜증 나서 못 해 먹겠다”", "흥정으로만 " + won(g.haggle) + " 이득… 동네 부동산 “깎는 손님 무서워”"]);
+    if ((m = find(/긴급 속보|호재 특보/))) H.push([m.replace(/^(긴급 속보|호재 특보) · /, "") + "", m.indexOf("호재") >= 0 ? "땅 주인들 표정 관리 중… “팔 생각 없다”" : "피해 지역 주민들 복구에 구슬땀… 땅값은 일시 하락"]);
+    dead.forEach(function (p) { H.push(["【부고】 " + p.e + " " + p.n + " 파산", "생전에 “" + ((devilDef(p) || {}).talk || ["딱 하나만 더~"])[0] + "”라는 말을 남겨… 부도 매물은 헐값 시장으로"]); });
+    if ((g.hotels || 0) >= 2) H.push(["큰손 등장… 호텔 " + g.hotels + "채 올린 " + tname, "받은 이용료만 " + won(g.rin || 0) + "… 동네 스카이라인 바뀐다"]);
+    if ((m = find(/낙찰/))) H.push(["봉투 경매 열기… " + m.replace(/^.*?·\s*/, ""), "“남이 얼마 썼는지 몰라서 더 떨려”… 봉투 개봉 순간 탄성"]);
+    var inf = 1 + 0.04 * ((G.played || 0) - ((G.base || {}).played || 0));
+    H.push(["물가 " + inf.toFixed(2) + "배… 서민들 “숨만 쉬어도 돈 나가”", "청구서·이용료 일제히 인상… 짠테크 열풍 계속"]);
+    var b = G.base || {}, rs = rollStats(), z = rs.zero - (b.zero || 0), sv = Math.max(0, realSaved() - (b.saved || 0)), fee = Number(LS.get("pp-town-fee") || 0);
+    return { H: H, win: win, tok: tok, tname: tname, z: z, sv: sv, fee: fee, no: (G.games || 1), rolls: (G.played || 0) - (b.played || 0) };
+  }
+  function paperHTML() {
+    var d = paperData(), H = d.H, top = H[0], subs = H.slice(1, 4), devs = G.pl.slice(1).map(function (p) { return p.out ? "💀" : p.e; }).join(" ");
+    var real = [d.z > 0 ? "무지출 " + d.z + "일" : "", d.sv > 0 ? "아낀 돈 " + won(d.sv) : ""].filter(Boolean);
+    return '<div class="paper"><div class="pp-mast"><small>제 ' + d.no + "호 · " + esc(TODAY) + ' · 정가 0원(아껴요)</small><b>티끌 일보</b><span class="pp-ex">호외</span></div>' +
+      '<h1 class="pp-h1">' + esc(top[0]) + '</h1><p class="pp-dek">' + esc(top[1]) + "</p>" +
+      '<div class="pp-photo"><div class="pp-pic">' + (d.win ? d.tok + " 🏆" : devs + " 🎉") + '</div><small>' + (d.win ? "▲ 시상대에 선 " + esc(d.tname) + ". 악마들은 끝내 모습을 드러내지 않았다." : "▲ 축배를 드는 악마들. " + esc(d.tname) + "은 조용히 도시락을 쌌다.") + " (사진 = 티끌 일보 8비트 사진부)</small></div>" +
+      '<div class="pp-cols">' + subs.map(function (x) { return '<div class="pp-art"><b>' + esc(x[0]) + "</b><p>" + esc(x[1]) + "</p></div>"; }).join("") + "</div>" +
+      (real.length || d.fee ? '<div class="pp-real"><b>✉️ 독자 투고</b> 게임만 한 게 아니었다. ' + (real.length ? "이번 판 동안 진짜로 " + real.join(" · ") + ". " : "") + (d.fee ? "게임비로 저금한 돈은 지금까지 " + won(d.fee) + ". " : "") + "진짜 티끌이 쌓이고 있다.</div>" : "") +
+      '<div class="pp-ad"><b>🦈 샤크캐피탈</b> 당일 입금 · 심사 없음 ' + (G.sharkBan ? "<s>방문 상담</s> (뿅망치 사절)" : "· 지금 전화 주세요!") + '</div>' +
+      '<div class="pp-btns"><button class="primary" data-town="papershare">📤 친구에게 신문 보내기</button><button class="ghost" data-town="paperclose">닫기</button></div></div>';
+  }
+  function showPaper() {
+    var b = fsShow("paper", '<div class="pp-wrap">' + paperHTML() + "</div>"); if (!b) return;
+    sfx("say"); buzz(20); G.paperSeen = 1; save();
+  }
+  function sharePaper() {
+    var d = paperData(), txt = "📰 티끌 일보 호외 (제 " + d.no + "호)\n\n■ " + d.H[0][0] + "\n" + d.H.slice(1, 4).map(function (x) { return "· " + x[0]; }).join("\n") + "\n\n" + location.origin + location.pathname;
+    try { if (navigator.share) { navigator.share({ title: "티끌 일보 호외", text: txt }).catch(function () {}); return; } } catch (e) {}
+    try { navigator.clipboard.writeText(txt).then(function () { toast("📋 신문 기사를 복사했어요 · 친구에게 붙여 넣어 보내요"); }); } catch (e) { toast("공유를 할 수 없는 브라우저예요"); }
+  }
   function showResult() {
     var box = document.getElementById("twres");
     if (!box || !open || !G.over) return;
@@ -846,8 +893,9 @@
       '<div class="rstats">' + row("🎲", "굴린 주사위", n + "번") + row("📜", "산 땅", (g.bought || 0) + "곳") + row("🏨", "지은 호텔", (g.hotels || 0) + "채") +
       row("💰", "받은 이용료", won(g.rin || 0)) + row("💸", "낸 이용료", won(g.rout || 0)) + row("💀", "파산시킨 악마", (g.kills || 0) + "명") + (g.haggle ? row("🤏", "흥정으로 번 돈", won(g.haggle)) : "") + (G.sharkBan ? row("🔨", "상어", "뿅망치로 쫓아냄") : "") + "</div>" +
       (z > 0 || sv > 0 ? '<div class="rreal">이번 판 동안 진짜로 · ' + [z > 0 ? "무지출 " + z + "일" : "", sv > 0 ? "아낀 돈 " + won(sv) : ""].filter(Boolean).join(" · ") + "</div>" : "") +
-      zen + '<div class="rbtns"><button class="primary" data-town="resnew">' + (win ? "한 판 더 이기러 가기" : "복수전 하러 가기") + '</button><button class="ghost" data-town="resclose">판 다시 보기</button></div></div>';
+      zen + '<button class="paperbtn" data-town="paper">📰 티끌 일보 호외가 나왔어요 · 1면 보기</button><div class="rbtns"><button class="primary" data-town="resnew">' + (win ? "한 판 더 이기러 가기" : "복수전 하러 가기") + '</button><button class="ghost" data-town="resclose">판 다시 보기</button></div></div>';
     box.classList.add("on");
+    if (!G.paperSeen) setTimeout(function () { if (open && G.over && !G.paperSeen) showPaper(); }, reduced() ? 300 : 2200);
   }
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, reduced() ? Math.min(ms, 40) : FAST ? Math.max(15, ms * 0.3) : ms); }); }
@@ -1912,6 +1960,7 @@
     if (G.pendNoti) { var pn = G.pendNoti; G.pendNoti = 0; save(); setTimeout(function () { notify(pn, "실제로 아낀 돈 입금"); }, 400); }
     if (!LS.get("pp-town-gift500") && !BOOT.demo) { LS.set("pp-town-gift500", "1"); G.extra = (G.extra || 0) + 500; save(); draw(); setTimeout(function () { toast("🎁 테스트용 주사위 500개를 충전했어요!"); }, 600); }
     if (!LS.get("pp-town-help2")) { LS.set("pp-town-help2", "1"); setTimeout(showHelp, 300); }
+    if (G.over && !G.setup && !G.paperSeen) setTimeout(showResult, 500);   // 결과(와 아직 안 본 호외)를 놓쳤으면 다시 보여 줘요
   }
   function closeTown() {
     open = false; building = false; trading = false; NOTI = []; AUTO = false; document.body.classList.remove("town-open");
@@ -1963,6 +2012,9 @@
     if (a === "reopen") { reopenOffer(); return; }
     if ((a === "pofy" || a === "pofn" || a === "pofh") && offerSheet._done) { offerSheet._done(a === "pofh" ? "h" : a === "pofy"); return; }
     if (a === "pk_ok" && !waitPick._r) { fsHide(); return; }
+    if (a === "paper") { showPaper(); return; }
+    if (a === "paperclose") { fsHide(); return; }
+    if (a === "papershare") { sharePaper(); return; }
     if (a === "aucp5" || a === "aucall") {
       var ai = document.getElementById("aucv"); if (!ai) return;
       var cv = parseInt(String(ai.value).replace(/[^0-9]/g, ""), 10) || 0, nv = a === "aucall" ? me().cash : Math.min(me().cash, cv + 5000);
@@ -2181,7 +2233,7 @@
     ".sh{background:var(--fill);border-radius:10px;padding:8px 2px;text-align:center}.sh span{font-size:20px;filter:grayscale(1);opacity:.35}.sh small{display:block;font-size:10.5px;color:var(--text3);margin-top:2px;line-height:1.25}",
     ".sh.on span{filter:none;opacity:1}.sh.on small{color:var(--text);font-weight:600}",
     ".tw-more summary{font-weight:600;color:var(--text2)}.tw-more div{display:flex;gap:6px;padding:4px 0;border-top:1px solid var(--line)}",
-    "@media (prefers-reduced-motion: reduce){.loanbar.urgent,.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
+    "@media (prefers-reduced-motion: reduce){.paper,.loanbar.urgent,.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
     // ── v72 밤의 도시 테마 ──
     "#town{background:radial-gradient(130% 70% at 50% 0%,#2a3a78 0%,#141c3d 55%,#0b1026 100%);color:#eef1f8;--card:#1c2549;--text:#eef1f8;--text2:#aab3c9;--text3:#7f89a3;--line:rgba(255,255,255,.08);--fill:rgba(255,255,255,.07);--press:rgba(255,255,255,.12)}",
     "#town .iconbtn{color:#cfd6e8}.tw-top b{font-size:20px;letter-spacing:-.5px}.tw-top small{color:#aab3c9}",
@@ -2281,6 +2333,17 @@
     // 차례 띠 · 결과 화면
     "#twturn{position:fixed;left:50%;top:31%;transform:translateX(-50%);z-index:57;pointer-events:none}",
     ".tb2{background:var(--pc);color:#fff;font-weight:800;font-size:16px;border-radius:999px;padding:8px 18px;border:2px solid rgba(255,255,255,.85);white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35);animation:ntin .3s ease}",
+    "#twfs.fs-paper{background:rgba(10,12,24,.85);overflow-y:auto}.pp-wrap{padding:18px 14px 30px;perspective:900px}",
+    ".paper{max-width:430px;margin:0 auto;background:#f6f0e1;color:#1d1a14;border-radius:4px;padding:16px 16px 14px;box-shadow:0 20px 60px rgba(0,0,0,.6);font-family:'Nanum Myeongjo','AppleMyungjo','Batang',serif;animation:spinin .9s cubic-bezier(.2,.9,.3,1.1) both}",
+    "@keyframes spinin{0%{transform:rotate(-720deg) scale(.05);opacity:0}70%{transform:rotate(8deg) scale(1.04);opacity:1}100%{transform:none}}",
+    ".pp-mast{text-align:center;border-bottom:3px double #1d1a14;padding-bottom:6px;margin-bottom:10px;position:relative}.pp-mast small{display:block;font-size:10.5px;letter-spacing:.5px;color:#5a5244}.pp-mast b{display:block;font-size:40px;font-weight:900;letter-spacing:6px;line-height:1.15}",
+    ".pp-ex{position:absolute;right:-4px;top:14px;background:#c62828;color:#fff;font-family:-apple-system,sans-serif;font-weight:900;font-size:14px;padding:4px 8px;transform:rotate(12deg);border-radius:3px;box-shadow:0 2px 0 #7a1414}",
+    ".pp-h1{font-size:23px;line-height:1.3;margin:4px 0 6px;font-weight:900;letter-spacing:-.5px;word-break:keep-all}.pp-dek{font-size:13.5px;line-height:1.5;margin:0 0 10px;color:#3a352b;word-break:keep-all}",
+    ".pp-photo{border:1px solid #1d1a14;padding:6px;margin-bottom:10px;background:#ebe3cf}.pp-pic{font-size:54px;text-align:center;padding:14px 0;background:repeating-linear-gradient(45deg,#d9cfb6 0 2px,#e6ddc6 2px 6px);filter:grayscale(.85) contrast(1.15)}.pp-photo small{display:block;font-size:11px;color:#4a4438;margin-top:5px;line-height:1.4}",
+    ".pp-cols{display:grid;grid-template-columns:1fr;gap:0}.pp-art{border-top:1px solid #8a8170;padding:8px 0}.pp-art b{display:block;font-size:15px;line-height:1.35;word-break:keep-all}.pp-art p{margin:3px 0 0;font-size:12.5px;line-height:1.5;color:#3a352b;word-break:keep-all}",
+    ".pp-real{border:2px solid #1d1a14;padding:8px 10px;font-size:12.5px;line-height:1.55;margin:8px 0;background:#fffaf0}.pp-ad{border:1px dashed #8a8170;text-align:center;font-size:12px;padding:7px;color:#3a352b;margin-bottom:12px}",
+    ".pp-btns{display:flex;gap:8px}.pp-btns button{flex:1;min-height:48px;border-radius:12px;font-size:14.5px;margin:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif}#twfs .pp-btns .ghost{background:#e4dccb;color:#1d1a14}",
+    ".paperbtn{display:block;width:100%;margin:10px 0 4px;min-height:46px;border-radius:12px;border:2px solid #1d1a14;background:#f6f0e1;color:#1d1a14;font-weight:800;font-size:14px;font-family:'Nanum Myeongjo','AppleMyungjo',serif}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
