@@ -586,6 +586,13 @@
     var it = Math.round(L.p * (L.r || LOAN_RATE) / 100) * 100;
     pay(me(), null, it, "🦈 샤크캐피탈 이자 " + won(it)); notify(-it, "샤크캐피탈 - 이자 (" + (LOAN_TERM - L.left + 1) + "/" + LOAN_TERM + ")");
     L.left--;
+    // ⏰ 만기가 다가오면 상어가 독촉해요 (쫓기는 삶)
+    if (L.left > 0 && L.left <= 3) {
+      var short0 = Math.max(0, L.p - me().cash);
+      sayText({ e: "🦈" }, ["고객님~ 만기 " + L.left + "턴 남았습니다 🦈", "원금 " + short(L.p) + "원, 잊지 않으셨죠?", "D-" + L.left + "… 저희는 기다리는 걸 싫어해요"][3 - L.left]);
+      toast("⏰ 대출 만기 " + L.left + "턴 전" + (short0 ? " · 원금까지 " + won(short0) + " 부족" : " · 원금 준비 완료"));
+      buzz(30);
+    }
     if (L.left <= 0) {
       if (me().cash >= L.p) { repayLoan(true); await waitPick(); fsHide(); }
       else {
@@ -1448,7 +1455,7 @@
           (tradable().length ? '<button class="act a-trade" data-town="trade">🤝 거래</button>' : "") +
           (nb ? '<button class="act a-build" data-town="build">🏨 호텔 <b>' + nb + "</b></button>" : "") +
           (Object.keys(G.own).some(function (x) { return G.own[x].by === 0; }) ? '<button class="act a-auc" data-town="auc">🔨 경매</button>' : "") + "</div>" : "") +
-        (G.loan ? '<div class="loanbar">🦈 대출 ' + short(G.loan.p) + "원 · 이자 매 턴 " + short(G.loan.p * (G.loan.r || LOAN_RATE)) + "원 · " + G.loan.left + '턴 남음 <button data-town="loanpay">갚기</button></div>' : "") +
+        (G.loan ? '<div class="loanbar' + (G.loan.left <= 3 ? " urgent" : "") + '">' + (G.loan.left <= 3 ? "⏰ 만기 " + G.loan.left + "턴! 원금 " + short(G.loan.p) + "원" + (me().cash < G.loan.p ? " · " + short(G.loan.p - me().cash) + "원 부족" : " · 준비 완료") : "🦈 대출 " + short(G.loan.p) + "원 · 이자 매 턴 " + short(G.loan.p * (G.loan.r || LOAN_RATE)) + "원 · " + G.loan.left + "턴 남음") + ' <button data-town="loanpay">갚기</button></div>' : "") +
         '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +" + CHARGE_PER : "") + "</span></div>";
     }
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
@@ -1695,6 +1702,29 @@
     var M = me(), live = G.pl.filter(function (p, k) { return k > 0 && !p.out; });
     // 악마끼리 시장이 먼저 열릴 때도 있어요 (내가 망설이면 뺏겨요)
     if (Math.random() < 0.3 && devilMarket(live)) { save(); draw(); await sleep(900); }
+    // 0) 🦅 빚에 쫓기는 나를 노리는 헐값 매입: 만기가 3턴 안이고 원금이 모자라면 악마가 내 땅을 싸게 사겠다고 와요
+    var LN = G.loan;
+    if (LN && LN.left <= 3 && M.cash < LN.p && Math.random() < 0.55) {
+      var myL = Object.keys(G.own).map(Number).filter(function (i) { return G.own[i].by === 0; });
+      var vult = live.slice().sort(function (a, b) { return b.cash - a.cash; })[0];
+      if (myL.length && vult) {
+        var vi = myL.sort(function (a, b) { return (groupTiles(TILES[b].g).some(function (x) { return G.own[x] && G.own[x].by === pi(vult); }) ? 1 : 0) - (groupTiles(TILES[a].g).some(function (x) { return G.own[x] && G.own[x].by === pi(vult); }) ? 1 : 0) || TILES[b].p - TILES[a].p; })[0];
+        var vt = TILES[vi], vlv = G.own[vi].lv || 0, val = vt.p * (1 + vlv * HOTEL_COST), vbid = Math.round(val * (0.6 + Math.random() * 0.15) / 1000) * 1000;
+        if (vult.cash >= vbid + 30000) {
+          sayText(vult, ["상어한테 쫓기지? 내가 사 줄게 ㅎㅎ", "급하잖아~ 싸게 넘겨", "빚 갚아야지? 도와줄게"][Math.floor(Math.random() * 3)]);
+          var vy = await offerSheet('<div class="grab"></div><div class="title" style="font-size:20px">🦅 ' + nm(vult) + "의 헐값 매입 제안</div>" +
+            '<div class="trade-deed">' + deedHTML(vi) + "</div>" +
+            '<div class="sub" style="text-align:center;margin:6px 0 4px">⏰ 대출 만기 ' + LN.left + "턴 · 원금까지 " + won(LN.p - M.cash) + " 부족 · 악마가 내 사정을 눈치챘어요</div>" +
+            '<div class="offer-big"><span>가치 ' + won(val) + '</span><b>' + won(vbid) + "</b><small>" + Math.round((1 - vbid / val) * 100) + "% 후려침" + (vlv ? " · 호텔 포함" : "") + "</small></div>" +
+            '<div class="tw-btns"><button class="primary" data-town="pofy">팔래요</button><button class="ghost" data-town="pofn">버틸래요</button></div>');
+          if (vy === true && G.own[vi] && G.own[vi].by === 0 && !vult.out) {
+            vult.cash -= vbid; M.cash += vbid; G.own[vi] = { by: pi(vult), lv: vlv };
+            notify(vbid, vt.n + " - 헐값 매각"); log("🦅", vt.n + "을 " + nm(vult) + "에게 " + won(vbid) + "에 넘겼어요 · 빚 때문에…");
+          } else log("💪", nm(vult) + "의 헐값 매입을 거절하고 버텨요");
+          save(); draw(); return;
+        }
+      }
+    }
     // 1) 급매: 심리가 높은 악마가 땅을 싸게 내놔요
     var sells = [];
     live.forEach(function (P) {
@@ -2125,7 +2155,7 @@
     ".sh{background:var(--fill);border-radius:10px;padding:8px 2px;text-align:center}.sh span{font-size:20px;filter:grayscale(1);opacity:.35}.sh small{display:block;font-size:10.5px;color:var(--text3);margin-top:2px;line-height:1.25}",
     ".sh.on span{filter:none;opacity:1}.sh.on small{color:var(--text);font-weight:600}",
     ".tw-more summary{font-weight:600;color:var(--text2)}.tw-more div{display:flex;gap:6px;padding:4px 0;border-top:1px solid var(--line)}",
-    "@media (prefers-reduced-motion: reduce){.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
+    "@media (prefers-reduced-motion: reduce){.loanbar.urgent,.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
     // ── v72 밤의 도시 테마 ──
     "#town{background:radial-gradient(130% 70% at 50% 0%,#2a3a78 0%,#141c3d 55%,#0b1026 100%);color:#eef1f8;--card:#1c2549;--text:#eef1f8;--text2:#aab3c9;--text3:#7f89a3;--line:rgba(255,255,255,.08);--fill:rgba(255,255,255,.07);--press:rgba(255,255,255,.12)}",
     "#town .iconbtn{color:#cfd6e8}.tw-top b{font-size:20px;letter-spacing:-.5px}.tw-top small{color:#aab3c9}",
@@ -2331,6 +2361,7 @@
     ".deeds.pick{flex-wrap:wrap;justify-content:center;overflow:visible}.deedbtn{border:0;background:none;padding:0}",
     ".custom{display:flex;gap:8px;margin-top:10px}.custom input{flex:1;min-width:0;height:46px;border:0;border-radius:12px;background:var(--fill);padding:0 12px;font-size:16px;color:var(--text)}.custom .primary{width:auto;padding:0 16px;margin:0;height:46px}",
     ".a-auc{background:linear-gradient(180deg,#ffcf6b,#e0a000);box-shadow:0 3px 0 #9a6b00}",
+    ".loanbar.urgent{background:#ffe1e1;color:#a32020;animation:urg 1s ease-in-out infinite}.loanbar.urgent button{background:#a32020}@keyframes urg{50%{box-shadow:0 0 0 3px rgba(224,69,58,.35)}}",
     ".loanbar{font-size:11px;font-weight:700;color:#1b2a44;background:#dfe8ff;border-radius:10px;padding:5px 8px;display:flex;align-items:center;gap:6px}.loanbar button{margin-left:auto;border:0;border-radius:8px;background:#1b2a44;color:#fff;font-size:11px;font-weight:800;padding:4px 8px}",
     // 호재 반짝 · 악재 비
     ".tw-t.boom::before{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%);background-size:250% 100%;animation:shine 1.6s linear infinite;pointer-events:none;z-index:1;mix-blend-mode:screen}",
