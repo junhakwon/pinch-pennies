@@ -421,6 +421,7 @@
       '<button class="primary" data-town="open">' + (left ? "🎲 주사위 " + left + "개 굴리러 가기" : "티끌 타운 구경하기") + "</button></div>";
   };
   window.openTown = openTown;
+  window.townRolls = function () { try { load(); return rollsLeft(); } catch (e) { return 0; } };
 
   // 새 주사위가 생기면 앱을 열 때 한 번 알려줘요
   var noticeTries = 0;
@@ -503,5 +504,5 @@
   document.head.appendChild(css);
 
   // 처음 그릴 때 이미 챌린지 탭이면 카드가 보이도록
-  try { if (typeof st !== "undefined" && st.tab === "challenge" && typeof renderApp === "function") renderApp(); } catch (e) {}
+  try { if (typeof st !== "undefined" && (st.tab === "challenge" || st.tab === "home") && typeof PARSED !== "undefined" && PARSED && typeof renderApp === "function") renderApp(); } catch (e) {}
 })();
