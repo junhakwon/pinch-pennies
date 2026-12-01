@@ -1484,7 +1484,33 @@ function dateIssues(text) {
 
 function looksLikeNote(t) { return /\d{4}\s*[.\-\/년]+\s*\d{1,2}/.test(t) && t.indexOf("/") >= 0; }
 
+var ARC_DATE = /^(\d{4})\s*[.\-\/년]+\s*(\d{1,2})\s*[.\-\/월]+\s*(\d{1,2})\s*[.일]?\s*(\(.*\))?\s*$/;
+var ARC_CFG = /^(예산|목표|제외|고정비|고정비 시작|실적)\s*:/;
+function monthBlocks(text) {
+  var out = {}, cur = null;
+  String(text || "").split(/\r?\n/).forEach(function (raw) {
+    var line = raw.replace(/\u00a0/g, " ").trim(), dm = line.match(ARC_DATE);
+    if (dm) cur = dm[1] + "-" + pad2(+dm[2]);
+    if (cur && line && !ARC_CFG.test(line)) (out[cur] = out[cur] || []).push(line);
+  });
+  return out;
+}
+function archiveLoad() { try { return JSON.parse(LS.get("pp-archive") || "{}") || {}; } catch (e) { return {}; } }
+function archiveFrom(text) {
+  if (!text || BOOT.demo) return;
+  var a = archiveLoad(), b = monthBlocks(text), ch = false;
+  Object.keys(b).forEach(function (k) { var v = b[k].join("\n"); if (a[k] !== v) { a[k] = v; ch = true; } });
+  if (ch) LS.set("pp-archive", JSON.stringify(a));
+}
+var ARCH_ONLY = {};
+function withArchive(text) {
+  var a = archiveLoad(), have = monthBlocks(text), add = Object.keys(a).filter(function (k) { return !have[k]; }).sort();
+  ARCH_ONLY = {}; add.forEach(function (k) { ARCH_ONLY[k] = 1; });
+  return add.length ? text + "\n\n" + add.map(function (k) { return a[k]; }).join("\n\n") : text;
+}
+
 function ingest(text) {
+  archiveFrom(LS.get("pp-note") || ""); archiveFrom(text);
   LS.set("pp-note", text);
   LS.set("pp-synced", String(Date.now()));
 }
@@ -1699,8 +1725,9 @@ function annotateFixed(entries, set) {
   return entries;
 }
 
-var NOTE = LS.get("pp-note");
+var NOTE_RAW = LS.get("pp-note"), NOTE = NOTE_RAW;
 if (!NOTE && /[?&]demo/.test(location.search)) { NOTE = demoNote(); BOOT.demo = true; }
+if (NOTE_RAW && !BOOT.demo) { archiveFrom(NOTE_RAW); NOTE = withArchive(NOTE_RAW); }
 var PARSED = NOTE ? parseNote(NOTE, CARD_LIST) : null;
 var NOTE_CFG = NOTE ? parseConfig(NOTE) : {};
 if (NOTE_CFG.fixed && !BOOT.demo) {
@@ -1716,7 +1743,7 @@ if (NOTE_CFG.fixed && !NOTE_CFG.fixedFrom && !BOOT.demo) {
   if (!lsFrom) { lsFrom = new Date().getFullYear() + "-" + pad2(new Date().getMonth() + 1); LS.set("pp-fixfrom-memo", lsFrom); }
   NOTE_CFG.fixedFrom = LS.get("pp-fixfrom-memo") || lsFrom;
 }
-var DATE_ISSUES = NOTE && !BOOT.demo ? dateIssues(NOTE) : [];
+var DATE_ISSUES = NOTE && !BOOT.demo ? dateIssues(NOTE_RAW || NOTE) : [];
 if (!BOOT.demo && LS.get("pp-fxm-reset") !== "v27") {
   try { var ls1 = JSON.parse(LS.get("pp-settings") || "{}") || {}; if (ls1.fixedMonths) { delete ls1.fixedMonths; LS.set("pp-settings", JSON.stringify(ls1)); } } catch (e) {}
   LS.set("pp-fxm-reset", "v27");
@@ -2044,7 +2071,7 @@ function openMonthPicker() {
   for (var i = MK.length - 1; i >= 0; i--) {
     var y = Math.floor(MK[i] / 12), m = MK[i] % 12 + 1;
     var tot = ENTRIES.filter(function (e) { return e.y === y && e.m === m; }).reduce(function (a, e) { return a + e.amount; }, 0);
-    var tagx = MK[i] === nowK ? " <small>이번 달</small>" : MK[i] > nowK ? " <small>예정</small>" : "";
+    var tagx = MK[i] === nowK ? " <small>이번 달</small>" : MK[i] > nowK ? " <small>예정</small>" : ARCH_ONLY[y + "-" + pad2(m)] ? " <small>📦 보관</small>" : "";
     h += '<button class="mrow' + (i === st.mk ? " on" : "") + '" data-mk="' + i + '"><span>' + y + "년 " + m + "월" + tagx + "</span><b>" + (tot ? won(tot) : MK[i] > nowK ? "" : "0원") + "</b>" + (i === st.mk ? I.check : "") + "</button>";
   }
   sh.innerHTML = h + "</div>";
@@ -3319,7 +3346,7 @@ function openSettings() {
       if (k === "help") openHelp();
       if (k === "profile") { openProfile(); return; }
       if (k === "unhide") restoreHidden();
-      if (k === "clear" && confirm("이 기기에 저장된 메모와 설정을 지울까요? 메모 앱의 원본은 그대로예요.")) { LS.del("pp-note"); LS.del("pp-hidden"); LS.del("pp-settings"); LS.del("pp-synced"); location.replace(location.pathname); }
+      if (k === "clear" && confirm("이 기기에 저장된 메모와 설정을 지울까요? 메모 앱의 원본은 그대로예요.")) { LS.del("pp-note"); LS.del("pp-archive"); LS.del("pp-hidden"); LS.del("pp-settings"); LS.del("pp-synced"); location.replace(location.pathname); }
       return;
     }
     var fxt = ev.target.closest("[data-fxt]");
