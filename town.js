@@ -320,6 +320,24 @@
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 3).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
   }
+  // 가게 목록: 내 가게와 지름신 가게, 임대료
+  function portfolioHTML() {
+    var rows = { me: [], foe: [] };
+    Object.keys(G.own).forEach(function (i) { rows[G.own[i].by].push(+i); });
+    if (!rows.me.length && !rows.foe.length) return "";
+    function list(who) {
+      if (!rows[who].length) return '<div class="pf-empty">' + (who === "me" ? "아직 가게가 없어요" : "지름신 가게가 없어요") + "</div>";
+      return rows[who].sort(function (a, b) { return a - b; }).map(function (i) {
+        var t = TILES[i], o = G.own[i];
+        return '<div class="pf-row"><i style="background:' + GROUPS[t.g].c + '"></i><span>' + t.e + " " + t.n + (groupFull(t.g, who) ? " ★" : "") +
+          '<small>' + LV_NAME[o.lv || 0] + "</small></span><b>" + won(rent(i)) + "</b></div>";
+      }).join("");
+    }
+    var sum = function (who) { return rows[who].reduce(function (a, i) { return a + rent(i); }, 0); };
+    return '<div class="tw-pf"><div class="pf-col"><div class="pf-h">🐷 내 가게 <small>임대료 합 ' + short(sum("me")) + "원</small></div>" + list("me") + "</div>" +
+      '<div class="pf-col"><div class="pf-h">👹 지름신 가게 <small>임대료 합 ' + short(sum("foe")) + "원</small></div>" + list("foe") + "</div></div>";
+  }
+
   // 이번 판 동안 실제로 해낸 일
   function recapHTML() {
     var b = G.base;
@@ -343,6 +361,7 @@
       '<button class="iconbtn" data-town="help" aria-label="규칙">?</button></div>' + board +
       '<div class="tw-stats"><div><span>🎲 주사위</span><b>' + left + '개</b></div><div><span>🏠 내 가게</span><b>' + mine + '곳</b></div><div><span>👹 지름신</span><b>' + theirs + '곳</b></div><div><span>📈 자산</span><b>' + short(worth("me")) + "원</b></div></div>" +
       '<div class="tw-earn">🎲 주사위 버는 법 · 무지출한 날 <b>2개</b> · 1만 원 이하로 쓴 날 <b>1개</b><br><span>지금까지 무지출 ' + rs.zero + "일 · 만 원 이하 " + rs.small + "일 · 시작 보너스 " + STARTER_ROLLS + "개</span></div>" +
+      portfolioHTML() +
       (G.log.length > 3 ? '<details class="tw-more"><summary>지난 기록 보기</summary>' + G.log.slice(3).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</details>" : "");
   }
   function helpHTML() {
@@ -470,6 +489,13 @@
     ".tw-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:520px;margin:10px auto 0}",
     ".tw-stats div{background:var(--card);border-radius:12px;padding:8px;text-align:center;font-size:11px;color:var(--text2)}.tw-stats b{display:block;font-size:15px;color:var(--text);margin-top:2px}",
     ".tw-earn{max-width:520px;margin:10px auto 0;background:var(--card);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5}.tw-earn span{color:var(--text2);font-size:12px}",
+    ".tw-pf{max-width:520px;margin:10px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}",
+    ".pf-col{background:var(--card);border-radius:12px;padding:10px;min-width:0}",
+    ".pf-h{font-size:13px;font-weight:700;margin-bottom:6px}.pf-h small{display:block;font-weight:500;color:var(--text2);font-size:11px}",
+    ".pf-row{display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 0;border-top:1px solid var(--line)}",
+    ".pf-row i{width:6px;height:22px;border-radius:3px;flex:none}.pf-row span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".pf-row small{display:block;color:var(--text2);font-size:10px}.pf-row b{font-size:12px;font-variant-numeric:tabular-nums}",
+    ".pf-empty{font-size:12px;color:var(--text3);padding:4px 0}",
     ".tw-more{max-width:520px;margin:10px auto 0;background:var(--card);border-radius:12px;padding:10px 12px;font-size:13px}.tw-more summary{font-weight:600;color:var(--text2)}",
     ".tw-more div{display:flex;gap:6px;padding:4px 0;border-top:1px solid var(--line)}",
     "@media (prefers-reduced-motion: reduce){.tok,.tw-card,.die.spin{animation:none}}"
