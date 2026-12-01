@@ -464,17 +464,9 @@ nav#tabs button.on{color:var(--text)}
 .lrow i{width:8px;height:8px;border-radius:50%;flex:none}
 .lrow span{flex:1;color:var(--text2)} .lrow span small{color:var(--text3);font-size:13px;margin-left:6px}
 .lrow b{font-weight:600;color:var(--text-strong);font-variant-numeric:tabular-nums}
-.perday{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-soft);border-radius:16px;padding:16px 18px;margin-top:14px}
+.perday{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-soft);border-radius:16px;padding:16px 18px;margin-top:14px}
 .perday span{font-size:15px;font-weight:600;color:var(--text-strong);display:flex;flex-direction:column;gap:2px}
 .perday span small{font-size:13px;font-weight:500;color:var(--text2)}
-.mdays{flex-basis:100%;margin-top:12px;padding-top:12px;border-top:1px solid rgba(0,0,0,.06)}
-.mdays .mdh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--text2)}
-.perday .mdays .mdh span{font-size:13px;font-weight:500;color:var(--text2);display:inline}.mdays .mdh em{font-style:normal;font-size:12.5px;color:var(--text2)}
-.perday .mdays .mdh b{font-size:15px;font-weight:700;color:var(--accent-ink)}
-.mdots{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin-top:8px}
-.mdots i{display:block;aspect-ratio:1;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent-ink);opacity:.55}
-.mdots i.p{background:var(--text3);box-shadow:none;opacity:.35}
-.mdots i.t{background:var(--accent-ink);box-shadow:0 0 0 3px rgba(49,130,246,.25);opacity:1}
 .perday b{font-size:20px;font-weight:700;color:var(--accent-ink);font-variant-numeric:tabular-nums;letter-spacing:-0.5px}
 .hfoot{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--text3);margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .hfoot b{color:var(--text2);font-weight:600}
@@ -2541,14 +2533,7 @@ function viewHome() {
       '<div class="big num cheerable"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>' +
       '<div class="sub">' + (s.isFuture ? "아직 시작 전이에요 · 생활비 한도 <b>" + won(s.avail) + "</b>" : (F ? "생활비 " + won(s.avail) + " 중 <b>" + won(V) + "</b> 썼어요" : "예산 " + won(s.budget) + " 중 <b>" + won(V) + "</b> 썼어요")) + "</div>";
     if (s.isCurrent && s.left <= 0) h += '<div class="perday over"><span>예산을 ' + won(-s.left) + ' 넘었어요<small>남은 ' + s.remainDays + '일은 0원 모드로 버텨요. 다음 달 예산에서 이만큼 먼저 빼 두면 안전해요</small></span><b>0원</b></div>';
-    else if (s.isCurrent) {
-      // 이번 달 남은 일수: 지난 날 · 오늘 · 남은 날을 점으로 보여줘요
-      var mdN = s.cal.length, mdT = s.elapsed, mdM = keyParts(TODAY).m, mdDots = "";
-      for (var md = 1; md <= mdN; md++) mdDots += '<i class="' + (md < mdT ? "p" : md === mdT ? "t" : "l") + '"></i>';
-      h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>(예산 − 고정비) ÷ 남은 ' + s.remainDays + "일</small></span><b>" + won(s.perDay) + "</b>" +
-        '<div class="mdays"><div class="mdh"><span>' + mdM + "월 남은 일수</span><em><b>" + s.remainDays + "일</b> / " + mdN + "일 · " + mdM + "월 " + mdN + "일까지</em></div>" +
-        '<div class="mdots" aria-hidden="true">' + mdDots + "</div></div></div>";
-    }
+    else if (s.isCurrent) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>' + keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일 (오늘 포함)</small></span><b>" + won(s.perDay) + "</b></div>";
     h += '<div class="bwrap"><div class="bbar">' +
       (F ? '<i class="fp" style="width:' + pw(F) + '" data-tip="고정비 ' + (s.isFuture ? "예정 " : "") + won(F) + '"></i>' : "") +
       '<i class="vv' + (s.left < 0 ? " over" : "") + '" style="width:' + pw(V) + '" data-tip="생활비 ' + won(V) + '"></i></div>' +
