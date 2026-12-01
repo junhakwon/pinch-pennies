@@ -806,6 +806,7 @@
         if (L0 && !L0.out && !G.over && devilBuild(L0)) { draw(); await sleep(250); }
         if (!P.out && !G.over && P !== L0 && devilBuild(P)) { draw(); await sleep(250); }
       }
+      if (!G.over) await proactiveOffer();
     } finally {
       G.turnOf = 0; busy = false; save(); draw();
       if (G.over === "win") burst(["🏆", "🎉", "🐷", "✨"]);
@@ -1022,7 +1023,8 @@
       "<li><b>🐷 내 자금</b>은 시작 20만 + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션). <b>악마 자금</b>은 시작 20만 + <b>내가 실제로 쓴 생활비의 10%</b>를 나눠 가져요.</li>" +
       "<li><b>🎲 주사위</b> 받는 법: 무지출한 날 20개 · 만 원 이하 10개 · 예산 지킨 날 10개 · 📅 출석 10개 · 🙅 참기 버튼 10개(하루 3번) · 🪙 아아 코인 1개 = 30개 · 🔋 1시간마다 10개 자동 충전(최대 50개). 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
       "<li>👹 지름신은 웬만하면 사고, 😈 할부귀신은 돈이 없어도 사고, 👺 배달마왕은 핫플·망원 라인을 노려요.</li>" +
-      "<li>🤝 <b>땅 거래</b>: 호텔이 없는 악마의 땅은 웃돈(1.5·2·3배)을 주고 사들일 수 있어요. 같은 색을 완성시키는 땅은 악마가 2배로 불러요. 😈 할부귀신은 싸게, 👺 배달마왕은 아끼는 지역을 비싸게 팔아요.</li>" +
+      "<li>🧠 <b>판매 심리</b>: 피해 지역·현금 바닥이면 팔고 싶어하고, 호재·독점·대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
+      "<li>🤝 <b>땅 거래</b>: 호텔이 없는 악마의 땅은 웃돈(1.5·2·3배)을 주고 사들일 수 있어요. 같은 색을 완성시키는 땅은 악마가 1.6배 더 불러요. 😈 할부귀신은 싸게, 👺 배달마왕은 아끼는 지역을 비싸게 팔아요.</li>" +
       "<li>👿 <b>악마 연합</b>: 악마 하나가 파산하면 남은 악마들이 가장 부자인 악마를 👑 대장으로 뽑아 몰아줘요. 부하는 돈의 15%와 대장 지역의 땅을 바치고, 악마끼리는 이용료가 공짜예요. 대장을 먼저 노려요!</li>" +
       "<li>📈 <b>호재 특보</b>: 메가시티 발표, 기업 주가 폭등, 촬영지 열풍, 플래그십 오픈, 국제 행사, 새 지하철, 학원가 확장! 2~5라운드 동안 빈 땅 시세 +40%, 이용료 1.5배, 땅 주인은 매 라운드 개발 수익(땅값 5% · 호텔 12%)을 받아요.</li>" +
       "<li>🚨 <b>천재지변 속보</b>: 판이 길어질수록 홍수·화재·태풍·싱크홀·정전·지진·폭염이 터져요. 피해 지역은 2~5라운드 동안 빈 땅 시세 −30%, 땅 주인은 매 라운드 복구비(땅값 8% · 호텔 20%)를 내고, 악마 주인은 땅을 싸게 내놔요. 복구 중인 땅에 걸리면 이용료가 굴린 수 × 5% 할인돼요.</li>" +
@@ -1080,24 +1082,100 @@
     return Object.keys(G.own).map(Number).filter(function (i) { var o = G.own[i]; return o.by > 0 && !o.lv && G.pl[o.by] && !G.pl[o.by].out; });
   }
   // 악마가 부르는 값: 땅값 × 1.6, 내 독점을 완성시키면 ×2, 자기 독점이 깨지면 ×1.5 · 성격 반영
-  function askPrice(i) {
-    var t = TILES[i], o = G.own[i], d = devilDef(G.pl[o.by]), k = 1.6;
-    var completesMine = groupTiles(t.g).every(function (x) { return x === i || (G.own[x] && G.own[x].by === 0); });
-    if (completesMine) k *= 2;
-    if (groupFull(t.g, o.by)) k *= 1.5;
-    if (d.id === "hal") k *= 0.8;
-    k *= newsMul(t.g, 0.55, 1.6);   // 피해 지역은 빨리 팔고 싶고, 호재 지역은 안 팔고 싶어요
-    if (d.id === "bae" && d.fav.indexOf(t.g) >= 0) k *= 1.4;
-    return { price: Math.round(t.p * k / 1000) * 1000, completes: completesMine };
+  // 🧠 판매 심리 (0~1): 높을수록 팔고 싶어해요
+  function sellMood(owner, i) {
+    var t = TILES[i], dd = devilDef(owner), d = 0.3, k = pi(owner), why = [];
+    var nw = disOn(t.g);
+    if (nw && nw.kind === "bad") { d += 0.4; why.push(nw.e + " 피해 복구비 부담"); }
+    if (nw && nw.kind === "good") { d -= 0.35; why.push(nw.e + " 호재로 버티기"); }
+    if (owner.cash < 50000) { d += 0.3; why.push("💸 현금 바닥"); } else if (owner.cash > 500000) { d -= 0.15; why.push("💰 현금 넉넉"); }
+    if (groupFull(t.g, k)) { d -= 0.3; why.push("🎨 독점 중"); }
+    if (allyLeader() === owner) { d -= 0.2; why.push("👑 대장은 모아요"); }
+    if (dd && dd.id === "hal") { d += 0.1; why.push("😈 급한 성격"); }
+    if (dd && dd.id === "bae" && dd.fav.indexOf(t.g) >= 0) { d -= 0.2; why.push("👺 아끼는 지역"); }
+    d = Math.max(0, Math.min(1, d));
+    var label = d >= 0.65 ? "😰 급매 원함" : d >= 0.45 ? "🙂 팔 생각 있음" : d >= 0.25 ? "😐 글쎄…" : "🤑 절대 안 팔아";
+    return { d: d, label: label, why: why };
   }
+  // 악마가 부르는 값: 심리에 따라 땅값의 0.6~2.4배, 내 독점을 완성시키면 ×1.6
+  function askPrice(i) {
+    var t = TILES[i], o = G.own[i], ow = G.pl[o.by], m = sellMood(ow, i), k = 2.4 - 1.8 * m.d;
+    var completesMine = groupTiles(t.g).every(function (x) { return x === i || (G.own[x] && G.own[x].by === 0); });
+    if (completesMine) k *= 1.6;
+    return { price: Math.round(t.p * k / 1000) * 1000, completes: completesMine, mood: m };
+  }
+  // 📨 악마가 먼저 찾아오는 제안: 😰 급매(내가 싸게 사기) 또는 🤑 웃돈 매입(내 땅을 비싸게 팔기)
+  function offerSheet(html) {
+    return new Promise(function (resolve) {
+      var sh = document.getElementById("sheet"); if (!sh || !open) { resolve(false); return; }
+      sh.onclick = null; sh.innerHTML = html; document.body.classList.add("sheet-open");
+      var wasAuto = AUTO; AUTO = false;
+      offerSheet._done = function (yes) { document.body.classList.remove("sheet-open"); offerSheet._done = null; AUTO = wasAuto; resolve(yes); };
+      var bg = document.getElementById("sheet-bg");
+      if (bg) bg.addEventListener("click", function () { if (offerSheet._done) offerSheet._done(false); }, { once: true });
+    });
+  }
+  async function proactiveOffer() {
+    var M = me(), live = G.pl.filter(function (p, k) { return k > 0 && !p.out; });
+    // 1) 급매: 심리가 높은 악마가 땅을 싸게 내놔요
+    var sells = [];
+    live.forEach(function (P) {
+      Object.keys(G.own).forEach(function (i) {
+        i = +i; var o = G.own[i];
+        if (o.by !== pi(P) || o.lv) return;
+        var m = sellMood(P, i); if (m.d >= 0.65) sells.push({ P: P, i: i, m: m });
+      });
+    });
+    if (sells.length && Math.random() < 0.35) {
+      var x = sells.sort(function (a, b) { return b.m.d - a.m.d; })[0], t = TILES[x.i];
+      var pr = Math.round(t.p * (1 - 0.4 * Math.min(1, (x.m.d - 0.65) / 0.35)) / 1000) * 1000;
+      if (M.cash >= pr) {
+        sayText(x.P, ["싸게 줄게, 사 갈래?", "급하게 처분합니다 ㅠ", "복구비 감당이 안 돼…", "현금이 필요해!"][Math.floor(Math.random() * 4)]);
+        var yes = await offerSheet('<div class="grab"></div><div class="title" style="font-size:20px">😰 ' + nm(x.P) + "의 급매 제안</div>" +
+          '<div class="trade-deed">' + deedHTML(x.i) + "</div>" +
+          '<div class="sub" style="text-align:center;margin:6px 0 4px">' + x.m.why.join(" · ") + "</div>" +
+          '<div class="offer-big"><span>땅값 ' + won(t.p) + '</span><b>' + won(pr) + "</b><small>" + Math.round((1 - pr / t.p) * 100) + "% 싸게</small></div>" +
+          '<div class="tw-btns"><button class="primary" data-town="pofy">살래요</button><button class="ghost" data-town="pofn">됐어요</button></div>');
+        if (yes && G.own[x.i] && G.own[x.i].by === pi(x.P) && M.cash >= pr) {
+          M.cash -= pr; x.P.cash += pr; G.own[x.i] = { by: 0, lv: 0 };
+          notify(-pr, t.n + " - 급매 구입"); unlock("deal"); if (groupFull(t.g, 0)) unlock("mono");
+          log("😰", nm(x.P) + "의 급매로 " + t.n + "을 " + won(pr) + "에 샀어요"); setTimeout(function () { deedPop(x.i); }, 300);
+        } else log("🙅", nm(x.P) + "의 " + t.n + " 급매 제안을 거절했어요");
+        save(); draw(); return;
+      }
+    }
+    // 2) 웃돈 매입: 호재 지역의 내 땅을 악마가 비싸게 사러 와요
+    var hot = Object.keys(G.own).map(Number).filter(function (i) { var o = G.own[i], nw = disOn(TILES[i].g); return o.by === 0 && !o.lv && nw && nw.kind === "good"; });
+    if (hot.length && live.length && Math.random() < 0.3) {
+      var i2 = hot[Math.floor(Math.random() * hot.length)], t2 = TILES[i2];
+      var bidP = live.slice().sort(function (a, b) { return b.cash - a.cash; })[0], bid = Math.round(t2.p * (1.8 + Math.random() * 0.7) / 1000) * 1000;
+      if (bidP.cash >= bid + 50000) {
+        sayText(bidP, ["두 배 줄게, 팔래?", "호재 소식 들었지? 나한테 넘겨", "지금이 꼭지야, 팔아!", "현금 박치기 간다"][Math.floor(Math.random() * 4)]);
+        var yes2 = await offerSheet('<div class="grab"></div><div class="title" style="font-size:20px">🤑 ' + nm(bidP) + "의 웃돈 매입 제안</div>" +
+          '<div class="trade-deed">' + deedHTML(i2) + "</div>" +
+          '<div class="sub" style="text-align:center;margin:6px 0 4px">' + disOn(t2.g).e + " 호재에 악마가 몸이 달았어요 · 팔면 권리증이 넘어가요</div>" +
+          '<div class="offer-big up"><span>땅값 ' + won(t2.p) + '</span><b>' + won(bid) + "</b><small>" + (bid / t2.p).toFixed(1) + "배</small></div>" +
+          '<div class="tw-btns"><button class="primary" data-town="pofy">팔래요</button><button class="ghost" data-town="pofn">안 팔아요</button></div>');
+        if (yes2 && G.own[i2] && G.own[i2].by === 0 && !bidP.out) {
+          bidP.cash -= bid; M.cash += bid; G.own[i2] = { by: pi(bidP), lv: 0 };
+          notify(bid, t2.n + " - 땅 매각"); log("🤑", t2.n + "을 " + nm(bidP) + "에게 " + won(bid) + "에 팔았어요");
+        } else log("🙅", nm(bidP) + "의 " + t2.n + " 매입 제안을 거절했어요");
+        save(); draw();
+      }
+    }
+  }
+
   function tradeHTML(i) {
     var t = TILES[i], o = G.own[i], ow = G.pl[o.by], ap = askPrice(i), M = me();
-    var offers = [1.5, 2, 3].map(function (m) { return Math.round(t.p * m / 1000) * 1000; });
+    var mult = ap.mood.d >= 0.45 ? [0.7, 1, 1.5] : [1.5, 2, 3];
+    var offers = mult.map(function (m) { return Math.round(t.p * m / 1000) * 1000; });
     return '<div class="grab"></div><div class="title" style="font-size:20px">🤝 ' + ow.e + " " + ow.n + "에게 " + t.n + " 사기</div>" +
       '<div class="trade-deed">' + deedHTML(i) + "</div>" +
+      '<div class="mood"><div class="mh"><span>' + ow.e + " " + ow.n + "의 판매 심리</span><b>" + ap.mood.label + '</b></div><div class="mbar"><i style="width:' + Math.round(ap.mood.d * 100) + '%"></i></div>' +
+      (ap.mood.why.length ? "<small>" + ap.mood.why.join(" · ") + "</small>" : "") + "</div>" +
       '<div class="sub" style="text-align:center;margin:6px 0 10px">땅값 ' + won(t.p) + " · 내 돈 " + won(M.cash) + (ap.completes ? '<br><b style="color:#e0453a">⚠️ 이 땅을 사면 ' + GROUPS[t.g].name + " 독점! 악마가 비싸게 불러요</b>" : "") + "</div>" +
       '<div class="offers">' + offers.map(function (v, n) {
-        return '<button class="primary" data-town="of' + v + '"' + (M.cash < v ? " disabled" : "") + ">" + ["1.5배", "2배", "3배"][n] + "<small>" + won(v) + "</small></button>";
+        return '<button class="primary" data-town="of' + v + '"' + (M.cash < v ? " disabled" : "") + ">" + mult[n] + "배<small>" + won(v) + "</small></button>";
       }).join("") + "</div>" +
       '<div class="hint" style="text-align:center;margin-top:8px">거절당하면 다음 주사위를 굴릴 때까지 같은 땅은 다시 제안할 수 없어요</div>';
   }
@@ -1168,6 +1246,7 @@
     if (a === "help") { showHelp(); return; }
     if (a === "helpclose") { document.body.classList.remove("sheet-open"); return; }
     if (a === "roll") { turn(); return; }
+    if ((a === "pofy" || a === "pofn") && offerSheet._done) { offerSheet._done(a === "pofy"); return; }
     if (a === "newsok") { if (breaking._done) breaking._done(); return; }
     if (a === "resclose") { document.getElementById("twres").classList.remove("on"); return; }
     if (a === "resnew") { document.getElementById("twres").classList.remove("on"); G.setup = true; save(); draw(); return; }
@@ -1500,6 +1579,12 @@
     "@keyframes mouth{0%{opacity:1}50%{opacity:0}}@keyframes mouth2{0%{opacity:0}50%{opacity:1}}",
     ".anchor .arms{animation:tap .5s steps(1) infinite}@keyframes tap{0%{transform:translateY(-3px)}50%{transform:translateY(0)}}",
     "@media (prefers-reduced-motion: reduce){.anchor .mopen,.anchor .mclose,.anchor .arms{animation:none}}",
+    // 판매 심리 · 먼저 오는 제안
+    ".mood{background:var(--fill);border-radius:12px;padding:10px 12px;margin:4px 0 8px}.mh{display:flex;justify-content:space-between;font-size:13px}.mh span{color:var(--text2)}",
+    ".mbar{height:8px;border-radius:4px;background:rgba(0,0,0,.1);margin:6px 0 4px;overflow:hidden}.mbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#3aa7de,#ffb300,#e0453a)}",
+    ".mood small{font-size:11.5px;color:var(--text2)}",
+    ".offer-big{text-align:center;background:var(--fill);border-radius:14px;padding:10px;margin:6px 0 4px}.offer-big span{display:block;font-size:12px;color:var(--text2);text-decoration:line-through}",
+    ".offer-big b{display:block;font-size:26px;color:#e0453a;letter-spacing:-.5px}.offer-big.up b{color:#12a150}.offer-big small{font-size:13px;font-weight:700;color:var(--text2)}",
     // 입출금 알림
     "#twnoti{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,420px);z-index:70;display:flex;flex-direction:column;gap:6px;pointer-events:none}",
     ".nt{display:flex;align-items:center;gap:12px;background:rgba(18,22,38,.93);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border-radius:18px;padding:11px 14px;box-shadow:0 12px 30px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.08);animation:ntin .38s cubic-bezier(.2,.8,.2,1)}",
