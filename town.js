@@ -39,6 +39,9 @@
   ];
   var LV_MUL = [1, 3, 6, 10], LV_NAME = ["가게", "지점 1", "지점 2", "본점"];
   var WHO = { me: { n: "나", e: "🐷" }, foe: { n: "지름신", e: "👹" } };
+  var TAUNTS = ["이건 내 거야 😈", "세일이잖아? 사야지!", "통장은 쓰라고 있는 거야", "딱 하나만 더~", "장바구니가 날 불러", "오늘만 사는 거야",
+    "무료배송까지 얼마 안 남았어", "한정판은 못 참지", "포인트 쌓이잖아?", "이 정도는 괜찮아", "어차피 살 거잖아", "월급날이 곧이야"];
+  function taunt() { return " · \u201c" + TAUNTS[Math.floor(Math.random() * TAUNTS.length)] + "\u201d"; }
 
   var ME_CARDS = [
     ["☕", "텀블러 할인 받았어요", 3000], ["📺", "안 쓰는 구독 해지 성공", 9900], ["📦", "중고로 팔았어요", 25000],
@@ -186,14 +189,14 @@
           if (A.cash >= t.p && await ask("buy", i)) { A.cash -= t.p; G.own[i] = { by: "me", lv: 0 }; log("🏠", t.n + "을 " + won(t.p) + "에 샀어요" + (groupFull(t.g, "me") ? " · " + GROUPS[t.g].name + " 독점! 임대료 2배" : "")); buzz(20); }
           else if (A.cash < t.p) log("😢", t.n + " 살 돈이 부족해요");
         } else if (A.cash >= t.p + 10000) {
-          A.cash -= t.p; G.own[i] = { by: "foe", lv: 0 }; log("👹", "지름신이 " + t.n + "을 샀어요");
+          A.cash -= t.p; G.own[i] = { by: "foe", lv: 0 }; log("👹", "지름신이 " + t.n + "을 샀어요" + taunt());
         }
       } else if (o.by === who) {
         var c = upCost(i);
         if ((o.lv || 0) < 3) {
           if (who === "me") {
             if (A.cash >= c && await ask("up", i)) { A.cash -= c; o.lv = (o.lv || 0) + 1; log("🏗️", t.n + " " + LV_NAME[o.lv] + "으로 키웠어요 · 임대료 " + won(rent(i))); buzz(20); }
-          } else if (A.cash >= c + 30000) { A.cash -= c; o.lv = (o.lv || 0) + 1; log("👹", "지름신이 " + t.n + "을 " + LV_NAME[o.lv] + "으로 키웠어요"); }
+          } else if (A.cash >= c + 30000) { A.cash -= c; o.lv = (o.lv || 0) + 1; log("👹", "지름신이 " + t.n + "을 " + LV_NAME[o.lv] + "으로 키웠어요" + taunt()); }
         }
       } else {
         var r = rent(i);
@@ -292,7 +295,8 @@
     var sub = t.t === "p" ? (o ? (o.lv ? '<b class="lv">' + new Array(o.lv + 1).join("▮") + "</b>" : "") + short(rent(i)) : short(t.p)) : "";
     var tok = (G.me.pos === i ? '<span class="tok me">🐷</span>' : "") + (G.foe.pos === i ? '<span class="tok foe">👹</span>' : "");
     var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 값 " + won(t.p) + (o ? " · " + (o.by === "me" ? "내 가게" : "지름신 가게") + " · 임대료 " + won(rent(i)) : "") : "");
-    return '<div class="' + cls + '" style="grid-row:' + p[0] + ";grid-column:" + p[1] + '" data-tip="' + esc(tip) + '" data-town-tile="' + i + '">' + band +
+    var who = (G.me.pos === i ? " · 🐷 내 말" : "") + (G.foe.pos === i ? " · 👹 지름신 말" : "");
+    return '<div class="' + cls + '" style="grid-row:' + p[0] + ";grid-column:" + p[1] + '" role="listitem" aria-label="' + esc(tip + who) + '" data-tip="' + esc(tip) + '" data-town-tile="' + i + '">' + band +
       '<span class="te">' + t.e + '</span><span class="tn">' + (t.s || t.n) + "</span>" + (sub ? '<span class="tp">' + sub + "</span>" : "") + tok + "</div>";
   }
   function panelHTML() {
@@ -313,7 +317,7 @@
       h += '<div class="tw-roll"><span id="twdie" class="die">' + (dice ? "⚀⚁⚂⚃⚄⚅"[dice - 1] : "🎲") + "</span>" +
         '<button class="primary" data-town="roll"' + (left && !busy ? "" : " disabled") + ">" + (busy ? "굴리는 중…" : left ? "주사위 굴리기 · " + left + "개" : "주사위가 없어요") + "</button></div>";
     }
-    h += '<div class="tw-log">' + G.log.slice(0, 3).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
+    h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 3).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
   }
   // 이번 판 동안 실제로 해낸 일
@@ -333,7 +337,7 @@
     var root = document.getElementById("town");
     if (!root || !open) return;
     var rs = rollStats(), left = Math.max(0, rs.earned - G.used);
-    var board = '<div class="tw-board">' + TILES.map(function (t, i) { return tileHTML(i); }).join("") + '<div class="tw-center">' + panelHTML() + "</div></div>";
+    var board = '<div class="tw-board" role="list" aria-label="티끌 타운 게임판">' + TILES.map(function (t, i) { return tileHTML(i); }).join("") + '<div class="tw-center">' + panelHTML() + "</div></div>";
     var mine = Object.keys(G.own).filter(function (i) { return G.own[i].by === "me"; }).length, theirs = Object.keys(G.own).length - mine;
     root.innerHTML = '<div class="tw-top"><button class="iconbtn" data-town="close" aria-label="닫기">✕</button><div><b>티끌 타운</b><small>' + G.games + "번째 게임 · " + (G.wins || 0) + "승 " + (G.losses || 0) + "패</small></div>" +
       '<button class="iconbtn" data-town="help" aria-label="규칙">?</button></div>' + board +
