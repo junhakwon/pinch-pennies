@@ -2439,6 +2439,15 @@ function cdMission(enter, thrown) {
 var WRAP_DEMO = {};
 function wrapTotal() { if (BOOT.demo) return 0; var t = 0; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^pp-wrap-\d{4}-\d{2}$/.test(k)) t += +LS.get(k) || 0; } } catch (e) {} return t; }
 function wrapCard() {
+  var t = keyParts(TODAY);
+  if (t.d > 5) return wrapCardFull();
+  var py = t.y, pm = t.m - 1; if (pm < 1) { pm = 12; py--; }
+  var full = wrapCardFull(); if (!full) return "";
+  var fk = "wrap" + py + "-" + pad2(pm);
+  if (!OPEN[fk]) return '<div class="card fold">' + foldHead(fk, pm + "월 결산", "", "지난달 · 펼쳐 보기") + "</div>";
+  return '<div class="card fold open">' + foldHead(fk, pm + "월 결산", "", "접기") + "</div>" + full;
+}
+function wrapCardFull() {
   var t = keyParts(TODAY), dim = new Date(t.y, t.m, 0).getDate(), y = t.y, m = t.m;
   if (t.d <= 5) { m--; if (m < 1) { m = 12; y--; } } else if (t.d < dim - 1) return "";
   var cy = curYM(); if (cy.y !== t.y || cy.m !== t.m) return "";
