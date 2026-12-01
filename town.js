@@ -1126,6 +1126,11 @@
       return h + '<div class="tw-over ' + G.over + '">' + (G.over === "win" ? "🏆<b>악마들 모두 파산!</b><small>티끌 모아 태산 · " + G.wins + "승</small>" : "😵<b>내가 파산했어요</b><small>아낀 돈이 쌓이면 다시 도전!</small>") +
         recapHTML() + '<button class="primary" data-town="new">새 게임</button></div>';
     }
+    if (offerSheet._done && !document.body.classList.contains("sheet-open")) {
+      h += '<div class="tw-roll"><button class="primary reopen" data-town="reopen">📨 받은 제안 다시 보기</button></div><div class="tw-wait">답을 해야 게임이 이어져요</div>';
+      h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
+      return h;
+    }
     if (G.card) h += '<div class="tw-card"><span>' + G.card.e + '</span><b>' + esc(G.card.n) + "</b><small>" + esc(G.card.who) + "</small></div>";
     else if (G.pending) {
       var i = G.pending.i, t = TILES[i];
@@ -1329,14 +1334,23 @@
     return { price: Math.round(t.p * k / 1000) * 1000, completes: completesMine, mood: m };
   }
   // 📨 악마가 먼저 찾아오는 제안: 😰 급매(내가 싸게 사기) 또는 🤑 웃돈 매입(내 땅을 비싸게 팔기)
+  // 제안 창을 내려서 닫아도 답을 기다리는 동안은 "다시 보기" 버튼으로 언제든 다시 열 수 있어요
+  var OFFER_HTML = null;
+  function reopenOffer() {
+    var sh = document.getElementById("sheet"); if (!sh || !OFFER_HTML) return;
+    sh.onclick = null; sh.innerHTML = OFFER_HTML; document.body.classList.add("sheet-open");
+  }
+  try {
+    new MutationObserver(function () { if (offerSheet._done && open && !document.body.classList.contains("sheet-open")) draw(); })
+      .observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  } catch (e) {}
   function offerSheet(html) {
     return new Promise(function (resolve) {
       var sh = document.getElementById("sheet"); if (!sh || !open) { resolve(false); return; }
+      OFFER_HTML = html;
       sh.onclick = null; sh.innerHTML = html; document.body.classList.add("sheet-open");
       var wasAuto = AUTO; AUTO = false;
-      offerSheet._done = function (yes) { document.body.classList.remove("sheet-open"); offerSheet._done = null; AUTO = wasAuto; resolve(yes); };
-      var bg = document.getElementById("sheet-bg");
-      if (bg) bg.addEventListener("click", function () { if (offerSheet._done) offerSheet._done(false); }, { once: true });
+      offerSheet._done = function (yes) { offerSheet._done = null; OFFER_HTML = null; document.body.classList.remove("sheet-open"); AUTO = wasAuto; draw(); resolve(yes); };
     });
   }
   // 🏪 악마끼리의 부동산 시장: 급매 땅을 같은 지역을 가진 다른 악마가 먼저 채가요
@@ -1507,6 +1521,7 @@
     if (a === "help") { showHelp(); return; }
     if (a === "helpclose") { document.body.classList.remove("sheet-open"); return; }
     if (a === "roll") { turn(); return; }
+    if (a === "reopen") { reopenOffer(); return; }
     if ((a === "pofy" || a === "pofn") && offerSheet._done) { offerSheet._done(a === "pofy"); return; }
     if (a === "pk_ok" && !waitPick._r) { fsHide(); return; }
     if (a.indexOf("pk_") === 0) { if (a === "pk_ok") { if (waitPick._r) { var r0 = waitPick._r; waitPick._r = null; r0("ok"); } return; } if (waitPick._r) { var rr = waitPick._r; waitPick._r = null; rr(a.slice(3)); } return; }
@@ -1643,6 +1658,7 @@
     ".f1{transform:translateZ(33px)}.f6{transform:rotateY(180deg) translateZ(33px)}.f2{transform:rotateY(90deg) translateZ(33px)}",
     ".f5{transform:rotateY(-90deg) translateZ(33px)}.f3{transform:rotateX(90deg) translateZ(33px)}.f4{transform:rotateX(-90deg) translateZ(33px)}",
     ".tw-wait{font-size:10.5px;color:#5b6b60;text-align:center}",
+    ".tw-roll .primary.reopen{background:linear-gradient(180deg,#ff9fbf,#ef5f8c);color:#fff;box-shadow:0 4px 0 #b03a62;animation:pulse 1.1s ease-in-out infinite}",
     ".tw-more2{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:-2px}",
     ".tw-more2 button{border:0;background:#eef2ff;color:#3b4ea8;font-weight:800;font-size:12px;border-radius:10px;padding:6px 9px;position:relative}",
     ".tw-more2 .dot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#e0453a}",
@@ -1771,11 +1787,11 @@
     ".memk i{font-style:normal;width:clamp(30px,8.5vw,40px);height:clamp(30px,8.5vw,40px);border-radius:50%;background:#fff;display:grid;place-items:center;font-size:clamp(18px,5.2vw,24px);" +
       "box-shadow:0 0 0 3px var(--pc),0 0 0 6px rgba(255,255,255,.85),0 6px 14px rgba(0,0,0,.45);position:relative}",
     ".memk i::after{content:'';position:absolute;width:0;height:0;border:7px solid transparent}",
-    ".memk.down i{transform:translateY(122%);animation:bdown .9s ease-in-out infinite}.memk.down i::after{top:-15px;border-bottom-color:var(--pc)}",
-    ".memk.up i{transform:translateY(-122%);animation:bup .9s ease-in-out infinite}.memk.up i::after{bottom:-15px;border-top-color:var(--pc)}",
-    ".memk.left i{transform:translateX(-122%);animation:bleft .9s ease-in-out infinite}.memk.left i::after{right:-15px;border-left-color:var(--pc)}",
-    ".memk.right i{transform:translateX(122%);animation:bright .9s ease-in-out infinite}.memk.right i::after{left:-15px;border-right-color:var(--pc)}",
-    "@keyframes bdown{50%{transform:translateY(104%)}}@keyframes bup{50%{transform:translateY(-104%)}}@keyframes bleft{50%{transform:translateX(-104%)}}@keyframes bright{50%{transform:translateX(104%)}}",
+    ".memk.down i{transform:translateY(138%);animation:bdown .9s ease-in-out infinite}.memk.down i::after{top:-15px;border-bottom-color:var(--pc)}",
+    ".memk.up i{transform:translateY(-138%);animation:bup .9s ease-in-out infinite}.memk.up i::after{bottom:-15px;border-top-color:var(--pc)}",
+    ".memk.left i{transform:translateX(-138%);animation:bleft .9s ease-in-out infinite}.memk.left i::after{right:-15px;border-left-color:var(--pc)}",
+    ".memk.right i{transform:translateX(138%);animation:bright .9s ease-in-out infinite}.memk.right i::after{left:-15px;border-right-color:var(--pc)}",
+    "@keyframes bdown{50%{transform:translateY(122%)}}@keyframes bup{50%{transform:translateY(-122%)}}@keyframes bleft{50%{transform:translateX(-122%)}}@keyframes bright{50%{transform:translateX(122%)}}",
     ".tw-t .tks .tok{width:clamp(12px,3.4vw,15px);height:clamp(12px,3.4vw,15px);font-size:clamp(8px,2.3vw,10px)}",
     "#twstep{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:58;pointer-events:none;opacity:0;transition:opacity .25s}",
     "#twstep.on{opacity:1}",
