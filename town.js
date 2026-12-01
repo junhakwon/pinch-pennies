@@ -315,7 +315,8 @@
       h += '<div class="tw-btns"><button class="primary" data-town="yes">' + (G.pending.kind === "buy" ? "살래요" : "키울래요") + '</button><button class="ghost" data-town="no">패스</button></div></div>';
     } else {
       h += '<div class="tw-roll"><span id="twdie" class="die">' + (dice ? "⚀⚁⚂⚃⚄⚅"[dice - 1] : "🎲") + "</span>" +
-        '<button class="primary" data-town="roll"' + (left && !busy ? "" : " disabled") + ">" + (busy ? "굴리는 중…" : left ? "주사위 굴리기 · " + left + "개" : "주사위가 없어요") + "</button></div>";
+        '<button class="primary" data-town="roll"' + (left && !busy ? "" : " disabled") + ">" + (busy ? "굴리는 중…" : left ? "주사위 굴리기 · " + left + "개" : "주사위가 없어요") + "</button></div>" +
+        (!left && !busy ? '<div class="tw-wait">오늘 무지출로 마치면 내일 🎲 2개 · 만 원 이하면 🎲 1개</div>' : "");
     }
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 3).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
@@ -478,6 +479,7 @@
     ".tw-roll{display:flex;align-items:center;gap:8px}.tw-roll .primary{flex:1;height:44px;margin:0;font-size:14px}",
     ".die{font-size:40px;line-height:1;width:44px;text-align:center}.die.spin{animation:spin .14s linear infinite}",
     "@keyframes spin{to{transform:rotate(360deg)}}",
+    ".tw-wait{font-size:11px;color:#5b6b60;text-align:center;margin-top:-2px}",
     ".tw-ask b{display:block;font-size:14px}.tw-ask small{display:block;font-size:11px;color:#5b6b60;margin-top:2px}",
     ".tw-btns{display:flex;gap:6px;margin-top:6px}.tw-btns button{flex:1;height:40px;margin:0;font-size:14px}",
     ".tw-card{background:#1f2a44;color:#fff;border-radius:12px;padding:10px;text-align:center;animation:cardin .35s ease}",
