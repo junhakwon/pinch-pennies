@@ -85,13 +85,17 @@
   var G = null, busy = false, pendingResolve = null, open = false, dice = 0;
   function fresh(prev) {
     return {
-      v: 1, start: TODAY, me: { pos: 0, cash: START_CASH, jail: 0 }, foe: { pos: 0, cash: START_CASH, jail: 0 }, own: {},
+      v: 1, start: TODAY, me: { pos: 0, cash: START_CASH, jail: 0 }, foe: { pos: 0, cash: START_CASH + foeBonus(prev), jail: 0 }, own: {},
       used: prev ? prev.used : 0, dep: prev ? realSaved() : 0, fed: spendSince(TODAY), log: [],
       wins: prev ? prev.wins || 0 : 0, losses: prev ? prev.losses || 0 : 0, games: (prev ? prev.games || 0 : 0) + 1, over: null, pending: null,
       base: { zero: rollStats().zero, small: rollStats().small, saved: realSaved(), spent: spendSince(TODAY), used: prev ? prev.used : 0 },
       seen: prev ? prev.seen : null
     };
   }
+  // 이길수록 지름신이 강해져서 돌아와요 (1승마다 +2만, 최대 +20만)
+  function foeBonus(prev) { return Math.min(10, prev ? prev.wins || 0 : 0) * 20000; }
+  function foeLevel() { return 1 + Math.min(10, G.wins || 0); }
+
   function load() {
     if (G) return G;
     var o = null;
@@ -301,7 +305,7 @@
   }
   function panelHTML() {
     var rs = rollStats(), left = Math.max(0, rs.earned - G.used), h = "";
-    h += '<div class="tw-money"><div class="m me"><span>🐷 나</span><b>' + short(G.me.cash) + '원</b></div><div class="m foe"><span>👹 지름신</span><b>' + short(G.foe.cash) + "원</b></div></div>";
+    h += '<div class="tw-money"><div class="m me"><span>🐷 나</span><b>' + short(G.me.cash) + '원</b></div><div class="m foe"><span>👹 지름신' + (foeLevel() > 1 ? " Lv." + foeLevel() : "") + '</span><b>' + short(G.foe.cash) + "원</b></div></div>";
     if (G.over) {
       h += '<div class="tw-over ' + G.over + '">' + (G.over === "win" ? "🏆<b>지름신 파산!</b><small>티끌 모아 태산 · " + G.wins + "승</small>" : "😵<b>지름신에게 졌어요</b><small>아낀 돈이 쌓이면 다시 도전!</small>") +
         recapHTML() + '<button class="primary" data-town="new">새 게임</button></div>';
@@ -373,7 +377,7 @@
       "<li>주사위를 굴리면 나와 지름신이 차례로 움직여요. 빈 가게에 서면 살 수 있고, 내 가게에 다시 서면 <b>지점</b>으로 키울 수 있어요.</li>" +
       "<li>상대 가게에 서면 임대료를 내요. 같은 색 가게를 모두 가지면 임대료가 2배예요.</li>" +
       "<li>🍀 행운 카드 · 🏷️ 세일 함정 · 🌙 새벽 쇼핑 · 🛒 장바구니 감옥(한 턴 쉬기) · 🏦 적금 은행(이자 5%) · 💵 월급날(+2만)</li>" +
-      "<li>돈이 모자라면 싼 가게부터 반값에 팔려요. <b>지름신을 파산시키면 승리!</b></li></ol>" +
+      "<li>돈이 모자라면 싼 가게부터 반값에 팔려요. <b>지름신을 파산시키면 승리!</b> 이길 때마다 지름신이 한 단계 강해져서 돌아와요.</li></ol>" +
       '<div class="hint">게임 돈은 진짜 돈이 아니에요. 게임 기록은 이 기기에만 저장돼요.</div>' +
       '<button class="primary" data-town="helpclose" style="margin-top:14px">알겠어요</button>';
   }
@@ -408,7 +412,10 @@
     if (a === "roll") { turn(); return; }
     if ((a === "yes" || a === "no") && pendingResolve) { var r = pendingResolve; pendingResolve = null; G.pending = null; r(a === "yes"); return; }
     if (a === "new") {
-      var prev = G; G = fresh(prev); log("🎲", G.games + "번째 게임 시작! 지름신을 파산시켜 봐요"); save(); dice = 0; draw();
+      var prev = G; G = fresh(prev);
+      log("🎲", G.games + "번째 게임 시작! 지름신을 파산시켜 봐요");
+      if (foeBonus(prev)) log("👹", "지름신 Lv." + foeLevel() + " · 더 강해져서 돌아왔어요 (시작 자금 +" + short(foeBonus(prev)) + "원)");
+      save(); dice = 0; draw();
     }
   }, true);
 
