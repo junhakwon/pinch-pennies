@@ -180,7 +180,7 @@
     load();
     if (G.over || G.setup) return;
     var s = realSaved(), d = s - (G.dep || 0);
-    if (d > 0) { me().cash += d; log("💰", "실제로 아낀 돈 " + won(d) + "이 내 자금으로 들어왔어요"); }
+    if (d > 0) { me().cash += d; log("💰", "실제로 아낀 돈 " + won(d) + "이 내 자금으로 들어왔어요"); G.pendNoti = (G.pendNoti || 0) + d; }
     G.dep = Math.max(G.dep || 0, s);
     var sp = spendSince(G.start), f = sp - (G.fed || 0), live = devilsAlive();
     var share = live.length ? Math.round(f * FOE_SHARE / live.length / 100) * 100 : 0;
@@ -252,11 +252,11 @@
       var withB = mine.filter(function (i) { return G.own[i].lv; }).sort(function (a, b) { return G.own[b].lv - G.own[a].lv; });
       if (withB.length) {
         var bi = withB[0], back = Math.round(GROUPS[TILES[bi].g].build / 2);
-        G.own[bi].lv--; p.cash += back;
+        G.own[bi].lv--; p.cash += back; if (p === me()) notify(back, TILES[bi].n + " - 건물 매각");
         log("🏚️", nm(p) + " " + TILES[bi].n + " 건물 한 층을 " + won(back) + "에 팔았어요");
       } else {
         var li = mine.sort(function (a, b) { return TILES[a].p - TILES[b].p; })[0], lb = Math.round(TILES[li].p / 2);
-        delete G.own[li]; p.cash += lb;
+        delete G.own[li]; p.cash += lb; if (p === me()) notify(lb, TILES[li].n + " - 땅 매각");
         log("🏚️", nm(p) + " " + TILES[li].n + " 땅을 " + won(lb) + "에 팔았어요");
       }
     }
@@ -286,6 +286,56 @@
   function reduced() { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
   function buzz(n) { try { navigator.vibrate && navigator.vibrate(n || 10); } catch (e) {} }
   function burst(list) { try { if (typeof wishBurst === "function" && !reduced()) wishBurst(list); } catch (e) {} }
+  // 💳 입출금 알림: 내 돈이 움직일 때마다 위에서 내려와요
+  var NOTI = [];
+  function notify(delta, label) {
+    if (!delta || !open) return;
+    NOTI.push([delta, label]);
+    if (NOTI.length === 1) showNoti();
+  }
+  function showNoti() {
+    var box = document.getElementById("twnoti");
+    if (!box || !NOTI.length) return;
+    var n = NOTI[0], el = document.createElement("div");
+    el.className = "nt " + (n[0] > 0 ? "in" : "out");
+    el.innerHTML = '<span class="ni">' + (n[0] > 0 ? "💰" : "💸") + '</span><span class="nb2"><b>' + (n[0] > 0 ? "+ " : "- ") + num(Math.abs(n[0])) + "원</b><small>" + esc(n[1]) + "</small></span>";
+    box.appendChild(el);
+    while (box.children.length > 3) box.removeChild(box.firstChild);
+    setTimeout(function () { NOTI.shift(); showNoti(); }, reduced() ? 400 : 700);
+    setTimeout(function () { el.classList.add("bye"); setTimeout(function () { el.remove(); }, 400); }, 2600);
+  }
+  function useName(lv) { return lv === 4 ? "호텔 이용" : lv ? "빌딩 이용" : "땅 이용"; }
+
+  // 😭 내 땅에 걸린 악마의 한마디 (100개를 한 바퀴씩 돌려 써요)
+  var SAYS = ["안돼 ㅠㅠ", "하필 여기야?", "내 지갑…", "임대료 실화냐", "아 망했다", "이건 사기야!", "왜 하필 나야", "눈물이 앞을 가린다", "다음엔 안 밟는다", "통장이 텅장 됐다",
+    "아까운 내 돈…", "이 동네 너무 비싸", "발을 잘못 디뎠어", "주사위가 날 배신했어", "이번 한 번만 봐줘", "할인은 안 돼?", "카드 되죠? 할부로…", "아니 이게 얼마야", "집주인 너무해", "월세 깎아줘요",
+    "으악 돈 나간다", "지갑이 운다", "오늘 운세 최악", "다시 굴리면 안 돼?", "내 땅이었어야 했는데", "괜히 왔다", "여기 함정이었어", "숨만 쉬어도 돈 나가네", "이 동네 물가 무엇", "영수증 주세요… ㅠ",
+    "현금이 없는데", "나 오늘 굶어야 해", "배달 시킬 돈인데", "커피 열 잔 값이다", "이건 반칙이야", "기억해 둘 거야", "복수할 거야 😤", "잠깐, 다시 계산해 봐", "이 정도면 도둑이야", "어쩐지 불길하더라",
+    "조용히 지나가고 싶었는데", "발밑을 봤어야 했어", "건물주 부럽다", "나도 땅 살 걸", "돈이 녹는다", "내 적금 깨야 하나", "지름신도 울고 간다", "오늘은 여기까지…", "머리가 하얘졌어", "피 같은 내 돈",
+    "이건 너무 아파", "할부 되나요?", "외상은 안 돼?", "다음 달에 낼게", "영혼까지 털렸다", "텅장 인증", "잔고야 미안해", "그냥 지나가게 해줘", "문 좀 열어줘 ㅠ", "입장료가 이 가격?",
+    "호텔은 너무하잖아", "빌딩 왜 이렇게 높아", "이 동네 다신 안 와", "길을 잘못 들었어", "내비가 여길 왜…", "운이 없어도 너무 없어", "하늘도 무심하시지", "망했어요", "돈이 사라졌어요", "내 돈 돌려내",
+    "이건 꿈이야", "주사위 바꿔줘", "다음엔 꼭 피한다", "오늘 지출 폭발", "가계부 찢고 싶다", "무지출은 글렀다", "차라리 감옥이 낫겠다", "은행 어디 있어 ㅠ", "월급날 언제야", "손이 떨린다",
+    "지갑 다이어트 강제 시작", "이 집 맛집이었나", "비싸도 너무 비싸", "이게 부동산의 힘…", "졌다, 이번엔", "잊지 않겠다", "두고 보자", "너 땅 언제 샀어?", "몰래 산 거 아니야?", "나도 독점할 거야",
+    "가슴이 아프다", "이 맛에 땅 사는구나", "잠깐만, 화장실 좀…", "오늘따라 왜 이래", "계산이 안 맞아", "내 카드 정지될 듯", "엄마한테 혼나겠다", "이건 진짜 아니야", "숨 좀 쉬자", "ㅠㅠㅠㅠ"];
+  var SAY_Q = [];
+  try { SAY_Q = JSON.parse(LS.get("pp-town-sayq") || "[]") || []; } catch (e) { SAY_Q = []; }
+  function nextSay() {
+    if (!SAY_Q.length) {
+      SAY_Q = SAYS.map(function (x, k) { return k; });
+      for (var k = SAY_Q.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), tmp = SAY_Q[k]; SAY_Q[k] = SAY_Q[j]; SAY_Q[j] = tmp; }
+    }
+    var idx = SAY_Q.shift();
+    LS.set("pp-town-sayq", JSON.stringify(SAY_Q));
+    return SAYS[idx] || SAYS[0];
+  }
+  function say(p) {
+    var box = document.getElementById("twsay");
+    if (!box || !open) return;
+    box.innerHTML = '<div class="sy"><span>' + p.e + "</span><b>" + esc(nextSay()) + "</b></div>";
+    var el = box.firstChild;
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 2000);
+  }
+
   function fx(pos, label, delta) {
     if (!delta || !open) return;
     var tile = document.querySelector('[data-town-tile="' + pos + '"]');
@@ -302,13 +352,13 @@
     for (var s = 0; s < steps; s++) {
       p.pos = (p.pos + 1) % N;
       draw();
-      if (p.pos === 0) { p.cash += payday(); log(p === me() ? "💵" : p.e, nm(p) + " 월급날 +" + short(payday()) + "원"); fx(0, p.e, payday()); }
+      if (p.pos === 0) { p.cash += payday(); if (p === me()) notify(payday(), "월급날"); else fx(0, p.e, payday()); log(p === me() ? "💵" : p.e, nm(p) + " 월급날 +" + short(payday()) + "원"); }
       if (p === me()) buzz(6);
       await sleep(fast ? 90 : 150);
     }
   }
   async function jumpTo(p, idx) {
-    if (idx < p.pos) { p.cash += payday(); log("💵", nm(p) + " 월급날 +" + short(payday()) + "원"); }
+    if (idx < p.pos) { p.cash += payday(); if (p === me()) notify(payday(), "월급날"); log("💵", nm(p) + " 월급날 +" + short(payday()) + "원"); }
     p.pos = idx; draw(); await sleep(250);
     await landInner(p);
   }
@@ -321,7 +371,7 @@
     var c0 = G.pl.map(function (x) { return x.cash; }), owned0 = Object.keys(G.own).length;
     await landInner(p);
     draw();
-    G.pl.forEach(function (x, k) { if (!x.out) fx(x.pos, x.e, x.cash - c0[k]); });
+    G.pl.forEach(function (x, k) { if (k && !x.out) fx(x.pos, x.e, x.cash - c0[k]); });
     if (p === me() && Object.keys(G.own).length > owned0) burst(["📜", "✨", "🔑"]);
   }
 
@@ -333,7 +383,7 @@
         var pr = price(i);
         if (isMe) {
           if (p.cash >= pr && await ask("buy", i)) {
-            p.cash -= pr; G.own[i] = { by: 0, lv: 0 }; unlock("first");
+            p.cash -= pr; G.own[i] = { by: 0, lv: 0 }; unlock("first"); notify(-pr, t.n + " - 부지 구입");
             log("📜", t.n + " 땅을 " + won(pr) + "에 샀어요" + (groupFull(t.g, 0) ? " · " + GROUPS[t.g].name + " 독점! 이제 🏗️ 빌딩을 올릴 수 있어요" : ""));
             if (groupFull(t.g, 0)) unlock("mono");
             buzz(20);
@@ -349,22 +399,24 @@
         var owner = G.pl[o.by], r = rent(i);
         if (owner === me()) { rec("rentIn", r); rec("bestRent", r, "max"); if (r >= 100000) unlock("bigrent"); }
         pay(p, owner, r, nm(p) + " → " + nm(owner) + " " + t.n + " " + LV_NAME[o.lv || 0] + " 임대료 " + won(r));
+        if (owner === me()) { notify(r, t.n + " - " + useName(o.lv || 0)); say(p); }
+        else if (isMe) notify(-r, t.n + " - " + useName(o.lv || 0));
         if (owner === me()) { buzz(30); burst(["🪙", "💰"]); }
       }
     } else if (t.t === "chance") {
       await chance(p);
     } else if (t.t === "bill") {
       var amt = Math.max(10000, Math.round(p.cash * 0.1 / 1000) * 1000) * (todayEvent().billMul || 1);
-      pay(p, null, amt, nm(p) + " 카드값 청구서 " + won(amt));
+      pay(p, null, amt, nm(p) + " 카드값 청구서 " + won(amt)); if (isMe) notify(-amt, "카드값 청구서");
     } else if (t.t === "night") {
-      pay(p, null, 20000, nm(p) + " 새벽 쇼핑으로 20,000원");
+      pay(p, null, 20000, nm(p) + " 새벽 쇼핑으로 20,000원"); if (isMe) notify(-20000, "새벽 쇼핑");
     } else if (t.t === "jail") {
       p.jail = 1; log("🛒", nm(p) + " 장바구니 감옥에서 한 턴 쉬어요");
     } else if (t.t === "bank") {
       if (isMe) {
         G.cnt = G.cnt || {}; G.cnt.bank = (G.cnt.bank || 0) + 1; if (G.cnt.bank >= 3) unlock("bank");
         var rate = todayEvent().bankRate || 0.05, it = Math.min(rate > 0.05 ? 60000 : 30000, Math.max(2000, Math.round(p.cash * rate / 100) * 100));
-        p.cash += it; log("🏦", "적금 이자 " + won(it) + "을 받았어요");
+        p.cash += it; log("🏦", "적금 이자 " + won(it) + "을 받았어요"); notify(it, "적금 은행 - 이자");
       } else log(p.e, nm(p) + "은 은행이 무서워서 그냥 지나가요");
     } else if (t.t === "rest") {
       log("🌳", nm(p) + " 한강공원에서 쉬어요");
@@ -378,11 +430,11 @@
     G.card = { e: c[0], n: title, who: isMe ? "🍀 행운 카드" : p.e + " " + p.n + "의 카드" }; draw(); await sleep(900);
     if (isMe) { rec("cards", 1); if ((G.rec.cards || 0) >= 10) unlock("lucky"); }
     if (typeof v === "number") {
-      if (v >= 0) { if (isMe) v += todayEvent().cardBonus || 0; p.cash += v; log(c[0], title + " +" + num(v)); }
-      else pay(p, null, -v, title + " " + num(v));
+      if (v >= 0) { if (isMe) { v += todayEvent().cardBonus || 0; notify(v, "행운 카드 - " + c[1]); } p.cash += v; log(c[0], title + " +" + num(v)); }
+      else { pay(p, null, -v, title + " " + num(v)); if (isMe) notify(v, "행운 카드 - " + c[1]); }
     } else if (v === "apgu") { log(c[0], title); G.card = null; await jumpTo(p, 29); }
     else if (v === "bank") { log(c[0], title); G.card = null; await jumpTo(p, BANK); }
-    else if (v === "go") { log(c[0], title); p.pos = 0; p.cash += payday(); log("💵", nm(p) + " 월급날 +" + short(payday()) + "원"); }
+    else if (v === "go") { log(c[0], title); p.pos = 0; p.cash += payday(); notify(payday(), "월급날"); log("💵", nm(p) + " 월급날 +" + short(payday()) + "원"); }
     else if (v === "jail") { log(c[0], title); p.pos = JAIL; p.jail = 1; }
     else if (v === "fight") { log(c[0], title); devilsAlive().forEach(function (d) { pay(d, null, 30000, null); }); }
     else if (v === "freebuild") {
@@ -391,11 +443,11 @@
         var bi = mine.sort(function (a, b) { return TILES[b].p - TILES[a].p; })[0];
         G.own[bi].lv = (G.own[bi].lv || 0) + 1; unlock("build"); if (G.own[bi].lv === 4) unlock("hotel");
         log(c[0], TILES[bi].n + "에 " + LV_NAME[G.own[bi].lv] + " 공짜로 완공!");
-      } else { p.cash += 20000; log(c[0], "아직 땅이 없어서 대신 2만 원을 받았어요"); }
+      } else { p.cash += 20000; notify(20000, "행운 카드 - 공사 지원금"); log(c[0], "아직 땅이 없어서 대신 2만 원을 받았어요"); }
     } else if (v === "today") {
       var z = false;
       try { z = challenge(ENTRIES, TODAY, SET.exclude).todayZero; } catch (e) {}
-      var b = z ? 30000 : 5000; p.cash += b; log(c[0], (z ? "오늘 아직 무지출! " : "무지출은 아니지만 ") + "+" + num(b));
+      var b = z ? 30000 : 5000; p.cash += b; notify(b, "행운 카드 - 무지출 보너스"); log(c[0], (z ? "오늘 아직 무지출! " : "무지출은 아니지만 ") + "+" + num(b));
     }
     G.card = null;
   }
@@ -455,7 +507,7 @@
         dice = await rollAnim();
         var dbl = dice[0] === dice[1];
         log("🎲", "주사위 " + dice[0] + " + " + dice[1] + " = " + (dice[0] + dice[1]) + (dbl ? " · 더블! 보너스 +1만" : ""));
-        if (dbl) { M.cash += 10000; fx(M.pos, M.e, 10000); }
+        if (dbl) { M.cash += 10000; notify(10000, "더블 보너스"); }
         await move(M, dice[0] + dice[1]); await land(M);
       }
       for (var k = 1; k < G.pl.length && !G.over; k++) {
@@ -498,13 +550,13 @@
     var M = me(), c = buildCost(i);
     if (busy || G.over || buildable(0).indexOf(i) < 0) return;
     if (M.cash < c) { toast("건설비 " + won(c) + "이 부족해요"); return; }
-    M.cash -= c; G.own[i].lv = (G.own[i].lv || 0) + 1;
+    M.cash -= c; G.own[i].lv = (G.own[i].lv || 0) + 1; notify(-c, TILES[i].n + " - " + (G.own[i].lv === 4 ? "호텔 건설" : "빌딩 " + G.own[i].lv + "채째 건설"));
     unlock("build"); if (G.own[i].lv === 4) unlock("hotel");
     log(G.own[i].lv === 4 ? "🏨" : "🏢", TILES[i].n + "에 " + LV_NAME[G.own[i].lv] + " 완공 · 임대료 " + won(rent(i)));
     buzz(25); burst(G.own[i].lv === 4 ? ["🏨", "✨", "🎉"] : ["🏢", "✨"]);
     if (!buildable(0).length) building = false;
     save(); draw();
-    fx(i, "🏗️", -c);
+
   }
 
   // ── 화면 ──
@@ -516,26 +568,27 @@
   }
   function pyLabel(py) { return py >= 10000 ? (Math.round(py / 1000) / 10) + "억" : num(py) + "만"; }
   function bldHTML(lv) { return lv === 4 ? "🏨" : lv ? new Array(lv + 1).join("🏢") : ""; }
+  var SP_BG = { go: "#d9f6e2", jail: "#ffe1dc", bank: "#dce8ff", rest: "#e3f6e9", chance: "#fff3c4", bill: "#ffe4ef", night: "#ebe5ff" };
   function tileHTML(i) {
     var t = TILES[i], p = rc(i), o = G.own[i], corner = CORNERS.indexOf(i) >= 0, owner = o ? G.pl[o.by] : null, cb = building && buildable(0).indexOf(i) >= 0;
-    var cls = "tw-t" + (t.t === "p" ? " prop" : " sp") + (corner ? " corner" : "") + (cb ? " canbuild" : "");
-    var style = "grid-row:" + p[0] + ";grid-column:" + p[1] + (owner ? ";box-shadow:inset 0 0 0 2.5px " + owner.c : "");
+    var cls = "tw-t" + (t.t === "p" ? " prop" : " sp") + (corner ? " corner" : "") + (cb ? " canbuild" : "") + (owner ? " owned" : "");
+    var style = "grid-row:" + p[0] + ";grid-column:" + p[1] + (t.g ? ";--gc:" + GROUPS[t.g].c : ";--sb:" + (SP_BG[t.t] || "#f7f4ec")) + (owner ? ";--oc:" + owner.c : "");
     var full = o && groupFull(t.g, o.by);
-    var band = t.g ? '<i class="band' + (full ? " full" : "") + '" style="background:' + GROUPS[t.g].c + '"></i>' : "";
     var body = t.t === "p"
-      ? '<span class="tn">' + t.n + '</span><span class="tb">' + (o ? bldHTML(o.lv || 0) : "") + '</span><span class="tp"' + (owner ? ' style="color:' + owner.c + '"' : "") + ">" + (o ? short(rent(i)) : short(price(i))) + "</span>"
+      ? '<div class="th">' + (full ? "★" : "") + t.n + '</div><div class="tbd">' + (o && o.lv ? '<span class="tb">' + bldHTML(o.lv) + "</span>" : "") +
+        '<span class="tp">' + (o ? short(rent(i)) : short(price(i))) + "</span></div>" + (owner ? '<span class="own">' + owner.e + "</span>" : "")
       : '<span class="te">' + t.e + '</span><span class="tn">' + (t.s || t.n) + "</span>";
     var here = G.setup ? [] : G.pl.filter(function (x) { return !x.out && x.pos === i; });
-    var toks = here.map(function (x, n) { return '<span class="tok t' + n + '">' + x.e + "</span>"; }).join("");
+    var toks = here.map(function (x, n) { return '<span class="tok t' + n + '" style="--pc:' + x.c + '">' + x.e + "</span>"; }).join("");
     var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 아파트 평당 약 " + pyLabel(t.py) + "원 → 땅값 " + won(price(i)) + " · 건설비 " + won(buildCost(i)) + (o ? " · " + owner.n + " " + LV_NAME[o.lv || 0] + " · 임대료 " + won(rent(i)) : "") : "");
     return '<div class="' + cls + '" style="' + style + '" role="listitem" aria-label="' + esc(tip + (here.length ? " · 여기: " + here.map(function (x) { return x.n; }).join(", ") : "")) + '" data-tip="' + esc(tip) + '" data-town-tile="' + i + '"' +
-      (cb ? ' data-town="b' + i + '"' : "") + ">" + band + body + toks + "</div>";
+      (cb ? ' data-town="b' + i + '"' : "") + ">" + body + toks + "</div>";
   }
   function playersHTML() {
     return '<div class="tw-pl">' + G.pl.map(function (p, k) {
       var props = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }), blds = props.reduce(function (a, i) { return a + (G.own[i].lv || 0); }, 0);
-      return '<div class="pl' + (p.out ? " out" : "") + (G.turnOf === k && busy ? " now" : "") + '" style="--pc:' + p.c + '"><span>' + p.e + " " + p.n + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
-        (p.out ? "파산" : short(p.cash) + "원") + "</b><small>" + (p.out ? "💀" : "땅 " + props.length + (blds ? " · 🏢 " + blds : "") + (p.jail ? " · 🛒" : "")) + "</small></div>";
+      return '<div class="pl' + (p.out ? " out" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"><i class="av">' + (p.out ? "💀" : p.e) + '</i><div class="pm"><span>' + p.n + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
+        (p.out ? "파산" : short(p.cash) + "원") + "</b><small>" + (p.out ? "탈락" : "땅 " + props.length + (blds ? " · 🏢" + blds : "") + (p.jail ? " · 🛒" : "")) + "</small></div></div>";
     }).join("") + "</div>";
   }
   function panelHTML() {
@@ -636,13 +689,14 @@
     if (G.newsDay !== TODAY && !G.over && !G.setup) { var ev = todayEvent(); G.newsDay = TODAY; log("📰", "오늘의 동네 소식 · " + ev.n + " (" + ev.d + ")"); save(); }
     var root = document.getElementById("town");
     if (!root) { root = document.createElement("div"); root.id = "town"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "티끌 타운"); document.body.appendChild(root); }
-    root.innerHTML = '<div id="twbody"></div><div id="twdice" aria-hidden="true"><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div></div>';
+    root.innerHTML = '<div id="twbody"></div><div id="twdice" aria-hidden="true"><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div></div><div id="twnoti" aria-live="polite"></div><div id="twsay" aria-live="polite"></div>';
     document.body.classList.add("town-open");
     draw();
+    if (G.pendNoti) { var pn = G.pendNoti; G.pendNoti = 0; save(); setTimeout(function () { notify(pn, "실제로 아낀 돈 입금"); }, 400); }
     if (!LS.get("pp-town-help2")) { LS.set("pp-town-help2", "1"); setTimeout(showHelp, 300); }
   }
   function closeTown() {
-    open = false; building = false; document.body.classList.remove("town-open");
+    open = false; building = false; NOTI = []; document.body.classList.remove("town-open");
     var root = document.getElementById("town"); if (root) root.innerHTML = "";
     if (typeof renderApp === "function") renderApp();
   }
@@ -798,7 +852,55 @@
     ".sh{background:var(--fill);border-radius:10px;padding:8px 2px;text-align:center}.sh span{font-size:20px;filter:grayscale(1);opacity:.35}.sh small{display:block;font-size:10.5px;color:var(--text3);margin-top:2px;line-height:1.25}",
     ".sh.on span{filter:none;opacity:1}.sh.on small{color:var(--text);font-weight:600}",
     ".tw-more summary{font-weight:600;color:var(--text2)}.tw-more div{display:flex;gap:6px;padding:4px 0;border-top:1px solid var(--line)}",
-    "@media (prefers-reduced-motion: reduce){.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}"
+    "@media (prefers-reduced-motion: reduce){.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
+    // ── v72 밤의 도시 테마 ──
+    "#town{background:radial-gradient(130% 70% at 50% 0%,#2a3a78 0%,#141c3d 55%,#0b1026 100%);color:#eef1f8;--card:#1c2549;--text:#eef1f8;--text2:#aab3c9;--text3:#7f89a3;--line:rgba(255,255,255,.08);--fill:rgba(255,255,255,.07);--press:rgba(255,255,255,.12)}",
+    "#town .iconbtn{color:#cfd6e8}.tw-top b{font-size:20px;letter-spacing:-.5px}.tw-top small{color:#aab3c9}",
+    ".tw-news{background:rgba(255,211,77,.1);box-shadow:inset 0 0 0 1px rgba(255,211,77,.35);color:#ffeaa8}",
+    ".tw-board{background:linear-gradient(160deg,#30418a,#1a2350);padding:4px;gap:3px;border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.1)}",
+    ".tw-t{background:#fff;border-radius:8px;padding:0;justify-content:flex-start;box-shadow:0 2px 0 rgba(0,0,0,.22)}",
+    ".tw-t.sp{background:var(--sb);justify-content:center;gap:1px}.tw-t.sp .te{font-size:clamp(15px,4.4vw,22px)}.tw-t.sp .tn{font-size:clamp(8px,2.2vw,10.5px);color:#3d4b42}",
+    ".tw-t.corner .te{font-size:clamp(18px,5.4vw,26px)}.tw-t.corner{box-shadow:0 2px 0 rgba(0,0,0,.22),inset 0 0 0 2px rgba(255,255,255,.7)}",
+    ".tw-t .th{width:100%;background:var(--gc);color:#fff;font-size:clamp(8.5px,2.45vw,11.5px);font-weight:800;text-align:center;padding:3px 1px 2px;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.25);line-height:1.15}",
+    ".tw-t .tbd{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%}",
+    ".tw-t .tp{font-size:clamp(9px,2.6vw,12px);font-weight:800;color:#25304a;font-variant-numeric:tabular-nums}",
+    ".tw-t .tb{font-size:clamp(8px,2.2vw,11px);letter-spacing:-2px}",
+    ".tw-t.owned{background:color-mix(in srgb,var(--oc) 15%,#fff);box-shadow:inset 0 -3px 0 var(--oc),0 2px 0 rgba(0,0,0,.22)}.tw-t.owned .tp{color:var(--oc)}",
+    ".tw-t .own{position:absolute;left:1px;bottom:2px;font-size:9px;line-height:1}",
+    ".tw-t.canbuild{animation:glow2 .8s ease-in-out infinite alternate}@keyframes glow2{from{box-shadow:0 0 0 2px #ffd34d}to{box-shadow:0 0 0 3px #fff,0 0 14px #ffd34d}}",
+    ".tok{width:clamp(17px,4.8vw,22px);height:clamp(17px,4.8vw,22px);border-radius:50%;background:#fff;display:grid;place-items:center;font-size:clamp(11px,3.2vw,15px);box-shadow:0 0 0 2px var(--pc),0 2px 5px rgba(0,0,0,.4);filter:none;z-index:2}",
+    ".tok.t0{bottom:2px;left:auto;right:2px}.tok.t1{bottom:2px;right:auto;left:2px}.tok.t2{top:16px;right:2px;left:auto}.tok.t3{top:16px;left:2px}",
+    ".tw-center{background:rgba(255,255,255,.97);border-radius:14px;padding:8px;gap:7px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}",
+    ".tw-pl{gap:5px}",
+    ".pl{display:flex;align-items:center;gap:6px;background:#f3f5fa;border-radius:12px;padding:5px 6px;box-shadow:none;transition:box-shadow .2s,background .2s}",
+    ".pl .av{font-style:normal;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:16px;flex:none;box-shadow:0 0 0 2px var(--pc)}",
+    ".pl .pm{min-width:0;flex:1;line-height:1.15}.pl .pm span{display:block;font-size:10.5px;color:#5b6475;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".pl .pm b{display:block;font-size:14px;color:#151b2b;text-align:left;letter-spacing:-.3px}.pl .pm small{display:block;font-size:9.5px;color:#8a93a6}",
+    ".pl.now{background:#fff;box-shadow:0 0 0 2px var(--pc),0 0 14px color-mix(in srgb,var(--pc) 45%,transparent)}",
+    ".pl.out{opacity:.4}",
+    ".tw-roll .primary{height:46px;border-radius:14px;background:linear-gradient(180deg,#ffdb5c,#ffb300);color:#3b2a00;font-weight:800;font-size:15px;box-shadow:0 4px 0 #c98700;transition:transform .08s}",
+    ".tw-roll .primary:active{transform:translateY(3px);box-shadow:0 1px 0 #c98700}.tw-roll .primary:disabled{background:#dfe3ea;color:#8a93a6;box-shadow:none}",
+    ".buildbtn{height:46px;width:48px;border-radius:14px;background:linear-gradient(180deg,#5fe3c8,#1fb497);box-shadow:0 4px 0 #13806b}",
+    ".die{font-size:30px}",
+    ".tw-btns .primary{border-radius:12px}.tw-ask{background:#f6f8fc;border-radius:12px;padding:8px}",
+    ".tw-log{font-size:11px;color:#4b5568}.tw-log div:first-child{color:#151b2b}",
+    ".tw-earn,.tw-pf,.tw-shelf,.tw-more{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}",
+    ".tw-fx{text-shadow:0 1px 0 rgba(0,0,0,.6),0 0 8px rgba(0,0,0,.4)}.tw-fx.up{color:#5cf09a}.tw-fx.down{color:#ff8a80}",
+    // 입출금 알림
+    "#twnoti{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,420px);z-index:70;display:flex;flex-direction:column;gap:6px;pointer-events:none}",
+    ".nt{display:flex;align-items:center;gap:12px;background:rgba(18,22,38,.93);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border-radius:18px;padding:11px 14px;box-shadow:0 12px 30px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.08);animation:ntin .38s cubic-bezier(.2,.8,.2,1)}",
+    ".nt .ni{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:rgba(255,255,255,.1);flex:none}",
+    ".nt .nb2{min-width:0}.nt b{display:block;font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}.nt.in b{color:#5cf09a}.nt.out b{color:#ff8a80}",
+    ".nt small{display:block;font-size:12.5px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".nt.bye{animation:ntout .4s ease forwards}",
+    "@keyframes ntin{from{opacity:0;transform:translateY(-24px) scale(.96)}to{opacity:1;transform:none}}@keyframes ntout{to{opacity:0;transform:translateY(-14px)}}",
+    // 악마의 한마디
+    "#twsay{position:fixed;inset:0;display:grid;place-items:center;z-index:65;pointer-events:none}",
+    ".sy{text-align:center;animation:syin 2s ease forwards;padding:0 24px}",
+    ".sy span{display:block;font-size:44px;filter:grayscale(.3)}",
+    ".sy b{display:block;font-size:clamp(30px,10vw,48px);font-weight:900;color:rgba(170,175,188,.95);letter-spacing:-1.5px;line-height:1.15;text-shadow:0 3px 18px rgba(0,0,0,.45);word-break:keep-all}",
+    "@keyframes syin{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.07)}22%{transform:scale(1)}70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-26px)}}",
+    "@media (prefers-reduced-motion: reduce){.nt,.nt.bye{animation:none}.sy{animation:syfade 2s linear forwards}@keyframes syfade{0%,75%{opacity:1}100%{opacity:0}}}"
   ].join("\n");
   document.head.appendChild(css);
 
