@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 30000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
+  var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
   // 땅값 = 아파트 평당 시세(만 원)의 1/1000 (예: 평당 1억 4천 → 14만 원). 2024~2025년 보도 기준 대략값이에요.
@@ -88,7 +88,7 @@
     { e: "🚇", n: "출근길 대란", d: "업무 지구 임대료 1.5배", rentMul: { D: 1.5 } },
     { e: "🏡", n: "부동산 침체", d: "모든 땅값 20% 할인", priceAll: 0.8 },
     { e: "💎", n: "부촌 급매", d: "부촌 땅값 30% 할인", priceMul: { F: 0.7 } },
-    { e: "💵", n: "보너스 달", d: "월급날 +5만 원", payday: 50000 },
+    { e: "💵", n: "보너스 달", d: "월급날 +4만 원", payday: 40000 },
     { e: "🏦", n: "적금 특판", d: "적금 은행 이자 10%", bankRate: 0.1 },
     { e: "🧾", n: "연말정산 폭탄", d: "카드값 청구서 2배", billMul: 2 },
     { e: "😴", n: "악마들 늦잠", d: "악마 주사위 -2 (최소 2)", devilDice: -2 },
@@ -231,6 +231,8 @@
     return EVENTS[h % EVENTS.length];
   }
   function price(i) { var t = TILES[i], ev = todayEvent(); return Math.round(t.p * ((ev.priceMul || {})[t.g] || 1) * (ev.priceAll || 1) / 1000) * 1000; }
+  // 📈 물가 상승: 이번 판에서 주사위를 굴릴 때마다 이용료·청구서가 4%씩 올라요 (판이 꼭 끝나도록)
+  function infl() { var n = Math.max(0, (G.played || 0) - ((G.base || {}).played || 0)); return 1 + n * 0.04; }
   function payday() { return todayEvent().payday || PAYDAY; }
   // 호텔 건설비 = 땅값의 2배 (만만치 않아요)
   function buildCost(i) { return Math.round(TILES[i].p * HOTEL_COST * (todayEvent().buildMul || 1) / 1000) * 1000; }
@@ -240,7 +242,7 @@
     var o = G.own[i], t = TILES[i];
     if (!o) return 0;
     // 땅: 땅값의 15% (같은 색 독점이면 2배) · 호텔: 땅값의 1.2배
-    var r = o.lv ? t.p * HOTEL_RENT : t.p * 0.15 * (groupFull(t.g, o.by) ? 2 : 1);
+    var r = (o.lv ? t.p * HOTEL_RENT : t.p * 0.15 * (groupFull(t.g, o.by) ? 2 : 1)) * infl();
     r *= ((todayEvent().rentMul || {})[t.g] || 1) * (G.mode === "quick" ? 1.5 : 1);
     return Math.round(r / 100) * 100;
   }
@@ -308,6 +310,7 @@
     log("💀", nm(p) + " 파산! 땅이 모두 시장에 나왔어요");
     if (creditor === me()) unlock("kill");
     burst([p.e, "💥", "✨"]);
+    if (devilsAlive().length >= 2) formAlliance(!G.ally);
     if (!devilsAlive().length) {
       var nUsed = (G.played || 0) - ((G.base || {}).played || 0);
       G.over = "win"; G.wins = (G.wins || 0) + 1; setTimeout(function () { sfx("win"); }, 300);
@@ -315,6 +318,41 @@
       rec("fastest", nUsed, "min");
       log("🏆", "악마를 모두 파산시켰어요! 티끌 타운을 지켜냈어요");
     }
+  }
+
+  // 👿 악마 연합: 악마 하나가 파산하면 남은 악마들이 가장 부자인 악마(대장)에게 몰아줘요
+  var ALLY_TALK = ["형님 받으세요!", "인간만 잡으면 돼", "우리끼리 싸우지 말자", "대장 몰아주기 가즈아", "이 땅 형님 거예요", "인간 파산시키자 😈"];
+  function devWorth(p) { var k = pi(p), w = p.cash; Object.keys(G.own).forEach(function (i) { if (G.own[i].by === k) w += TILES[i].p * (G.own[i].lv ? 1 + HOTEL_COST : 1); }); return w; }
+  function formAlliance(first) {
+    var live = devilsAlive();
+    if (live.length < 2) { G.ally = null; return; }
+    var lead = live.slice().sort(function (a, b) { return devWorth(b) - devWorth(a); })[0];
+    G.ally = { leader: pi(lead) };
+    var others = live.filter(function (x) { return x !== lead; }).map(function (x) { return x.e + " " + x.n; }).join(", ");
+    log("👿", (first ? "악마 연합 결성! " : "새 대장 선출! ") + others + " → 👑 " + nm(lead) + "에게 몰아줘요");
+    setTimeout(function () { sayText(lead, first ? "👿 악마 연합 결성! 인간을 막아라" : "👑 내가 새 대장이다"); }, 700);
+    toast("👿 악마 연합 " + (first ? "결성" : "재편") + " · 대장은 " + nm(lead));
+  }
+  function allyLeader() { var a = G.ally; return a && G.pl[a.leader] && !G.pl[a.leader].out ? G.pl[a.leader] : null; }
+  function isAlly(a, b) { var L = allyLeader(); return !!L && a !== me() && b !== me() && a !== b; }
+  // 부하 악마의 몰아주기: 돈 15% 바치기 + 대장이 가진 지역의 땅 넘기기
+  function tribute(P) {
+    var L = allyLeader();
+    if (!L || P === L || P.out) return false;
+    var did = false, kP = pi(P), kL = pi(L), gave = [];
+    Object.keys(G.own).forEach(function (i) {
+      var o = G.own[i], g = TILES[i].g;
+      if (o.by !== kP || o.lv) return;
+      if (groupTiles(g).some(function (x) { return G.own[x] && G.own[x].by === kL; })) { o.by = kL; gave.push(TILES[i].n); }
+    });
+    if (gave.length) { did = true; log("🤝", nm(P) + " → 👑 " + nm(L) + "에게 " + gave.join(", ") + " 땅을 넘겼어요"); }
+    if (P.cash > 30000) {
+      var amt = Math.round(P.cash * 0.15 / 1000) * 1000;
+      P.cash -= amt; L.cash += amt; did = true;
+      log("💸", nm(P) + " → 👑 " + nm(L) + " 몰아주기 " + won(amt));
+    }
+    if (did && Math.random() < 0.6) sayText(P, ALLY_TALK[Math.floor(Math.random() * ALLY_TALK.length)]);
+    return did;
   }
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, reduced() ? Math.min(ms, 40) : FAST ? Math.max(15, ms * 0.3) : ms); }); }
@@ -485,6 +523,8 @@
             log(p.e, nm(p) + " " + t.n + " 땅을 샀어요 · “" + d.talk[Math.floor(Math.random() * d.talk.length)] + "”");
           }
         }
+      } else if (o.by !== k && G.pl[o.by] && !G.pl[o.by].out && isAlly(p, G.pl[o.by])) {
+        log("🤝", nm(p) + "은 연합 악마 " + G.pl[o.by].n + "의 " + t.n + "에서 공짜로 쉬어요");
       } else if (o.by !== k && G.pl[o.by] && !G.pl[o.by].out) {
         var owner = G.pl[o.by], r = rent(i);
         if (owner === me()) { rec("rentIn", r); rec("bestRent", r, "max"); if (r >= 100000) unlock("bigrent"); }
@@ -496,10 +536,11 @@
     } else if (t.t === "chance") {
       await chance(p);
     } else if (t.t === "bill") {
-      var amt = Math.max(10000, Math.round(p.cash * 0.1 / 1000) * 1000) * (todayEvent().billMul || 1);
+      var amt = Math.round(Math.max(10000, Math.round(p.cash * 0.1 / 1000) * 1000) * (todayEvent().billMul || 1) * infl() / 100) * 100;
       pay(p, null, amt, nm(p) + " 카드값 청구서 " + won(amt)); if (isMe) notify(-amt, "카드값 청구서");
     } else if (t.t === "night") {
-      pay(p, null, 20000, nm(p) + " 새벽 쇼핑으로 20,000원"); if (isMe) notify(-20000, "새벽 쇼핑");
+      var ns = Math.round(20000 * infl() / 100) * 100;
+      pay(p, null, ns, nm(p) + " 새벽 쇼핑으로 " + won(ns)); if (isMe) notify(-ns, "새벽 쇼핑");
     } else if (t.t === "jail") {
       p.jail = 1; log("🛒", nm(p) + " 장바구니 감옥에서 한 턴 쉬어요");
     } else if (t.t === "bank") {
@@ -546,7 +587,8 @@
   function devilBuild(p) {
     var d = devilDef(p), k = pi(p), n = 0;
     for (var guard = 0; guard < 8; guard++) {
-      var can = buildable(k).filter(function (i) { return p.cash - buildCost(i) >= d.buildRes; });
+      var res = allyLeader() === p ? Math.round(d.buildRes / 2) : d.buildRes;
+      var can = buildable(k).filter(function (i) { return p.cash - buildCost(i) >= res; });
       if (!can.length) break;
       var i = can[0]; p.cash -= buildCost(i); G.own[i].lv = 1; n++;
       log(p.e, nm(p) + " " + TILES[i].n + "에 " + LV_NAME[G.own[i].lv] + " 완공 · “" + d.talk[Math.floor(Math.random() * d.talk.length)] + "”");
@@ -609,7 +651,10 @@
         var dd = rollTwo(), sum = Math.max(2, dd[0] + dd[1] + (todayEvent().devilDice || 0));
         log(P.e, nm(P) + " 주사위 " + sum);
         await move(P, sum, true); await land(P);
-        if (!P.out && !G.over && devilBuild(P)) { draw(); await sleep(250); }
+        if (!P.out && !G.over && tribute(P)) { draw(); await sleep(350); }
+        var L0 = allyLeader();
+        if (L0 && !L0.out && !G.over && devilBuild(L0)) { draw(); await sleep(250); }
+        if (!P.out && !G.over && P !== L0 && devilBuild(P)) { draw(); await sleep(250); }
       }
     } finally {
       G.turnOf = 0; busy = false; save(); draw();
@@ -697,7 +742,7 @@
   function playersHTML() {
     return '<div class="tw-pl">' + G.pl.map(function (p, k) {
       var props = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }), blds = props.reduce(function (a, i) { return a + (G.own[i].lv || 0); }, 0);
-      return '<div class="pl' + (p.out ? " out" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"><i class="av">' + (p.out ? "💀" : p.e) + '</i><div class="pm"><span>' + p.n + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
+      return '<div class="pl' + (p.out ? " out" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"><i class="av">' + (p.out ? "💀" : p.e) + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
         (p.out ? "파산" : short(p.cash) + "원") + "</b><small>" + (p.out ? "탈락" : "땅 " + props.length + (blds ? " · 🏨" + blds : "") + (p.jail ? " · 🛒" : "")) + "</small></div></div>";
     }).join("") + "</div>";
   }
@@ -751,8 +796,9 @@
     return '<small class="tw-recap">이번 판 동안 · ' + bits.join(" · ") + "</small>";
   }
   function newsHTML() {
-    var ev = todayEvent();
-    return '<div class="tw-news"><span class="nb">📰 오늘의 동네 소식</span><b>' + ev.e + " " + ev.n + "</b><small>" + ev.d + "</small></div>";
+    var ev = todayEvent(), f = G.setup || G.over ? 1 : infl();
+    return '<div class="tw-news"><span class="nb">📰 오늘의 동네 소식</span><b>' + ev.e + " " + ev.n + "</b><small>" + ev.d + "</small>" +
+      (f > 1.001 ? '<span class="infl" data-tip="주사위를 굴릴 때마다 이용료·청구서가 4%씩 올라요">📈 물가 ×' + f.toFixed(2) + "</span>" : "") + "</div>";
   }
   // 📜 토지 권리증: 내가 산 땅마다 작은 종이 한 장
   function deedHTML(i, big) {
@@ -766,6 +812,7 @@
       '<div class="dr"><span>땅값</span><b>' + won(t.p) + '</b></div><i class="dl"></i>' +
       row("l", "땅 이용료", land) + row("m", "독점 이용료", mono) + row("h", "🏨 호텔 이용료", hotel) +
       '<div class="dr"><span>호텔 건설비</span><b>' + won(Math.round(t.p * HOTEL_COST)) + "</b></div></div>" +
+      (infl() > 1.001 && !G.setup ? '<div class="dr" style="padding:0 9px"><span>📈 지금 물가</span><b>×' + infl().toFixed(2) + "</b></div>" : "") +
       '<div class="df"><span>티끌 타운 등기소</span><i class="stamp">등기</i></div>' +
       (o && o.lv ? '<i class="hstamp">🏨 호텔 영업 중</i>' : "") + "</div>";
   }
@@ -822,7 +869,9 @@
       "<li><b>🎲 주사위</b> 받는 법: 무지출한 날 20개 · 만 원 이하 10개 · 예산 지킨 날 10개 · 📅 출석 10개 · 🙅 참기 버튼 10개(하루 3번) · 🪙 아아 코인 1개 = 30개 · 🔋 1시간마다 10개 자동 충전(최대 50개). 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
       "<li>👹 지름신은 웬만하면 사고, 😈 할부귀신은 돈이 없어도 사고, 👺 배달마왕은 핫플·망원 라인을 노려요.</li>" +
       "<li>🤝 <b>땅 거래</b>: 호텔이 없는 악마의 땅은 웃돈(1.5·2·3배)을 주고 사들일 수 있어요. 같은 색을 완성시키는 땅은 악마가 2배로 불러요. 😈 할부귀신은 싸게, 👺 배달마왕은 아끼는 지역을 비싸게 팔아요.</li>" +
-      "<li>📰 오늘의 동네 소식이 날마다 규칙 하나를 바꿔요. 🍀 행운 카드 · 🧾 카드값 청구서 · 🌙 새벽 쇼핑 · 🛒 감옥 · 🏦 적금 은행 · 💵 월급날(+3만)</li>" +
+      "<li>👿 <b>악마 연합</b>: 악마 하나가 파산하면 남은 악마들이 가장 부자인 악마를 👑 대장으로 뽑아 몰아줘요. 부하는 돈의 15%와 대장 지역의 땅을 바치고, 악마끼리는 이용료가 공짜예요. 대장을 먼저 노려요!</li>" +
+      "<li>📈 <b>물가 상승</b>: 주사위를 굴릴 때마다 이용료·청구서가 4%씩 올라요. 숨만 쉬어도 돈 나가는 세상! 그래서 판이 꼭 끝나요.</li>" +
+      "<li>📰 오늘의 동네 소식이 날마다 규칙 하나를 바꿔요. 🍀 행운 카드 · 🧾 카드값 청구서 · 🌙 새벽 쇼핑 · 🛒 감옥 · 🏦 적금 은행 · 💵 월급날(+2만)</li>" +
       "<li>판 길이는 🗓️ 보통(하루 이틀)과 ⚡ 빠른 판(한나절 · 시작 12만 · 임대료 1.5배) 중에 골라요. 위의 ⏩ 버튼으로 악마 차례를 빨리 감을 수 있어요.</li>" +
       "<li>돈이 모자라면 건물 → 땅 순서로 반값에 팔려요. <b>악마를 모두 파산시키면 승리!</b> 이길 때마다 악마들이 한 단계 강해져요.</li></ol>" +
       '<div class="hint">게임 돈은 진짜 돈이 아니에요. 게임 기록은 이 기기에만 저장돼요.</div>' +
@@ -1044,6 +1093,7 @@
     ".tw-top{display:flex;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto 8px}",
     ".tw-top>div{text-align:center}.tw-top b{display:block;font-size:18px}.tw-top small{font-size:12px;color:var(--text2)}",
     ".tw-news{max-width:560px;margin:0 auto 8px;display:flex;align-items:center;gap:8px;background:#1f2a44;color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;flex-wrap:wrap}",
+    ".tw-news .infl{margin-left:auto;font-size:12px;font-weight:800;color:#ff9b8f;background:rgba(255,120,110,.15);border-radius:8px;padding:2px 7px}",
     ".tw-news .nb{font-size:11px;background:#ffd34d;color:#1f2a44;border-radius:6px;padding:2px 6px;font-weight:700}.tw-news small{color:rgba(255,255,255,.75);font-size:12px}",
     ".tw-board{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(10,1fr);gap:2px;max-width:480px;margin:0 auto;aspect-ratio:7/10;background:#2e7d4f;padding:3px;border-radius:14px}",
     ".tw-t{position:relative;background:#fbf7ec;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#1d2b22;min-width:0;padding-top:5px}",
