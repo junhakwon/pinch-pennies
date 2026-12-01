@@ -575,11 +575,11 @@
     var style = "grid-row:" + p[0] + ";grid-column:" + p[1] + (t.g ? ";--gc:" + GROUPS[t.g].c : ";--sb:" + (SP_BG[t.t] || "#f7f4ec")) + (owner ? ";--oc:" + owner.c : "");
     var full = o && groupFull(t.g, o.by);
     var body = t.t === "p"
-      ? '<div class="th">' + (full ? "★" : "") + t.n + '</div><div class="tbd">' + (o && o.lv ? '<span class="tb">' + bldHTML(o.lv) + "</span>" : "") +
-        '<span class="tp">' + (o ? short(rent(i)) : short(price(i))) + "</span></div>" + (owner ? '<span class="own">' + owner.e + "</span>" : "")
+      ? '<div class="th">' + (full ? "★" : "") + t.n + '</div><div class="tbd"><span class="tp">' + (o && o.lv ? '<i class="lvc">' + (o.lv === 4 ? "🏨" : "🏢" + o.lv) + "</i>" : "") +
+        (o ? short(rent(i)) : short(price(i))) + "</span></div>"
       : '<span class="te">' + t.e + '</span><span class="tn">' + (t.s || t.n) + "</span>";
     var here = G.setup ? [] : G.pl.filter(function (x) { return !x.out && x.pos === i; });
-    var toks = here.map(function (x, n) { return '<span class="tok t' + n + '" style="--pc:' + x.c + '">' + x.e + "</span>"; }).join("");
+    var toks = here.length ? '<div class="tks">' + here.map(function (x) { return '<span class="tok" style="--pc:' + x.c + '">' + x.e + "</span>"; }).join("") + "</div>" : "";
     var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 아파트 평당 약 " + pyLabel(t.py) + "원 → 땅값 " + won(price(i)) + " · 건설비 " + won(buildCost(i)) + (o ? " · " + owner.n + " " + LV_NAME[o.lv || 0] + " · 임대료 " + won(rent(i)) : "") : "");
     return '<div class="' + cls + '" style="' + style + '" role="listitem" aria-label="' + esc(tip + (here.length ? " · 여기: " + here.map(function (x) { return x.n; }).join(", ") : "")) + '" data-tip="' + esc(tip) + '" data-town-tile="' + i + '"' +
       (cb ? ' data-town="b' + i + '"' : "") + ">" + body + toks + "</div>";
@@ -869,7 +869,12 @@
     ".tw-t .own{position:absolute;left:1px;bottom:2px;font-size:9px;line-height:1}",
     ".tw-t.canbuild{animation:glow2 .8s ease-in-out infinite alternate}@keyframes glow2{from{box-shadow:0 0 0 2px #ffd34d}to{box-shadow:0 0 0 3px #fff,0 0 14px #ffd34d}}",
     ".tok{width:clamp(17px,4.8vw,22px);height:clamp(17px,4.8vw,22px);border-radius:50%;background:#fff;display:grid;place-items:center;font-size:clamp(11px,3.2vw,15px);box-shadow:0 0 0 2px var(--pc),0 2px 5px rgba(0,0,0,.4);filter:none;z-index:2}",
-    ".tok.t0{bottom:2px;left:auto;right:2px}.tok.t1{bottom:2px;right:auto;left:2px}.tok.t2{top:16px;right:2px;left:auto}.tok.t3{top:16px;left:2px}",
+    ".tw-t .tks{display:flex;justify-content:center;align-items:center;width:100%;flex:none;padding-bottom:2px;position:relative;z-index:2}",
+    ".tw-t .tks .tok{position:static;width:clamp(14px,4vw,18px);height:clamp(14px,4vw,18px);font-size:clamp(9px,2.7vw,12px);box-shadow:0 0 0 1.5px var(--pc),0 1px 3px rgba(0,0,0,.35)}",
+    ".tw-t .tks .tok+.tok{margin-left:-3px}",
+    ".tw-t.sp .tks{padding-bottom:0;margin-top:1px}.tw-t.sp:has(.tks) .te{font-size:clamp(12px,3.6vw,18px)}",
+    ".tw-t.prop .tbd{min-height:0;overflow:hidden}",
+    ".tw-t .lvc{font-style:normal;font-size:.78em;margin-right:2px;letter-spacing:-1px;background:color-mix(in srgb,var(--oc,#888) 22%,#fff);border-radius:4px;padding:0 2px 0 1px;vertical-align:1px}",
     ".tw-center{background:rgba(255,255,255,.97);border-radius:14px;padding:8px;gap:7px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}",
     ".tw-pl{gap:5px}",
     ".pl{display:flex;align-items:center;gap:6px;background:#f3f5fa;border-radius:12px;padding:5px 6px;box-shadow:none;transition:box-shadow .2s,background .2s}",
