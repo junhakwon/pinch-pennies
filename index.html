@@ -1300,6 +1300,8 @@ function challenge(entries, today, exclude) {
   var W = typeof WISH !== "undefined" ? WISH : [];
   var gave = W.filter(function (w) { return w.status === "gaveup"; }), saved = gave.reduce(function (a, w) { return a + (w.price || 0); }, 0);
   var ripe = W.filter(function (w) { return w.status === "bought" && w.doneAt && typeof wishReady === "function" && w.doneAt >= wishReady(w.date, w.price); });
+  var townWins = 0;
+  try { townWins = (BOOT.demo ? 0 : (JSON.parse(LS.get("pp-town") || "{}") || {}).wins) || 0; } catch (e) {}
   function b(icon, name, desc, v, t) { return { id: name, icon: icon, name: name, desc: desc, v: Math.min(v, t), t: t, got: v >= t }; }
   r.badges = [
     b("🌱", "새싹 저축러", "첫 무지출 하루", r.zeroDays, 1),
@@ -1319,7 +1321,9 @@ function challenge(entries, today, exclude) {
     b("🧾", "기록의 달인", "지출 50건 기록", entries.length, 50),
     b("🙅", "유혹 퇴치", "위시 하나 놓아주기", gave.length, 1),
     b("🍜", "짬뽕 지킴이", "놓아준 돈 차돌짬뽕 10그릇", Math.floor(saved / 8500), 10),
-    b("🍎", "인내의 열매", "위시를 다 익혀서 사기", ripe.length, 1)
+    b("🍎", "인내의 열매", "위시를 다 익혀서 사기", ripe.length, 1),
+    b("🎲", "티끌 타운 첫 승", "미니게임에서 지름신 파산시키기", townWins, 1),
+    b("🏘️", "동네 건물주", "티끌 타운 5승", townWins, 5)
   ];
   return r;
 }
