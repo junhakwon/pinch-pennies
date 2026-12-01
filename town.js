@@ -1571,11 +1571,17 @@
   var RESIST = [["☕", "커피", 4500], ["🍰", "디저트", 6000], ["🛵", "배달 음식", 20000], ["🚕", "택시", 12000], ["🛍️", "충동 쇼핑", 30000], ["🍺", "술자리 2차", 25000]];
   function coinInfo() { try { return coinStats(challenge(ENTRIES, TODAY, SET.exclude)); } catch (e) { return { avail: 0 }; } }
   var FEE = 3000, FEE_DICE = 100, FEE_NEXT = 0;
+  // 🐷 게임비 저금통: 3만 원(10판)마다 목표 달성 보너스
+  var FEE_GOAL = 30000, FEE_BONUS = 50;
+  function feeJar(tot) {
+    var n = Math.floor(tot / FEE_GOAL), inG = tot - n * FEE_GOAL;
+    return '<div class="feejar"><div class="fj-h"><span>🐷 게임비 저금통 · ' + won(tot) + (n ? " · 🏅 " + n + "번 채움" : "") + "</span><b>" + won(inG) + " / " + won(FEE_GOAL) + '</b></div><div class="fj-bar"><i style="width:' + Math.round(inG / FEE_GOAL * 100) + '%"></i></div><small>' + won(FEE_GOAL) + "을 채울 때마다 보너스 🎲 " + FEE_BONUS + "개</small></div>";
+  }
   function feeHTML(big) {
     var tot = Number(LS.get("pp-town-fee") || 0);
     return '<div class="feebox' + (big ? " big" : "") + '"><div class="fee-e">🐷</div><div><b>게임비 ' + won(FEE) + '을 내 저금통에 입금하기</b>' +
-      "<small>실제로 내 저축 통장(또는 저금통)에 " + won(FEE) + "을 넣고 눌러 주세요 · 🎲 " + FEE_DICE + "개 충전" + (tot ? " · 지금까지 게임비 저금 <b>" + won(tot) + "</b>" : "") + "</small></div>" +
-      '<button class="primary" data-town="feepaid">입금했어요</button></div>';
+      "<small>실제로 내 저축 통장(또는 저금통)에 " + won(FEE) + "을 넣고 눌러 주세요 · 🎲 " + FEE_DICE + "개 충전" + "</small></div>" +
+      '<button class="primary" data-town="feepaid">입금했어요</button></div>' + (tot ? feeJar(tot) : "");
   }
   function payFee() {
     var tot = Number(LS.get("pp-town-fee") || 0) + FEE;
@@ -1583,6 +1589,11 @@
     LS.set("pp-town-feeask", TODAY);
     G.extra = (G.extra || 0) + FEE_DICE;
     log("🐷", "게임비 " + won(FEE) + " 저금 완료 · 주사위 +" + FEE_DICE + " (게임비 저금 합계 " + won(tot) + ")");
+    if (Math.floor(tot / FEE_GOAL) > Math.floor((tot - FEE) / FEE_GOAL)) {
+      G.extra += FEE_BONUS;
+      log("🏅", "게임비 저금통 " + won(tot) + " 달성! 보너스 주사위 +" + FEE_BONUS);
+      setTimeout(function () { toast("🏅 게임비 저금 " + won(tot) + " 달성! 진짜 저축이에요 · 보너스 🎲 " + FEE_BONUS + "개"); burst(["🏅", "🐷", "💰", "🎉"]); }, 1600);
+    }
     toast("🐷 " + won(FEE) + " 저금 고마워요! 🎲 " + FEE_DICE + "개 충전 · 지금까지 " + won(tot));
     sfx("coin"); burst(["🐷", "🎲", "💰"]); save(); draw();
   }
@@ -2026,6 +2037,7 @@
       '<div class="twc-t">아낀 돈으로 땅 사고 호텔 세워서<br>악마들을 파산시켜요</div></div></div>' +
       '<div class="twc-news">📰 오늘: ' + todayEvent().e + " " + todayEvent().n + " · " + todayEvent().d + "</div>" +
       '<div class="twc-row"><span>🐷 ' + (G.setup ? "새 판 준비" : short(me().cash) + "원") + "</span><span>VS " + (G.setup ? "👹😈👺" : devs) + "</span><span>🏆 " + (G.wins || 0) + "승</span></div>" +
+      (Number(LS.get("pp-town-fee") || 0) ? '<div class="twc-fee">🐷 게임비로 진짜 저금한 돈 <b>' + won(Number(LS.get("pp-town-fee") || 0)) + "</b></div>" : "") +
       '<button class="primary" data-town="open">' + (left ? "🎲 주사위 " + left + "개 굴리러 가기" : "티끌 타운 구경하기") + "</button></div>";
   };
   window.openTown = openTown;
@@ -2056,6 +2068,9 @@
     ".towncard .label{color:rgba(255,255,255,.7)}",
     ".twc-top{display:flex;gap:14px;align-items:center}.twc-e{font-size:40px}",
     ".twc-t{font-size:16px;font-weight:700;line-height:1.4;margin-top:4px}",
+    ".twc-fee{margin-top:8px;font-size:13px;color:#ffd9e6;background:rgba(255,120,170,.14);border-radius:10px;padding:8px 10px}.twc-fee b{color:#fff}",
+    ".feejar{margin-top:10px;background:var(--fill);border-radius:12px;padding:10px 12px}.fj-h{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}.fj-h span{color:var(--text2)}.fj-h b{font-size:12.5px;white-space:nowrap}",
+    ".fj-bar{height:8px;border-radius:4px;background:rgba(0,0,0,.08);margin:6px 0 4px;overflow:hidden}.fj-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ff9ec4,#f06292)}.feejar small{font-size:11px;color:var(--text3)}",
     ".twc-news{margin-top:12px;font-size:13px;background:rgba(255,211,77,.16);color:#ffe08a;border-radius:10px;padding:8px 10px;font-weight:600}",
     ".twc-row{display:flex;gap:8px;margin:12px 0 4px;font-size:13px;font-weight:600}.twc-row span{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 10px}",
     ".towncard .primary{background:#ffd34d;color:#1f2a44}",
