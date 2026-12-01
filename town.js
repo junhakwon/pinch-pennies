@@ -169,22 +169,46 @@
   async function move(who, steps) {
     for (var s = 0; s < steps; s++) {
       G[who].pos = (G[who].pos + 1) % TILES.length;
-      if (G[who].pos === 0) { G[who].cash += PAYDAY; log(who === "me" ? "💵" : "👹", WHO[who].n + " 월급날 +" + short(PAYDAY) + "원"); }
+      var payday = G[who].pos === 0;
+      if (payday) { G[who].cash += PAYDAY; log(who === "me" ? "💵" : "👹", WHO[who].n + " 월급날 +" + short(PAYDAY) + "원"); }
       draw(); buzz(6);
+      if (payday) fx(who, PAYDAY);
       await sleep(170);
     }
   }
   async function jumpTo(who, idx, viaGo) {
     if (viaGo && idx <= G[who].pos && idx !== G[who].pos) { G[who].cash += PAYDAY; log("💵", WHO[who].n + " 월급날 +" + short(PAYDAY) + "원"); }
     G[who].pos = idx; draw(); await sleep(250);
-    await land(who);
+    await landInner(who);
   }
   function ask(kind, i) {
     G.pending = { kind: kind, i: i }; draw();
     return new Promise(function (r) { pendingResolve = r; });
   }
 
+  // 돈이 오가면 말 위로 금액이 떠올라요
+  function fx(who, delta) {
+    if (!delta || !open) return;
+    var tile = document.querySelector('[data-town-tile="' + G[who].pos + '"]');
+    if (!tile) return;
+    var r = tile.getBoundingClientRect(), el = document.createElement("div");
+    el.className = "tw-fx " + (delta > 0 ? "up" : "down");
+    el.textContent = (delta > 0 ? "+" : "−") + short(Math.abs(delta));
+    el.style.left = (r.left + r.width / 2) + "px"; el.style.top = (r.top + 4) + "px";
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1300);
+  }
+  function burst(list) { try { if (typeof wishBurst === "function" && !reduced()) wishBurst(list); } catch (e) {} }
+
   async function land(who) {
+    var c0 = { me: G.me.cash, foe: G.foe.cash }, owned0 = Object.keys(G.own).length;
+    await landInner(who);
+    ["me", "foe"].forEach(function (w) { fx(w, G[w].cash - c0[w]); });
+    if (who === "me" && Object.keys(G.own).length > owned0) burst(["🏠", "✨", "🔑"]);
+    if (who === "foe" && G.me.cash > c0.me) burst(["🪙", "💰", "✨"]);
+  }
+
+  async function landInner(who) {
     var i = G[who].pos, t = TILES[i], other = who === "me" ? "foe" : "me", A = G[who];
     if (t.t === "p") {
       var o = G.own[i];
@@ -279,7 +303,7 @@
       await sleep(70);
     }
     el = document.getElementById("twdie");
-    if (el) { el.textContent = "⚀⚁⚂⚃⚄⚅"[v - 1]; el.classList.remove("spin"); }
+    if (el) { el.textContent = "⚀⚁⚂⚃⚄⚅"[v - 1]; el.classList.remove("spin"); el.classList.add("pop"); }
     buzz(15);
     return v;
   }
@@ -296,7 +320,7 @@
     var cls = "tw-t" + (t.t === "p" ? " prop" : " sp") + (corner ? " corner" : "") + (o ? " own-" + o.by : "");
     var full = o && groupFull(t.g, o.by);
     var band = t.g ? '<i class="band' + (full ? " full" : "") + '" style="background:' + GROUPS[t.g].c + '"></i>' : "";
-    var sub = t.t === "p" ? (o ? (o.lv ? '<b class="lv">' + new Array(o.lv + 1).join("▮") + "</b>" : "") + short(rent(i)) : short(t.p)) : "";
+    var sub = t.t === "p" ? (o ? (o.lv ? '<b class="lv">' + (o.lv === 3 ? "🏢" : new Array(o.lv + 1).join("🏠")) + "</b>" : "") + short(rent(i)) : short(t.p)) : "";
     var tok = (G.me.pos === i ? '<span class="tok me">🐷</span>' : "") + (G.foe.pos === i ? '<span class="tok foe">👹</span>' : "");
     var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 값 " + won(t.p) + (o ? " · " + (o.by === "me" ? "내 가게" : "지름신 가게") + " · 임대료 " + won(rent(i)) : "") : "");
     var who = (G.me.pos === i ? " · 🐷 내 말" : "") + (G.foe.pos === i ? " · 👹 지름신 말" : "");
@@ -473,7 +497,11 @@
     ".tw-t .te{font-size:clamp(14px,4.4vw,22px);line-height:1}",
     ".tw-t .tn{font-size:clamp(8px,2.3vw,11px);font-weight:700;white-space:nowrap;letter-spacing:-.4px;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis}",
     ".tw-t .tp{font-size:clamp(8px,2.2vw,10px);color:#5b6b60;font-weight:600}",
-    ".tw-t .lv{color:#2e7d4f;font-size:8px;margin-right:1px}",
+    ".tw-t .lv{font-size:8px;margin-right:1px;letter-spacing:-2px}",
+    ".tw-fx{position:fixed;z-index:60;transform:translate(-50%,0);font-weight:800;font-size:15px;pointer-events:none;text-shadow:0 1px 0 #fff,0 0 6px rgba(255,255,255,.9);animation:fxup 1.2s ease-out forwards;font-variant-numeric:tabular-nums}",
+    ".tw-fx.up{color:#11883f}.tw-fx.down{color:#d0362b}",
+    "@keyframes fxup{0%{opacity:0;transform:translate(-50%,6px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-38px) scale(1)}}",
+    ".die{transition:transform .2s}.die.pop{animation:diepop .35s ease}@keyframes diepop{0%{transform:scale(1.5)}100%{transform:none}}",
     ".tw-t.own-me{box-shadow:inset 0 0 0 2.5px #18a058}.tw-t.own-me .tp{color:#18a058}",
     ".tw-t.own-foe{box-shadow:inset 0 0 0 2.5px #e0453a}.tw-t.own-foe .tp{color:#e0453a}",
     ".tok{position:absolute;font-size:clamp(12px,3.6vw,18px);filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));animation:hop .25s ease}",
@@ -508,7 +536,7 @@
     ".pf-empty{font-size:12px;color:var(--text3);padding:4px 0}",
     ".tw-more{max-width:520px;margin:10px auto 0;background:var(--card);border-radius:12px;padding:10px 12px;font-size:13px}.tw-more summary{font-weight:600;color:var(--text2)}",
     ".tw-more div{display:flex;gap:6px;padding:4px 0;border-top:1px solid var(--line)}",
-    "@media (prefers-reduced-motion: reduce){.tok,.tw-card,.die.spin{animation:none}}"
+    "@media (prefers-reduced-motion: reduce){.tok,.tw-card,.die.spin,.die.pop,.tw-fx{animation:none}.tw-fx{display:none}}"
   ].join("\n");
   document.head.appendChild(css);
 
