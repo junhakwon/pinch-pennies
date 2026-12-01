@@ -112,7 +112,9 @@
     ["lucky", "🍀", "행운아", "행운 카드 10번 뽑기"],
     ["deal", "🤝", "협상의 달인", "악마에게서 땅 사들이기"],
     ["loan", "🦈", "상어를 이긴 자", "샤크캐피탈 대출 다 갚기"],
-    ["heir", "🧓", "뜻밖의 유산", "먼 친척의 유산 상속"]
+    ["heir", "🧓", "뜻밖의 유산", "먼 친척의 유산 상속"],
+    ["haggle", "🤏", "흥정왕", "흥정으로 15% 이상 이득 보기"],
+    ["bonk", "🔨", "상어 사냥꾼", "뿅망치로 상어 쫓아내기"]
   ];
 
   // ── 실제 데이터 연결 ──
@@ -545,7 +547,7 @@
       R(9, 9, 2, 12, "#ffd54a") + R(9, 9, 1, 12, "#e0a820") + "</svg>";
   }
   async function bonkShark() {
-    G.sharkBan = true; G.sharkNo = 0;
+    G.sharkBan = true; G.sharkNo = 0; unlock("bonk");
     sfx("bonk"); buzz(40);
     fsShow("shark", '<div class="fs-top shark-top"><b>🦈 샤크캐피탈</b><span>뿅!</span></div><div class="fs-body"><div class="bonk-stage">' + bonkSVG() +
       '<div class="pow">뿅!</div>' + sharkSVG(true) + "</div>" +
@@ -835,7 +837,7 @@
       "<h2>" + (win ? "악마들을 모두 파산시켰어요!" : "이번엔 악마들이 이겼어요") + "</h2>" +
       "<p>" + (win ? "티끌 모아 태산 · 통산 " + G.wins + "승" : (L ? "👑 " + nm(L) + "의 연합에게 졌어요" : "다음 판엔 대장부터 노려 봐요")) + "</p>" +
       '<div class="rstats">' + row("🎲", "굴린 주사위", n + "번") + row("📜", "산 땅", (g.bought || 0) + "곳") + row("🏨", "지은 호텔", (g.hotels || 0) + "채") +
-      row("💰", "받은 이용료", won(g.rin || 0)) + row("💸", "낸 이용료", won(g.rout || 0)) + row("💀", "파산시킨 악마", (g.kills || 0) + "명") + "</div>" +
+      row("💰", "받은 이용료", won(g.rin || 0)) + row("💸", "낸 이용료", won(g.rout || 0)) + row("💀", "파산시킨 악마", (g.kills || 0) + "명") + (g.haggle ? row("🤏", "흥정으로 번 돈", won(g.haggle)) : "") + (G.sharkBan ? row("🔨", "상어", "뿅망치로 쫓아냄") : "") + "</div>" +
       (z > 0 || sv > 0 ? '<div class="rreal">이번 판 동안 진짜로 · ' + [z > 0 ? "무지출 " + z + "일" : "", sv > 0 ? "아낀 돈 " + won(sv) : ""].filter(Boolean).join(" · ") + "</div>" : "") +
       zen + '<div class="rbtns"><button class="primary" data-town="resnew">' + (win ? "한 판 더 이기러 가기" : "복수전 하러 가기") + '</button><button class="ghost" data-town="resclose">판 다시 보기</button></div></div>';
     box.classList.add("on");
@@ -1712,7 +1714,7 @@
         var dd0 = devilDef(x.P), calm0 = dd0 ? dd0.calm : 0.3;
         var need = Math.max(0.1, Math.min(1.3, x.m.d + desperation(x.P) * 0.5 + (x.P.cash < 30000 ? 0.2 : 0) - calm0 * 0.3));
         var floor = Math.round(t.p * Math.max(0.3, 0.6 - 0.25 * need) / 1000) * 1000;
-        var irr = Math.min(60, x.P.irr || 0), line = "", nh = 0, yes;
+        var irr = Math.min(60, x.P.irr || 0), line = "", nh = 0, yes, pr0 = pr;
         while (true) {
           var face = irr < 35 ? "🙂" : irr < 70 ? "😤" : "😡";
           yes = await offerSheet('<div class="grab"></div><div class="title" style="font-size:20px">😰 ' + nm(x.P) + "의 급매 제안</div>" +
@@ -1746,7 +1748,8 @@
         if (yes && G.own[x.i] && G.own[x.i].by === pi(x.P) && M.cash >= pr) {
           M.cash -= pr; x.P.cash += pr; G.own[x.i] = { by: 0, lv: 0 };
           notify(-pr, t.n + " - 급매 구입"); unlock("deal"); if (groupFull(t.g, 0)) unlock("mono");
-          log("😰", nm(x.P) + "의 급매로 " + t.n + "을 " + won(pr) + "에 샀어요"); setTimeout(function () { deedPop(x.i); }, 300);
+          log("😰", nm(x.P) + "의 급매로 " + t.n + "을 " + won(pr) + "에 샀어요" + (pr < pr0 ? " · 흥정으로 −" + won(pr0 - pr) : ""));
+          if (pr < pr0) { gs("haggle", pr0 - pr); if (pr <= pr0 * 0.85) unlock("haggle"); } setTimeout(function () { deedPop(x.i); }, 300);
         } else log("🙅", nm(x.P) + "의 " + t.n + " 급매 제안을 거절했어요");
         save(); draw(); return;
       }
@@ -1758,14 +1761,38 @@
       var bidP = live.slice().sort(function (a, b) { return b.cash - a.cash; })[0], bid = Math.round(t2.p * (1.8 + Math.random() * 0.7) / 1000) * 1000;
       if (bidP.cash >= bid + 50000) {
         sayText(bidP, ["두 배 줄게, 팔래?", "호재 소식 들었지? 나한테 넘겨", "지금이 꼭지야, 팔아!", "현금 박치기 간다"][Math.floor(Math.random() * 4)]);
-        var yes2 = await offerSheet('<div class="grab"></div><div class="title" style="font-size:20px">🤑 ' + nm(bidP) + "의 웃돈 매입 제안</div>" +
-          '<div class="trade-deed">' + deedHTML(i2) + "</div>" +
-          '<div class="sub" style="text-align:center;margin:6px 0 4px">' + disOn(t2.g).e + " 호재에 악마가 몸이 달았어요 · 팔면 권리증이 넘어가요</div>" +
-          '<div class="offer-big up"><span>땅값 ' + won(t2.p) + '</span><b>' + won(bid) + "</b><small>" + (bid / t2.p).toFixed(1) + "배</small></div>" +
-          '<div class="tw-btns"><button class="primary" data-town="pofy">팔래요</button><button class="ghost" data-town="pofn">안 팔아요</button></div>');
+        // 💰 "조금 더 쳐주면 팔지도?" 역흥정: 돈 많고 몸이 단 악마일수록 더 올려 줘요
+        var dd2 = devilDef(bidP), calm2 = dd2 ? dd2.calm : 0.3, eager = Math.min(1, 0.4 + bidP.cash / 1500000 + (groupTiles(t2.g).some(function (x) { return G.own[x] && G.own[x].by === pi(bidP); }) ? 0.3 : 0));
+        var cap = Math.min(bidP.cash - 50000, Math.round(t2.p * 3.4 / 1000) * 1000), irr2 = Math.min(60, bidP.irr || 0), line2 = "", nh2 = 0, yes2, bid0 = bid;
+        while (true) {
+          var face2 = irr2 < 35 ? "🙂" : irr2 < 70 ? "😤" : "😡";
+          yes2 = await offerSheet('<div class="grab"></div><div class="title" style="font-size:20px">🤑 ' + nm(bidP) + "의 웃돈 매입 제안</div>" +
+            '<div class="trade-deed">' + deedHTML(i2) + "</div>" +
+            '<div class="sub" style="text-align:center;margin:6px 0 4px">' + disOn(t2.g).e + " 호재에 악마가 몸이 달았어요 · 팔면 권리증이 넘어가요</div>" +
+            (line2 ? '<div class="haggle-say">' + bidP.e + " " + line2 + "</div>" : "") +
+            '<div class="offer-big up"><span>땅값 ' + won(t2.p) + '</span><b>' + won(bid) + "</b><small>" + (bid / t2.p).toFixed(1) + "배" + (nh2 ? " · " + nh2 + "번 올림" : "") + "</small></div>" +
+            '<div class="irr"><span>' + face2 + " " + bidP.n + "의 짜증</span><div class=\"irrbar\"><i style=\"width:" + Math.min(100, irr2) + '%"></i></div></div>' +
+            '<div class="tw-btns"><button class="primary" data-town="pofy">팔래요</button><button class="ghost" data-town="pofn">안 팔아요</button></div>' +
+            '<button class="haggle" data-town="pofh">💰 조금 더 쳐주면 팔지도?</button>');
+          if (yes2 !== "h") break;
+          nh2++; sfx("say");
+          irr2 += Math.round(20 + 24 * (1 - eager) + Math.random() * 12 - calm2 * 8);
+          if (irr2 >= 100) {
+            bidP.irr = 60; yes2 = false;
+            sayText(bidP, ["욕심이 과하네! 안 사!", "됐다, 딴 데 알아본다", "그 값이면 금덩이를 사지!"][Math.floor(Math.random() * 3)]);
+            log("😡", nm(bidP) + "이 흥정에 질려서 " + t2.n + " 매입 제안을 거둬들였어요"); toast("😡 " + bidP.n + "이 화가 나서 제안을 거둬들였어요");
+            break;
+          }
+          var up = Math.random() < 0.3 * (1 - eager) ? 0 : eager * (0.04 + Math.random() * 0.06);
+          var nb = Math.min(cap, Math.round(bid * (1 + up) / 1000) * 1000);
+          if (nb <= bid) line2 = ["이게 내 최대야.", "더는 못 줘. 팔 거야 말 거야?", "욕심 그만 부려~"][Math.floor(Math.random() * 3)];
+          else { line2 = ["쳇… " + won(nb) + ". 이 이상은 없어.", "좋아, " + won(nb) + "! 꼭 갖고 싶거든.", "에잇, " + won(nb) + "에 넘겨!"][Math.floor(Math.random() * 3)]; bid = nb; }
+        }
+        bidP.irr = Math.max(bidP.irr || 0, irr2 - 30);
         if (yes2 && G.own[i2] && G.own[i2].by === 0 && !bidP.out) {
           bidP.cash -= bid; M.cash += bid; G.own[i2] = { by: pi(bidP), lv: 0 };
-          notify(bid, t2.n + " - 땅 매각"); log("🤑", t2.n + "을 " + nm(bidP) + "에게 " + won(bid) + "에 팔았어요");
+          notify(bid, t2.n + " - 땅 매각"); log("🤑", t2.n + "을 " + nm(bidP) + "에게 " + won(bid) + "에 팔았어요" + (bid > bid0 ? " · 흥정으로 +" + won(bid - bid0) : ""));
+          if (bid > bid0) { gs("haggle", bid - bid0); if (bid >= bid0 * 1.15) unlock("haggle"); }
         } else log("🙅", nm(bidP) + "의 " + t2.n + " 매입 제안을 거절했어요");
         save(); draw();
       }
