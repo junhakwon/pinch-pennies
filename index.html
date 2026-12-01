@@ -2567,8 +2567,8 @@ function viewHome() {
     h += "</div>";
     if (typeof townRolls === "function") {
       var tr = townRolls(), vt = by[TODAY] || 0, tl = "";
-      if (ch.todayZero) tl = "오늘 무지출로 마치면 내일 주사위 <b>2개</b>";
-      else if (vt <= 10000) tl = "1만 원 이하로 마치면 내일 주사위 <b>1개</b> · 남은 여유 " + won(10000 - vt);
+      if (ch.todayZero) tl = "오늘 무지출로 마치면 내일 주사위 <b>20개</b>";
+      else if (vt <= 10000) tl = "1만 원 이하로 마치면 내일 주사위 <b>10개</b> · 남은 여유 " + won(10000 - vt);
       if (tl || tr) h += '<button class="tipline townline" data-town="open"><span>🎲</span><span>' + (tl || "티끌 타운에서 지름신과 한판") + (tr ? " · <b>" + tr + "개</b> 굴리러 가기 ›" : "") + "</span></button>";
     }
     h += '<button class="tipline" data-act="tipnext"><span>' + TIPS[TIP_I][0] + '</span><span><b>' + esc(TIPS[TIP_I][1]) + '</b> · ' + esc(TIPS[TIP_I][2]) + '</span></button>';
