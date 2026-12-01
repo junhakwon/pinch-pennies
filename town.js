@@ -284,8 +284,12 @@
     // 땅: 땅값의 15% (같은 색 독점이면 2배) · 호텔: 땅값의 1.2배
     var r = (o.lv ? t.p * HOTEL_RENT : t.p * 0.15 * (groupFull(t.g, o.by) ? 2 : 1)) * infl();
     r *= ((todayEvent().rentMul || {})[t.g] || 1) * (G.mode === "quick" ? 1.5 : 1);
+    if (o.lv && tod() === "night") r *= 1.1;   // 🌙 밤엔 호텔 야간 할증 10%
     return Math.round(r / 100) * 100;
   }
+  // 🌗 실제 시간에 따라 보드가 새벽·낮·노을·밤으로 바뀌어요
+  function tod() { var h = new Date().getHours(); return h >= 22 || h < 5 ? "night" : h < 7 ? "dawn" : h < 17 ? "day" : h < 19 ? "sunset" : "night"; }
+  var TOD_NAME = { night: "🌙 밤 · 호텔에 불이 켜졌어요 (야간 할증 +10%)", dawn: "🌅 새벽 · 동네가 깨어나요", day: "☀️ 낮", sunset: "🌇 노을 · 퇴근길 동네" };
   // 호텔을 지을 수 있는 땅: 같은 색 지역을 모두 가졌고 아직 호텔이 없는 땅
   function buildable(owner) {
     var res = [];
@@ -819,6 +823,73 @@
     root.appendChild(d); log("🍃", "“" + q[0] + "” — " + q[1]); draw();
   }
   var WIN_DICE = 30;
+  // 💥 큰 이용료: 화면이 흔들리고 금액이 쾅 찍혀요
+  function impact(v, label) {
+    var tw = document.getElementById("town"); if (!tw || !open) return;
+    var el = document.createElement("div"); el.className = "impact " + (v > 0 ? "gain" : "loss");
+    el.innerHTML = "<b>" + (v > 0 ? "+" : "−") + num(Math.abs(v)) + "원</b><small>" + esc(label) + (v > 0 ? " · 대박!" : " · 아야!") + "</small>";
+    tw.appendChild(el); setTimeout(function () { el.remove(); }, reduced() ? 900 : 1700);
+    if (!reduced()) { tw.classList.remove("shake"); void tw.offsetWidth; tw.classList.add("shake"); setTimeout(function () { tw.classList.remove("shake"); }, 600); }
+    buzz(v > 0 ? [30, 40, 30] : 120); sfx(v > 0 ? "hotel" : "lose");
+  }
+  // 🗣️ 악마가 내 진짜 지출 내역을 보고 놀려요 (하루 한 번, 기기 안에서만)
+  function roast() {
+    if (BOOT.demo || G.setup || G.over || LS.get("pp-town-roast") === TODAY) return;
+    var live = G.pl.filter(function (p, k) { return k > 0 && !p.out; }); if (!live.length) return;
+    var P = live[Math.floor(Math.random() * live.length)], E = (typeof ENTRIES !== "undefined" && Array.isArray(ENTRIES)) ? ENTRIES : [];
+    var yd = (function () { var d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); })();
+    function top(k) { return E.filter(function (e) { return e.key === k && e.amount > 0 && !e.hidden; }).sort(function (a, b) { return b.amount - a.amount; })[0]; }
+    var tE = top(TODAY), yE = top(yd), msg;
+    function nm2(e) { return (e.item || e.cat || "어딘가").split(" / ")[0].slice(0, 14); }
+    if (tE) msg = ["오늘 " + nm2(tE) + "에 " + won(tE.amount) + " 썼더라? ㅋㅋ 그 돈이면 땅 샀지~", "방금 " + nm2(tE) + " " + won(tE.amount) + "… 우리 편 다 됐네 😈", "오늘 " + nm2(tE) + " 결제 소리 들었다! " + won(tE.amount) + " 잘 받았어~"][Math.floor(Math.random() * 3)];
+    else if (yE) msg = ["어제 " + nm2(yE) + "에 " + won(yE.amount) + "… 다 봤다 ㅋㅋ", "어제 " + nm2(yE) + " " + won(yE.amount) + " 맛있었어? 😏"][Math.floor(Math.random() * 2)];
+    else msg = ["오늘 아직 한 푼도 안 썼다고?! 무서운 놈… 😨", "무지출이라니… 우리 악마들 굶겠다 ㅠ"][Math.floor(Math.random() * 2)];
+    LS.set("pp-town-roast", TODAY);
+    var box = document.getElementById("twsay"); if (!box) return;
+    sfx("say"); box.innerHTML = '<div class="sy roast"><span>' + P.e + "</span><b>" + esc(msg) + "</b></div>";
+    var el = box.firstChild; setTimeout(function () { if (el && el.parentNode) el.remove(); }, 5200);
+  }
+  // 🎆 승리 불꽃놀이
+  function fireworks() {
+    if (reduced()) return;
+    var c = document.createElement("canvas"), W = c.width = innerWidth * 2, H = c.height = innerHeight * 2, x = c.getContext("2d"), ps = [], t0 = performance.now();
+    c.className = "fwk"; document.body.appendChild(c);
+    var cols = ["#ffd54a", "#ff6b6b", "#5cf09a", "#7fd0ff", "#ff9ec4", "#fff"];
+    function boom() {
+      var cx = W * (0.15 + Math.random() * 0.7), cy = H * (0.12 + Math.random() * 0.4), col = cols[Math.floor(Math.random() * cols.length)];
+      for (var k = 0; k < 70; k++) { var a = Math.PI * 2 * k / 70, v = 4 + Math.random() * 7; ps.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: col }); }
+      sfx("dbl");
+    }
+    var nb = 0;
+    (function f(now) {
+      var el = now - t0;
+      if (nb < 9 && el > nb * 420) { boom(); nb++; }
+      x.globalCompositeOperation = "destination-out"; x.fillStyle = "rgba(0,0,0,.22)"; x.fillRect(0, 0, W, H); x.globalCompositeOperation = "lighter";
+      ps.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.vx *= 0.985; p.l -= 0.012; if (p.l > 0) { x.globalAlpha = p.l; x.fillStyle = p.c; x.fillRect(p.x, p.y, 5, 5); } });
+      ps = ps.filter(function (p) { return p.l > 0; });
+      if (el < 5500) requestAnimationFrame(f); else c.remove();
+    })(t0);
+  }
+  // 📈 티끌 증시: 판 동안 모두의 돈 흐름
+  function stockSVG() {
+    var h = G.hist || []; if (h.length < 3) return "";
+    var Wd = 300, Ht = 110, mx = 1;
+    h.forEach(function (r) { r.forEach(function (v) { if (v > mx) mx = v; }); });
+    var lines = G.pl.map(function (p, k) {
+      var pts = h.map(function (r, j) { return (j / (h.length - 1) * Wd).toFixed(1) + "," + (Ht - (r[k] || 0) / mx * (Ht - 6) - 3).toFixed(1); }).join(" ");
+      return '<polyline points="' + pts + '" fill="none" stroke="' + (k ? p.c : "#18a058") + '" stroke-width="' + (k ? 1.6 : 2.6) + '" stroke-linejoin="round" stroke-linecap="round"' + (k ? ' stroke-dasharray="' + (k === 1 ? "0" : k === 2 ? "4 2" : "1 2") + '"' : "") + "/>";
+    }).join("");
+    var lg = G.pl.map(function (p, k) { var last = h[h.length - 1][k] || 0; return '<span><i style="background:' + (k ? p.c : "#18a058") + '"></i>' + (k ? p.e + " " + p.n : "나") + " " + (p.out ? "💀" : short(last) + "원") + "</span>"; }).join("");
+    return '<div class="pp-stock"><b>📈 티끌 증시 · 판 동안 돈의 흐름</b><svg viewBox="0 0 ' + Wd + " " + Ht + '" preserveAspectRatio="none" role="img" aria-label="플레이어별 돈의 흐름">' +
+      '<line x1="0" y1="' + (Ht - 3) + '" x2="' + Wd + '" y2="' + (Ht - 3) + '" stroke="#8a8170" stroke-width=".6"/>' + lines + '</svg><div class="pp-lg">' + lg + "</div></div>";
+  }
+  // 신문 글꼴: 처음 신문을 펼칠 때만 불러와요
+  function paperFonts() {
+    if (document.getElementById("ppfont")) return;
+    var l = document.createElement("link"); l.id = "ppfont"; l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Nanum+Myeongjo:wght@400;700;800&display=swap";
+    document.head.appendChild(l);
+  }
   // 📰 티끌 일보 호외: 판이 끝나면 이번 판 사건으로 신문 1면을 만들어요
   function paperData() {
     var g = G.gs || {}, hl = G.hl || [], win = G.over === "win", tok = G.tok || "🐷";
@@ -849,11 +920,13 @@
       '<h1 class="pp-h1">' + esc(top[0]) + '</h1><p class="pp-dek">' + esc(top[1]) + "</p>" +
       '<div class="pp-photo"><div class="pp-pic">' + (d.win ? d.tok + " 🏆" : devs + " 🎉") + '</div><small>' + (d.win ? "▲ 시상대에 선 " + esc(d.tname) + ". 악마들은 끝내 모습을 드러내지 않았다." : "▲ 축배를 드는 악마들. " + esc(d.tname) + "은 조용히 도시락을 쌌다.") + " (사진 = 티끌 일보 8비트 사진부)</small></div>" +
       '<div class="pp-cols">' + subs.map(function (x) { return '<div class="pp-art"><b>' + esc(x[0]) + "</b><p>" + esc(x[1]) + "</p></div>"; }).join("") + "</div>" +
+      stockSVG() +
       (real.length || d.fee ? '<div class="pp-real"><b>✉️ 독자 투고</b> 게임만 한 게 아니었다. ' + (real.length ? "이번 판 동안 진짜로 " + real.join(" · ") + ". " : "") + (d.fee ? "게임비로 저금한 돈은 지금까지 " + won(d.fee) + ". " : "") + "진짜 티끌이 쌓이고 있다.</div>" : "") +
       '<div class="pp-ad"><b>🦈 샤크캐피탈</b> 당일 입금 · 심사 없음 ' + (G.sharkBan ? "<s>방문 상담</s> (뿅망치 사절)" : "· 지금 전화 주세요!") + '</div>' +
       '<div class="pp-btns"><button class="primary" data-town="papershare">📤 친구에게 신문 보내기</button><button class="ghost" data-town="paperclose">닫기</button></div></div>';
   }
   function showPaper() {
+    paperFonts();
     var b = fsShow("paper", '<div class="pp-wrap">' + paperHTML() + "</div>"); if (!b) return;
     sfx("say"); buzz(20); G.paperSeen = 1; save();
   }
@@ -872,7 +945,7 @@
       G.resDone = 1;
       var st0 = Number(LS.get("pp-town-streak") || 0), best0 = Number(LS.get("pp-town-beststreak") || 0);
       st0 = win ? st0 + 1 : 0; LS.set("pp-town-streak", String(st0)); if (st0 > best0) LS.set("pp-town-beststreak", String(st0));
-      if (win) G.extra = (G.extra || 0) + WIN_DICE;
+      if (win) { G.extra = (G.extra || 0) + WIN_DICE; setTimeout(fireworks, 300); }
       G.resQ = win ? pickQ(RICH_Q) : pickQ(LOSE_Q); G.resTip = win ? "" : pickQ(RAINY); save();
     }
     var st = Number(LS.get("pp-town-streak") || 0), best = Number(LS.get("pp-town-beststreak") || 0), mot;
@@ -1139,6 +1212,7 @@
         if (owner === me()) gs("rin", r); else if (isMe) gs("rout", r);
         if (owner === me()) { rec("rentIn", r); rec("bestRent", r, "max"); if (r >= 100000) unlock("bigrent"); }
         pay(p, owner, r, nm(p) + " → " + nm(owner) + " " + t.n + " " + LV_NAME[o.lv || 0] + " 임대료 " + won(r));
+        if ((owner === me() || isMe) && r >= 50000) impact(owner === me() ? r : -r, t.n + " " + useName(o.lv || 0));
         if (owner === me()) { notify(r, t.n + " - " + useName(o.lv || 0)); say(p); }
         else if (isMe) notify(-r, t.n + " - " + useName(o.lv || 0));
         if (owner === me()) { buzz(30); burst(["🪙", "💰"]); }
@@ -1338,7 +1412,9 @@
       await settleMe();
     } finally {
       G.debtMode = false; if (me().cash < 0 && !G.over) { liquidate(me()); if (me().cash < 0) bankrupt(me(), null); }
-      G.turnOf = 0; busy = false; save(); draw();
+      G.turnOf = 0; busy = false;
+      G.hist = G.hist || []; G.hist.push(G.pl.map(function (x) { return x.out ? 0 : Math.max(0, x.cash); })); if (G.hist.length > 160) G.hist = G.hist.filter(function (x, k) { return k % 2 === 0; });
+      save(); draw();
       if (G.over === "win") burst(["🏆", "🎉", "🐷", "✨"]);
       autoNext();
     }
@@ -1581,6 +1657,7 @@
   function draw() {
     var root = document.getElementById("twbody");
     if (!root || !open) return;
+    var tw0 = document.getElementById("town"); if (tw0 && tw0.dataset.tod !== tod()) tw0.dataset.tod = tod();
     var rs = rollStats();
     var board = '<div class="tw-board' + (trading || building ? " picking" : "") + '" role="list" aria-label="티끌 타운 게임판">' + TILES.map(function (t, i) { return tileHTML(i); }).join("") + meMarker() + '<div class="tw-center">' + panelHTML() + "</div></div>";
     root.innerHTML = '<div class="tw-top"><button class="iconbtn" data-town="close" aria-label="닫기">✕</button><div><b>티끌 타운</b><small>' +
@@ -1606,6 +1683,7 @@
       "<li>🧠 <b>판매 심리</b>: 피해 지역·현금 바닥이면 팔고 싶어하고, 호재·독점·대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
       "<li>🔨 <b>경매 (비공개 봉투 입찰)</b>: 빈 땅에 서서 안 사면 경매가 열려요. 모두 봉투에 금액을 한 번만 적어 내고, 남이 얼마를 냈는지는 끝까지 몰라요. 마감 뒤 봉투를 작은 금액부터 한 장씩 열고, 가장 높게 쓴 사람이 자기 금액을 내고 가져가요. 내 땅도 🔨 버튼으로 경매에 붙일 수 있어요.</li>" +
       "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. 잘 갚으면 빈 땅 권리증을 선물로 줘요. 못 갚으면 땅을 압류해요. 거절할수록 🐙 경쟁 업체를 의식해 이자를 깎아 오고(최저 4%), 상어를 누르면 🔨 뿅망치로 때려서 이번 판엔 다시 안 와요. 악마도 돈이 바닥나면 빌리는데, 빚이 있으면 쫓기듯 급매를 내놔요(👺 배달마왕은 침착해요).</li>" +
+      "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
       "<li>🤏 <b>급매 흥정</b>: 급매 제안에 '조금 더 싸게 해주면 살지도?'를 누르면 악마의 짜증이 올라요. 돈이 급할수록 더 많이 깎아 주지만, 짜증이 가득 차면 제안을 거둬들여요. 짜증은 매 턴 조금씩 풀리지만, 남아 있는 동안엔 이름 옆에 😤·😡가 뜨고 땅 거래 호가를 최대 40% 올려요. 😡 상태면 급매 제안도 안 와요. 흥정 없이 바로 받아 주면 기분이 풀려요.</li>" +
       "<li>🤡 <b>직접 값 부르기</b>: 거래할 때 금액을 직접 부를 수 있어요. 호가의 절반도 안 되면 불쾌해서 5라운드 동안 거래를 끊고, 1.8배 넘게 부르면 호구로 봐서 앞으로 호가가 올라요.</li>" +
       "<li>🏷️ <b>부도 매물</b>: 누가 파산하면 그 땅과 호텔이 그대로 원래 가치의 40% 헐값으로 시장에 나와요. 그 칸에 착지하면 건물째 인수할 수 있어요!</li>" +
@@ -1960,7 +2038,9 @@
     if (G.pendNoti) { var pn = G.pendNoti; G.pendNoti = 0; save(); setTimeout(function () { notify(pn, "실제로 아낀 돈 입금"); }, 400); }
     if (!LS.get("pp-town-gift500") && !BOOT.demo) { LS.set("pp-town-gift500", "1"); G.extra = (G.extra || 0) + 500; save(); draw(); setTimeout(function () { toast("🎁 테스트용 주사위 500개를 충전했어요!"); }, 600); }
     if (!LS.get("pp-town-help2")) { LS.set("pp-town-help2", "1"); setTimeout(showHelp, 300); }
-    if (G.over && !G.setup && !G.paperSeen) setTimeout(showResult, 500);   // 결과(와 아직 안 본 호외)를 놓쳤으면 다시 보여 줘요
+    if (G.over && !G.setup && !G.paperSeen) setTimeout(showResult, 500);
+    else if (!G.setup && !G.over) setTimeout(roast, 1800);
+    if (LS.get("pp-town-tod") !== TODAY + tod()) { LS.set("pp-town-tod", TODAY + tod()); if (tod() !== "day") setTimeout(function () { toast(TOD_NAME[tod()]); }, 900); }   // 결과(와 아직 안 본 호외)를 놓쳤으면 다시 보여 줘요
   }
   function closeTown() {
     open = false; building = false; trading = false; NOTI = []; AUTO = false; document.body.classList.remove("town-open");
@@ -2233,7 +2313,7 @@
     ".sh{background:var(--fill);border-radius:10px;padding:8px 2px;text-align:center}.sh span{font-size:20px;filter:grayscale(1);opacity:.35}.sh small{display:block;font-size:10.5px;color:var(--text3);margin-top:2px;line-height:1.25}",
     ".sh.on span{filter:none;opacity:1}.sh.on small{color:var(--text);font-weight:600}",
     ".tw-more summary{font-weight:600;color:var(--text2)}.tw-more div{display:flex;gap:6px;padding:4px 0;border-top:1px solid var(--line)}",
-    "@media (prefers-reduced-motion: reduce){.paper,.loanbar.urgent,.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
+    "@media (prefers-reduced-motion: reduce){.impact,#town.shake,.paper,.loanbar.urgent,.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
     // ── v72 밤의 도시 테마 ──
     "#town{background:radial-gradient(130% 70% at 50% 0%,#2a3a78 0%,#141c3d 55%,#0b1026 100%);color:#eef1f8;--card:#1c2549;--text:#eef1f8;--text2:#aab3c9;--text3:#7f89a3;--line:rgba(255,255,255,.08);--fill:rgba(255,255,255,.07);--press:rgba(255,255,255,.12)}",
     "#town .iconbtn{color:#cfd6e8}.tw-top b{font-size:20px;letter-spacing:-.5px}.tw-top small{color:#aab3c9}",
@@ -2334,16 +2414,35 @@
     "#twturn{position:fixed;left:50%;top:31%;transform:translateX(-50%);z-index:57;pointer-events:none}",
     ".tb2{background:var(--pc);color:#fff;font-weight:800;font-size:16px;border-radius:999px;padding:8px 18px;border:2px solid rgba(255,255,255,.85);white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35);animation:ntin .3s ease}",
     "#twfs.fs-paper{background:rgba(10,12,24,.85);overflow-y:auto}.pp-wrap{padding:18px 14px 30px;perspective:900px}",
-    ".paper{max-width:430px;margin:0 auto;background:#f6f0e1;color:#1d1a14;border-radius:4px;padding:16px 16px 14px;box-shadow:0 20px 60px rgba(0,0,0,.6);font-family:'Nanum Myeongjo','AppleMyungjo','Batang',serif;animation:spinin .9s cubic-bezier(.2,.9,.3,1.1) both}",
+    ".paper{max-width:430px;margin:0 auto;background:#f6f0e1;color:#1d1a14;border-radius:4px;padding:16px 16px 14px;box-shadow:0 20px 60px rgba(0,0,0,.6);font-family:'Nanum Myeongjo','Noto Serif KR','AppleMyungjo','Batang',serif;animation:spinin .9s cubic-bezier(.2,.9,.3,1.1) both}",
     "@keyframes spinin{0%{transform:rotate(-720deg) scale(.05);opacity:0}70%{transform:rotate(8deg) scale(1.04);opacity:1}100%{transform:none}}",
-    ".pp-mast{text-align:center;border-bottom:3px double #1d1a14;padding-bottom:6px;margin-bottom:10px;position:relative}.pp-mast small{display:block;font-size:10.5px;letter-spacing:.5px;color:#5a5244}.pp-mast b{display:block;font-size:40px;font-weight:900;letter-spacing:6px;line-height:1.15}",
+    ".pp-mast{text-align:center;border-bottom:3px double #1d1a14;padding-bottom:6px;margin-bottom:10px;position:relative}.pp-mast small{display:block;font-size:10.5px;letter-spacing:.5px;color:#5a5244}.pp-mast b{display:block;font-family:'Noto Serif KR',serif;font-size:42px;font-weight:900;letter-spacing:8px;line-height:1.15;text-shadow:1px 1px 0 rgba(0,0,0,.08)}",
     ".pp-ex{position:absolute;right:-4px;top:14px;background:#c62828;color:#fff;font-family:-apple-system,sans-serif;font-weight:900;font-size:14px;padding:4px 8px;transform:rotate(12deg);border-radius:3px;box-shadow:0 2px 0 #7a1414}",
-    ".pp-h1{font-size:23px;line-height:1.3;margin:4px 0 6px;font-weight:900;letter-spacing:-.5px;word-break:keep-all}.pp-dek{font-size:13.5px;line-height:1.5;margin:0 0 10px;color:#3a352b;word-break:keep-all}",
+    ".pp-h1{font-family:'Noto Serif KR',serif;font-size:24px;line-height:1.32;margin:4px 0 6px;font-weight:900;letter-spacing:-.5px;word-break:keep-all}.pp-dek{font-weight:700;font-size:13.5px;line-height:1.5;margin:0 0 10px;color:#3a352b;word-break:keep-all}",
     ".pp-photo{border:1px solid #1d1a14;padding:6px;margin-bottom:10px;background:#ebe3cf}.pp-pic{font-size:54px;text-align:center;padding:14px 0;background:repeating-linear-gradient(45deg,#d9cfb6 0 2px,#e6ddc6 2px 6px);filter:grayscale(.85) contrast(1.15)}.pp-photo small{display:block;font-size:11px;color:#4a4438;margin-top:5px;line-height:1.4}",
-    ".pp-cols{display:grid;grid-template-columns:1fr;gap:0}.pp-art{border-top:1px solid #8a8170;padding:8px 0}.pp-art b{display:block;font-size:15px;line-height:1.35;word-break:keep-all}.pp-art p{margin:3px 0 0;font-size:12.5px;line-height:1.5;color:#3a352b;word-break:keep-all}",
+    ".pp-cols{display:grid;grid-template-columns:1fr;gap:0}.pp-art{border-top:1px solid #8a8170;padding:8px 0}.pp-art b{display:block;font-family:'Noto Serif KR',serif;font-weight:700;font-size:15px;line-height:1.35;word-break:keep-all}.pp-art p{margin:3px 0 0;font-size:12.5px;line-height:1.5;color:#3a352b;word-break:keep-all}",
     ".pp-real{border:2px solid #1d1a14;padding:8px 10px;font-size:12.5px;line-height:1.55;margin:8px 0;background:#fffaf0}.pp-ad{border:1px dashed #8a8170;text-align:center;font-size:12px;padding:7px;color:#3a352b;margin-bottom:12px}",
     ".pp-btns{display:flex;gap:8px}.pp-btns button{flex:1;min-height:48px;border-radius:12px;font-size:14.5px;margin:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif}#twfs .pp-btns .ghost{background:#e4dccb;color:#1d1a14}",
     ".paperbtn{display:block;width:100%;margin:10px 0 4px;min-height:46px;border-radius:12px;border:2px solid #1d1a14;background:#f6f0e1;color:#1d1a14;font-weight:800;font-size:14px;font-family:'Nanum Myeongjo','AppleMyungjo',serif}",
+    "#town[data-tod] .tw-board::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:30;transition:background 1s}",
+    "#town[data-tod=night]{background:radial-gradient(1.5px 1.5px at 12% 6%,#fff,transparent),radial-gradient(1px 1px at 30% 3%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 8%,#fff,transparent),radial-gradient(1px 1px at 72% 4%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 9%,#fff,transparent),radial-gradient(1px 1px at 45% 2%,#fff,transparent),radial-gradient(130% 70% at 50% 0%,#141c48 0%,#0a0f2a 55%,#05070f 100%)}",
+    "#town[data-tod=night] .tw-t{filter:brightness(.62) saturate(.8) hue-rotate(-8deg)}#town[data-tod=night] .tw-board{background:linear-gradient(160deg,#141a3d,#070a1c)}",
+    "#town[data-tod=sunset] .tw-board::after{background:linear-gradient(180deg,rgba(255,140,60,.2),rgba(200,60,120,.14))}",
+    "#town[data-tod=dawn] .tw-board::after{background:linear-gradient(180deg,rgba(255,190,210,.18),rgba(120,160,255,.12))}",
+    "#town[data-tod=night] .htl svg{filter:brightness(1.5) drop-shadow(0 0 3px #ffe27a) drop-shadow(0 0 9px rgba(255,200,60,1))}",
+    "#town[data-tod=night] .tw-board{box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08),0 -30px 60px -30px rgba(120,140,255,.35)}",
+    "#town.shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97)}@keyframes shake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-7px,3px)}40%,60%{transform:translate(7px,-3px)}}",
+    ".impact{position:fixed;left:50%;top:40%;z-index:95;transform:translate(-50%,-50%);text-align:center;pointer-events:none;animation:slam 1.6s cubic-bezier(.2,1.4,.4,1) both}",
+    ".impact b{display:block;font-family:'Black Han Sans',sans-serif;font-size:clamp(44px,14vw,64px);letter-spacing:-1px;-webkit-text-stroke:2px #fff;paint-order:stroke;text-shadow:0 6px 0 rgba(0,0,0,.35),0 0 40px currentColor}",
+    ".impact small{display:inline-block;margin-top:6px;font-size:14px;font-weight:800;color:#fff;background:rgba(0,0,0,.55);border-radius:999px;padding:4px 12px}",
+    ".impact.loss b{color:#ff3b3b}.impact.gain b{color:#ffc400}",
+    "@keyframes slam{0%{transform:translate(-50%,-50%) scale(3);opacity:0}18%{transform:translate(-50%,-50%) scale(.92);opacity:1}26%{transform:translate(-50%,-50%) scale(1.04)}80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(.9)}}",
+    ".sy.roast{animation:roastin 5.2s ease forwards;display:flex;align-items:flex-start;gap:8px;justify-content:center;padding:0 18px}.sy.roast span{font-size:40px;filter:none}",
+    ".sy.roast b{position:relative;max-width:260px;text-align:left;font-size:17px;font-weight:800;letter-spacing:-.3px;line-height:1.45;color:#1d2433;background:#fff;border-radius:16px 16px 16px 4px;padding:10px 14px;text-shadow:none;box-shadow:0 10px 30px rgba(0,0,0,.45)}",
+    "@keyframes roastin{0%{opacity:0;transform:translateY(16px) scale(.9)}8%{opacity:1;transform:none}88%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}",
+    ".fwk{position:fixed;inset:0;width:100%;height:100%;z-index:96;pointer-events:none}",
+    ".pp-stock{border-top:1px solid #8a8170;padding:8px 0 4px}.pp-stock>b{display:block;font-size:14px;margin-bottom:6px}.pp-stock svg{width:100%;height:110px;display:block;background:repeating-linear-gradient(0deg,transparent 0 21px,rgba(138,129,112,.18) 21px 22px)}",
+    ".pp-lg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:#3a352b;margin-top:5px}.pp-lg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
