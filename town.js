@@ -128,14 +128,37 @@
     Object.keys(by).forEach(function (k) { if (k >= k0) t += by[k] || 0; });
     return t;
   }
+  // 달마다 하루 예산(생활비 한도 ÷ 그 달 일수). 예산을 안 정했으면 0
+  var ALLOW = {};
+  function allowFor(k) {
+    var ym = k.slice(0, 7);
+    if (ALLOW[ym] != null) return ALLOW[ym];
+    var a = 0;
+    try {
+      if (SET.budget) { var p = keyParts(k), ms = monthStats(ENTRIES, p.y, p.m, TODAY, SET, CARD_LIST); a = ms.avail > 0 ? ms.avail / ms.days : 0; }
+    } catch (e) { a = 0; }
+    return (ALLOW[ym] = a);
+  }
   function rollStats() {
-    var by = varByDay(), start = startKey(ENTRIES), zero = 0, small = 0;
+    var by = varByDay(), start = startKey(ENTRIES), zero = 0, small = 0, kept = 0;
     if (start) for (var k = start; k < TODAY; k = addDays(k, 1)) {
       var v = by[k] || 0;
       if (!v) zero++; else if (v <= 10000) small++;
+      else { var al = allowFor(k); if (al && v <= al) kept++; }
     }
-    return { zero: zero, small: small, earned: STARTER_ROLLS + zero * 2 + small };
+    return { zero: zero, small: small, kept: kept, earned: STARTER_ROLLS + zero * 2 + small + kept };
   }
+
+  // 🔋 자동 충전: 1시간마다 🎲1, 최대 5개
+  var CHARGE_MS = 3600000, CHARGE_MAX = 5;
+  function chargeTick() {
+    G.cg = G.cg || { n: 0, last: Date.now() };
+    var now = Date.now(), h = Math.floor((now - G.cg.last) / CHARGE_MS);
+    if (h > 0) { G.cg.n = Math.min(CHARGE_MAX, G.cg.n + h); G.cg.last += h * CHARGE_MS; }
+    if (G.cg.n >= CHARGE_MAX) G.cg.last = now;
+    return G.cg;
+  }
+  function chargeLeftMin() { var c = chargeTick(); return c.n >= CHARGE_MAX ? 0 : Math.max(1, Math.ceil((c.last + CHARGE_MS - Date.now()) / 60000)); }
 
   // ── 상태 ──
   var FAST = false;
@@ -153,7 +176,8 @@
       used: prev ? prev.used || 0 : 0, dep: prev ? realSaved() : 0, fed: spendSince(TODAY),
       wins: wins, losses: prev ? prev.losses || 0 : 0, games: (prev ? prev.games || 0 : 0) + 1,
       seen: prev ? prev.seen : null, rec: prev ? prev.rec || {} : {}, ach: prev ? prev.ach || {} : {}, cnt: {},
-      base: { zero: rollStats().zero, saved: realSaved(), used: prev ? prev.used || 0 : 0 }, newsDay: null, setup: true
+      base: { zero: rollStats().zero, saved: realSaved(), used: prev ? prev.used || 0 : 0, played: prev ? prev.played || 0 : 0 }, newsDay: null, setup: true,
+      extra: prev ? prev.extra || 0 : 0, played: prev ? prev.played || 0 : 0, cg: prev && prev.cg ? prev.cg : null, att: prev ? prev.att : null, resist: prev ? prev.resist || {} : {}
     };
   }
   function load() {
@@ -163,7 +187,7 @@
     if (o && o.v === VER) G = o;
     else {
       // 처음이거나 이전 버전(가게 게임)이면: 기록·업적·주사위 사용량은 이어받고 새 판을 준비해요
-      G = fresh(o && o.v ? { wins: o.wins, losses: o.losses, games: 0, used: o.used, seen: o.seen, rec: o.rec, ach: o.ach, tok: o.tok } : null);
+      G = fresh(o && o.v ? { wins: o.wins, losses: o.losses, games: 0, used: o.used, seen: o.seen, rec: o.rec, ach: o.ach, tok: o.tok, extra: o.extra, played: o.played, cg: o.cg, att: o.att, resist: o.resist } : null);
       G.games = 0;
       if (o && o.v) { G.dep = o.dep || 0; G.fed = o.fed || 0; }
     }
@@ -171,7 +195,15 @@
   }
   function save() { if (!BOOT.demo) LS.set(KEY, JSON.stringify(G)); }
   function log(e, msg) { G.log.unshift([e, msg]); if (G.log.length > 50) G.log.length = 50; }
-  function rollsLeft() { return Math.max(0, rollStats().earned - load().used); }
+  function baseLeft() { return Math.max(0, rollStats().earned - load().used); }
+  function rollsLeft() { load(); return baseLeft() + (G.extra || 0) + chargeTick().n; }
+  // 주사위 하나 쓰기: 기록으로 번 것 → 보너스 → 충전 순서
+  function spendRoll() {
+    if (baseLeft() > 0) G.used++;
+    else if (G.extra > 0) G.extra--;
+    else { var c = chargeTick(); if (c.n >= CHARGE_MAX) c.last = Date.now(); c.n--; }
+    G.played = (G.played || 0) + 1;
+  }
   function me() { return G.pl[0]; }
   function devilsAlive() { return G.pl.filter(function (p, i) { return i > 0 && !p.out; }); }
   function pi(p) { return G.pl.indexOf(p); }
@@ -276,7 +308,7 @@
     if (creditor === me()) unlock("kill");
     burst([p.e, "💥", "✨"]);
     if (!devilsAlive().length) {
-      var nUsed = G.used - ((G.base || {}).used || 0);
+      var nUsed = (G.played || 0) - ((G.base || {}).played || 0);
       G.over = "win"; G.wins = (G.wins || 0) + 1;
       unlock("win"); if (G.nd >= 3) unlock("win4"); if (nUsed <= 60) unlock("fast"); if (G.wins - 1 >= 4) unlock("lv5");
       rec("fastest", nUsed, "min");
@@ -501,7 +533,7 @@
   async function turn() {
     if (busy || G.over || G.setup) return;
     if (rollsLeft() <= 0) { toast("주사위가 없어요 · 무지출한 날이 지나면 🎲 2개가 생겨요"); return; }
-    busy = true; building = false; G.used++; G.pending = null; draw();
+    busy = true; building = false; spendRoll(); G.pending = null; draw();
     try {
       var M = me();
       if (M.jail) { M.jail = 0; log("🛒", "장바구니 감옥에서 한 턴 쉬었어요"); draw(); await sleep(500); }
@@ -622,7 +654,7 @@
       h += '<div class="tw-roll"><span id="twdie" class="die">' + (dice[0] ? F[dice[0] - 1] + F[dice[1] - 1] : "🎲") + "</span>" +
         '<button class="primary" data-town="roll"' + (left && !busy ? "" : " disabled") + ">" + (busy ? "진행 중…" : left ? "굴리기 · " + left + "개" : "주사위 없음") + "</button>" +
         (nb && !busy ? '<button class="buildbtn" data-town="build" aria-label="호텔 짓기">🏨<small>' + nb + "</small></button>" : "") + "</div>" +
-        (!left && !busy ? '<div class="tw-wait">오늘 무지출로 마치면 내일 🎲 2개 · 만 원 이하면 🎲 1개</div>' : "");
+        '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +1" : "") + "</span></div>";
     }
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
@@ -630,7 +662,7 @@
   function recapHTML() {
     var b = G.base;
     if (!b) return "";
-    var rs = rollStats(), z = rs.zero - b.zero, sv = Math.max(0, realSaved() - b.saved), n = G.used - (b.used || 0), bits = [];
+    var rs = rollStats(), z = rs.zero - b.zero, sv = Math.max(0, realSaved() - b.saved), n = (G.played || 0) - (b.played || 0), bits = [];
     if (z > 0) bits.push("무지출 " + z + "일");
     if (sv > 0) bits.push("아낀 돈 " + short(sv) + "원");
     bits.push("주사위 " + n + "번");
@@ -705,13 +737,51 @@
       "<li><b>같은 색 지역을 모두 사면</b> 🏨 버튼으로 <b>호텔</b>을 지을 수 있어요. 건설비는 <b>땅값의 2배</b>로 만만치 않아요.</li>" +
       "<li>이용료: 땅 = 땅값의 15% (같은 색 독점이면 2배) · <b>🏨 호텔 = 땅값의 1.2배</b> (압구정 호텔은 16만 8천 원!)</li>" +
       "<li><b>🐷 내 자금</b>은 시작 20만 + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션). <b>악마 자금</b>은 시작 20만 + <b>내가 실제로 쓴 생활비의 10%</b>를 나눠 가져요.</li>" +
-      "<li><b>🎲 주사위</b>는 무지출한 날 2개, 1만 원 이하로 쓴 날 1개씩 생겨요. 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
+      "<li><b>🎲 주사위</b> 받는 법: 무지출한 날 2개 · 만 원 이하 1개 · 예산 지킨 날 1개 · 📅 출석 1개 · 🙅 참기 버튼 1개(하루 3번) · 🪙 아아 코인 1개 = 3개 · 🔋 1시간마다 자동 충전(최대 5개). 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
       "<li>👹 지름신은 웬만하면 사고, 😈 할부귀신은 돈이 없어도 사고, 👺 배달마왕은 핫플·망원 라인을 노려요.</li>" +
       "<li>📰 오늘의 동네 소식이 날마다 규칙 하나를 바꿔요. 🍀 행운 카드 · 🧾 카드값 청구서 · 🌙 새벽 쇼핑 · 🛒 감옥 · 🏦 적금 은행 · 💵 월급날(+3만)</li>" +
       "<li>판 길이는 🗓️ 보통(약 한 달)과 ⚡ 빠른 판(약 2주 · 시작 12만 · 임대료 1.5배) 중에 골라요. 위의 ⏩ 버튼으로 악마 차례를 빨리 감을 수 있어요.</li>" +
       "<li>돈이 모자라면 건물 → 땅 순서로 반값에 팔려요. <b>악마를 모두 파산시키면 승리!</b> 이길 때마다 악마들이 한 단계 강해져요.</li></ol>" +
       '<div class="hint">게임 돈은 진짜 돈이 아니에요. 게임 기록은 이 기기에만 저장돼요.</div>' +
       '<button class="primary" data-town="helpclose" style="margin-top:14px">알겠어요</button>';
+  }
+
+  // 🎲 주사위 더 받기
+  var RESIST = [["☕", "커피", 4500], ["🍰", "디저트", 6000], ["🛵", "배달 음식", 20000], ["🚕", "택시", 12000], ["🛍️", "충동 쇼핑", 30000], ["🍺", "술자리 2차", 25000]];
+  function coinInfo() { try { return coinStats(challenge(ENTRIES, TODAY, SET.exclude)); } catch (e) { return { avail: 0 }; } }
+  function moreHTML() {
+    var rs = rollStats(), att = G.att === TODAY, rc = (G.resist || {})[TODAY] || 0, ci = coinInfo(), cg = chargeTick();
+    var h = '<div class="grab"></div><div class="title" style="font-size:20px">🎲 주사위 더 받기</div>' +
+      '<div class="mr"><span class="me2">🔋</span><div><b>자동 충전 ' + cg.n + " / " + CHARGE_MAX + "</b><small>1시간마다 1개씩 차요" + (cg.n < CHARGE_MAX ? " · 다음 충전까지 " + chargeLeftMin() + "분" : " · 가득 찼어요") + "</small></div></div>" +
+      '<div class="mr"><span class="me2">📅</span><div><b>오늘 출석</b><small>하루 한 번 티끌 타운에 들어오면 🎲1</small></div><button class="mb" data-town="att"' + (att ? " disabled" : "") + ">" + (att ? "받았어요" : "받기") + "</button></div>" +
+      '<div class="mr"><span class="me2">🪙</span><div><b>아아 코인 교환</b><small>코인 1개 → 🎲3 · 지금 코인 ' + (ci.avail || 0) + "개</small></div><button class=\"mb\" data-town=\"coin\"" + (ci.avail ? "" : " disabled") + ">교환</button></div>" +
+      '<div class="mr col"><div class="mrh"><span class="me2">🙅</span><div><b>참기 버튼</b><small>사고 싶었던 걸 참았다면 🎲1 + 그 금액만큼 게임 자금 · 오늘 ' + rc + " / 3</small></div></div>" +
+      '<div class="rgrid">' + RESIST.map(function (r, k) { return '<button data-town="rs' + k + '"' + (rc >= 3 ? " disabled" : "") + "><span>" + r[0] + "</span>" + r[1] + "<small>" + short(r[2]) + "원</small></button>"; }).join("") +
+      '<button data-town="rsx"' + (rc >= 3 ? " disabled" : "") + "><span>✍️</span>직접 입력<small>금액 쓰기</small></button></div></div>" +
+      '<div class="mr"><span class="me2">📒</span><div><b>기록으로 번 주사위</b><small>무지출 ' + rs.zero + "일 ×2 · 만 원 이하 " + rs.small + "일 · 예산 지킨 날 " + rs.kept + "일" + (SET.budget ? "" : " (예산을 정하면 받아요)") + " · 시작 보너스 " + STARTER_ROLLS + "</small></div></div>" +
+      '<button class="primary" data-town="moreclose" style="margin-top:12px">닫기</button>';
+    return h;
+  }
+  function openMore() {
+    var sh = document.getElementById("sheet"); if (!sh) return;
+    sh.onclick = null; sh.innerHTML = moreHTML(); document.body.classList.add("sheet-open");
+  }
+  function gainExtra(n, why, cash, label) {
+    G.extra = (G.extra || 0) + n;
+    if (cash && !G.setup && !G.over) { me().cash += cash; notify(cash, label); }
+    log("🎲", why + " · 주사위 +" + n);
+    toast("🎲 주사위 +" + n + " · " + why);
+    buzz(20); burst(["🎲", "✨"]);
+    save(); draw();
+    if (document.body.classList.contains("sheet-open")) openMore();
+  }
+  function resist(amt, what) {
+    G.resist = G.resist || {};
+    if ((G.resist[TODAY] || 0) >= 3) { toast("참기 버튼은 하루 3번까지예요"); return; }
+    G.resist[TODAY] = (G.resist[TODAY] || 0) + 1;
+    Object.keys(G.resist).forEach(function (k) { if (k < addDays(TODAY, -30)) delete G.resist[k]; });
+    rec("resisted", amt);
+    gainExtra(1, what + " 참기 성공 (" + won(amt) + ")", amt, what + " - 참아서 아낀 돈");
   }
 
   function openTown() {
@@ -754,6 +824,23 @@
     if (a === "help") { showHelp(); return; }
     if (a === "helpclose") { document.body.classList.remove("sheet-open"); return; }
     if (a === "roll") { turn(); return; }
+    if (a === "more") { openMore(); return; }
+    if (a === "moreclose") { document.body.classList.remove("sheet-open"); return; }
+    if (a === "att") { if (G.att !== TODAY) { G.att = TODAY; gainExtra(1, "오늘 출석"); } return; }
+    if (a === "coin") {
+      var ci = coinInfo();
+      if (!ci.avail) { toast("아아 코인이 없어요 · 무지출 목표를 채우면 생겨요"); return; }
+      if (!confirm("아아 코인 1개를 주사위 3개로 바꿀까요? 아아 한 잔을 포기하는 거예요 🧊")) return;
+      COINS.used.push(TODAY); saveCoins(); gainExtra(3, "아아 코인 교환"); return;
+    }
+    if (/^rs\d$/.test(a)) { var r = RESIST[+a.slice(2)]; resist(r[2], r[1]); return; }
+    if (a === "rsx") {
+      var v = prompt("무엇을 얼마짜리 참았나요? 금액만 적어도 돼요 (예: 15000)", "");
+      if (v == null) return;
+      var amt = parseInt(String(v).replace(/[^0-9]/g, ""), 10) || 0;
+      if (amt < 1000 || amt > 1000000) { toast("1,000원 ~ 1,000,000원 사이로 적어 주세요"); return; }
+      resist(amt, "직접 입력"); return;
+    }
     if (a === "build") { building = true; draw(); return; }
     if (a === "buildoff") { building = false; draw(); return; }
     if (/^b\d+$/.test(a)) { doBuild(+a.slice(1)); return; }
@@ -856,6 +943,17 @@
     ".f1{transform:translateZ(33px)}.f6{transform:rotateY(180deg) translateZ(33px)}.f2{transform:rotateY(90deg) translateZ(33px)}",
     ".f5{transform:rotateY(-90deg) translateZ(33px)}.f3{transform:rotateX(90deg) translateZ(33px)}.f4{transform:rotateX(-90deg) translateZ(33px)}",
     ".tw-wait{font-size:10.5px;color:#5b6b60;text-align:center}",
+    ".tw-more2{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:-2px}",
+    ".tw-more2 button{border:0;background:#eef2ff;color:#3b4ea8;font-weight:800;font-size:12px;border-radius:10px;padding:6px 9px;position:relative}",
+    ".tw-more2 .dot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#e0453a}",
+    ".tw-more2 span{font-size:11px;color:#6b7486;font-weight:600}",
+    ".mr{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.mr>div{flex:1;min-width:0}.mr b{display:block;font-size:15px}.mr small{display:block;font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.4}",
+    ".mr.col{flex-direction:column;align-items:stretch}.mrh{display:flex;gap:12px;align-items:center}",
+    ".me2{font-size:26px;width:36px;text-align:center;flex:none}",
+    ".mb{border:0;border-radius:12px;background:var(--accent,#3182f6);color:#fff;font-weight:700;font-size:14px;padding:9px 14px;flex:none}.mb:disabled{background:var(--fill);color:var(--text3)}",
+    ".rgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}",
+    ".rgrid button{border:0;border-radius:12px;background:var(--fill);padding:8px 2px;font-size:12px;font-weight:700;color:var(--text);line-height:1.3}",
+    ".rgrid button span{display:block;font-size:20px}.rgrid button small{display:block;font-size:10.5px;color:var(--text2);font-weight:500}.rgrid button:disabled{opacity:.4}",
     ".tw-ask b{display:block;font-size:13px}.tw-ask small{display:block;font-size:10.5px;color:#5b6b60;margin-top:2px;line-height:1.35}",
     ".tw-btns{display:flex;gap:6px;margin-top:6px}.tw-btns button{flex:1;min-height:38px;margin:0;font-size:14px;line-height:1.2}.tw-btns small{font-size:12px}",
     ".tw-setup{text-align:center;margin:auto 0}.tw-setup b{display:block;font-size:14px}.tw-setup>small{display:block;font-size:11px;color:#5b6b60;line-height:1.4}",
