@@ -1406,7 +1406,7 @@
   function playersHTML() {
     return '<div class="tw-pl">' + G.pl.map(function (p, k) {
       var props = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }), blds = props.reduce(function (a, i) { return a + (G.own[i].lv || 0); }, 0);
-      return '<div class="pl' + (p.out ? " out" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"><i class="av">' + (p.out ? "💀" : p.e) + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (p.loan ? " 🦈" : "") + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
+      return '<div class="pl' + (p.out ? " out" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"><i class="av">' + (p.out ? "💀" : p.e) + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (p.loan ? " 🦈" : "") + ((p.irr || 0) >= 70 ? " 😡" : (p.irr || 0) >= 35 ? " 😤" : "") + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
         (p.out ? "파산" : short(p.cash) + "원") + "</b><small>" + (p.out ? "탈락" : "땅 " + props.length + (blds ? " · 🏨" + blds : "") + (p.jail ? " · 🛒" : "") + (p.wary ? " · 😰" + p.wary : "")) + "</small></div></div>";
     }).join("") + "</div>";
   }
@@ -1551,7 +1551,7 @@
       "<li>🧠 <b>판매 심리</b>: 피해 지역·현금 바닥이면 팔고 싶어하고, 호재·독점·대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
       "<li>🔨 <b>경매 (비공개 봉투 입찰)</b>: 빈 땅에 서서 안 사면 경매가 열려요. 모두 봉투에 금액을 한 번만 적어 내고, 남이 얼마를 냈는지는 끝까지 몰라요. 마감 뒤 봉투를 작은 금액부터 한 장씩 열고, 가장 높게 쓴 사람이 자기 금액을 내고 가져가요. 내 땅도 🔨 버튼으로 경매에 붙일 수 있어요.</li>" +
       "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. 잘 갚으면 빈 땅 권리증을 선물로 줘요. 못 갚으면 땅을 압류해요. 거절할수록 🐙 경쟁 업체를 의식해 이자를 깎아 오고(최저 4%), 상어를 누르면 🔨 뿅망치로 때려서 이번 판엔 다시 안 와요. 악마도 돈이 바닥나면 빌리는데, 빚이 있으면 쫓기듯 급매를 내놔요(👺 배달마왕은 침착해요).</li>" +
-      "<li>🤏 <b>급매 흥정</b>: 급매 제안에 '조금 더 싸게 해주면 살지도?'를 누르면 악마의 짜증이 올라요. 돈이 급할수록 더 많이 깎아 주지만, 짜증이 가득 차면 제안을 거둬들여요.</li>" +
+      "<li>🤏 <b>급매 흥정</b>: 급매 제안에 '조금 더 싸게 해주면 살지도?'를 누르면 악마의 짜증이 올라요. 돈이 급할수록 더 많이 깎아 주지만, 짜증이 가득 차면 제안을 거둬들여요. 짜증은 매 턴 조금씩 풀리지만, 남아 있는 동안엔 이름 옆에 😤·😡가 뜨고 땅 거래 호가를 최대 40% 올려요. 😡 상태면 급매 제안도 안 와요. 흥정 없이 바로 받아 주면 기분이 풀려요.</li>" +
       "<li>🤡 <b>직접 값 부르기</b>: 거래할 때 금액을 직접 부를 수 있어요. 호가의 절반도 안 되면 불쾌해서 5라운드 동안 거래를 끊고, 1.8배 넘게 부르면 호구로 봐서 앞으로 호가가 올라요.</li>" +
       "<li>🏷️ <b>부도 매물</b>: 누가 파산하면 그 땅과 호텔이 그대로 원래 가치의 40% 헐값으로 시장에 나와요. 그 칸에 착지하면 건물째 인수할 수 있어요!</li>" +
       "<li>🏪 <b>악마 부동산 시장</b>: 급매로 나온 땅은 같은 지역을 가진 다른 악마가 먼저 채가기도 해요. 좋은 급매는 빨리 잡으세요!</li>" +
@@ -1651,6 +1651,8 @@
     var completesMine = groupTiles(t.g).every(function (x) { return x === i || (G.own[x] && G.own[x].by === 0); });
     if (completesMine) k *= 1.6;
     k *= 1 + (G.hogu || 0) * 0.1;
+    // 😤 흥정으로 짜증이 남아 있으면 나한테는 값을 더 불러요 (최대 +40%)
+    var ir = ow.irr || 0; if (ir >= 20) { k *= 1 + ir / 250; m.why = m.why.concat(["😤 아까 흥정 때문에 짜증 (+" + Math.round(ir / 2.5) + "%)"]); }
     return { price: Math.round(t.p * k / 1000) * 1000, completes: completesMine, mood: m };
   }
   // 📨 악마가 먼저 찾아오는 제안: 😰 급매(내가 싸게 사기) 또는 🤑 웃돈 매입(내 땅을 비싸게 팔기)
@@ -1731,7 +1733,7 @@
       Object.keys(G.own).forEach(function (i) {
         i = +i; var o = G.own[i];
         if (o.by !== pi(P) || o.lv) return;
-        var m = sellMood(P, i); if (m.d >= 0.65) sells.push({ P: P, i: i, m: m });
+        var m = sellMood(P, i); if (m.d >= 0.65 && (P.irr || 0) < 70) sells.push({ P: P, i: i, m: m });
       });
     });
     var maxDesp = Math.max.apply(null, live.map(desperation).concat([0]));
@@ -1777,6 +1779,7 @@
         x.P.irr = Math.max(x.P.irr || 0, irr - 30);
         if (yes && G.own[x.i] && G.own[x.i].by === pi(x.P) && M.cash >= pr) {
           M.cash -= pr; x.P.cash += pr; G.own[x.i] = { by: 0, lv: 0 };
+          if (!nh) { x.P.irr = Math.max(0, (x.P.irr || 0) - 25); sayText(x.P, ["깔끔해서 좋네! 고마워", "역시 시원시원하구만", "다음에도 좋은 물건 있으면 연락할게"][Math.floor(Math.random() * 3)]); }
           notify(-pr, t.n + " - 급매 구입"); unlock("deal"); if (groupFull(t.g, 0)) unlock("mono");
           log("😰", nm(x.P) + "의 급매로 " + t.n + "을 " + won(pr) + "에 샀어요" + (pr < pr0 ? " · 흥정으로 −" + won(pr0 - pr) : ""));
           if (pr < pr0) { gs("haggle", pr0 - pr); if (pr <= pr0 * 0.85) unlock("haggle"); } setTimeout(function () { deedPop(x.i); }, 300);
@@ -1821,6 +1824,7 @@
         bidP.irr = Math.max(bidP.irr || 0, irr2 - 30);
         if (yes2 && G.own[i2] && G.own[i2].by === 0 && !bidP.out) {
           bidP.cash -= bid; M.cash += bid; G.own[i2] = { by: pi(bidP), lv: 0 };
+          if (!nh2) bidP.irr = Math.max(0, (bidP.irr || 0) - 25);
           notify(bid, t2.n + " - 땅 매각"); log("🤑", t2.n + "을 " + nm(bidP) + "에게 " + won(bid) + "에 팔았어요" + (bid > bid0 ? " · 흥정으로 +" + won(bid - bid0) : ""));
           if (bid > bid0) { gs("haggle", bid - bid0); if (bid >= bid0 * 1.15) unlock("haggle"); }
         } else log("🙅", nm(bidP) + "의 " + t2.n + " 매입 제안을 거절했어요");
