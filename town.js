@@ -161,7 +161,7 @@
   function chargeLeftMin() { var c = chargeTick(); return c.n >= CHARGE_MAX ? 0 : Math.max(1, Math.ceil((c.last + CHARGE_MS - Date.now()) / 60000)); }
 
   // ── 상태 ──
-  var FAST = false;
+  var FAST = false, AUTO = false;
   try { FAST = LS.get("pp-town-fast") === "1"; } catch (e) {}
   var G = null, busy = false, pendingResolve = null, open = false, dice = [0, 0], building = false;
   function levelBonus(wins) { return Math.min(10, wins || 0) * 30000; }
@@ -533,7 +533,7 @@
   async function turn() {
     if (busy || G.over || G.setup) return;
     if (rollsLeft() <= 0) { toast("주사위가 없어요 · 1시간마다 🎲 10개씩 충전돼요"); return; }
-    busy = true; building = false; spendRoll(); G.pending = null; draw();
+    busy = true; building = false; spendRoll(); G.pending = null; if (!buildable(0).length) G.autoBuildSeen = false; draw();
     try {
       var M = me();
       if (M.jail) { M.jail = 0; log("🛒", "장바구니 감옥에서 한 턴 쉬었어요"); draw(); await sleep(500); }
@@ -558,8 +558,18 @@
     } finally {
       G.turnOf = 0; busy = false; save(); draw();
       if (G.over === "win") burst(["🏆", "🎉", "🐷", "✨"]);
+      autoNext();
     }
   }
+  // 🔁 자동 굴리기: 땅을 살지 묻는 순간이나 호텔을 지을 수 있게 되면 잠깐 멈춰요
+  function autoNext() {
+    if (!AUTO) return;
+    if (!open || G.over || G.setup || rollsLeft() <= 0) { setAuto(false); return; }
+    if (buildable(0).length && !G.autoBuildSeen) { G.autoBuildSeen = true; setAuto(false); toast("🏨 호텔을 지을 수 있어요! 자동 굴리기를 멈췄어요"); return; }
+    setTimeout(function () { if (AUTO && !busy) turn(); }, FAST ? 150 : 450);
+  }
+  function setAuto(on) { AUTO = on; draw(); }
+
   async function rollAnim() {
     var F = "⚀⚁⚂⚃⚄⚅", v = rollTwo(), el;
     if (!reduced() && document.getElementById("twdice")) {
@@ -652,7 +662,9 @@
     } else {
       var F = "⚀⚁⚂⚃⚄⚅", nb = buildable(0).length;
       h += '<div class="tw-roll"><span id="twdie" class="die">' + (dice[0] ? F[dice[0] - 1] + F[dice[1] - 1] : "🎲") + "</span>" +
-        '<button class="primary" data-town="roll"' + (left && !busy ? "" : " disabled") + ">" + (busy ? "진행 중…" : left ? "굴리기 · " + left + "개" : "주사위 없음") + "</button>" +
+        (AUTO ? '<button class="primary autoon" data-town="autooff">⏸ 자동 멈추기 · ' + left + "개</button>"
+          : '<button class="primary" data-town="roll"' + (left && !busy ? "" : " disabled") + ">" + (busy ? "진행 중…" : left ? "굴리기 · " + left + "개" : "주사위 없음") + "</button>") +
+        (!AUTO && left > 1 && !busy ? '<button class="autobtn" data-town="autoon" aria-label="자동 굴리기">🔁</button>' : "") +
         (nb && !busy ? '<button class="buildbtn" data-town="build" aria-label="호텔 짓기">🏨<small>' + nb + "</small></button>" : "") + "</div>" +
         '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +" + CHARGE_PER : "") + "</span></div>";
     }
@@ -796,7 +808,7 @@
     if (!LS.get("pp-town-help2")) { LS.set("pp-town-help2", "1"); setTimeout(showHelp, 300); }
   }
   function closeTown() {
-    open = false; building = false; NOTI = []; document.body.classList.remove("town-open");
+    open = false; building = false; NOTI = []; AUTO = false; document.body.classList.remove("town-open");
     var root = document.getElementById("town"); if (root) root.innerHTML = "";
     if (typeof renderApp === "function") renderApp();
   }
@@ -824,6 +836,8 @@
     if (a === "help") { showHelp(); return; }
     if (a === "helpclose") { document.body.classList.remove("sheet-open"); return; }
     if (a === "roll") { turn(); return; }
+    if (a === "autoon") { setAuto(true); toast("🔁 자동으로 굴려요 · 땅을 살지 물어볼 때만 멈춰요"); if (!busy) turn(); return; }
+    if (a === "autooff") { setAuto(false); return; }
     if (a === "more") { openMore(); return; }
     if (a === "moreclose") { document.body.classList.remove("sheet-open"); return; }
     if (a === "att") { if (G.att !== TODAY) { G.att = TODAY; gainExtra(BOOST, "오늘 출석"); } return; }
@@ -1020,6 +1034,9 @@
     ".pl.out{opacity:.4}",
     ".tw-roll .primary{height:46px;border-radius:14px;background:linear-gradient(180deg,#ffdb5c,#ffb300);color:#3b2a00;font-weight:800;font-size:15px;box-shadow:0 4px 0 #c98700;transition:transform .08s}",
     ".tw-roll .primary:active{transform:translateY(3px);box-shadow:0 1px 0 #c98700}.tw-roll .primary:disabled{background:#dfe3ea;color:#8a93a6;box-shadow:none}",
+    ".autobtn{height:46px;width:46px;border:0;border-radius:14px;background:linear-gradient(180deg,#8fa8ff,#5b74e6);box-shadow:0 4px 0 #3c52b8;font-size:20px;flex:none}",
+    ".tw-roll .primary.autoon{background:linear-gradient(180deg,#8fa8ff,#5b74e6);color:#fff;box-shadow:0 4px 0 #3c52b8;animation:pulse 1.2s ease-in-out infinite}",
+    "@keyframes pulse{50%{filter:brightness(1.12)}}",
     ".buildbtn{height:46px;width:48px;border-radius:14px;background:linear-gradient(180deg,#5fe3c8,#1fb497);box-shadow:0 4px 0 #13806b}",
     ".die{font-size:30px}",
     ".tw-btns .primary{border-radius:12px}.tw-ask{background:#f6f8fc;border-radius:12px;padding:8px}",
