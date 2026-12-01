@@ -18,22 +18,22 @@
   var TILES = [
     { t: "go", n: "월급날", e: "💵" },
     { t: "p", n: "편의점", e: "🏪", g: "snack", p: 20000 },
-    { t: "chance", n: "찬스", e: "🃏" },
+    { t: "chance", n: "행운 카드", e: "🍀" },
     { t: "p", n: "분식집", e: "🍢", g: "snack", p: 24000 },
     { t: "sale", n: "세일 함정", e: "🏷️" },
     { t: "rest", n: "공원", e: "🌳" },
     { t: "p", n: "카페", e: "☕", g: "drink", p: 30000 },
     { t: "p", n: "버블티", e: "🧋", g: "drink", p: 32000 },
-    { t: "chance", n: "찬스", e: "🃏" },
+    { t: "chance", n: "행운 카드", e: "🍀" },
     { t: "p", n: "배달앱", e: "🛵", g: "life", p: 40000 },
-    { t: "jail", n: "장바구니 감옥", e: "🛒" },
+    { t: "jail", n: "장바구니 감옥", s: "장바구니", e: "🛒" },
     { t: "p", n: "택시", e: "🚕", g: "life", p: 44000 },
     { t: "p", n: "주유소", e: "⛽", g: "life", p: 48000 },
     { t: "night", n: "새벽 쇼핑", e: "🌙" },
     { t: "p", n: "영화관", e: "🎬", g: "fun", p: 56000 },
     { t: "bank", n: "적금 은행", e: "🏦" },
     { t: "p", n: "쇼핑몰", e: "🛍️", g: "fun", p: 60000 },
-    { t: "chance", n: "찬스", e: "🃏" },
+    { t: "chance", n: "행운 카드", e: "🍀" },
     { t: "p", n: "백화점", e: "🏬", g: "lux", p: 80000 },
     { t: "p", n: "명품관", e: "💎", g: "lux", p: 100000 }
   ];
@@ -290,7 +290,7 @@
     var tok = (G.me.pos === i ? '<span class="tok me">🐷</span>' : "") + (G.foe.pos === i ? '<span class="tok foe">👹</span>' : "");
     var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 값 " + won(t.p) + (o ? " · " + (o.by === "me" ? "내 가게" : "지름신 가게") + " · 임대료 " + won(rent(i)) : "") : "");
     return '<div class="' + cls + '" style="grid-row:' + p[0] + ";grid-column:" + p[1] + '" data-tip="' + esc(tip) + '" data-town-tile="' + i + '">' + band +
-      '<span class="te">' + t.e + '</span><span class="tn">' + t.n + "</span>" + (sub ? '<span class="tp">' + sub + "</span>" : "") + tok + "</div>";
+      '<span class="te">' + t.e + '</span><span class="tn">' + (t.s || t.n) + "</span>" + (sub ? '<span class="tp">' + sub + "</span>" : "") + tok + "</div>";
   }
   function panelHTML() {
     var rs = rollStats(), left = Math.max(0, rs.earned - G.used), h = "";
@@ -300,7 +300,7 @@
         '<button class="primary" data-town="new">새 게임</button></div>';
       return h;
     }
-    if (G.card) h += '<div class="tw-card"><span>' + G.card.e + '</span><b>' + esc(G.card.n) + "</b><small>" + (G.card.who === "me" ? "찬스 카드" : "지름신 카드") + "</small></div>";
+    if (G.card) h += '<div class="tw-card"><span>' + G.card.e + '</span><b>' + esc(G.card.n) + "</b><small>" + (G.card.who === "me" ? "행운 카드" : "지름신 카드") + "</small></div>";
     else if (G.pending) {
       var i = G.pending.i, t = TILES[i];
       if (G.pending.kind === "buy") h += '<div class="tw-ask"><b>' + t.e + " " + t.n + " 살까요?</b><small>" + won(t.p) + " · 지름신이 걸리면 임대료 " + won(Math.round(t.p * 0.1)) + "</small>";
@@ -332,7 +332,7 @@
       "<li><b>🎲 주사위</b>는 무지출한 날 2개, 1만 원 이하로 쓴 날 1개씩 생겨요. 오늘 몫은 내일 들어와요.</li>" +
       "<li>주사위를 굴리면 나와 지름신이 차례로 움직여요. 빈 가게에 서면 살 수 있고, 내 가게에 다시 서면 <b>지점</b>으로 키울 수 있어요.</li>" +
       "<li>상대 가게에 서면 임대료를 내요. 같은 색 가게를 모두 가지면 임대료가 2배예요.</li>" +
-      "<li>🃏 찬스 · 🏷️ 세일 함정 · 🌙 새벽 쇼핑 · 🛒 장바구니 감옥(한 턴 쉬기) · 🏦 적금 은행(이자 5%) · 💵 월급날(+2만)</li>" +
+      "<li>🍀 행운 카드 · 🏷️ 세일 함정 · 🌙 새벽 쇼핑 · 🛒 장바구니 감옥(한 턴 쉬기) · 🏦 적금 은행(이자 5%) · 💵 월급날(+2만)</li>" +
       "<li>돈이 모자라면 싼 가게부터 반값에 팔려요. <b>지름신을 파산시키면 승리!</b></li></ol>" +
       '<div class="hint">게임 돈은 진짜 돈이 아니에요. 게임 기록은 이 기기에만 저장돼요.</div>' +
       '<button class="primary" data-town="helpclose" style="margin-top:14px">알겠어요</button>';
@@ -383,6 +383,21 @@
   };
   window.openTown = openTown;
 
+  // 새 주사위가 생기면 앱을 열 때 한 번 알려줘요
+  setTimeout(function () {
+    try {
+      if (BOOT.demo || typeof PARSED === "undefined" || !PARSED) return;
+      load();
+      var e = rollStats().earned;
+      if (G.seen == null) { G.seen = e; save(); return; }
+      if (e > G.seen) {
+        var n = e - G.seen; G.seen = e; save();
+        var msg = "🎲 지난 기록으로 주사위 " + n + "개가 생겼어요 · 티끌 타운에서 굴려요";
+        if (typeof toastAction === "function") toastAction(msg, "굴리기", openTown, 6000); else toast(msg);
+      }
+    } catch (err) {}
+  }, 1500);
+
   // 스타일
   var css = document.createElement("style");
   css.textContent = [
@@ -408,8 +423,8 @@
     ".tw-t .lv{color:#2e7d4f;font-size:8px;margin-right:1px}",
     ".tw-t.own-me{box-shadow:inset 0 0 0 2.5px #18a058}.tw-t.own-me .tp{color:#18a058}",
     ".tw-t.own-foe{box-shadow:inset 0 0 0 2.5px #e0453a}.tw-t.own-foe .tp{color:#e0453a}",
-    ".tok{position:absolute;font-size:clamp(14px,4.2vw,20px);filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));animation:hop .25s ease}",
-    ".tok.me{bottom:1px;left:1px}.tok.foe{bottom:1px;right:1px}",
+    ".tok{position:absolute;font-size:clamp(12px,3.6vw,18px);filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));animation:hop .25s ease}",
+    ".tok.me{top:4px;left:1px}.tok.foe{top:4px;right:1px}",
     "@keyframes hop{0%{transform:translateY(-8px) scale(1.15)}100%{transform:none}}",
     ".tw-center{grid-row:2/6;grid-column:2/6;background:#fbf7ec;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;color:#1d2b22;overflow:hidden}",
     ".tw-money{display:grid;grid-template-columns:1fr 1fr;gap:6px}",
