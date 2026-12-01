@@ -37,6 +37,28 @@
     { t: "p", n: "백화점", e: "🏬", g: "lux", p: 80000 },
     { t: "p", n: "명품관", e: "💎", g: "lux", p: 100000 }
   ];
+  // 📰 오늘의 동네 소식: 날짜마다 규칙 하나가 바뀌어요
+  var EVENTS = [
+    { e: "☕", n: "카페 거리 축제", d: "음료 거리 임대료 2배", rentMul: { drink: 2 } },
+    { e: "🍢", n: "야시장 열림", d: "간식 골목 임대료 2배", rentMul: { snack: 2 } },
+    { e: "🚕", n: "출근길 대란", d: "생활 대로 임대료 1.5배", rentMul: { life: 1.5 } },
+    { e: "🎬", n: "개봉 주간", d: "놀거리 광장 임대료 2배", rentMul: { fun: 2 } },
+    { e: "💎", n: "명품 세일 주간", d: "사치 타워 가게 값 30% 할인", priceMul: { lux: 0.7 } },
+    { e: "💵", n: "보너스 달", d: "월급날 +3만 원", payday: 30000 },
+    { e: "🏦", n: "적금 특판", d: "적금 은행 이자 10%", bankRate: 0.1 },
+    { e: "🏷️", n: "블랙프라이데이", d: "세일 함정 피해 2배", saleMul: 2 },
+    { e: "😴", n: "지름신 늦잠", d: "지름신 주사위 -1 (최소 1)", foeDice: -1 },
+    { e: "🏗️", n: "건축 지원금", d: "지점 키우는 비용 반값", upMul: 0.5 },
+    { e: "🍀", n: "운 좋은 날", d: "행운 카드에서 받는 돈 +5천", cardBonus: 5000 }
+  ];
+  function todayEvent() {
+    var k = String(TODAY), h = 0;
+    for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 100003;
+    return EVENTS[h % EVENTS.length];
+  }
+  function price(i) { var t = TILES[i], ev = todayEvent(); return Math.round(t.p * ((ev.priceMul || {})[t.g] || 1) / 1000) * 1000; }
+  function payday() { return todayEvent().payday || PAYDAY; }
+
   var LV_MUL = [1, 3, 6, 10], LV_NAME = ["가게", "지점 1", "지점 2", "본점"];
   var WHO = { me: { n: "나", e: "🐷" }, foe: { n: "지름신", e: "👹" } };
   var TAUNTS = ["이건 내 거야 😈", "세일이잖아? 사야지!", "통장은 쓰라고 있는 거야", "딱 하나만 더~", "장바구니가 날 불러", "오늘만 사는 거야",
@@ -131,9 +153,10 @@
     if (!o) return 0;
     var r = Math.round(t.p * 0.1 / 100) * 100;
     if (groupFull(t.g, o.by)) r *= 2;
-    return r * LV_MUL[o.lv || 0];
+    var em = (todayEvent().rentMul || {})[t.g] || 1;
+    return Math.round(r * LV_MUL[o.lv || 0] * em / 100) * 100;
   }
-  function upCost(i) { return Math.round(TILES[i].p * 0.5 / 1000) * 1000; }
+  function upCost(i) { return Math.round(TILES[i].p * 0.5 * (todayEvent().upMul || 1) / 1000) * 1000; }
   function worth(who) {
     var w = G[who].cash;
     Object.keys(G.own).forEach(function (i) { var o = G.own[i]; if (o.by === who) w += TILES[i].p + upCost(i) * (o.lv || 0); });
@@ -169,15 +192,15 @@
   async function move(who, steps) {
     for (var s = 0; s < steps; s++) {
       G[who].pos = (G[who].pos + 1) % TILES.length;
-      var payday = G[who].pos === 0;
-      if (payday) { G[who].cash += PAYDAY; log(who === "me" ? "💵" : "👹", WHO[who].n + " 월급날 +" + short(PAYDAY) + "원"); }
+      var isPay = G[who].pos === 0;
+      if (isPay) { G[who].cash += payday(); log(who === "me" ? "💵" : "👹", WHO[who].n + " 월급날 +" + short(payday()) + "원"); }
       draw(); buzz(6);
-      if (payday) fx(who, PAYDAY);
+      if (isPay) fx(who, payday());
       await sleep(170);
     }
   }
   async function jumpTo(who, idx, viaGo) {
-    if (viaGo && idx <= G[who].pos && idx !== G[who].pos) { G[who].cash += PAYDAY; log("💵", WHO[who].n + " 월급날 +" + short(PAYDAY) + "원"); }
+    if (viaGo && idx <= G[who].pos && idx !== G[who].pos) { G[who].cash += payday(); log("💵", WHO[who].n + " 월급날 +" + short(payday()) + "원"); }
     G[who].pos = idx; draw(); await sleep(250);
     await landInner(who);
   }
@@ -214,10 +237,11 @@
       var o = G.own[i];
       if (!o) {
         if (who === "me") {
-          if (A.cash >= t.p && await ask("buy", i)) { A.cash -= t.p; G.own[i] = { by: "me", lv: 0 }; log("🏠", t.n + "을 " + won(t.p) + "에 샀어요" + (groupFull(t.g, "me") ? " · " + GROUPS[t.g].name + " 독점! 임대료 2배" : "")); buzz(20); }
-          else if (A.cash < t.p) log("😢", t.n + " 살 돈이 부족해요");
-        } else if (A.cash >= t.p + 10000) {
-          A.cash -= t.p; G.own[i] = { by: "foe", lv: 0 }; log("👹", "지름신이 " + t.n + "을 샀어요" + taunt());
+          var pr = price(i);
+          if (A.cash >= pr && await ask("buy", i)) { A.cash -= pr; G.own[i] = { by: "me", lv: 0 }; log("🏠", t.n + "을 " + won(pr) + "에 샀어요" + (groupFull(t.g, "me") ? " · " + GROUPS[t.g].name + " 독점! 임대료 2배" : "")); buzz(20); }
+          else if (A.cash < pr) log("😢", t.n + " 살 돈이 부족해요");
+        } else if (A.cash >= price(i) + 10000) {
+          A.cash -= price(i); G.own[i] = { by: "foe", lv: 0 }; log("👹", "지름신이 " + t.n + "을 샀어요" + taunt());
         }
       } else if (o.by === who) {
         var c = upCost(i);
@@ -234,14 +258,14 @@
     } else if (t.t === "chance") {
       await chance(who);
     } else if (t.t === "sale") {
-      var amt = Math.max(5000, Math.round(A.cash * 0.1 / 1000) * 1000);
+      var amt = Math.max(5000, Math.round(A.cash * 0.1 / 1000) * 1000) * (todayEvent().saleMul || 1);
       pay(who, null, amt, who === "me" ? "세일 함정에 걸려 " + won(amt) + "을 썼어요" : "지름신이 세일에서 " + won(amt) + "을 썼어요");
     } else if (t.t === "night") {
       pay(who, null, 15000, who === "me" ? "새벽 쇼핑으로 15,000원" : "지름신이 새벽 쇼핑으로 15,000원을 썼어요");
     } else if (t.t === "jail") {
       A.jail = 1; log("🛒", WHO[who].n + (who === "me" ? "는" : "은") + " 장바구니 감옥에서 한 턴 쉬어요");
     } else if (t.t === "bank") {
-      if (who === "me") { var it = Math.min(20000, Math.max(1000, Math.round(A.cash * 0.05 / 100) * 100)); A.cash += it; log("🏦", "적금 이자 " + won(it) + "을 받았어요"); }
+      if (who === "me") { var rate = todayEvent().bankRate || 0.05, it = Math.min(rate > 0.05 ? 40000 : 20000, Math.max(1000, Math.round(A.cash * rate / 100) * 100)); A.cash += it; log("🏦", "적금 이자 " + won(it) + "을 받았어요"); }
       else log("👹", "지름신은 은행이 무서워서 그냥 지나가요");
     } else if (t.t === "rest") {
       log("🌳", WHO[who].n + (who === "me" ? "는" : "은") + " 공원에서 공짜로 쉬어요");
@@ -253,10 +277,10 @@
     var deck = who === "me" ? ME_CARDS : FOE_CARDS, c = deck[Math.floor(Math.random() * deck.length)], v = c[2];
     G.card = { who: who, e: c[0], n: c[1] }; draw(); await sleep(900);
     if (typeof v === "number") {
-      if (v >= 0) { G[who].cash += v; log(c[0], c[1] + " +" + num(v)); }
+      if (v >= 0) { if (who === "me") v += todayEvent().cardBonus || 0; G[who].cash += v; log(c[0], c[1] + " +" + num(v)); }
       else pay(who, null, -v, c[1] + " " + num(v));
     } else if (v === "bank") { log(c[0], c[1]); await jumpTo(who, 15, true); }
-    else if (v === "go") { log(c[0], c[1]); G[who].pos = 0; G[who].cash += PAYDAY; log("💵", WHO[who].n + " 월급날 +" + short(PAYDAY) + "원"); }
+    else if (v === "go") { log(c[0], c[1]); G[who].pos = 0; G[who].cash += payday(); log("💵", WHO[who].n + " 월급날 +" + short(payday()) + "원"); }
     else if (v === "jail") { log(c[0], c[1]); G[who].pos = 10; G[who].jail = 1; }
     else if (v === "trip") { log(c[0], c[1]); pay("foe", null, 20000, null); }
     else if (v === "lux") { log(c[0], c[1]); await jumpTo(who, 19, true); }
@@ -285,7 +309,7 @@
         await sleep(400);
         if (G.foe.jail) { G.foe.jail = 0; log("👹", "지름신은 장바구니 감옥에서 쉬어요"); }
         else {
-          var fd = 1 + Math.floor(Math.random() * 6);
+          var fd = Math.max(1, 1 + Math.floor(Math.random() * 6) + (todayEvent().foeDice || 0));
           log("👹", "지름신 주사위 " + fd);
           await move("foe", fd); await land("foe");
         }
@@ -320,9 +344,9 @@
     var cls = "tw-t" + (t.t === "p" ? " prop" : " sp") + (corner ? " corner" : "") + (o ? " own-" + o.by : "");
     var full = o && groupFull(t.g, o.by);
     var band = t.g ? '<i class="band' + (full ? " full" : "") + '" style="background:' + GROUPS[t.g].c + '"></i>' : "";
-    var sub = t.t === "p" ? (o ? (o.lv ? '<b class="lv">' + (o.lv === 3 ? "🏢" : new Array(o.lv + 1).join("🏠")) + "</b>" : "") + short(rent(i)) : short(t.p)) : "";
+    var sub = t.t === "p" ? (o ? (o.lv ? '<b class="lv">' + (o.lv === 3 ? "🏢" : new Array(o.lv + 1).join("🏠")) + "</b>" : "") + short(rent(i)) : short(price(i))) : "";
     var tok = (G.me.pos === i ? '<span class="tok me">🐷</span>' : "") + (G.foe.pos === i ? '<span class="tok foe">👹</span>' : "");
-    var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 값 " + won(t.p) + (o ? " · " + (o.by === "me" ? "내 가게" : "지름신 가게") + " · 임대료 " + won(rent(i)) : "") : "");
+    var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 값 " + won(price(i)) + (o ? " · " + (o.by === "me" ? "내 가게" : "지름신 가게") + " · 임대료 " + won(rent(i)) : "") : "");
     var who = (G.me.pos === i ? " · 🐷 내 말" : "") + (G.foe.pos === i ? " · 👹 지름신 말" : "");
     return '<div class="' + cls + '" style="grid-row:' + p[0] + ";grid-column:" + p[1] + '" role="listitem" aria-label="' + esc(tip + who) + '" data-tip="' + esc(tip) + '" data-town-tile="' + i + '">' + band +
       '<span class="te">' + t.e + '</span><span class="tn">' + (t.s || t.n) + "</span>" + (sub ? '<span class="tp">' + sub + "</span>" : "") + tok + "</div>";
@@ -338,7 +362,7 @@
     if (G.card) h += '<div class="tw-card"><span>' + G.card.e + '</span><b>' + esc(G.card.n) + "</b><small>" + (G.card.who === "me" ? "행운 카드" : "지름신 카드") + "</small></div>";
     else if (G.pending) {
       var i = G.pending.i, t = TILES[i];
-      if (G.pending.kind === "buy") h += '<div class="tw-ask"><b>' + t.e + " " + t.n + " 살까요?</b><small>" + won(t.p) + " · 지름신이 걸리면 임대료 " + won(Math.round(t.p * 0.1)) + "</small>";
+      if (G.pending.kind === "buy") h += '<div class="tw-ask"><b>' + t.e + " " + t.n + " 살까요?</b><small>" + won(price(i)) + " · 지름신이 걸리면 임대료 " + won(Math.round(t.p * 0.1 * ((todayEvent().rentMul || {})[t.g] || 1))) + "</small>";
       else h += '<div class="tw-ask"><b>' + t.e + " " + t.n + " 키울까요?</b><small>" + won(upCost(i)) + " · 임대료 " + won(rent(i)) + " → " + won(rent(i) / LV_MUL[G.own[i].lv || 0] * LV_MUL[(G.own[i].lv || 0) + 1]) + "</small>";
       h += '<div class="tw-btns"><button class="primary" data-town="yes">' + (G.pending.kind === "buy" ? "살래요" : "키울래요") + '</button><button class="ghost" data-town="no">패스</button></div></div>';
     } else {
@@ -349,6 +373,11 @@
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 3).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
   }
+  function newsHTML() {
+    var ev = todayEvent();
+    return '<div class="tw-news"><span class="nb">📰 오늘의 동네 소식</span><b>' + ev.e + " " + ev.n + "</b><small>" + ev.d + "</small></div>";
+  }
+
   // 가게 목록: 내 가게와 지름신 가게, 임대료
   function portfolioHTML() {
     var rows = { me: [], foe: [] };
@@ -387,7 +416,7 @@
     var board = '<div class="tw-board" role="list" aria-label="티끌 타운 게임판">' + TILES.map(function (t, i) { return tileHTML(i); }).join("") + '<div class="tw-center">' + panelHTML() + "</div></div>";
     var mine = Object.keys(G.own).filter(function (i) { return G.own[i].by === "me"; }).length, theirs = Object.keys(G.own).length - mine;
     root.innerHTML = '<div class="tw-top"><button class="iconbtn" data-town="close" aria-label="닫기">✕</button><div><b>티끌 타운</b><small>' + G.games + "번째 게임 · " + (G.wins || 0) + "승 " + (G.losses || 0) + "패</small></div>" +
-      '<button class="iconbtn" data-town="help" aria-label="규칙">?</button></div>' + board +
+      '<button class="iconbtn" data-town="help" aria-label="규칙">?</button></div>' + newsHTML() + board +
       '<div class="tw-stats"><div><span>🎲 주사위</span><b>' + left + '개</b></div><div><span>🏠 내 가게</span><b>' + mine + '곳</b></div><div><span>👹 지름신</span><b>' + theirs + '곳</b></div><div><span>📈 자산</span><b>' + short(worth("me")) + "원</b></div></div>" +
       '<div class="tw-earn">🎲 주사위 버는 법 · 무지출한 날 <b>2개</b> · 1만 원 이하로 쓴 날 <b>1개</b><br><span>지금까지 무지출 ' + rs.zero + "일 · 만 원 이하 " + rs.small + "일 · 시작 보너스 " + STARTER_ROLLS + "개</span></div>" +
       portfolioHTML() +
@@ -400,6 +429,7 @@
       "<li><b>🎲 주사위</b>는 무지출한 날 2개, 1만 원 이하로 쓴 날 1개씩 생겨요. 오늘 몫은 내일 들어와요.</li>" +
       "<li>주사위를 굴리면 나와 지름신이 차례로 움직여요. 빈 가게에 서면 살 수 있고, 내 가게에 다시 서면 <b>지점</b>으로 키울 수 있어요.</li>" +
       "<li>상대 가게에 서면 임대료를 내요. 같은 색 가게를 모두 가지면 임대료가 2배예요.</li>" +
+      "<li>📰 <b>오늘의 동네 소식</b>: 날마다 규칙 하나가 바뀌어요 (임대료 2배, 가게 할인, 지름신 늦잠 등)</li>" +
       "<li>🍀 행운 카드 · 🏷️ 세일 함정 · 🌙 새벽 쇼핑 · 🛒 장바구니 감옥(한 턴 쉬기) · 🏦 적금 은행(이자 5%) · 💵 월급날(+2만)</li>" +
       "<li>돈이 모자라면 싼 가게부터 반값에 팔려요. <b>지름신을 파산시키면 승리!</b> 이길 때마다 지름신이 한 단계 강해져서 돌아와요.</li></ol>" +
       '<div class="hint">게임 돈은 진짜 돈이 아니에요. 게임 기록은 이 기기에만 저장돼요.</div>' +
@@ -408,6 +438,7 @@
 
   function openTown() {
     load(); syncReal(); open = true; dice = 0;
+    if (G.newsDay !== TODAY && !G.over) { var ev = todayEvent(); G.newsDay = TODAY; log("📰", "오늘의 동네 소식 · " + ev.n + " (" + ev.d + ")"); save(); }
     var root = document.getElementById("town");
     if (!root) { root = document.createElement("div"); root.id = "town"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "티끌 타운"); document.body.appendChild(root); }
     document.body.classList.add("town-open");
@@ -449,6 +480,7 @@
     var left = rollsLeft();
     return '<div class="card towncard"><div class="twc-top"><div class="twc-e">🎲</div><div><div class="label">미니게임 · 티끌 타운</div>' +
       '<div class="twc-t">아낀 돈으로 동네 가게를 사서<br>지름신을 파산시켜요</div></div></div>' +
+      '<div class="twc-news">📰 오늘: ' + todayEvent().e + " " + todayEvent().n + " · " + todayEvent().d + "</div>" +
       '<div class="twc-row"><span>🐷 ' + short(G.me.cash) + '원</span><span>👹 ' + short(G.foe.cash) + "원</span><span>🏆 " + (G.wins || 0) + "승</span></div>" +
       '<button class="primary" data-town="open">' + (left ? "🎲 주사위 " + left + "개 굴리러 가기" : "티끌 타운 구경하기") + "</button></div>";
   };
@@ -478,6 +510,10 @@
   css.textContent = [
     ".towncard{background:linear-gradient(135deg,#1f2a44,#2d3f6b);color:#fff}",
     ".towncard .label{color:rgba(255,255,255,.7)}",
+    ".twc-news{margin-top:12px;font-size:13px;background:rgba(255,211,77,.16);color:#ffe08a;border-radius:10px;padding:8px 10px;font-weight:600}",
+    ".tw-news{max-width:520px;margin:0 auto 8px;display:flex;align-items:center;gap:8px;background:#1f2a44;color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;flex-wrap:wrap}",
+    ".tw-news .nb{font-size:11px;background:#ffd34d;color:#1f2a44;border-radius:6px;padding:2px 6px;font-weight:700}",
+    ".tw-news small{color:rgba(255,255,255,.75);font-size:12px}",
     ".twc-top{display:flex;gap:14px;align-items:center}.twc-e{font-size:40px}",
     ".twc-t{font-size:17px;font-weight:700;line-height:1.4;margin-top:4px}",
     ".twc-row{display:flex;gap:8px;margin:14px 0 4px;font-size:13px;font-weight:600}.twc-row span{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 10px}",
