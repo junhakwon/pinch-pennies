@@ -84,7 +84,9 @@
     return {
       v: 1, start: TODAY, me: { pos: 0, cash: START_CASH, jail: 0 }, foe: { pos: 0, cash: START_CASH, jail: 0 }, own: {},
       used: prev ? prev.used : 0, dep: prev ? realSaved() : 0, fed: spendSince(TODAY), log: [],
-      wins: prev ? prev.wins || 0 : 0, losses: prev ? prev.losses || 0 : 0, games: (prev ? prev.games || 0 : 0) + 1, over: null, pending: null
+      wins: prev ? prev.wins || 0 : 0, losses: prev ? prev.losses || 0 : 0, games: (prev ? prev.games || 0 : 0) + 1, over: null, pending: null,
+      base: { zero: rollStats().zero, small: rollStats().small, saved: realSaved(), spent: spendSince(TODAY), used: prev ? prev.used : 0 },
+      seen: prev ? prev.seen : null
     };
   }
   function load() {
@@ -285,7 +287,8 @@
   function tileHTML(i) {
     var t = TILES[i], p = rc(i), o = G.own[i], corner = i % 5 === 0;
     var cls = "tw-t" + (t.t === "p" ? " prop" : " sp") + (corner ? " corner" : "") + (o ? " own-" + o.by : "");
-    var band = t.g ? '<i class="band" style="background:' + GROUPS[t.g].c + '"></i>' : "";
+    var full = o && groupFull(t.g, o.by);
+    var band = t.g ? '<i class="band' + (full ? " full" : "") + '" style="background:' + GROUPS[t.g].c + '"></i>' : "";
     var sub = t.t === "p" ? (o ? (o.lv ? '<b class="lv">' + new Array(o.lv + 1).join("▮") + "</b>" : "") + short(rent(i)) : short(t.p)) : "";
     var tok = (G.me.pos === i ? '<span class="tok me">🐷</span>' : "") + (G.foe.pos === i ? '<span class="tok foe">👹</span>' : "");
     var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 값 " + won(t.p) + (o ? " · " + (o.by === "me" ? "내 가게" : "지름신 가게") + " · 임대료 " + won(rent(i)) : "") : "");
@@ -297,7 +300,7 @@
     h += '<div class="tw-money"><div class="m me"><span>🐷 나</span><b>' + short(G.me.cash) + '원</b></div><div class="m foe"><span>👹 지름신</span><b>' + short(G.foe.cash) + "원</b></div></div>";
     if (G.over) {
       h += '<div class="tw-over ' + G.over + '">' + (G.over === "win" ? "🏆<b>지름신 파산!</b><small>티끌 모아 태산 · " + G.wins + "승</small>" : "😵<b>지름신에게 졌어요</b><small>아낀 돈이 쌓이면 다시 도전!</small>") +
-        '<button class="primary" data-town="new">새 게임</button></div>';
+        recapHTML() + '<button class="primary" data-town="new">새 게임</button></div>';
       return h;
     }
     if (G.card) h += '<div class="tw-card"><span>' + G.card.e + '</span><b>' + esc(G.card.n) + "</b><small>" + (G.card.who === "me" ? "행운 카드" : "지름신 카드") + "</small></div>";
@@ -313,6 +316,19 @@
     h += '<div class="tw-log">' + G.log.slice(0, 3).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
   }
+  // 이번 판 동안 실제로 해낸 일
+  function recapHTML() {
+    var b = G.base;
+    if (!b) return "";
+    var rs = rollStats(), z = rs.zero - b.zero, sm = rs.small - b.small, sv = Math.max(0, realSaved() - b.saved), n = G.used - (b.used || 0);
+    var bits = [];
+    if (z > 0) bits.push("무지출 " + z + "일");
+    if (sm > 0) bits.push("만 원 이하 " + sm + "일");
+    if (sv > 0) bits.push("아낀 돈 " + short(sv) + "원");
+    bits.push("주사위 " + n + "번");
+    return '<small class="tw-recap">이번 판 동안 · ' + bits.join(" · ") + "</small>";
+  }
+
   function draw() {
     var root = document.getElementById("town");
     if (!root || !open) return;
@@ -384,9 +400,12 @@
   window.openTown = openTown;
 
   // 새 주사위가 생기면 앱을 열 때 한 번 알려줘요
-  setTimeout(function () {
+  var noticeTries = 0;
+  setTimeout(function notice() {
     try {
       if (BOOT.demo || typeof PARSED === "undefined" || !PARSED) return;
+      // 운명 카드 창이나 다른 시트가 떠 있으면 닫힐 때까지 기다렸다가 알려요
+      if ((document.getElementById("cdov") || document.body.classList.contains("sheet-open")) && noticeTries++ < 30) { setTimeout(notice, 2000); return; }
       load();
       var e = rollStats().earned;
       if (G.seen == null) { G.seen = e; save(); return; }
@@ -396,7 +415,7 @@
         if (typeof toastAction === "function") toastAction(msg, "굴리기", openTown, 6000); else toast(msg);
       }
     } catch (err) {}
-  }, 1500);
+  }, 2500);
 
   // 스타일
   var css = document.createElement("style");
@@ -417,6 +436,8 @@
     ".tw-t{position:relative;background:#fbf7ec;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#1d2b22;min-width:0;padding-top:4px}",
     ".tw-t.corner{background:#fff3c4}",
     ".tw-t .band{position:absolute;top:0;left:0;right:0;height:6px}",
+    ".tw-t .band.full{height:9px}.tw-t .band.full::after{content:'★';position:absolute;top:-3px;left:50%;transform:translateX(-50%);font-size:9px;color:#fff;font-style:normal}",
+    ".tw-recap{display:block;margin-top:4px;color:#3d4b42!important;font-weight:600}",
     ".tw-t .te{font-size:clamp(14px,4.4vw,22px);line-height:1}",
     ".tw-t .tn{font-size:clamp(8px,2.3vw,11px);font-weight:700;white-space:nowrap;letter-spacing:-.4px;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis}",
     ".tw-t .tp{font-size:clamp(8px,2.2vw,10px);color:#5b6b60;font-weight:600}",

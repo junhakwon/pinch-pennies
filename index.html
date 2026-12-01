@@ -4056,7 +4056,7 @@ setTimeout(function () {
   openProfile();
 }, 900);
 cdMission(false);
-function cdAuto() { if (BOOT.demo) return; if (!PARSED || !ENTRIES || !ENTRIES.length) return; if (document.body.classList.contains("sheet-open") || document.getElementById("cdov")) return; if (cdReady(cdLoad())) openCardDraw(); }
+function cdAuto() { if (BOOT.demo) return; if (!PARSED || !ENTRIES || !ENTRIES.length) return; if (document.body.classList.contains("sheet-open") || document.body.classList.contains("town-open") || document.getElementById("cdov")) return; if (cdReady(cdLoad())) openCardDraw(); }
 setTimeout(cdAuto, 1500);
 function dayRoll() {
   var n = new Date(), k = dkey(n.getFullYear(), n.getMonth() + 1, n.getDate());
