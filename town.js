@@ -146,15 +146,15 @@
       if (!v) zero++; else if (v <= 10000) small++;
       else { var al = allowFor(k); if (al && v <= al) kept++; }
     }
-    return { zero: zero, small: small, kept: kept, earned: STARTER_ROLLS + zero * 2 + small + kept };
+    return { zero: zero, small: small, kept: kept, earned: STARTER_ROLLS + zero * 2 + small + kept * BOOST };
   }
 
-  // 🔋 자동 충전: 1시간마다 🎲1, 최대 5개
-  var CHARGE_MS = 3600000, CHARGE_MAX = 5;
+  // 🔋 자동 충전: 1시간마다 🎲10, 최대 50개
+  var CHARGE_MS = 3600000, BOOST = 10, CHARGE_PER = 1 * BOOST, CHARGE_MAX = 5 * BOOST;
   function chargeTick() {
     G.cg = G.cg || { n: 0, last: Date.now() };
     var now = Date.now(), h = Math.floor((now - G.cg.last) / CHARGE_MS);
-    if (h > 0) { G.cg.n = Math.min(CHARGE_MAX, G.cg.n + h); G.cg.last += h * CHARGE_MS; }
+    if (h > 0) { G.cg.n = Math.min(CHARGE_MAX, G.cg.n + h * CHARGE_PER); G.cg.last += h * CHARGE_MS; }
     if (G.cg.n >= CHARGE_MAX) G.cg.last = now;
     return G.cg;
   }
@@ -654,7 +654,7 @@
       h += '<div class="tw-roll"><span id="twdie" class="die">' + (dice[0] ? F[dice[0] - 1] + F[dice[1] - 1] : "🎲") + "</span>" +
         '<button class="primary" data-town="roll"' + (left && !busy ? "" : " disabled") + ">" + (busy ? "진행 중…" : left ? "굴리기 · " + left + "개" : "주사위 없음") + "</button>" +
         (nb && !busy ? '<button class="buildbtn" data-town="build" aria-label="호텔 짓기">🏨<small>' + nb + "</small></button>" : "") + "</div>" +
-        '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +1" : "") + "</span></div>";
+        '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +" + CHARGE_PER : "") + "</span></div>";
     }
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
@@ -737,7 +737,7 @@
       "<li><b>같은 색 지역을 모두 사면</b> 🏨 버튼으로 <b>호텔</b>을 지을 수 있어요. 건설비는 <b>땅값의 2배</b>로 만만치 않아요.</li>" +
       "<li>이용료: 땅 = 땅값의 15% (같은 색 독점이면 2배) · <b>🏨 호텔 = 땅값의 1.2배</b> (압구정 호텔은 16만 8천 원!)</li>" +
       "<li><b>🐷 내 자금</b>은 시작 20만 + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션). <b>악마 자금</b>은 시작 20만 + <b>내가 실제로 쓴 생활비의 10%</b>를 나눠 가져요.</li>" +
-      "<li><b>🎲 주사위</b> 받는 법: 무지출한 날 2개 · 만 원 이하 1개 · 예산 지킨 날 1개 · 📅 출석 1개 · 🙅 참기 버튼 1개(하루 3번) · 🪙 아아 코인 1개 = 3개 · 🔋 1시간마다 자동 충전(최대 5개). 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
+      "<li><b>🎲 주사위</b> 받는 법: 무지출한 날 2개 · 만 원 이하 1개 · 예산 지킨 날 10개 · 📅 출석 10개 · 🙅 참기 버튼 10개(하루 3번) · 🪙 아아 코인 1개 = 30개 · 🔋 1시간마다 10개 자동 충전(최대 50개). 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
       "<li>👹 지름신은 웬만하면 사고, 😈 할부귀신은 돈이 없어도 사고, 👺 배달마왕은 핫플·망원 라인을 노려요.</li>" +
       "<li>📰 오늘의 동네 소식이 날마다 규칙 하나를 바꿔요. 🍀 행운 카드 · 🧾 카드값 청구서 · 🌙 새벽 쇼핑 · 🛒 감옥 · 🏦 적금 은행 · 💵 월급날(+3만)</li>" +
       "<li>판 길이는 🗓️ 보통(약 한 달)과 ⚡ 빠른 판(약 2주 · 시작 12만 · 임대료 1.5배) 중에 골라요. 위의 ⏩ 버튼으로 악마 차례를 빨리 감을 수 있어요.</li>" +
@@ -752,13 +752,13 @@
   function moreHTML() {
     var rs = rollStats(), att = G.att === TODAY, rc = (G.resist || {})[TODAY] || 0, ci = coinInfo(), cg = chargeTick();
     var h = '<div class="grab"></div><div class="title" style="font-size:20px">🎲 주사위 더 받기</div>' +
-      '<div class="mr"><span class="me2">🔋</span><div><b>자동 충전 ' + cg.n + " / " + CHARGE_MAX + "</b><small>1시간마다 1개씩 차요" + (cg.n < CHARGE_MAX ? " · 다음 충전까지 " + chargeLeftMin() + "분" : " · 가득 찼어요") + "</small></div></div>" +
-      '<div class="mr"><span class="me2">📅</span><div><b>오늘 출석</b><small>하루 한 번 티끌 타운에 들어오면 🎲1</small></div><button class="mb" data-town="att"' + (att ? " disabled" : "") + ">" + (att ? "받았어요" : "받기") + "</button></div>" +
-      '<div class="mr"><span class="me2">🪙</span><div><b>아아 코인 교환</b><small>코인 1개 → 🎲3 · 지금 코인 ' + (ci.avail || 0) + "개</small></div><button class=\"mb\" data-town=\"coin\"" + (ci.avail ? "" : " disabled") + ">교환</button></div>" +
-      '<div class="mr col"><div class="mrh"><span class="me2">🙅</span><div><b>참기 버튼</b><small>사고 싶었던 걸 참았다면 🎲1 + 그 금액만큼 게임 자금 · 오늘 ' + rc + " / 3</small></div></div>" +
+      '<div class="mr"><span class="me2">🔋</span><div><b>자동 충전 ' + cg.n + " / " + CHARGE_MAX + "</b><small>1시간마다 " + CHARGE_PER + "개씩 차요" + (cg.n < CHARGE_MAX ? " · 다음 충전까지 " + chargeLeftMin() + "분" : " · 가득 찼어요") + "</small></div></div>" +
+      '<div class="mr"><span class="me2">📅</span><div><b>오늘 출석</b><small>하루 한 번 티끌 타운에 들어오면 🎲' + BOOST + '</small></div><button class="mb" data-town="att"' + (att ? " disabled" : "") + ">" + (att ? "받았어요" : "받기") + "</button></div>" +
+      '<div class="mr"><span class="me2">🪙</span><div><b>아아 코인 교환</b><small>코인 1개 → 🎲' + 3 * BOOST + ' · 지금 코인 ' + (ci.avail || 0) + "개</small></div><button class=\"mb\" data-town=\"coin\"" + (ci.avail ? "" : " disabled") + ">교환</button></div>" +
+      '<div class="mr col"><div class="mrh"><span class="me2">🙅</span><div><b>참기 버튼</b><small>사고 싶었던 걸 참았다면 🎲' + BOOST + ' + 그 금액만큼 게임 자금 · 오늘 ' + rc + " / 3</small></div></div>" +
       '<div class="rgrid">' + RESIST.map(function (r, k) { return '<button data-town="rs' + k + '"' + (rc >= 3 ? " disabled" : "") + "><span>" + r[0] + "</span>" + r[1] + "<small>" + short(r[2]) + "원</small></button>"; }).join("") +
       '<button data-town="rsx"' + (rc >= 3 ? " disabled" : "") + "><span>✍️</span>직접 입력<small>금액 쓰기</small></button></div></div>" +
-      '<div class="mr"><span class="me2">📒</span><div><b>기록으로 번 주사위</b><small>무지출 ' + rs.zero + "일 ×2 · 만 원 이하 " + rs.small + "일 · 예산 지킨 날 " + rs.kept + "일" + (SET.budget ? "" : " (예산을 정하면 받아요)") + " · 시작 보너스 " + STARTER_ROLLS + "</small></div></div>" +
+      '<div class="mr"><span class="me2">📒</span><div><b>기록으로 번 주사위</b><small>무지출 ' + rs.zero + "일 ×2 · 만 원 이하 " + rs.small + "일 · 예산 지킨 날 " + rs.kept + "일 ×" + BOOST + (SET.budget ? "" : " (예산을 정하면 받아요)") + " · 시작 보너스 " + STARTER_ROLLS + "</small></div></div>" +
       '<button class="primary" data-town="moreclose" style="margin-top:12px">닫기</button>';
     return h;
   }
@@ -781,7 +781,7 @@
     G.resist[TODAY] = (G.resist[TODAY] || 0) + 1;
     Object.keys(G.resist).forEach(function (k) { if (k < addDays(TODAY, -30)) delete G.resist[k]; });
     rec("resisted", amt);
-    gainExtra(1, what + " 참기 성공 (" + won(amt) + ")", amt, what + " - 참아서 아낀 돈");
+    gainExtra(BOOST, what + " 참기 성공 (" + won(amt) + ")", amt, what + " - 참아서 아낀 돈");
   }
 
   function openTown() {
@@ -826,12 +826,12 @@
     if (a === "roll") { turn(); return; }
     if (a === "more") { openMore(); return; }
     if (a === "moreclose") { document.body.classList.remove("sheet-open"); return; }
-    if (a === "att") { if (G.att !== TODAY) { G.att = TODAY; gainExtra(1, "오늘 출석"); } return; }
+    if (a === "att") { if (G.att !== TODAY) { G.att = TODAY; gainExtra(BOOST, "오늘 출석"); } return; }
     if (a === "coin") {
       var ci = coinInfo();
       if (!ci.avail) { toast("아아 코인이 없어요 · 무지출 목표를 채우면 생겨요"); return; }
-      if (!confirm("아아 코인 1개를 주사위 3개로 바꿀까요? 아아 한 잔을 포기하는 거예요 🧊")) return;
-      COINS.used.push(TODAY); saveCoins(); gainExtra(3, "아아 코인 교환"); return;
+      if (!confirm("아아 코인 1개를 주사위 " + 3 * BOOST + "개로 바꿀까요? 아아 한 잔을 포기하는 거예요 🧊")) return;
+      COINS.used.push(TODAY); saveCoins(); gainExtra(3 * BOOST, "아아 코인 교환"); return;
     }
     if (/^rs\d$/.test(a)) { var r = RESIST[+a.slice(2)]; resist(r[2], r[1]); return; }
     if (a === "rsx") {
