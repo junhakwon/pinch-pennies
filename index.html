@@ -2690,6 +2690,8 @@ function viewChallenge() {
     (s.isCurrent ? '<div class="ccnext"><div>무지출 ' + cs.goal + "일마다 🪙 1개 · 다음 코인까지 <b>" + cs.toNext + "일</b></div>" + '<div class="sbar"><i style="width:' + Math.max(4, (cs.goal - cs.toNext) / cs.goal * 100).toFixed(0) + '%"></i></div></div>' : "") +
     '<button class="primary coinbtn" data-act="coinuse"' + (cs.avail ? "" : " disabled") + ">" + (cs.avail ? "🧊 아아 한 잔 마시기 · 코인 1개" : "코인을 모으면 아아를 마실 수 있어요") + "</button>" +
     (cs.used ? '<div class="hint" style="text-align:center;margin-top:10px">지금까지 아아 ' + cs.used + "잔 · 마지막 " + fmtShortK(COINS.used[COINS.used.length - 1]) + "</div>" : "") + "</div>";
+  // 🎲 미니게임: 티끌 타운 (town.js)
+  if (typeof townCard === "function") h += townCard(ch);
   // 새 코인을 따면 축하
   if (!BOOT.demo && s.isCurrent) {
     if (COINS.seen < 0) { COINS.seen = cs.earned; saveCoins(); }
@@ -4075,5 +4077,6 @@ if (BOOT.importError) toast("주소에 담긴 메모를 읽지 못했어요. 단
 window.addEventListener("hashchange", function () { if (/[#&][dt]=/.test(location.hash)) location.reload(); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
 </script>
+<script src="town.js"></script>
 </body>
 </html>
