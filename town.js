@@ -557,6 +557,7 @@
     }
   }
 
+  var AUC_MIN = 1000;
   // 🔨 경매: 가장 큰 금액을 부른 사람이 권리증을 가져가요
   function bidValue(P, i, lv) {
     var t = TILES[i], d = devilDef(P), v = t.p * (1 + (lv || 0) * HOTEL_COST);
@@ -566,7 +567,7 @@
   }
   async function auction(i, seller, why) {
     var t = TILES[i], lv = G.own[i] ? G.own[i].lv || 0 : 0, base = t.p * (1 + lv * HOTEL_COST);
-    var step = Math.max(1000, Math.round(base * 0.1 / 1000) * 1000), cur = Math.max(1000, Math.round(base * 0.3 / 1000) * 1000), lead = null;
+    var step = Math.max(1000, Math.round(base * 0.1 / 1000) * 1000), cur = 1000, lead = null;
     var ps = G.pl.filter(function (p) { return !p.out && p !== seller; }), maxes = {}, logs = [], meIn = seller !== me() && !me().out, wasAuto = AUTO;
     AUTO = false;
     ps.forEach(function (P) { if (P !== me()) maxes[pi(P)] = bidValue(P, i, lv); });
@@ -591,12 +592,15 @@
         }
       }
       if (meIn && lead !== me()) {
-        var my = me(), n1 = lead ? cur + step : cur, n3 = lead ? cur + step * 3 : cur + step * 2;
-        render('<div class="fs-btns three"><button class="primary" data-town="pk_b1"' + (my.cash < n1 ? " disabled" : "") + ">" + won(n1) + '<small>입찰</small></button>' +
+        var my = me(), minB = lead ? cur + 1000 : cur, n1 = lead ? cur + step : cur, n3 = lead ? cur + step * 3 : cur + step * 2;
+        AUC_MIN = minB;
+        render('<div class="aucin"><input id="aucv" inputmode="numeric" placeholder="입찰 금액 (최소 ' + num(minB) + '원)"><button class="primary" data-town="aucbid">입찰</button></div>' +
+          '<div class="fs-btns three"><button class="primary" data-town="pk_b1"' + (my.cash < n1 ? " disabled" : "") + ">" + won(n1) + '<small>빠른 입찰</small></button>' +
           '<button class="primary hot" data-town="pk_b3"' + (my.cash < n3 ? " disabled" : "") + ">" + won(n3) + '<small>세게 지르기</small></button><button class="ghost" data-town="pk_no">포기</button></div>' +
-          '<div class="auc-cash">내 돈 ' + won(my.cash) + "</div>");
+          '<div class="auc-cash">내 돈 ' + won(my.cash) + " · 지금 최고가보다 높으면 얼마든 불러요</div>");
         var pick = await waitPick();
         if (pick === "b1" || pick === "b3") { cur = pick === "b1" ? n1 : n3; lead = my; raised = true; logs.push("🐷 나 · " + won(cur)); sfx("tick"); }
+        else if (/^v\d+$/.test(pick)) { cur = +pick.slice(1); lead = my; raised = true; logs.push("🐷 나 · " + won(cur) + (cur >= base ? " <small>\u201c간 크다!\u201d</small>" : "")); sfx("tick"); }
         else meIn = false;
       }
       if (!raised) break;
@@ -1524,6 +1528,13 @@
     if (a === "reopen") { reopenOffer(); return; }
     if ((a === "pofy" || a === "pofn") && offerSheet._done) { offerSheet._done(a === "pofy"); return; }
     if (a === "pk_ok" && !waitPick._r) { fsHide(); return; }
+    if (a === "aucbid") {
+      var bv = parseInt(String((document.getElementById("aucv") || {}).value || "").replace(/[^0-9]/g, ""), 10) || 0;
+      if (bv < AUC_MIN) { toast("최소 " + won(AUC_MIN) + " 이상 불러야 해요"); return; }
+      if (bv > me().cash) { toast("내 돈(" + won(me().cash) + ")보다 많이 부를 수 없어요"); return; }
+      if (waitPick._r) { var rb = waitPick._r; waitPick._r = null; rb("v" + bv); }
+      return;
+    }
     if (a.indexOf("pk_") === 0) { if (a === "pk_ok") { if (waitPick._r) { var r0 = waitPick._r; waitPick._r = null; r0("ok"); } return; } if (waitPick._r) { var rr = waitPick._r; waitPick._r = null; rr(a.slice(3)); } return; }
     if (a === "ofc") { var vv = parseInt(String((document.getElementById("tofr") || {}).value || "").replace(/[^0-9]/g, ""), 10) || 0; if (vv < 1000) { toast("금액을 적어 주세요"); return; } offer(vv); return; }
     if (a === "auc") { (async function () { if (busy) return; busy = true; var tt = await pickMyLand("경매에 붙일 땅을 골라요"); if (tt != null) { fsHide(); await auction(tt, me(), "내 땅 경매"); } else fsHide(); busy = false; draw(); })(); return; }
@@ -1565,6 +1576,12 @@
     if ((a === "yes" || a === "no") && pendingResolve) { var r = pendingResolve; pendingResolve = null; G.pending = null; r(a === "yes"); return; }
     if (a === "new") { G.setup = true; save(); draw(); }
   }, true);
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter" || !ev.target) return;
+    if (ev.target.id === "aucv") { var b = document.querySelector('[data-town="aucbid"]'); if (b) b.click(); }
+    if (ev.target.id === "tofr") { var b2 = document.querySelector('[data-town="ofc"]'); if (b2) b2.click(); }
+  });
 
   // 챌린지 탭 카드
   window.townCard = function () {
@@ -1884,6 +1901,7 @@
     ".fs-warn{font-size:12.5px;color:#ffb4a8;text-align:center;margin:10px 0 0}",
     ".auc-now{text-align:center;background:rgba(255,211,77,.12);border-radius:14px;padding:10px;margin:8px 0}.auc-now span{display:block;font-size:13px;color:#ffe08a}.auc-now b{font-size:30px;color:#ffd34d;font-variant-numeric:tabular-nums}",
     ".auc-log{font-size:13.5px;line-height:1.6;min-height:60px}.auc-log div{border-bottom:1px solid rgba(255,255,255,.07);padding:3px 0}.auc-log div:last-child{color:#ffd34d;font-weight:700}.auc-log small{color:#9aa3b8}",
+    ".aucin{display:flex;gap:8px;margin-top:12px}.aucin input{flex:1;min-width:0;height:52px;border:0;border-radius:14px;background:rgba(255,255,255,.12);color:#fff;font-size:18px;font-weight:700;padding:0 14px}.aucin input::placeholder{color:rgba(255,255,255,.5);font-size:14px;font-weight:500}.aucin .primary{width:auto;padding:0 20px;margin:0;height:52px;border-radius:14px;font-size:16px}",
     ".auc-msg{margin-top:10px;font-size:15px;text-align:center}.auc-cash{text-align:center;font-size:12px;color:#9aa3b8;margin-top:6px}",
     ".debt-big{text-align:center;font-size:40px;font-weight:900;color:#ff6b6b;margin:10px 0}",
     ".opt{display:grid;grid-template-columns:44px 1fr;align-items:center;column-gap:10px;width:100%;text-align:left;border:0;border-radius:16px;background:rgba(255,255,255,.08);color:#fff;padding:14px;margin-top:10px}",
