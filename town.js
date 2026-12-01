@@ -1,52 +1,62 @@
 // 티끌 타운 — Pinch Pennies 미니게임 (부동산 보드게임)
 // 길거리마다 땅을 사고 → 빌딩을 올리고 → 호텔을 세워서, 악마들을 모두 파산시키면 이겨요.
 //  · 플레이어: 나 🐷 + 악마 AI 2명 또는 3명 (판마다 3인전 / 4인전 선택)
-//  · 내 자금   = 시작 30만 + 실제로 아낀 돈 (위시에서 놓아준 물건 + 카드 미션으로 모은 돈)
-//  · 악마 자금 = 시작 30만 + 내가 실제로 쓴 생활비의 10% (살아 있는 악마끼리 나눠 가짐)
+//  · 내 자금   = 시작 20만 + 실제로 아낀 돈 (위시에서 놓아준 물건 + 카드 미션으로 모은 돈)
+//  · 악마 자금 = 시작 20만 + 내가 실제로 쓴 생활비의 10% (살아 있는 악마끼리 나눠 가짐)
 //  · 주사위   = 무지출한 날 🎲2, 1만 원 이하로 쓴 날 🎲1 (지난날 기준) + 시작 보너스 5
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var KEY = "pp-town", VER = 2, START_CASH = 300000, PAYDAY = 40000, STARTER_ROLLS = 5, FOE_SHARE = 0.1;
+  var KEY = "pp-town", VER = 3, START_CASH = 200000, PAYDAY = 30000, STARTER_ROLLS = 5, FOE_SHARE = 0.1;
 
-  // ── 보드: 24칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·12·18 ──
+  // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
+  // 땅값 = 아파트 평당 시세(만 원)의 1/1000 (예: 평당 1억 4천 → 14만 원). 2024~2025년 보도 기준 대략값이에요.
   var GROUPS = {
     A: { name: "골목 상권", c: "#a0703f", build: 30000 },
-    B: { name: "망원·연남 라인", c: "#3aa7de", build: 30000 },
-    C: { name: "핫플 거리", c: "#d9609e", build: 50000 },
-    D: { name: "업무 지구", c: "#ef8f1f", build: 50000 },
-    E: { name: "신도시", c: "#d0362b", build: 80000 },
-    F: { name: "부촌", c: "#3f4bb8", build: 80000 }
+    B: { name: "한옥 마을", c: "#6bb7d6", build: 30000 },
+    C: { name: "망원·연남 라인", c: "#d9609e", build: 40000 },
+    D: { name: "경기 신도시", c: "#ef8f1f", build: 50000 },
+    E: { name: "업무 지구", c: "#d0362b", build: 60000 },
+    F: { name: "학군지", c: "#e6b800", build: 70000 },
+    G: { name: "핫플 대장", c: "#2e9e6a", build: 80000 },
+    H: { name: "한강 부촌", c: "#3f4bb8", build: 100000 }
   };
   var TILES = [
     { t: "go", n: "월급날", e: "💵" },
-    { t: "p", n: "문래동", g: "A", p: 40000 },
+    { t: "p", n: "문래동", g: "A", py: 3600 },
     { t: "chance", n: "행운 카드", s: "행운", e: "🍀" },
-    { t: "p", n: "을지로", g: "A", p: 50000 },
+    { t: "p", n: "을지로", g: "A", py: 4200 },
     { t: "bill", n: "카드값 청구서", s: "청구서", e: "🧾" },
-    { t: "p", n: "망원동", g: "B", p: 60000 },
+    { t: "p", n: "서촌", g: "B", py: 4600 },
     { t: "rest", n: "한강공원", e: "🌳" },
-    { t: "p", n: "연남동", g: "B", p: 60000 },
-    { t: "p", n: "합정동", g: "B", p: 70000 },
+    { t: "p", n: "익선동", g: "B", py: 4900 },
+    { t: "p", n: "북촌", g: "B", py: 5000 },
     { t: "chance", n: "행운 카드", s: "행운", e: "🍀" },
-    { t: "p", n: "성수동", g: "C", p: 90000 },
-    { t: "p", n: "서촌", g: "C", p: 90000 },
-    { t: "jail", n: "장바구니 감옥", s: "감옥", e: "🛒" },
-    { t: "p", n: "익선동", g: "C", p: 100000 },
+    { t: "p", n: "망원동", g: "C", py: 5000 },
+    { t: "p", n: "연남동", g: "C", py: 5400 },
+    { t: "p", n: "합정동", g: "C", py: 5900 },
     { t: "night", n: "새벽 쇼핑", s: "새벽쇼핑", e: "🌙" },
-    { t: "p", n: "여의도", g: "D", p: 120000 },
-    { t: "p", n: "잠실", g: "D", p: 130000 },
+    { t: "p", n: "광교", g: "D", py: 5600 },
+    { t: "jail", n: "장바구니 감옥", s: "감옥", e: "🛒" },
+    { t: "p", n: "분당", g: "D", py: 6800 },
+    { t: "p", n: "판교", g: "D", py: 7200 },
     { t: "chance", n: "행운 카드", s: "행운", e: "🍀" },
+    { t: "p", n: "여의도", g: "E", py: 7600 },
+    { t: "p", n: "잠실", g: "E", py: 8200 },
     { t: "bank", n: "적금 은행", s: "은행", e: "🏦" },
-    { t: "p", n: "판교", g: "E", p: 150000 },
-    { t: "p", n: "광교", g: "E", p: 160000 },
+    { t: "p", n: "목동", g: "F", py: 6300 },
+    { t: "p", n: "도곡동", g: "F", py: 9000 },
     { t: "bill", n: "카드값 청구서", s: "청구서", e: "🧾" },
-    { t: "p", n: "한남동", g: "F", p: 200000 },
-    { t: "p", n: "압구정", g: "F", p: 240000 }
+    { t: "p", n: "대치동", g: "F", py: 9800 },
+    { t: "p", n: "성수동", g: "G", py: 8000 },
+    { t: "p", n: "한남동", g: "G", py: 11000 },
+    { t: "p", n: "반포", g: "H", py: 13000 },
+    { t: "p", n: "압구정", g: "H", py: 14000 }
   ];
-  var N = TILES.length, JAIL = 12, BANK = 18;
+  TILES.forEach(function (t) { if (t.py) t.p = t.py * 10; });
+  var N = TILES.length, JAIL = 15, BANK = 21, CORNERS = [0, 6, 15, 21];
   // 개발 단계: 0 땅 · 1~3 빌딩 · 4 호텔
-  var LV_MUL = [1, 3, 8, 16, 28], LV_NAME = ["땅", "빌딩 1채", "빌딩 2채", "빌딩 3채", "호텔"];
+  var LV_MUL = [1, 4, 12, 25, 40], LV_NAME = ["땅", "빌딩 1채", "빌딩 2채", "빌딩 3채", "호텔"];
 
   // ── 악마들 (AI 성격) ──
   var DEVILS = [
@@ -78,7 +88,7 @@
     { e: "🚇", n: "출근길 대란", d: "업무 지구 임대료 1.5배", rentMul: { D: 1.5 } },
     { e: "🏡", n: "부동산 침체", d: "모든 땅값 20% 할인", priceAll: 0.8 },
     { e: "💎", n: "부촌 급매", d: "부촌 땅값 30% 할인", priceMul: { F: 0.7 } },
-    { e: "💵", n: "보너스 달", d: "월급날 +6만 원", payday: 60000 },
+    { e: "💵", n: "보너스 달", d: "월급날 +5만 원", payday: 50000 },
     { e: "🏦", n: "적금 특판", d: "적금 은행 이자 10%", bankRate: 0.1 },
     { e: "🧾", n: "연말정산 폭탄", d: "카드값 청구서 2배", billMul: 2 },
     { e: "😴", n: "악마들 늦잠", d: "악마 주사위 -2 (최소 2)", devilDice: -2 },
@@ -193,7 +203,7 @@
   function rent(i) {
     var o = G.own[i], t = TILES[i];
     if (!o) return 0;
-    var r = t.p * 0.1;
+    var r = t.p * 0.15;
     if (!o.lv && groupFull(t.g, o.by)) r *= 2;
     r *= LV_MUL[o.lv || 0] * ((todayEvent().rentMul || {})[t.g] || 1);
     return Math.round(r / 100) * 100;
@@ -370,7 +380,7 @@
     if (typeof v === "number") {
       if (v >= 0) { if (isMe) v += todayEvent().cardBonus || 0; p.cash += v; log(c[0], title + " +" + num(v)); }
       else pay(p, null, -v, title + " " + num(v));
-    } else if (v === "apgu") { log(c[0], title); G.card = null; await jumpTo(p, 23); }
+    } else if (v === "apgu") { log(c[0], title); G.card = null; await jumpTo(p, 29); }
     else if (v === "bank") { log(c[0], title); G.card = null; await jumpTo(p, BANK); }
     else if (v === "go") { log(c[0], title); p.pos = 0; p.cash += payday(); log("💵", nm(p) + " 월급날 +" + short(payday()) + "원"); }
     else if (v === "jail") { log(c[0], title); p.pos = JAIL; p.jail = 1; }
@@ -423,7 +433,7 @@
     cubes.forEach(function (c, n) {
       var r = FACE_ROT[v[n]], sx = 720 + 360 * Math.floor(Math.random() * 2), sy = 720 + 360 * Math.floor(Math.random() * 2);
       c.style.transition = "transform " + (0.95 + n * 0.15) + "s cubic-bezier(.2,.75,.25,1)";
-      c.style.transform = "rotateX(" + (r[0] + sx) + "deg) rotateY(" + (r[1] + sy) + "deg)";
+      c.style.transform = "rotateX(-24deg) rotateY(" + (n ? -30 : 30) + "deg) rotateX(" + (r[0] + sx) + "deg) rotateY(" + (r[1] + sy) + "deg)";
     });
     await sleep(1250);
     buzz(20);
@@ -498,15 +508,16 @@
   }
 
   // ── 화면 ──
-  function rc(i) { // 7×7 둘레
+  function rc(i) { // 가로 7 × 세로 10 둘레
     if (i <= 6) return [1, i + 1];
-    if (i <= 12) return [i - 5, 7];
-    if (i <= 18) return [7, 7 - (i - 12)];
-    return [7 - (i - 18), 1];
+    if (i <= 15) return [i - 5, 7];
+    if (i <= 21) return [10, 7 - (i - 15)];
+    return [10 - (i - 21), 1];
   }
+  function pyLabel(py) { return py >= 10000 ? (Math.round(py / 1000) / 10) + "억" : num(py) + "만"; }
   function bldHTML(lv) { return lv === 4 ? "🏨" : lv ? new Array(lv + 1).join("🏢") : ""; }
   function tileHTML(i) {
-    var t = TILES[i], p = rc(i), o = G.own[i], corner = i % 6 === 0, owner = o ? G.pl[o.by] : null, cb = building && buildable(0).indexOf(i) >= 0;
+    var t = TILES[i], p = rc(i), o = G.own[i], corner = CORNERS.indexOf(i) >= 0, owner = o ? G.pl[o.by] : null, cb = building && buildable(0).indexOf(i) >= 0;
     var cls = "tw-t" + (t.t === "p" ? " prop" : " sp") + (corner ? " corner" : "") + (cb ? " canbuild" : "");
     var style = "grid-row:" + p[0] + ";grid-column:" + p[1] + (owner ? ";box-shadow:inset 0 0 0 2.5px " + owner.c : "");
     var full = o && groupFull(t.g, o.by);
@@ -516,7 +527,7 @@
       : '<span class="te">' + t.e + '</span><span class="tn">' + (t.s || t.n) + "</span>";
     var here = G.setup ? [] : G.pl.filter(function (x) { return !x.out && x.pos === i; });
     var toks = here.map(function (x, n) { return '<span class="tok t' + n + '">' + x.e + "</span>"; }).join("");
-    var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 땅값 " + won(price(i)) + " · 건설비 " + won(buildCost(i)) + (o ? " · " + owner.n + " " + LV_NAME[o.lv || 0] + " · 임대료 " + won(rent(i)) : "") : "");
+    var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 아파트 평당 약 " + pyLabel(t.py) + "원 → 땅값 " + won(price(i)) + " · 건설비 " + won(buildCost(i)) + (o ? " · " + owner.n + " " + LV_NAME[o.lv || 0] + " · 임대료 " + won(rent(i)) : "") : "");
     return '<div class="' + cls + '" style="' + style + '" role="listitem" aria-label="' + esc(tip + (here.length ? " · 여기: " + here.map(function (x) { return x.n; }).join(", ") : "")) + '" data-tip="' + esc(tip) + '" data-town-tile="' + i + '"' +
       (cb ? ' data-town="b' + i + '"' : "") + ">" + band + body + toks + "</div>";
   }
@@ -544,7 +555,7 @@
     else if (G.pending) {
       var i = G.pending.i, t = TILES[i];
       h += '<div class="tw-ask"><b>📜 ' + t.n + " 땅을 살까요? " + won(price(i)) + "</b><small>" + GROUPS[t.g].name + " " + groupTiles(t.g).length + "칸 중 " +
-        groupTiles(t.g).filter(function (x) { return G.own[x] && G.own[x].by === 0; }).length + "칸 보유 · 임대료 " + won(Math.round(t.p * 0.1)) + " → 호텔이면 " + won(Math.round(t.p * 0.1 * 28)) + "</small>" +
+        groupTiles(t.g).filter(function (x) { return G.own[x] && G.own[x].by === 0; }).length + "칸 보유 · 임대료 " + won(Math.round(t.p * 0.15)) + " → 호텔이면 " + won(Math.round(t.p * 0.15 * 40)) + "</small>" +
         '<div class="tw-btns"><button class="primary" data-town="yes">살래요</button><button class="ghost" data-town="no">패스</button></div></div>';
     } else if (building) {
       var can = buildable(0);
@@ -557,7 +568,7 @@
         (nb && !busy ? '<button class="buildbtn" data-town="build" aria-label="빌딩 올리기">🏗️<small>' + nb + "</small></button>" : "") + "</div>" +
         (!left && !busy ? '<div class="tw-wait">오늘 무지출로 마치면 내일 🎲 2개 · 만 원 이하면 🎲 1개</div>' : "");
     }
-    h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 2).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
+    h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
   }
   function recapHTML() {
@@ -603,18 +614,18 @@
       '<button class="iconbtn" data-town="help" aria-label="규칙">?</button></div>' + newsHTML() + board +
       '<div class="tw-earn">🎲 주사위 버는 법 · 무지출한 날 <b>2개</b> · 1만 원 이하로 쓴 날 <b>1개</b><br><span>지금까지 무지출 ' + rs.zero + "일 · 만 원 이하 " + rs.small + "일 · 시작 보너스 " + STARTER_ROLLS + "개 · 남은 주사위 " + rollsLeft() + "개</span></div>" +
       portfolioHTML() + shelfHTML() +
-      (G.log.length > 2 ? '<details class="tw-more"><summary>지난 기록 보기</summary>' + G.log.slice(2).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</details>" : "");
+      (G.log.length > 5 ? '<details class="tw-more"><summary>지난 기록 보기</summary>' + G.log.slice(5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</details>" : "");
   }
   function helpHTML() {
     return '<div class="grab"></div><div class="title" style="font-size:20px">티끌 타운 규칙</div><ol class="steps">' +
       "<li><b>나 🐷 + 악마 AI 2~3명</b>이 동네를 돌아요. 판마다 3인전·4인전을 골라요.</li>" +
       "<li>빈 땅에 서면 <b>땅을 살 수 있어요.</b> 다른 사람 땅에 서면 임대료를 내요.</li>" +
       "<li><b>같은 색 거리를 모두 사면</b> 🏗️ 버튼으로 <b>빌딩</b>을 올려요. 빌딩 3채 다음은 <b>🏨 호텔</b>! 같은 거리는 골고루 지어야 해요.</li>" +
-      "<li>임대료: 땅값의 10% · 독점하면 2배 · 빌딩 1·2·3채 = 3·8·16배 · 호텔 = 28배</li>" +
-      "<li><b>🐷 내 자금</b>은 시작 30만 + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션). <b>악마 자금</b>은 시작 30만 + <b>내가 실제로 쓴 생활비의 10%</b>를 나눠 가져요.</li>" +
+      "<li>임대료: 땅값의 15% · 독점하면 2배 · 빌딩 1·2·3채 = 4·12·25배 · 호텔 = 40배</li>" +
+      "<li><b>🐷 내 자금</b>은 시작 20만 + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션). <b>악마 자금</b>은 시작 20만 + <b>내가 실제로 쓴 생활비의 10%</b>를 나눠 가져요.</li>" +
       "<li><b>🎲 주사위</b>는 무지출한 날 2개, 1만 원 이하로 쓴 날 1개씩 생겨요. 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
       "<li>👹 지름신은 웬만하면 사고, 😈 할부귀신은 돈이 없어도 사고, 👺 배달마왕은 핫플·망원 라인을 노려요.</li>" +
-      "<li>📰 오늘의 동네 소식이 날마다 규칙 하나를 바꿔요. 🍀 행운 카드 · 🧾 카드값 청구서 · 🌙 새벽 쇼핑 · 🛒 감옥 · 🏦 적금 은행 · 💵 월급날(+4만)</li>" +
+      "<li>📰 오늘의 동네 소식이 날마다 규칙 하나를 바꿔요. 🍀 행운 카드 · 🧾 카드값 청구서 · 🌙 새벽 쇼핑 · 🛒 감옥 · 🏦 적금 은행 · 💵 월급날(+3만)</li>" +
       "<li>돈이 모자라면 건물 → 땅 순서로 반값에 팔려요. <b>악마를 모두 파산시키면 승리!</b> 이길 때마다 악마들이 한 단계 강해져요.</li></ol>" +
       '<div class="hint">게임 돈은 진짜 돈이 아니에요. 게임 기록은 이 기기에만 저장돼요.</div>' +
       '<button class="primary" data-town="helpclose" style="margin-top:14px">알겠어요</button>';
@@ -625,7 +636,7 @@
     if (G.newsDay !== TODAY && !G.over && !G.setup) { var ev = todayEvent(); G.newsDay = TODAY; log("📰", "오늘의 동네 소식 · " + ev.n + " (" + ev.d + ")"); save(); }
     var root = document.getElementById("town");
     if (!root) { root = document.createElement("div"); root.id = "town"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "티끌 타운"); document.body.appendChild(root); }
-    root.innerHTML = '<div id="twbody"></div><div id="twdice" aria-hidden="true">' + cubeHTML() + cubeHTML() + "</div>";
+    root.innerHTML = '<div id="twbody"></div><div id="twdice" aria-hidden="true"><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div></div>';
     document.body.classList.add("town-open");
     draw();
     if (!LS.get("pp-town-help2")) { LS.set("pp-town-help2", "1"); setTimeout(showHelp, 300); }
@@ -716,7 +727,7 @@
     ".tw-top>div{text-align:center}.tw-top b{display:block;font-size:18px}.tw-top small{font-size:12px;color:var(--text2)}",
     ".tw-news{max-width:560px;margin:0 auto 8px;display:flex;align-items:center;gap:8px;background:#1f2a44;color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;flex-wrap:wrap}",
     ".tw-news .nb{font-size:11px;background:#ffd34d;color:#1f2a44;border-radius:6px;padding:2px 6px;font-weight:700}.tw-news small{color:rgba(255,255,255,.75);font-size:12px}",
-    ".tw-board{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:2px;max-width:560px;margin:0 auto;aspect-ratio:1;background:#2e7d4f;padding:3px;border-radius:14px}",
+    ".tw-board{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(10,1fr);gap:2px;max-width:480px;margin:0 auto;aspect-ratio:7/10;background:#2e7d4f;padding:3px;border-radius:14px}",
     ".tw-t{position:relative;background:#fbf7ec;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#1d2b22;min-width:0;padding-top:5px}",
     ".tw-t.corner{background:#fff3c4}",
     ".tw-t .band{position:absolute;top:0;left:0;right:0;height:6px}",
@@ -730,7 +741,7 @@
     ".tok{position:absolute;font-size:clamp(11px,3.2vw,16px);filter:drop-shadow(0 1px 2px rgba(0,0,0,.4));animation:hop .25s ease;line-height:1}",
     ".tok.t0{bottom:0;left:0}.tok.t1{bottom:0;right:0}.tok.t2{top:6px;left:0}.tok.t3{top:6px;right:0}",
     "@keyframes hop{0%{transform:translateY(-8px) scale(1.15)}100%{transform:none}}",
-    ".tw-center{grid-row:2/7;grid-column:2/7;background:#fbf7ec;border-radius:10px;padding:7px;display:flex;flex-direction:column;gap:5px;color:#1d2b22;overflow:hidden}",
+    ".tw-center{grid-row:2/10;grid-column:2/7;background:#fbf7ec;border-radius:10px;padding:7px;display:flex;flex-direction:column;gap:5px;color:#1d2b22;overflow:hidden}",
     ".tw-pl{display:grid;grid-template-columns:1fr 1fr;gap:4px}",
     ".pl{border-radius:8px;padding:3px 6px;font-size:10.5px;font-weight:600;background:#fff;box-shadow:inset 3px 0 0 var(--pc);display:grid;grid-template-columns:1fr auto;column-gap:4px;line-height:1.3;transition:background .2s}",
     ".pl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl span small{color:#8a8f98;font-size:9px}",
@@ -742,16 +753,22 @@
     ".die{font-size:28px;line-height:1;min-width:50px;text-align:center;letter-spacing:-2px}.die.spin{animation:spin .14s linear infinite}",
     ".die.pop{animation:diepop .35s ease}@keyframes diepop{0%{transform:scale(1.5)}100%{transform:none}}",
     "@keyframes spin{to{transform:rotate(360deg)}}",
-    "#twdice{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);display:none;gap:26px;z-index:55;perspective:600px;pointer-events:none}",
+    "#twdice{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);display:none;gap:34px;z-index:55;perspective:700px;pointer-events:none}",
     "#twdice.show{display:flex}#twdice.hide{opacity:0;transition:opacity .3s}",
     "#twdice.bounce{animation:dbounce 1.2s cubic-bezier(.3,.6,.4,1)}",
     "@keyframes dbounce{0%{transform:translate(-50%,-150%) scale(.6)}35%{transform:translate(-50%,-50%) scale(1.05)}55%{transform:translate(-50%,-62%)}75%{transform:translate(-50%,-50%)}88%{transform:translate(-50%,-54%)}100%{transform:translate(-50%,-50%)}}",
-    ".cube{width:64px;height:64px;position:relative;transform-style:preserve-3d}",
-    ".face{position:absolute;inset:0;background:linear-gradient(145deg,#ffffff,#ece7da);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),inset 0 -4px 8px rgba(0,0,0,.08);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:9px;backface-visibility:hidden}",
-    ".face i{display:block}.face .pip{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#555,#111);place-self:center}",
-    ".face.f1 .pip{background:radial-gradient(circle at 35% 35%,#ff6b5e,#c81e12);width:14px;height:14px}",
-    ".f1{transform:translateZ(32px)}.f6{transform:rotateY(180deg) translateZ(32px)}.f2{transform:rotateY(90deg) translateZ(32px)}",
-    ".f5{transform:rotateY(-90deg) translateZ(32px)}.f3{transform:rotateX(90deg) translateZ(32px)}.f4{transform:rotateX(-90deg) translateZ(32px)}",
+    ".dwrap{position:relative;width:66px;height:66px}",
+    ".dshadow{position:absolute;left:6px;right:6px;bottom:-26px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.35),transparent);filter:blur(2px);animation:dsh 1.2s ease-out}",
+    "@keyframes dsh{0%{transform:scale(.3);opacity:.2}35%{transform:scale(1.1);opacity:1}55%{transform:scale(.8)}75%{transform:scale(1)}100%{transform:scale(1)}}",
+    ".cube{width:66px;height:66px;position:relative;transform-style:preserve-3d}",
+    ".face{position:absolute;inset:0;border-radius:15px;padding:11px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);backface-visibility:hidden;" +
+      "background:radial-gradient(120% 120% at 28% 22%,#ffffff 0%,#f6f3ec 45%,#e4ded1 100%);" +
+      "box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),inset 0 -7px 12px rgba(80,60,30,.13),inset 0 5px 9px rgba(255,255,255,.9),0 0 0 .5px rgba(0,0,0,.12)}",
+    ".face i{display:block}",
+    ".face .pip{width:12px;height:12px;border-radius:50%;place-self:center;background:radial-gradient(circle at 40% 35%,#3a4256,#141925 70%);box-shadow:inset 0 2px 3px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.9)}",
+    ".face.f1 .pip{width:17px;height:17px;background:radial-gradient(circle at 40% 35%,#ff6a55,#b3170c 70%)}",
+    ".f1{transform:translateZ(33px)}.f6{transform:rotateY(180deg) translateZ(33px)}.f2{transform:rotateY(90deg) translateZ(33px)}",
+    ".f5{transform:rotateY(-90deg) translateZ(33px)}.f3{transform:rotateX(90deg) translateZ(33px)}.f4{transform:rotateX(-90deg) translateZ(33px)}",
     ".tw-wait{font-size:10.5px;color:#5b6b60;text-align:center}",
     ".tw-ask b{display:block;font-size:13px}.tw-ask small{display:block;font-size:10.5px;color:#5b6b60;margin-top:2px;line-height:1.35}",
     ".tw-btns{display:flex;gap:6px;margin-top:6px}.tw-btns button{flex:1;min-height:38px;margin:0;font-size:14px;line-height:1.2}.tw-btns small{font-size:12px}",
