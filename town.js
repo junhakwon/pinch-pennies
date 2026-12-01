@@ -425,14 +425,27 @@
     setTimeout(function () { el.remove(); }, 1300);
   }
 
+  // 남은 칸 카운트다운 (내 말이 움직일 때)
+  function stepShow(n, first) {
+    var el = document.getElementById("twstep");
+    if (!el || !open) return;
+    el.innerHTML = '<div class="stn' + (first ? " first" : "") + '"><b>' + n + "</b><small>" + (n ? "칸 남았어요" : "도착!") + "</small></div>";
+    el.classList.add("on");
+  }
+  function stepHide() { var el = document.getElementById("twstep"); if (el) { el.classList.remove("on"); setTimeout(function () { if (!el.classList.contains("on")) el.innerHTML = ""; }, 300); } }
+
   async function move(p, steps, fast) {
+    var isMe = p === me();
+    if (isMe) { stepShow(steps, true); await sleep(650); }
     for (var s = 0; s < steps; s++) {
       p.pos = (p.pos + 1) % N;
       draw();
+      if (isMe) stepShow(steps - s - 1);
       if (p.pos === 0) { p.cash += payday(); if (p === me()) notify(payday(), "월급날"); else fx(0, p.e, payday()); log(p === me() ? "💵" : p.e, nm(p) + " 월급날 +" + short(payday()) + "원"); }
       if (p === me()) { buzz(6); sfx("tick"); }
-      await sleep(fast ? 90 : 150);
+      await sleep(fast ? 90 : isMe ? 260 : 150);
     }
+    if (isMe) { await sleep(350); stepHide(); }
   }
   async function jumpTo(p, idx) {
     if (idx < p.pos) { p.cash += payday(); if (p === me()) notify(payday(), "월급날"); log("💵", nm(p) + " 월급날 +" + short(payday()) + "원"); }
@@ -660,18 +673,26 @@
   function tileHTML(i) {
     var t = TILES[i], p = rc(i), o = G.own[i], corner = CORNERS.indexOf(i) >= 0, owner = o ? G.pl[o.by] : null, cb = building && buildable(0).indexOf(i) >= 0;
     var ct = trading && o && o.by > 0 && !o.lv && !(G.tradeBlock && G.tradeBlock[i] === (G.played || 0));
-    var cls = "tw-t" + (t.t === "p" ? " prop" : " sp") + (corner ? " corner" : "") + (cb ? " canbuild" : "") + (ct ? " cantrade" : "") + (owner ? " owned " + (o.by === 0 ? "mine" : "theirs") : "");
+    var meHere = !G.setup && !me().out && me().pos === i;
+    var cls = "tw-t" + (meHere ? " mehere" : "") + (t.t === "p" ? " prop" : " sp") + (corner ? " corner" : "") + (cb ? " canbuild" : "") + (ct ? " cantrade" : "") + (owner ? " owned " + (o.by === 0 ? "mine" : "theirs") : "");
     var style = "grid-row:" + p[0] + ";grid-column:" + p[1] + (t.g ? ";--gc:" + GROUPS[t.g].c : ";--sb:" + (SP_BG[t.t] || "#f7f4ec")) + (owner ? ";--oc:" + owner.c : "");
     var full = o && groupFull(t.g, o.by);
     var body = t.t === "p"
       ? '<div class="th">' + (full ? "★" : "") + t.n + '</div><div class="tbd"><span class="tp">' + (owner ? '<i class="oe">' + owner.e + "</i>" : "") + (o && o.lv ? '<i class="lvc">🏨</i>' : "") +
         (o ? short(rent(i)) : short(price(i))) + "</span></div>"
       : '<span class="te">' + t.e + '</span><span class="tn">' + (t.s || t.n) + "</span>";
-    var here = G.setup ? [] : G.pl.filter(function (x) { return !x.out && x.pos === i; });
+    var here = G.setup ? [] : G.pl.filter(function (x, k) { return k > 0 && !x.out && x.pos === i; });
     var toks = here.length ? '<div class="tks">' + here.map(function (x) { return '<span class="tok" style="--pc:' + x.c + '">' + x.e + "</span>"; }).join("") + "</div>" : "";
     var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 아파트 평당 약 " + pyLabel(t.py) + "원 → 땅값 " + won(price(i)) + " · 건설비 " + won(buildCost(i)) + (o ? " · " + owner.n + " " + LV_NAME[o.lv || 0] + " · 임대료 " + won(rent(i)) : "") : "");
     return '<div class="' + cls + '" style="' + style + '" role="listitem" aria-label="' + esc(tip + (here.length ? " · 여기: " + here.map(function (x) { return x.n; }).join(", ") : "")) + '" data-tip="' + esc(tip) + '" data-town-tile="' + i + '"' +
       (cb ? ' data-town="b' + i + '"' : ct ? ' data-town="t' + i + '"' : "") + ">" + body + toks + "</div>";
+  }
+  // 📍 내 말: 서 있는 칸에서 보드 안쪽으로 큰 핀을 띄워요
+  function meMarker() {
+    if (G.setup || me().out) return "";
+    var i = me().pos, p = rc(i), side = i <= 6 ? "down" : i <= 14 ? "left" : i <= 21 ? "up" : "right";
+    if (i === 15) side = "up";
+    return '<div class="memk ' + side + '" style="grid-row:' + p[0] + ";grid-column:" + p[1] + ";--pc:" + me().c + '" aria-hidden="true"><i>' + me().e + "</i></div>";
   }
   function playersHTML() {
     return '<div class="tw-pl">' + G.pl.map(function (p, k) {
@@ -783,7 +804,7 @@
     var root = document.getElementById("twbody");
     if (!root || !open) return;
     var rs = rollStats();
-    var board = '<div class="tw-board" role="list" aria-label="티끌 타운 게임판">' + TILES.map(function (t, i) { return tileHTML(i); }).join("") + '<div class="tw-center">' + panelHTML() + "</div></div>";
+    var board = '<div class="tw-board" role="list" aria-label="티끌 타운 게임판">' + TILES.map(function (t, i) { return tileHTML(i); }).join("") + meMarker() + '<div class="tw-center">' + panelHTML() + "</div></div>";
     root.innerHTML = '<div class="tw-top"><button class="iconbtn" data-town="close" aria-label="닫기">✕</button><div><b>티끌 타운</b><small>' +
       (G.setup ? "새 판 준비" : G.games + "번째 게임 · " + (G.nd + 1) + "인전" + (G.mode === "quick" ? " · ⚡빠른 판" : "")) + " · " + (G.wins || 0) + "승 " + (G.losses || 0) + "패</small></div>" +
       '<div class="tw-tb"><button class="iconbtn sndb" data-town="snd" aria-pressed="' + SND + '" aria-label="효과음">' + (SND ? "🔊" : "🔇") + "</button>" + '<button class="iconbtn fastb' + (FAST ? " on" : "") + '" data-town="fast" aria-pressed="' + FAST + '" aria-label="빨리 감기">⏩</button><button class="iconbtn" data-town="help" aria-label="규칙">?</button></div></div>' + newsHTML() + board + legendHTML() +
@@ -906,7 +927,7 @@
     if (G.newsDay !== TODAY && !G.over && !G.setup) { var ev = todayEvent(); G.newsDay = TODAY; log("📰", "오늘의 동네 소식 · " + ev.n + " (" + ev.d + ")"); save(); }
     var root = document.getElementById("town");
     if (!root) { root = document.createElement("div"); root.id = "town"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "티끌 타운"); document.body.appendChild(root); }
-    root.innerHTML = '<div id="twbody"></div><div id="twdice" aria-hidden="true"><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div></div><div id="twnoti" aria-live="polite"></div><div id="twsay" aria-live="polite"></div>';
+    root.innerHTML = '<div id="twbody"></div><div id="twdice" aria-hidden="true"><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div></div><div id="twstep" aria-hidden="true"></div><div id="twnoti" aria-live="polite"></div><div id="twsay" aria-live="polite"></div>';
     document.body.classList.add("town-open");
     draw();
     if (G.pendNoti) { var pn = G.pendNoti; G.pendNoti = 0; save(); setTimeout(function () { notify(pn, "실제로 아낀 돈 입금"); }, 400); }
@@ -1182,6 +1203,27 @@
     ".deedpop{display:flex;flex-direction:column;align-items:center;gap:12px;animation:deedin 1.9s cubic-bezier(.2,.8,.2,1) forwards}",
     ".deedpop>b{font-size:22px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)}",
     "@keyframes deedin{0%{opacity:0;transform:translateY(40px) rotate(-12deg) scale(.6)}18%{opacity:1;transform:rotate(3deg) scale(1.04)}28%{transform:rotate(-1deg) scale(1)}78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(160px) scale(.5)}}",
+    // 📍 내 말 + 카운트다운
+    ".tw-board{position:relative}",
+    ".tw-t.mehere{z-index:3;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--me,#18a058),0 0 18px 4px rgba(24,160,88,.75)!important;animation:meglow 1s ease-in-out infinite alternate}",
+    "@keyframes meglow{to{box-shadow:0 0 0 3px #fff,0 0 0 5px #18a058,0 0 26px 8px rgba(24,160,88,.95)}}",
+    ".memk{position:relative;z-index:6;pointer-events:none;display:grid;place-items:center}",
+    ".memk i{font-style:normal;width:clamp(30px,8.5vw,40px);height:clamp(30px,8.5vw,40px);border-radius:50%;background:#fff;display:grid;place-items:center;font-size:clamp(18px,5.2vw,24px);" +
+      "box-shadow:0 0 0 3px var(--pc),0 0 0 6px rgba(255,255,255,.85),0 6px 14px rgba(0,0,0,.45);position:relative}",
+    ".memk i::after{content:'';position:absolute;width:0;height:0;border:7px solid transparent}",
+    ".memk.down i{transform:translateY(122%);animation:bdown .9s ease-in-out infinite}.memk.down i::after{top:-15px;border-bottom-color:var(--pc)}",
+    ".memk.up i{transform:translateY(-122%);animation:bup .9s ease-in-out infinite}.memk.up i::after{bottom:-15px;border-top-color:var(--pc)}",
+    ".memk.left i{transform:translateX(-122%);animation:bleft .9s ease-in-out infinite}.memk.left i::after{right:-15px;border-left-color:var(--pc)}",
+    ".memk.right i{transform:translateX(122%);animation:bright .9s ease-in-out infinite}.memk.right i::after{left:-15px;border-right-color:var(--pc)}",
+    "@keyframes bdown{50%{transform:translateY(104%)}}@keyframes bup{50%{transform:translateY(-104%)}}@keyframes bleft{50%{transform:translateX(-104%)}}@keyframes bright{50%{transform:translateX(104%)}}",
+    ".tw-t .tks .tok{width:clamp(12px,3.4vw,15px);height:clamp(12px,3.4vw,15px);font-size:clamp(8px,2.3vw,10px)}",
+    "#twstep{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:58;pointer-events:none;opacity:0;transition:opacity .25s}",
+    "#twstep.on{opacity:1}",
+    ".stn{text-align:center;animation:stpop .26s ease}.stn.first{animation:stin .5s cubic-bezier(.2,.9,.3,1.4)}",
+    ".stn b{display:block;font-size:clamp(84px,26vw,120px);font-weight:900;line-height:1;color:#fff;letter-spacing:-3px;-webkit-text-stroke:3px #18a058;text-shadow:0 6px 0 #0d6b3a,0 12px 30px rgba(0,0,0,.55);font-variant-numeric:tabular-nums}",
+    ".stn small{display:inline-block;margin-top:8px;font-size:15px;font-weight:800;color:#fff;background:rgba(13,107,58,.9);border-radius:999px;padding:4px 12px}",
+    "@keyframes stpop{0%{transform:scale(1.35)}100%{transform:scale(1)}}@keyframes stin{0%{opacity:0;transform:scale(.3) rotate(-20deg)}100%{opacity:1;transform:none}}",
+    "@media (prefers-reduced-motion: reduce){.memk i,.tw-t.mehere,.stn{animation:none!important}}",
     // 입출금 알림
     "#twnoti{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,420px);z-index:70;display:flex;flex-direction:column;gap:6px;pointer-events:none}",
     ".nt{display:flex;align-items:center;gap:12px;background:rgba(18,22,38,.93);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border-radius:18px;padding:11px 14px;box-shadow:0 12px 30px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.08);animation:ntin .38s cubic-bezier(.2,.8,.2,1)}",
