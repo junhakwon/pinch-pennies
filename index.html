@@ -1460,7 +1460,7 @@ function monthStats(entries, y, m, today, settings, cards) {
   s.fixedSpend = s.fixedPlan - (s.savFx || 0);
   s.avail = budget - s.fixedSpend;
   s.left = budget - s.fixedSpend - s.variable;
-  s.perDay = s.remainDays > 0 ? Math.max(0, (s.avail - (s.variable - (vby[today] || 0))) / s.remainDays) : 0;
+  s.perDay = s.remainDays > 0 ? Math.max(0, s.avail / s.remainDays) : 0;   // 하루에 쓸 수 있는 돈 = (예산 − 고정비) ÷ 오늘 포함 남은 일수
   s.pace = days ? s.elapsed / days : 0;
   s.entries = list.slice().sort(function (a, b) { return a.key < b.key ? 1 : a.key > b.key ? -1 : b.id - a.id; });
   s.todaySpend = by[today] || 0;
