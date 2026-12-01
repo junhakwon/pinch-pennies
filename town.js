@@ -60,9 +60,9 @@
 
   // ── 악마들 (AI 성격) ──
   var DEVILS = [
-    { id: "jir", n: "지름신", e: "👹", c: "#e0453a", buyRes: 30000, buildRes: 50000, talk: ["이건 내 거야 😈", "세일이잖아? 사야지!", "통장은 쓰라고 있는 거야", "딱 하나만 더~"] },
-    { id: "hal", n: "할부귀신", e: "😈", c: "#8e44ad", buyRes: 0, buildRes: 20000, talk: ["무이자 12개월이면 공짜지", "일단 사고 나중에 갚자", "한도는 아직 남았어", "카드 긁는 소리 좋다~"] },
-    { id: "bae", n: "배달마왕", e: "👺", c: "#ef8f1f", buyRes: 100000, buildRes: 80000, fav: ["B", "C"], talk: ["배달비? 그 정도야 뭐", "야식은 못 참지", "최소 주문 금액 맞추자", "리뷰 이벤트 가즈아"] }
+    { id: "jir", n: "지름신", e: "👹", c: "#e0453a", calm: 0.3, buyRes: 30000, buildRes: 50000, talk: ["이건 내 거야 😈", "세일이잖아? 사야지!", "통장은 쓰라고 있는 거야", "딱 하나만 더~"] },
+    { id: "hal", n: "할부귀신", e: "😈", c: "#8e44ad", calm: 0, buyRes: 0, buildRes: 20000, talk: ["무이자 12개월이면 공짜지", "일단 사고 나중에 갚자", "한도는 아직 남았어", "카드 긁는 소리 좋다~"] },
+    { id: "bae", n: "배달마왕", e: "👺", c: "#ef8f1f", calm: 0.85, buyRes: 100000, buildRes: 80000, fav: ["B", "C"], talk: ["배달비? 그 정도야 뭐", "야식은 못 참지", "최소 주문 금액 맞추자", "리뷰 이벤트 가즈아"] }
   ];
   var ME_COLOR = "#18a058";
   // 내 말: 짠테크 소품 중에서 골라요
@@ -491,7 +491,7 @@
   function waitPick() { return new Promise(function (r) { waitPick._r = r; }); }
 
   // 🦈 8비트 대부업체 상어 (턱시도)
-  function sharkSVG() {
+  function sharkSVG(cry) {
     function R(x, y, w, h, c) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>'; }
     var g = R(14, 0, 4, 2, "#5f7fa6") + R(13, 2, 6, 3, "#5f7fa6") +                                  // 등지느러미
       R(7, 5, 18, 11, "#6f8fb3") + R(6, 7, 1, 7, "#6f8fb3") + R(25, 7, 2, 7, "#6f8fb3") +             // 머리
@@ -502,22 +502,57 @@
       R(5, 18, 22, 12, "#15151d") + R(13, 18, 6, 6, "#fff") + R(14, 18, 4, 2, "#d0021b") + R(15, 20, 2, 1, "#d0021b") + // 턱시도·나비넥타이
       R(3, 20, 3, 9, "#15151d") + R(26, 20, 3, 9, "#15151d") + R(25, 27, 6, 6, "#e0b030") + R(27, 25, 2, 2, "#e0b030") + R(26, 29, 4, 1, "#8a6a10") + // 돈주머니
       R(0, 33, 32, 1, "#000");
-    return '<svg class="shark" viewBox="0 0 32 34" shape-rendering="crispEdges" aria-hidden="true">' + g + "</svg>";
+    if (cry) g += R(9, 6, 15, 1, "#6f8fb3") + R(10, 10, 5, 2, "#111") + R(19, 6, 5, 2, "#111") +            // 선글라스가 삐뚤어져요
+      R(15, 1, 3, 2, "#e0453a") + R(14, 0, 5, 1, "#ff6b6b") +                                                 // 혹
+      '<g class="tears">' + R(11, 12, 1, 2, "#7fd0ff") + R(22, 9, 1, 2, "#7fd0ff") + R(10, 15, 1, 2, "#7fd0ff") + R(23, 12, 1, 2, "#7fd0ff") + "</g>" +
+      R(12, 14, 10, 1, "#5a1717");                                                                            // 삐죽 입
+    return '<svg class="shark' + (cry ? " cry" : "") + '" viewBox="0 0 32 34" shape-rendering="crispEdges" aria-hidden="true">' + g + "</svg>";
   }
   var LOAN_RATE = 0.1, LOAN_TERM = 8;
+  // 🦈 거절할수록 상어가 경쟁 업체(🐙 문어캐피탈)를 의식해서 이자를 깎아 와요 (최저 4%)
+  function sharkRate() { return Math.max(0.04, LOAN_RATE - 0.015 * (G.sharkNo || 0)); }
+  var RIVAL_LINES = ["옆 동네 🐙 문어캐피탈이 더 싸게 부른다고요? 저희가 맞춰 드리죠.", "지난번엔 서운했어요. 이번엔 특가로 모십니다.", "🐙 문어 놈들보다 무조건 싸게! 최저 금리 보장!", "사장님이 직접 결재했어요. 이건 진짜 마지막 특가!"];
   function loanOfferHTML(amt, why) {
-    return '<div class="fs-top shark-top"><b>🦈 샤크캐피탈</b><span>당일 입금 · 심사 없음</span></div><div class="fs-body">' + sharkSVG() +
+    var r = sharkRate(), n = G.sharkNo || 0;
+    return '<div class="fs-top shark-top"><b>🦈 샤크캐피탈</b><span>' + (n ? "재방문 특가 · " + n + "번째" : "당일 입금 · 심사 없음") + '</span></div><div class="fs-body">' +
+      '<button class="sharkhit" data-town="pk_bonk" aria-label="상어 뿅망치로 때리기">' + sharkSVG() + '<i class="hammer-hint">🔨 톡</i></button>' +
       '<h2>"고객님, ' + esc(why) + ' 저희가 도와드리죠."</h2>' +
-      '<div class="loan-card"><div><span>대출 금액</span><b>' + won(amt) + '</b></div><div><span>이자</span><b class="dn">매 턴 원금의 ' + Math.round(LOAN_RATE * 100) + '%</b></div>' +
+      (n ? '<p class="fs-p rival">' + RIVAL_LINES[Math.min(n, RIVAL_LINES.length) - 1] + "</p>" : "") +
+      '<div class="loan-card"><div><span>대출 금액</span><b>' + won(amt) + '</b></div><div><span>이자</span><b class="dn">' + (n ? "<s>" + Math.round(LOAN_RATE * 100) + "%</s> " : "") + "매 턴 원금의 " + +(r * 100).toFixed(1) + '%</b></div>' +
       '<div><span>상환</span><b>' + LOAN_TERM + '턴 뒤 원금 한 번에</b></div><div><span>잘 갚으면</span><b class="up">🎁 빈 땅 권리증 선물</b></div></div>' +
-      '<p class="fs-warn">못 갚으면 가장 비싼 땅부터 압류해요. 이자만 ' + LOAN_TERM + '턴에 ' + won(amt * LOAN_RATE * LOAN_TERM) + '!</p>' +
-      '<div class="fs-btns"><button class="primary" data-town="pk_loan">🦈 빌릴게요</button><button class="ghost" data-town="pk_no">괜찮아요</button></div></div>';
+      '<p class="fs-warn">못 갚으면 가장 비싼 땅부터 압류해요. 이자만 ' + LOAN_TERM + '턴에 ' + won(amt * r * LOAN_TERM) + '!</p>' +
+      '<div class="fs-btns"><button class="primary" data-town="pk_loan">🦈 빌릴게요</button><button class="ghost" data-town="pk_no">괜찮아요</button></div>' +
+      '<p class="fs-tip">상어가 꼴 보기 싫으면 상어를 눌러 보세요</p></div>';
+  }
+  // 상어 제안에 대한 내 답: 빌리기 · 거절(다음엔 더 싸게 옴) · 🔨 뿅망치(다시는 안 옴)
+  async function sharkAnswer(amt) {
+    var pk = await waitPick();
+    if (pk === "loan") { takeLoan(amt); return "loan"; }
+    if (pk === "bonk") { await bonkShark(); return "bonk"; }
+    G.sharkNo = (G.sharkNo || 0) + 1; log("🙅", "샤크캐피탈 대출을 거절했어요 · 다음엔 이자를 " + +(sharkRate() * 100).toFixed(1) + "%로 깎아 온대요");
+    return "no";
+  }
+  function bonkSVG() {
+    function R(x, y, w, h, c) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>'; }
+    return '<svg class="hammer" viewBox="0 0 20 22" shape-rendering="crispEdges" aria-hidden="true">' +
+      R(1, 1, 18, 8, "#e0453a") + R(1, 1, 18, 2, "#ff7a6e") + R(0, 2, 1, 6, "#b52a20") + R(19, 2, 1, 6, "#b52a20") + R(5, 1, 2, 8, "#ffd54a") + R(13, 1, 2, 8, "#ffd54a") +
+      R(9, 9, 2, 12, "#ffd54a") + R(9, 9, 1, 12, "#e0a820") + "</svg>";
+  }
+  async function bonkShark() {
+    G.sharkBan = true; G.sharkNo = 0;
+    sfx("bonk"); buzz(40);
+    fsShow("shark", '<div class="fs-top shark-top"><b>🦈 샤크캐피탈</b><span>뿅!</span></div><div class="fs-body"><div class="bonk-stage">' + bonkSVG() +
+      '<div class="pow">뿅!</div>' + sharkSVG(true) + "</div>" +
+      '<h2>"흐어엉… 때리는 건 반칙이잖아요 ㅠㅠ"</h2><p class="fs-p">"알겠어요… 다시는… 다시는 고객님한테 안 올게요… 🦈💧"</p>' +
+      '<div class="fs-btns"><button class="primary" data-town="pk_ok">잘 가!</button></div></div>');
+    log("🔨", "상어를 뿅망치로 때렸어요 · 샤크캐피탈은 이번 판에서 다시는 대출을 권하지 않아요");
+    await waitPick(); fsHide();
   }
   function takeLoan(amt) {
-    var M = me();
-    G.loan = { p: amt, left: LOAN_TERM };
+    var M = me(), r = sharkRate();
+    G.loan = { p: amt, left: LOAN_TERM, r: r }; G.sharkNo = 0;
     M.cash += amt; notify(amt, "샤크캐피탈 - 대출 입금");
-    log("🦈", "샤크캐피탈에서 " + won(amt) + "을 빌렸어요 · 매 턴 이자 " + won(amt * LOAN_RATE) + " · " + LOAN_TERM + "턴 뒤 상환");
+    log("🦈", "샤크캐피탈에서 " + won(amt) + "을 빌렸어요 · 매 턴 이자 " + won(amt * r) + " · " + LOAN_TERM + "턴 뒤 상환");
     gs("loans", 1);
   }
   function repayLoan(auto) {
@@ -540,7 +575,7 @@
   }
   async function loanTick() {
     var L = G.loan; if (!L) return;
-    var it = Math.round(L.p * LOAN_RATE / 100) * 100;
+    var it = Math.round(L.p * (L.r || LOAN_RATE) / 100) * 100;
     pay(me(), null, it, "🦈 샤크캐피탈 이자 " + won(it)); notify(-it, "샤크캐피탈 - 이자 (" + (LOAN_TERM - L.left + 1) + "/" + LOAN_TERM + ")");
     L.left--;
     if (L.left <= 0) {
@@ -555,6 +590,33 @@
         sayText({ e: "🦈" }, "약속은 약속입니다, 고객님");
       }
     }
+  }
+
+  // 😈 악마도 돈이 바닥나면 상어한테 빌려요. 빚이 있으면 쫓기듯 절박해지지만, 침착한 악마는 덜 흔들려요
+  function devilLoanCheck(P) {
+    if (P.out || P.loan || P.cash >= 30000 || G.over) return;
+    var dd = devilDef(P), calm = dd ? dd.calm : 0.3;
+    if (Math.random() > 0.95 - calm * 0.6) { log(P.e, nm(P) + "은 상어 대출을 침착하게 거절했어요"); return; }
+    var amt = 200000; P.loan = { p: amt, left: LOAN_TERM }; P.cash += amt;
+    log("🦈", nm(P) + "이 샤크캐피탈에서 " + won(amt) + "을 빌렸어요 · 매 턴 이자 " + won(amt * LOAN_RATE));
+    sayText(P, calm > 0.6 ? "계획대로 갚으면 돼. 침착하게." : ["일단 빌리고 보자!!", "이번 한 번만…", "상어 형님 감사합니다 ㅠ"][Math.floor(Math.random() * 3)]);
+  }
+  function devilLoanTick(P) {
+    var L = P.loan; if (!L || P.out) return;
+    var it = Math.round(L.p * LOAN_RATE / 100) * 100;
+    pay(P, null, it, nm(P) + " 🦈 이자 " + won(it)); if (P.out) return;
+    L.left--;
+    if (L.left <= 0) {
+      P.loan = null;
+      if (P.cash >= L.p) { P.cash -= L.p; log("🦈", nm(P) + "이 대출 " + won(L.p) + "을 다 갚았어요"); }
+      else { log("🦈", nm(P) + "이 대출을 못 갚아 상어가 땅을 압류해요"); pay(P, null, L.p); }
+    }
+  }
+  // 절박함 0~1: 빚이 많고 만기가 가까울수록 커져요 · 침착한 성격은 덜 흔들려요
+  function desperation(P) {
+    var L = P.loan; if (!L || P.out) return 0;
+    var dd = devilDef(P), calm = dd ? dd.calm : 0.3;
+    return Math.min(1, (0.35 + 0.55 * (1 - L.left / LOAN_TERM)) * (1 - calm * 0.8));
   }
 
   var AUC_MIN = 1000;
@@ -639,14 +701,14 @@
       var need = -M.cash, amt = Math.max(300000, Math.ceil((need + 200000) / 100000) * 100000), wasAuto = AUTO; AUTO = false;
       fsShow("debt", '<div class="fs-top debt-top"><b>💸 돈이 부족해요</b><span>' + won(need) + ' 모자라요</span></div><div class="fs-body">' +
         '<div class="debt-big">−' + won(need) + "</div><p class=\"fs-p\">어떻게 해결할까요?</p>" +
-        (!G.loan ? '<button class="opt" data-town="pk_loanask"><span>🦈</span><b>샤크캐피탈 대출</b><small>' + won(amt) + " · 매 턴 이자 " + Math.round(LOAN_RATE * 100) + "%</small></button>" : "") +
+        (!G.loan && G.sharkBan ? '<div class="opt off"><span>🦈</span><b>샤크캐피탈</b><small>뿅망치 맞고 울면서 떠났어요</small></div>' : "") +
+        (!G.loan && !G.sharkBan ? '<button class="opt" data-town="pk_loanask"><span>🦈</span><b>샤크캐피탈 대출</b><small>' + won(amt) + " · 매 턴 이자 " + +(sharkRate() * 100).toFixed(1) + "%</small></button>" : "") +
         (mine.length ? '<button class="opt" data-town="pk_auc"><span>🔨</span><b>내 땅 경매에 붙이기</b><small>가장 큰 금액을 부른 사람에게 팔아요</small></button>' : "") +
         '<button class="opt" data-town="pk_dump"><span>🏚️</span><b>헐값에 정리</b><small>호텔·땅을 반값에 팔고, 그래도 모자라면 파산</small></button></div>');
       var pick = await waitPick();
       if (pick === "loanask") {
         fsShow("shark", loanOfferHTML(amt, "급하시죠?"));
-        var p2 = await waitPick();
-        if (p2 === "loan") takeLoan(amt);
+        await sharkAnswer(amt);
       } else if (pick === "auc") {
         var pickT = await pickMyLand("경매에 붙일 땅을 골라요");
         if (pickT != null) { fsHide(); await auction(pickT, M, "급매 경매 · 내 땅"); }
@@ -716,6 +778,7 @@
       else if (name === "win") [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, k) { tone(f, 0.2, "triangle", 0.12, k * 0.11); });
       else if (name === "lose") [440, 392, 349, 262].forEach(function (f, k) { tone(f, 0.3, "sawtooth", 0.05, k * 0.18); });
       else if (name === "say") tone(240, 0.45, "sawtooth", 0.045, 0, 120);
+      else if (name === "bonk") { tone(1400, 0.06, "square", 0.1, 0, 700); tone(500, 0.12, "triangle", 0.12, 0.05, 1800); tone(1800, 0.1, "sine", 0.08, 0.14, 2600); }
       else if (name === "dbl") { tone(1175, 0.08, "square", 0.06); tone(1568, 0.14, "square", 0.06, 0.08); }
     } catch (e) {}
   }
@@ -999,10 +1062,10 @@
       await settleMe();
       if (G.over) return;
       // 🦈 돈이 바닥이면 상어가 먼저 찾아와요
-      if (!G.loan && M.cash < 40000 && Math.random() < 0.6) {
+      if (!G.loan && !G.sharkBan && M.cash < 40000 && Math.random() < 0.6) {
         var amt0 = 300000, w0 = AUTO; AUTO = false;
-        fsShow("shark", loanOfferHTML(amt0, "요즘 지갑이 가벼우시죠?"));
-        if (await waitPick() === "loan") takeLoan(amt0);
+        fsShow("shark", loanOfferHTML(amt0, (G.sharkNo ? "또 왔습니다! " : "") + "요즘 지갑이 가벼우시죠?"));
+        await sharkAnswer(amt0);
         fsHide(); AUTO = w0; draw();
       }
       if (M.jail) { M.jail = 0; log("🛒", "장바구니 감옥에서 한 턴 쉬었어요"); draw(); await sleep(500); }
@@ -1020,11 +1083,14 @@
         if (P.out) continue;
         G.turnOf = k; draw(); turnBanner(P);
         await sleep(300);
+        P.irr = Math.max(0, (P.irr || 0) - 10);
+        devilLoanTick(P); if (P.out || G.over) { draw(); continue; }
         if (P.jail) { P.jail = 0; log(P.e, nm(P) + " 감옥에서 쉬어요"); draw(); continue; }
         var dd = rollTwo(), sum = Math.max(2, dd[0] + dd[1] + (todayEvent().devilDice || 0));
         P.lastRoll = sum;
         log(P.e, nm(P) + " 주사위 " + sum);
         await move(P, sum, true); await land(P);
+        devilLoanCheck(P);
         if (!P.out && !G.over && tribute(P)) { draw(); await sleep(350); }
         var L0 = allyLeader();
         if (L0 && !L0.out && !G.over && devilBuild(L0)) { draw(); await sleep(250); }
@@ -1121,7 +1187,7 @@
   function playersHTML() {
     return '<div class="tw-pl">' + G.pl.map(function (p, k) {
       var props = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }), blds = props.reduce(function (a, i) { return a + (G.own[i].lv || 0); }, 0);
-      return '<div class="pl' + (p.out ? " out" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"><i class="av">' + (p.out ? "💀" : p.e) + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
+      return '<div class="pl' + (p.out ? " out" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"><i class="av">' + (p.out ? "💀" : p.e) + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (p.loan ? " 🦈" : "") + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
         (p.out ? "파산" : short(p.cash) + "원") + "</b><small>" + (p.out ? "탈락" : "땅 " + props.length + (blds ? " · 🏨" + blds : "") + (p.jail ? " · 🛒" : "")) + "</small></div></div>";
     }).join("") + "</div>";
   }
@@ -1170,7 +1236,7 @@
           (tradable().length ? '<button class="act a-trade" data-town="trade">🤝 거래</button>' : "") +
           (nb ? '<button class="act a-build" data-town="build">🏨 호텔 <b>' + nb + "</b></button>" : "") +
           (Object.keys(G.own).some(function (x) { return G.own[x].by === 0; }) ? '<button class="act a-auc" data-town="auc">🔨 경매</button>' : "") + "</div>" : "") +
-        (G.loan ? '<div class="loanbar">🦈 대출 ' + short(G.loan.p) + "원 · 이자 매 턴 " + short(G.loan.p * LOAN_RATE) + "원 · " + G.loan.left + '턴 남음 <button data-town="loanpay">갚기</button></div>' : "") +
+        (G.loan ? '<div class="loanbar">🦈 대출 ' + short(G.loan.p) + "원 · 이자 매 턴 " + short(G.loan.p * (G.loan.r || LOAN_RATE)) + "원 · " + G.loan.left + '턴 남음 <button data-town="loanpay">갚기</button></div>' : "") +
         '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +" + CHARGE_PER : "") + "</span></div>";
     }
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
@@ -1261,7 +1327,8 @@
       "<li>👹 지름신은 웬만하면 사고, 😈 할부귀신은 돈이 없어도 사고, 👺 배달마왕은 핫플·망원 라인을 노려요.</li>" +
       "<li>🧠 <b>판매 심리</b>: 피해 지역·현금 바닥이면 팔고 싶어하고, 호재·독점·대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
       "<li>🔨 <b>경매 (비공개 봉투 입찰)</b>: 빈 땅에 서서 안 사면 경매가 열려요. 모두 봉투에 금액을 한 번만 적어 내고, 남이 얼마를 냈는지는 끝까지 몰라요. 마감 뒤 봉투를 작은 금액부터 한 장씩 열고, 가장 높게 쓴 사람이 자기 금액을 내고 가져가요. 내 땅도 🔨 버튼으로 경매에 붙일 수 있어요.</li>" +
-      "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. 잘 갚으면 빈 땅 권리증을 선물로 줘요. 못 갚으면 땅을 압류해요.</li>" +
+      "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. 잘 갚으면 빈 땅 권리증을 선물로 줘요. 못 갚으면 땅을 압류해요. 거절할수록 🐙 경쟁 업체를 의식해 이자를 깎아 오고(최저 4%), 상어를 누르면 🔨 뿅망치로 때려서 이번 판엔 다시 안 와요. 악마도 돈이 바닥나면 빌리는데, 빚이 있으면 쫓기듯 급매를 내놔요(👺 배달마왕은 침착해요).</li>" +
+      "<li>🤏 <b>급매 흥정</b>: 급매 제안에 '조금 더 싸게 해주면 살지도?'를 누르면 악마의 짜증이 올라요. 돈이 급할수록 더 많이 깎아 주지만, 짜증이 가득 차면 제안을 거둬들여요.</li>" +
       "<li>🤡 <b>직접 값 부르기</b>: 거래할 때 금액을 직접 부를 수 있어요. 호가의 절반도 안 되면 불쾌해서 5라운드 동안 거래를 끊고, 1.8배 넘게 부르면 호구로 봐서 앞으로 호가가 올라요.</li>" +
       "<li>🏷️ <b>부도 매물</b>: 누가 파산하면 그 땅과 호텔이 그대로 원래 가치의 40% 헐값으로 시장에 나와요. 그 칸에 착지하면 건물째 인수할 수 있어요!</li>" +
       "<li>🏪 <b>악마 부동산 시장</b>: 급매로 나온 땅은 같은 지역을 가진 다른 악마가 먼저 채가기도 해요. 좋은 급매는 빨리 잡으세요!</li>" +
@@ -1349,6 +1416,7 @@
     if (groupFull(t.g, k)) { d -= 0.3; why.push("🎨 독점 중"); }
     if (allyLeader() === owner) { d -= 0.2; why.push("👑 대장은 모아요"); }
     if (dd && dd.id === "hal") { d += 0.1; why.push("😈 급한 성격"); }
+    if (owner.loan) { var ds = desperation(owner); d += ds * 0.6; why.push(ds > 0.4 ? "🦈 빚 독촉에 쫓기는 중 (" + owner.loan.left + "턴 남음)" : "🦈 빚 있지만 침착"); }
     if (dd && dd.id === "bae" && dd.fav.indexOf(t.g) >= 0) { d -= 0.2; why.push("👺 아끼는 지역"); }
     d = Math.max(0, Math.min(1, d));
     var label = d >= 0.65 ? "😰 급매 원함" : d >= 0.45 ? "🙂 팔 생각 있음" : d >= 0.25 ? "😐 글쎄…" : "🤑 절대 안 팔아";
@@ -1420,16 +1488,47 @@
         var m = sellMood(P, i); if (m.d >= 0.65) sells.push({ P: P, i: i, m: m });
       });
     });
-    if (sells.length && Math.random() < 0.35) {
+    var maxDesp = Math.max.apply(null, live.map(desperation).concat([0]));
+    if (sells.length && Math.random() < 0.35 + 0.4 * maxDesp) {
       var x = sells.sort(function (a, b) { return b.m.d - a.m.d; })[0], t = TILES[x.i];
       var pr = Math.round(t.p * (1 - 0.4 * Math.min(1, (x.m.d - 0.65) / 0.35)) / 1000) * 1000;
-      if (M.cash >= pr) {
+      if (M.cash >= pr * 0.6) {
         sayText(x.P, ["싸게 줄게, 사 갈래?", "급하게 처분합니다 ㅠ", "복구비 감당이 안 돼…", "현금이 필요해!"][Math.floor(Math.random() * 4)]);
-        var yes = await offerSheet('<div class="grab"></div><div class="title" style="font-size:20px">😰 ' + nm(x.P) + "의 급매 제안</div>" +
-          '<div class="trade-deed">' + deedHTML(x.i) + "</div>" +
-          '<div class="sub" style="text-align:center;margin:6px 0 4px">' + x.m.why.join(" · ") + "</div>" +
-          '<div class="offer-big"><span>땅값 ' + won(t.p) + '</span><b>' + won(pr) + "</b><small>" + Math.round((1 - pr / t.p) * 100) + "% 싸게</small></div>" +
-          '<div class="tw-btns"><button class="primary" data-town="pofy">살래요</button><button class="ghost" data-town="pofn">됐어요</button></div>');
+        // 🤏 "조금 더 싸게 해주면 살지도?" 흥정: 짜증은 오르지만, 돈이 급할수록 더 깎아 줘요
+        var dd0 = devilDef(x.P), calm0 = dd0 ? dd0.calm : 0.3;
+        var need = Math.max(0.1, Math.min(1.3, x.m.d + desperation(x.P) * 0.5 + (x.P.cash < 30000 ? 0.2 : 0) - calm0 * 0.3));
+        var floor = Math.round(t.p * Math.max(0.3, 0.6 - 0.25 * need) / 1000) * 1000;
+        var irr = Math.min(60, x.P.irr || 0), line = "", nh = 0, yes;
+        while (true) {
+          var face = irr < 35 ? "🙂" : irr < 70 ? "😤" : "😡";
+          yes = await offerSheet('<div class="grab"></div><div class="title" style="font-size:20px">😰 ' + nm(x.P) + "의 급매 제안</div>" +
+            '<div class="trade-deed">' + deedHTML(x.i) + "</div>" +
+            '<div class="sub" style="text-align:center;margin:6px 0 4px">' + x.m.why.join(" · ") + "</div>" +
+            (line ? '<div class="haggle-say">' + x.P.e + " " + line + "</div>" : "") +
+            '<div class="offer-big"><span>땅값 ' + won(t.p) + '</span><b>' + won(pr) + "</b><small>" + Math.round((1 - pr / t.p) * 100) + "% 싸게" + (nh ? " · " + nh + "번 깎음" : "") + "</small></div>" +
+            '<div class="irr"><span>' + face + " " + x.P.n + "의 짜증</span><div class=\"irrbar\"><i style=\"width:" + Math.min(100, irr) + '%"></i></div></div>' +
+            '<div class="tw-btns"><button class="primary" data-town="pofy"' + (M.cash < pr ? " disabled" : "") + '>살래요' + (M.cash < pr ? " (돈 부족)" : "") + '</button><button class="ghost" data-town="pofn">됐어요</button></div>' +
+            '<button class="haggle" data-town="pofh">🤏 조금 더 싸게 해주면 살지도?</button>');
+          if (yes !== "h") break;
+          nh++; sfx("say");
+          irr += Math.round(18 + 26 * (1 - Math.min(1, need)) + Math.random() * 12 - calm0 * 8);
+          if (irr >= 100) {
+            x.P.irr = 60; yes = false;
+            sayText(x.P, ["됐어! 너한텐 안 팔아!", "장난해? 꺼져!", "그 돈이면 차라리 경매 붙인다!"][Math.floor(Math.random() * 3)]);
+            log("😡", nm(x.P) + "이 흥정에 질려서 " + t.n + " 급매를 거둬들였어요");
+            toast("😡 " + x.P.n + "이 화가 나서 제안을 거둬들였어요");
+            break;
+          }
+          var cut = Math.random() < 0.35 * (1 - Math.min(1, need)) ? 0 : need * (0.04 + Math.random() * 0.06);
+          var np = Math.max(floor, Math.round(pr * (1 - cut) / 1000) * 1000);
+          if (np >= pr) line = ["더는 못 깎아. 이게 최선이야.", "이 가격도 손해라고!", "흥, 안 사면 말고."][Math.floor(Math.random() * 3)];
+          else {
+            line = (x.P.loan && need > 0.8 ? ["상어가 쫓아와… " + won(np) + "! 진짜 마지막!", "빚 독촉 때문에 어쩔 수 없다… " + won(np) + ".", "이자 날짜가 코앞이야… " + won(np) + "에 가져가."] :
+              need > 0.9 ? ["으… 급하니까… " + won(np) + "!", "현금이 급해서 그래… " + won(np) + ".", "알았어 알았어, " + won(np) + "에 가져가."] : ["치사하게… " + won(np) + "까지.", "쳇, " + won(np) + ". 더는 안 돼.", "음… " + won(np) + "이면 생각해 볼게."])[Math.floor(Math.random() * 3)];
+            pr = np;
+          }
+        }
+        x.P.irr = Math.max(x.P.irr || 0, irr - 30);
         if (yes && G.own[x.i] && G.own[x.i].by === pi(x.P) && M.cash >= pr) {
           M.cash -= pr; x.P.cash += pr; G.own[x.i] = { by: 0, lv: 0 };
           notify(-pr, t.n + " - 급매 구입"); unlock("deal"); if (groupFull(t.g, 0)) unlock("mono");
@@ -1520,7 +1619,7 @@
     if (G.pendNoti) { var pn = G.pendNoti; G.pendNoti = 0; save(); setTimeout(function () { notify(pn, "실제로 아낀 돈 입금"); }, 400); }
     if (LS.get("pp-town-feeask") !== TODAY && LS.get("pp-town-help2") && !BOOT.demo) {
       setTimeout(function () {
-        var sh = document.getElementById("sheet"); if (!sh || !open || document.body.classList.contains("sheet-open")) return;
+        var sh = document.getElementById("sheet"); if (!sh || !open || busy || document.body.classList.contains("sheet-open") || (document.getElementById("twfs") || {}).className) return;   // 진행 중인 판을 가리지 않아요
         sh.onclick = null;
         sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">🎮 오늘의 게임비</div><p class="sub" style="margin:0 0 10px;line-height:1.5">티끌 타운을 즐기기 전에, 게임비를 <b>나 자신에게</b> 내요. 그 돈은 그대로 내 저축이 돼요.</p>' +
           feeHTML(true) + '<button class="ghost" data-town="feelater" style="width:100%;margin-top:8px">오늘은 그냥 할래요</button>';
@@ -1560,7 +1659,7 @@
     if (a === "helpclose") { document.body.classList.remove("sheet-open"); return; }
     if (a === "roll") { turn(); return; }
     if (a === "reopen") { reopenOffer(); return; }
-    if ((a === "pofy" || a === "pofn") && offerSheet._done) { offerSheet._done(a === "pofy"); return; }
+    if ((a === "pofy" || a === "pofn" || a === "pofh") && offerSheet._done) { offerSheet._done(a === "pofh" ? "h" : a === "pofy"); return; }
     if (a === "pk_ok" && !waitPick._r) { fsHide(); return; }
     if (a === "aucbid") {
       var bv = parseInt(String((document.getElementById("aucv") || {}).value || "").replace(/[^0-9]/g, ""), 10) || 0;
@@ -1926,6 +2025,9 @@
     ".mood{background:var(--fill);border-radius:12px;padding:10px 12px;margin:4px 0 8px}.mh{display:flex;justify-content:space-between;font-size:13px}.mh span{color:var(--text2)}",
     ".mbar{height:8px;border-radius:4px;background:rgba(0,0,0,.1);margin:6px 0 4px;overflow:hidden}.mbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#3aa7de,#ffb300,#e0453a)}",
     ".mood small{font-size:11.5px;color:var(--text2)}",
+    ".haggle{display:block;width:100%;margin-top:8px;min-height:44px;border-radius:12px;border:1.5px dashed #c9a24a;background:#fff8e6;color:#8a5a00;font-size:14px;font-weight:800}",
+    ".haggle-say{background:#fff3d6;color:#5b4210;border-radius:12px;padding:8px 10px;font-size:13.5px;font-weight:700;margin:6px 0;text-align:center;animation:envb .35s}",
+    ".irr{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);margin:4px 0}.irr span{white-space:nowrap}.irrbar{flex:1;height:7px;border-radius:4px;background:rgba(0,0,0,.1);overflow:hidden}.irrbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb300,#e0453a);transition:width .3s}",
     ".offer-big{text-align:center;background:var(--fill);border-radius:14px;padding:10px;margin:6px 0 4px}.offer-big span{display:block;font-size:12px;color:var(--text2);text-decoration:line-through}",
     ".offer-big b{display:block;font-size:26px;color:#e0453a;letter-spacing:-.5px}.offer-big.up b{color:#12a150}.offer-big small{font-size:13px;font-weight:700;color:var(--text2)}",
     // 부도 매물
@@ -1941,6 +2043,16 @@
     "#twfs .ghost{background:rgba(255,255,255,.14);color:#fff}#twfs .primary:disabled{opacity:.35}",
     ".fs-btns .hot{background:linear-gradient(180deg,#ff8a65,#e0453a)}",
     ".shark{display:block;width:150px;height:160px;margin:0 auto;image-rendering:pixelated}.shark .jaw{animation:mouth .4s steps(1) infinite}",
+    ".sharkhit{display:block;position:relative;margin:0 auto;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}.sharkhit:active .shark{transform:scale(.94,.86)}",
+    ".hammer-hint{position:absolute;right:-6px;top:6px;font-style:normal;font-size:11px;font-weight:800;color:#ffd54a;background:rgba(0,0,0,.35);border-radius:8px;padding:2px 6px;animation:hint 1.6s ease-in-out infinite}@keyframes hint{50%{transform:rotate(-12deg) scale(1.1)}}",
+    ".fs-tip{font-size:11.5px;color:#7d879c;text-align:center;margin:10px 0 0}.fs-p.rival{color:#ffd54a;font-weight:700}.loan-card s{opacity:.6;font-weight:500}",
+    ".opt.off{opacity:.55}",
+    ".bonk-stage{position:relative;width:180px;margin:0 auto}.bonk-stage .shark{animation:squish .5s .25s both}",
+    ".hammer{position:absolute;width:70px;height:78px;left:-14px;top:-30px;z-index:2;transform-origin:50% 95%;animation:bonk .45s ease-in both;image-rendering:pixelated}",
+    "@keyframes bonk{0%{transform:rotate(-70deg) translate(-10px,-20px)}70%{transform:rotate(25deg)}85%{transform:rotate(15deg)}100%{transform:rotate(22deg)}}",
+    "@keyframes squish{0%{transform:scale(1)}30%{transform:scale(1.15,.7) translateY(18px)}60%{transform:scale(.95,1.08)}100%{transform:scale(1)}}",
+    ".pow{position:absolute;left:50%;top:-6px;z-index:3;font-size:30px;font-weight:900;color:#ffd54a;-webkit-text-stroke:2px #e0453a;transform:translateX(-50%);animation:pow .7s .3s both}@keyframes pow{0%{opacity:0;transform:translateX(-50%) scale(.3)}40%{opacity:1;transform:translateX(-50%) scale(1.3)}100%{opacity:0;transform:translateX(-50%) translateY(-24px) scale(1)}}",
+    ".shark.cry .jaw{display:none}.shark .tears rect{animation:tear .8s linear infinite}@keyframes tear{0%{transform:translateY(0);opacity:1}100%{transform:translateY(5px);opacity:0}}",
     ".loan-card{display:grid;grid-template-columns:1fr 1fr;gap:8px}.loan-card div{background:rgba(255,255,255,.07);border-radius:12px;padding:10px}.loan-card span{display:block;font-size:12px;color:#9aa3b8}.loan-card b{font-size:15px}.loan-card .dn{color:#ff8a80}.loan-card .up{color:#5cf09a}",
     ".fs-warn{font-size:12.5px;color:#ffb4a8;text-align:center;margin:10px 0 0}",
     ".auc-now{text-align:center;background:rgba(255,211,77,.12);border-radius:14px;padding:10px;margin:8px 0}.auc-now span{display:block;font-size:13px;color:#ffe08a}.auc-now b{font-size:30px;color:#ffd34d;font-variant-numeric:tabular-nums}",
@@ -1964,7 +2076,7 @@
     ".tw-t.boom .th::after{content:'✨';position:absolute;top:-2px;right:1px;font-size:9px;animation:twinkle 1s ease-in-out infinite alternate}@keyframes twinkle{from{opacity:.2;transform:scale(.7)}to{opacity:1;transform:scale(1.2)}}",
     ".tw-t.damaged::after{background:linear-gradient(180deg,rgba(40,60,110,.25),rgba(40,60,110,.12)),repeating-linear-gradient(100deg,transparent 0 6px,rgba(170,200,255,.75) 6px 7px,transparent 7px 13px)!important;background-size:100% 100%,26px 18px!important;animation:rain .5s linear infinite}",
     "@keyframes rain{from{background-position:0 0,0 0}to{background-position:0 0,-4px 18px}}",
-    "@media (prefers-reduced-motion: reduce){.tw-t.boom::before,.tw-t.boom .th::after,.tw-t.damaged::after,.shark .jaw{animation:none}}",
+    "@media (prefers-reduced-motion: reduce){.hammer,.pow,.bonk-stage .shark,.shark .tears rect,.hammer-hint,.tw-t.boom::before,.tw-t.boom .th::after,.tw-t.damaged::after,.shark .jaw{animation:none}}",
     // 입출금 알림
     "#twnoti{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,420px);z-index:70;display:flex;flex-direction:column;gap:6px;pointer-events:none}",
     ".nt{display:flex;align-items:center;gap:12px;background:rgba(18,22,38,.93);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border-radius:18px;padding:11px 14px;box-shadow:0 12px 30px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.08);animation:ntin .38s cubic-bezier(.2,.8,.2,1)}",
