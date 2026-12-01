@@ -1133,6 +1133,7 @@ body.has-msn #app{padding-bottom:80px}
 /* v57 */
 .hint.warn{margin-top:6px;color:var(--bad)}.hint.warn b{color:var(--bad)}
 .hd.fut i{background:none;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.linkbtn{border:0;background:none;padding:0;color:var(--blue,#3182f6);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1328,6 +1329,11 @@ function challenge(entries, today, exclude) {
   return r;
 }
 
+function budgetSrc(settings, y, m) {
+  var bm = (settings && settings.budgetMonths) || {}, k = y + "-" + pad2(m);
+  return bm[k] > 0 ? { v: bm[k], own: true } : { v: (settings && settings.budget) || 0, own: false };
+}
+function budgetFor(settings, y, m) { return budgetSrc(settings, y, m).v; }
 function monthStats(entries, y, m, today, settings, cards) {
   var ex = settings.exclude || [], start = startKey(entries);
   var all = counted(entries, ex);
@@ -1388,7 +1394,7 @@ function monthStats(entries, y, m, today, settings, cards) {
   s.categories.forEach(function (c) { c.prev = pc[c.name] || 0; });
 
   // 예산
-  var budget = settings.budget || 0;
+  var budget = budgetFor(settings, y, m);
   s.budget = budget;
   s.remainDays = s.isCurrent ? days - s.elapsed + 1 : 0;
   // 고정비: 예산에서 먼저 빼두고(회색), 메모에 같은 이름으로 기록되면 납부 처리
@@ -1521,6 +1527,13 @@ function ingest(text) {
 function parseConfig(text) {
   var cfg = {};
   String(text || "").split(/\r?\n/).forEach(function (raw) {
+    var t0 = raw.trim(), bmm = t0.match(/^(?:(\d{4})\s*[.\-\/년]\s*)?(\d{1,2})\s*월\s*예산\s*[:：]\s*(.+)$/) || t0.match(/^예산\s*(?:(\d{4})\s*[.\-\/년]\s*)?(\d{1,2})\s*월?\s*[:：]\s*(.+)$/);
+    if (bmm && +bmm[2] >= 1 && +bmm[2] <= 12) {
+      var by0 = bmm[1] ? +bmm[1] : new Date().getFullYear(), bmo = +bmm[2];
+      if (!bmm[1] && bmo > new Date().getMonth() + 2) by0 -= 1;   // 1월에 적은 "12월 예산"은 작년 12월
+      (cfg.budgetMonths = cfg.budgetMonths || {})[by0 + "-" + pad2(bmo)] = parseAmount(bmm[3]);
+      return;
+    }
     var m = raw.trim().match(/^(예산|목표|제외|고정비\s*시작|고정비|실적)\s*[:：]\s*(.+)$/);
     if (!m) return;
     if (m[1] === "고정비") {
@@ -1753,7 +1766,7 @@ try { LS_SET = JSON.parse(LS.get("pp-settings") || "{}"); } catch (e) {}
 var DATA = {
   entries: PARSED ? prepare(PARSED.entries) : [],
   skipped: PARSED ? PARSED.skipped : [],
-  settings: BOOT.demo ? demoSettings() : Object.assign({}, DEFAULT_SETTINGS, LS_SET, NOTE_CFG),
+  settings: BOOT.demo ? demoSettings() : Object.assign({}, DEFAULT_SETTINGS, LS_SET, NOTE_CFG, { budgetMonths: Object.assign({}, LS_SET.budgetMonths || {}, NOTE_CFG.budgetMonths || {}) }),
   cards: CARD_LIST, icons: CAT_ICON_MAP,
   synced: BOOT.demo ? null : Number(LS.get("pp-synced")) || null
 };
@@ -3266,12 +3279,18 @@ function openSettings() {
   var ymv = curYM(); FXYM = ymv.y + "-" + pad2(ymv.m);
   var fxChanged = false;
   var cats = {}; ENTRIES.forEach(function (e) { cats[e.cat] = 1; });
-  var draft = { budget: SET.budget || 0, goal: SET.goal || 10, exclude: (SET.exclude || []).slice(),
+  var bsrc = budgetSrc(SET, ymv.y, ymv.m), budChanged = false;
+  var baseB = SET.budget || 0, baseChanged = false;
+  var draft = { budget: bsrc.v || 0, goal: SET.goal || 10, exclude: (SET.exclude || []).slice(),
     fixed: fixedListFor(SET, FXYM).list.map(function (f) { var o = { name: f.name, amount: f.amount }; if (f.transfer) o.transfer = true; return o; }), fixedFrom: SET.fixedFrom || "", shortcut: SET.shortcut || "Pinch Pennies v5", perf: Object.assign({}, SET.perf || {}) };
   function render() {
     var h = '<div class="grab"></div><div class="title" style="font-size:20px">설정</div>';
-    h += '<div class="field"><label>한 달 예산</label><div class="inp"><input id="bud" inputmode="numeric" placeholder="0" value="' + (draft.budget ? num(draft.budget) : "") + '"><span style="font-weight:700">원</span></div>' +
-      '<div class="hint">비워두면 예산 없이 지출만 기록해요</div></div>';
+    h += '<div class="field"><label>' + ymv.m + '월 예산</label><div class="inp"><input id="bud" inputmode="numeric" placeholder="0" value="' + (draft.budget ? num(draft.budget) : "") + '"><span style="font-weight:700">원</span></div>' +
+      '<div class="hint">' + (bsrc.own ? ymv.m + "월만의 예산이에요" : "따로 정하지 않아서 기본 예산을 쓰는 중이에요") +
+      " · 여기서 바꾸면 <b>" + ymv.m + "월에만</b> 적용돼요" + (bsrc.own ? ' · <button class="linkbtn" data-sh="budreset">' + ymv.m + "월 예산 지우기</button>" : "") +
+      (NOTE_CFG.budgetMonths && NOTE_CFG.budgetMonths[FXYM] ? "<br>지금은 메모의 ‘" + ymv.m + "월 예산:’ 줄을 따라요" : "") + "</div></div>" +
+      '<div class="field"><label>기본 예산 <small style="font-weight:500;opacity:.7">따로 안 정한 달</small></label><div class="inp"><input id="budb" inputmode="numeric" placeholder="0" value="' + (baseB ? num(baseB) : "") + '"><span style="font-weight:700">원</span></div>' +
+      '<div class="hint">메모에 <b>12월 예산: 800,000</b>처럼 적으면 그 달만 바뀌어요' + (NOTE_CFG.budget ? " · 지금 기본 예산은 메모의 ‘예산:’ 줄을 따라요" : "") + "</div></div>";
     var FT = draft.fixed.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
     var FM = +FXYM.slice(5, 7), PYM = prevYMOf(FXYM), PM = +PYM.slice(5, 7), PF = prevFixedFor(PYM), prevL = PF.list, curInfo = fixedListFor(SET, FXYM);
     var prevSum = prevL.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
@@ -3312,8 +3331,10 @@ function openSettings() {
     document.getElementById("sheet").innerHTML = h;
     var bud = document.getElementById("bud");
     bud.addEventListener("input", function () {
-      var v = parseInt(bud.value.replace(/[^0-9]/g, ""), 10) || 0; draft.budget = v; bud.value = v ? num(v) : "";
+      var v = parseInt(bud.value.replace(/[^0-9]/g, ""), 10) || 0; draft.budget = v; bud.value = v ? num(v) : ""; budChanged = true;
     });
+    var budb = document.getElementById("budb");
+    if (budb) budb.addEventListener("input", function () { var v = parseInt(budb.value.replace(/[^0-9]/g, ""), 10) || 0; baseB = v; budb.value = v ? num(v) : ""; baseChanged = true; });
     var fxa = document.getElementById("fxa");
     if (fxa) fxa.addEventListener("input", function () { var v = parseInt(fxa.value.replace(/[^0-9]/g, ""), 10) || 0; fxa.value = v ? num(v) : ""; });
     if (fxa) document.getElementById("fxadd").onclick = function () {
@@ -3332,10 +3353,13 @@ function openSettings() {
     if (pfa) pfa.addEventListener("input", function () { var v = parseInt(pfa.value.replace(/[^0-9]/g, ""), 10) || 0; pfa.value = v ? num(v) : ""; draft.perf = Object.assign({}, draft.perf || {}, { amount: v }); });
     document.getElementById("scn").addEventListener("input", function (ev) { draft.shortcut = ev.target.value.trim() || "Pinch Pennies v5"; });
     document.getElementById("save").onclick = function () {
-      var out = Object.assign({}, draft); delete out.fixed; delete out.fixedFrom;
+      var out = Object.assign({}, draft); delete out.fixed; delete out.fixedFrom; delete out.budget;
+      if (baseChanged) out.budget = baseB;
+      if (budChanged) { out.budgetMonths = Object.assign({}, SET.budgetMonths || {}); if (draft.budget > 0) out.budgetMonths[FXYM] = draft.budget; else delete out.budgetMonths[FXYM]; }
       if (fxChanged) { out.fixedMonths = Object.assign({}, SET.fixedMonths || {}); out.fixedMonths[FXYM] = fxCopy(draft.fixed); }
       SET = Object.assign({}, SET, out); send({ type: "settings", settings: SET }); reparse(); closeSheet(); renderApp();
       if (fxChanged) toast(+FXYM.slice(5, 7) + "월부터 새 고정비 목록을 써요");
+      else if (budChanged) toast(+FXYM.slice(5, 7) + "월 예산을 " + won(draft.budget) + "으로 정했어요 · 다른 달은 그대로");
     };
   }
   document.getElementById("sheet").onclick = function (ev) {
@@ -3343,6 +3367,7 @@ function openSettings() {
     if (sh) {
       var k = sh.getAttribute("data-sh");
       if (k === "clip") { closeSheet(); importFromClipboard(); }
+      if (k === "budreset") { var bm0 = Object.assign({}, SET.budgetMonths || {}); delete bm0[FXYM]; SET = Object.assign({}, SET, { budgetMonths: bm0 }); send({ type: "settings", settings: SET }); reparse(); closeSheet(); renderApp(); toast(+FXYM.slice(5, 7) + "월은 기본 예산을 써요"); return; }
       if (k === "help") openHelp();
       if (k === "profile") { openProfile(); return; }
       if (k === "unhide") restoreHidden();
@@ -3578,8 +3603,9 @@ function wishAv(w, size, noRing) {
     (!noRing ? '<span class="wgr" title="' + esc(g.t) + '">' + g.e + '</span><span class="wst">' + s.stage[0] + "</span>" : "") + "</div>";
 }
 function wishAvail() {
-  if (!(SET.budget > 0)) return 0;
-  return SET.budget - fixedListFor(SET, TODAY.slice(0, 7)).list.reduce(function (a, f) { return a + (Number(f.amount) || 0); }, 0);
+  var b0 = budgetFor(SET, NOW.getFullYear(), NOW.getMonth() + 1);
+  if (!(b0 > 0)) return 0;
+  return b0 - fixedListFor(SET, TODAY.slice(0, 7)).list.reduce(function (a, f) { return a + (Number(f.amount) || 0); }, 0);
 }
 // 값으로 바꿔 보기: 아메리카노·차돌짬뽕·짜장면 몇 개, 생활비 며칠치
 function wishEquiv(p) { return EQUIV.map(function (e) { return e[0] + " " + e[1] + " " + num(Math.round(p / e[2])) + e[3]; }).join(" · "); }
@@ -4064,7 +4090,7 @@ document.addEventListener("click", function (ev) {
     if (act === "democlose") { hideBar("demo"); renderApp(); toast("5시간 동안 숨길게요"); return; }
     if (act === "sync") runSync();
     if (act === "clip") importFromClipboard();
-    if (act === "budgetset") { SET.budget = Number(a.getAttribute("data-v")) || 0; send({ type: "settings", settings: SET }); reparse(); renderApp(); toast("한 달 예산을 " + won(SET.budget) + "으로 정했어요 · ⚙︎에서 바꿀 수 있어요"); }
+    if (act === "budgetset") { var bv0 = Number(a.getAttribute("data-v")) || 0, cy0 = curYM(), bk0 = cy0.y + "-" + pad2(cy0.m), bm1 = Object.assign({}, SET.budgetMonths || {}); bm1[bk0] = bv0; SET = Object.assign({}, SET, { budgetMonths: bm1 }); if (!SET.budget) SET.budget = bv0; send({ type: "settings", settings: SET }); reparse(); renderApp(); toast(cy0.m + "월 예산을 " + won(bv0) + "으로 정했어요 · ⚙︎에서 바꿀 수 있어요"); }
     if (act === "prev" && st.mk > 0) { st.mk--; st.sel = null; renderApp(); }
     if (act === "next" && st.mk < MK.length - 1) { st.mk++; st.sel = null; renderApp(); }
     return;

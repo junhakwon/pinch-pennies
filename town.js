@@ -698,7 +698,7 @@
     if (order.length) {
       screen(opened() + '<div class="auc-msg">✂️ 봉투 ' + order.length + "장을 한꺼번에 열었어요 · 높은 금액부터</div>");
       sfx("coin"); buzz(15);
-      await sleep(FAST ? 450 : 1000);
+      await sleep(FAST ? 1200 : 2200);
     }
     if (!win) {
       screen(env(ps, "🙅 아무도 봉투를 내지 않았어요 · 유찰", true));
@@ -719,7 +719,11 @@
       screen(opened() + '<div class="auc-msg">🔨 <b>낙찰!</b> ' + W.e + " " + W.n + " · " + won(price) + (W === me() ? " · 권리증을 받았어요" : seller === me() ? "에 팔렸어요" : "") + "</div>");
       sfx(W === me() ? "coin" : "buy");
     }
-    await sleep(FAST ? 600 : 1150);
+    var fsb = document.querySelector("#twfs .fs-body");
+    if ((meIn || seller === me()) && fsb) {
+      fsb.insertAdjacentHTML("beforeend", '<div class="fs-btns"><button class="primary" data-town="pk_ok">확인했어요</button></div>');
+      await waitPick();
+    } else await sleep(FAST ? 1500 : 3000);
     fsHide(); AUTO = wasAuto; save(); draw();
   }
 
