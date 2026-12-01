@@ -110,7 +110,9 @@
     ["lv5", "🛡️", "악마 Lv.5 격파", "Lv.5 이상 악마들 이기기"],
     ["bank", "🏦", "적금 마니아", "한 판에 적금 은행 3번"],
     ["lucky", "🍀", "행운아", "행운 카드 10번 뽑기"],
-    ["deal", "🤝", "협상의 달인", "악마에게서 땅 사들이기"]
+    ["deal", "🤝", "협상의 달인", "악마에게서 땅 사들이기"],
+    ["loan", "🦈", "상어를 이긴 자", "샤크캐피탈 대출 다 갚기"],
+    ["heir", "🧓", "뜻밖의 유산", "먼 친척의 유산 상속"]
   ];
 
   // ── 실제 데이터 연결 ──
@@ -304,6 +306,7 @@
     if (why) log(from === me() ? "💸" : to === me() ? "🤑" : from.e, why);
     from.cash -= amt;
     var paid = amt;
+    if (from === me() && from.cash < 0 && !G.over && G.debtMode) { if (to) to.cash += amt; return; }   // 차례가 끝나기 전에 대출·경매·정리 중에서 골라요
     if (from.cash < 0) liquidate(from);
     if (from.cash < 0) { paid = amt + from.cash; bankrupt(from, to); }
     if (to && paid > 0) to.cash += paid;
@@ -328,7 +331,16 @@
   function bankrupt(p, creditor) {
     var k = pi(p);
     p.out = true; p.cash = 0;
-    Object.keys(G.own).forEach(function (i) { if (G.own[i].by === k) delete G.own[i]; });
+    // 🏷️ 부도 매물: 땅과 호텔이 그대로 헐값(원래 가치의 40%)에 시장에 나와요
+    G.sale = G.sale || {};
+    var nSale = 0;
+    Object.keys(G.own).forEach(function (i) {
+      if (G.own[i].by !== k) return;
+      var lv = G.own[i].lv || 0, t = TILES[i];
+      G.sale[i] = { lv: lv, price: Math.round(t.p * (1 + lv * HOTEL_COST) * 0.4 / 1000) * 1000, from: p.n };
+      delete G.own[i]; nSale++;
+    });
+    if (nSale && p !== me()) log("🏷️", nm(p) + "의 땅 " + nSale + "곳이 헐값 매물로 나왔어요 · 착지하면 건물째 인수!");
     if (p === me()) {
       G.over = "lose"; G.losses = (G.losses || 0) + 1; sfx("lose"); setTimeout(showResult, 1600);
       log("😵", "내가 파산했어요. 악마들이 동네를 차지했어요");
@@ -471,6 +483,172 @@
       var wasAuto = AUTO; AUTO = false;
       breaking._done = function () { box.classList.remove("on"); breaking._done = null; AUTO = wasAuto; resolve(); };
     });
+  }
+
+  // ── 전체 화면 창 (경매장 · 대부업체) ──
+  function fsShow(cls, html) { var b = document.getElementById("twfs"); if (!b) return null; b.className = "on fs-" + cls; b.innerHTML = html; return b; }
+  function fsHide() { var b = document.getElementById("twfs"); if (b) { b.className = ""; b.innerHTML = ""; } }
+  function waitPick() { return new Promise(function (r) { waitPick._r = r; }); }
+
+  // 🦈 8비트 대부업체 상어 (턱시도)
+  function sharkSVG() {
+    function R(x, y, w, h, c) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>'; }
+    var g = R(14, 0, 4, 2, "#5f7fa6") + R(13, 2, 6, 3, "#5f7fa6") +                                  // 등지느러미
+      R(7, 5, 18, 11, "#6f8fb3") + R(6, 7, 1, 7, "#6f8fb3") + R(25, 7, 2, 7, "#6f8fb3") +             // 머리
+      R(9, 11, 16, 5, "#e8eef5") +                                                                     // 하얀 턱
+      R(9, 7, 15, 3, "#111") + R(10, 8, 4, 1, "#3a4a66") + R(19, 8, 4, 1, "#3a4a66") +                // 선글라스
+      '<g class="jaw">' + R(10, 13, 14, 2, "#5a1717") + R(10, 13, 2, 1, "#fff") + R(13, 13, 2, 1, "#fff") + R(16, 13, 2, 1, "#fff") + R(19, 13, 2, 1, "#fff") + R(22, 13, 2, 1, "#fff") + "</g>" +
+      R(13, 16, 6, 2, "#e8eef5") +                                                                     // 목
+      R(5, 18, 22, 12, "#15151d") + R(13, 18, 6, 6, "#fff") + R(14, 18, 4, 2, "#d0021b") + R(15, 20, 2, 1, "#d0021b") + // 턱시도·나비넥타이
+      R(3, 20, 3, 9, "#15151d") + R(26, 20, 3, 9, "#15151d") + R(25, 27, 6, 6, "#e0b030") + R(27, 25, 2, 2, "#e0b030") + R(26, 29, 4, 1, "#8a6a10") + // 돈주머니
+      R(0, 33, 32, 1, "#000");
+    return '<svg class="shark" viewBox="0 0 32 34" shape-rendering="crispEdges" aria-hidden="true">' + g + "</svg>";
+  }
+  var LOAN_RATE = 0.1, LOAN_TERM = 8;
+  function loanOfferHTML(amt, why) {
+    return '<div class="fs-top shark-top"><b>🦈 샤크캐피탈</b><span>당일 입금 · 심사 없음</span></div><div class="fs-body">' + sharkSVG() +
+      '<h2>"고객님, ' + esc(why) + ' 저희가 도와드리죠."</h2>' +
+      '<div class="loan-card"><div><span>대출 금액</span><b>' + won(amt) + '</b></div><div><span>이자</span><b class="dn">매 턴 원금의 ' + Math.round(LOAN_RATE * 100) + '%</b></div>' +
+      '<div><span>상환</span><b>' + LOAN_TERM + '턴 뒤 원금 한 번에</b></div><div><span>잘 갚으면</span><b class="up">🎁 빈 땅 권리증 선물</b></div></div>' +
+      '<p class="fs-warn">못 갚으면 가장 비싼 땅부터 압류해요. 이자만 ' + LOAN_TERM + '턴에 ' + won(amt * LOAN_RATE * LOAN_TERM) + '!</p>' +
+      '<div class="fs-btns"><button class="primary" data-town="pk_loan">🦈 빌릴게요</button><button class="ghost" data-town="pk_no">괜찮아요</button></div></div>';
+  }
+  function takeLoan(amt) {
+    var M = me();
+    G.loan = { p: amt, left: LOAN_TERM };
+    M.cash += amt; notify(amt, "샤크캐피탈 - 대출 입금");
+    log("🦈", "샤크캐피탈에서 " + won(amt) + "을 빌렸어요 · 매 턴 이자 " + won(amt * LOAN_RATE) + " · " + LOAN_TERM + "턴 뒤 상환");
+    gs("loans", 1);
+  }
+  function repayLoan(auto) {
+    var M = me(), L = G.loan; if (!L) return;
+    M.cash -= L.p; notify(-L.p, "샤크캐피탈 - 원금 상환");
+    G.loan = null;
+    log("🦈", "대출 " + won(L.p) + "을 " + (auto ? "만기에 " : "미리 ") + "다 갚았어요");
+    // 🎁 축하 선물: 아무도 갖지 않은 가장 싼 땅의 권리증
+    var free = TILES.map(function (t, i) { return i; }).filter(function (i) { return TILES[i].t === "p" && !G.own[i] && !(G.sale && G.sale[i]); })
+      .sort(function (a, b) { return price(a) - price(b); })[0];
+    if (free != null) {
+      G.own[free] = { by: 0, lv: 0 };
+      log("🎁", "샤크캐피탈의 상환 축하 선물 · " + TILES[free].n + " 권리증!");
+      fsShow("shark", '<div class="fs-top shark-top"><b>🦈 샤크캐피탈</b><span>VIP 고객님께</span></div><div class="fs-body">' + sharkSVG() +
+        '<h2>"상환을 축하드립니다, 고객님 🦈🎉"</h2><p class="fs-p">약속대로 선물 드립니다. 다음에도 저희를 찾아 주세요.</p>' +
+        '<div class="trade-deed">' + deedHTML(free) + '</div><div class="fs-btns"><button class="primary" data-town="pk_ok">받을게요</button></div></div>');
+      if (groupFull(TILES[free].g, 0)) unlock("mono");
+    }
+    unlock("loan");
+  }
+  async function loanTick() {
+    var L = G.loan; if (!L) return;
+    var it = Math.round(L.p * LOAN_RATE / 100) * 100;
+    pay(me(), null, it, "🦈 샤크캐피탈 이자 " + won(it)); notify(-it, "샤크캐피탈 - 이자 (" + (LOAN_TERM - L.left + 1) + "/" + LOAN_TERM + ")");
+    L.left--;
+    if (L.left <= 0) {
+      if (me().cash >= L.p) { repayLoan(true); await waitPick(); fsHide(); }
+      else {
+        // 압류: 가장 비싼 땅부터 원금만큼
+        var need = L.p, M = me(), mine = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0; }).sort(function (a, b) { return TILES[b].p - TILES[a].p; });
+        var take = Math.min(M.cash, need); M.cash -= take; need -= take;
+        while (need > 0 && mine.length) { var i = mine.shift(), v = Math.round(TILES[i].p * (1 + (G.own[i].lv ? HOTEL_COST : 0)) * 0.6); delete G.own[i]; need -= v; log("🦈", "샤크캐피탈이 " + TILES[i].n + "을 압류했어요"); notify(-v, TILES[i].n + " - 압류"); }
+        G.loan = null;
+        if (need > 0) M.cash -= need;
+        sayText({ e: "🦈" }, "약속은 약속입니다, 고객님");
+      }
+    }
+  }
+
+  // 🔨 경매: 가장 큰 금액을 부른 사람이 권리증을 가져가요
+  function bidValue(P, i, lv) {
+    var t = TILES[i], d = devilDef(P), v = t.p * (1 + (lv || 0) * HOTEL_COST);
+    var gain = groupTiles(t.g).filter(function (x) { return G.own[x] && G.own[x].by === pi(P); }).length;
+    var nw = disOn(t.g), f = (0.65 + Math.random() * 0.6) * (gain ? 1.35 : 1) * (nw ? (nw.kind === "good" ? 1.3 : 0.7) : 1) * (d && d.id === "hal" ? 1.15 : 1);
+    return Math.min(P.cash - 20000, Math.round(v * f / 1000) * 1000);
+  }
+  async function auction(i, seller, why) {
+    var t = TILES[i], lv = G.own[i] ? G.own[i].lv || 0 : 0, base = t.p * (1 + lv * HOTEL_COST);
+    var step = Math.max(1000, Math.round(base * 0.1 / 1000) * 1000), cur = Math.max(1000, Math.round(base * 0.3 / 1000) * 1000), lead = null;
+    var ps = G.pl.filter(function (p) { return !p.out && p !== seller; }), maxes = {}, logs = [], meIn = seller !== me() && !me().out, wasAuto = AUTO;
+    AUTO = false;
+    ps.forEach(function (P) { if (P !== me()) maxes[pi(P)] = bidValue(P, i, lv); });
+    function render(msg) {
+      fsShow("auc", '<div class="fs-top auc-top"><b>🔨 티끌 경매장</b><span>' + esc(why) + '</span></div><div class="fs-body">' +
+        '<div class="trade-deed">' + deedHTML(i) + "</div>" + (lv ? '<div class="sub" style="text-align:center">🏨 호텔 포함</div>' : "") +
+        '<div class="auc-now"><span>' + (lead ? lead.e + " " + lead.n + " 최고가" : "시작가") + '</span><b>' + won(cur) + "</b></div>" +
+        '<div class="auc-log">' + logs.slice(-5).map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>" +
+        (msg ? '<div class="auc-msg">' + msg + "</div>" : "") + "</div>");
+    }
+    sfx("buy");
+    for (var round = 0; round < 40; round++) {
+      var raised = false;
+      for (var n = 0; n < ps.length; n++) {
+        var P = ps[n]; if (P === me() || P.out) continue;
+        if (lead === P) continue;
+        var next = lead ? cur + step : cur;
+        if ((maxes[pi(P)] || 0) >= next) {
+          cur = next; lead = P; raised = true;
+          logs.push(P.e + " " + P.n + " · " + won(cur) + (Math.random() < 0.3 ? " <small>\u201c" + ["간 크게 간다", "이 정도는 껌이지", "내가 가져간다", "더 불러 봐"][Math.floor(Math.random() * 4)] + "\u201d</small>" : ""));
+          render(); sfx("tick"); await sleep(FAST ? 250 : 650);
+        }
+      }
+      if (meIn && lead !== me()) {
+        var my = me(), n1 = lead ? cur + step : cur, n3 = lead ? cur + step * 3 : cur + step * 2;
+        render('<div class="fs-btns three"><button class="primary" data-town="pk_b1"' + (my.cash < n1 ? " disabled" : "") + ">" + won(n1) + '<small>입찰</small></button>' +
+          '<button class="primary hot" data-town="pk_b3"' + (my.cash < n3 ? " disabled" : "") + ">" + won(n3) + '<small>세게 지르기</small></button><button class="ghost" data-town="pk_no">포기</button></div>' +
+          '<div class="auc-cash">내 돈 ' + won(my.cash) + "</div>");
+        var pick = await waitPick();
+        if (pick === "b1" || pick === "b3") { cur = pick === "b1" ? n1 : n3; lead = my; raised = true; logs.push("🐷 나 · " + won(cur)); sfx("tick"); }
+        else meIn = false;
+      }
+      if (!raised) break;
+    }
+    if (!lead) {
+      render("🙅 아무도 입찰하지 않았어요 · 유찰");
+      log("🔨", t.n + " 경매 유찰");
+    } else {
+      lead.cash -= cur; if (seller) seller.cash += cur;
+      G.own[i] = { by: pi(lead), lv: lv };
+      if (G.sale) delete G.sale[i];
+      if (lead === me()) { notify(-cur, t.n + " - 경매 낙찰"); unlock("first"); if (groupFull(t.g, 0)) unlock("mono"); }
+      if (seller === me()) notify(cur, t.n + " - 경매 매각");
+      log("🔨", t.n + " 경매 낙찰 · " + nm(lead) + " " + won(cur));
+      render('🔨 <b>낙찰!</b> ' + lead.e + " " + lead.n + " · " + won(cur) + (lead === me() ? " · 권리증을 받았어요" : ""));
+      sfx(lead === me() ? "coin" : "buy");
+    }
+    await sleep(FAST ? 700 : 1600);
+    fsHide(); AUTO = wasAuto; save(); draw();
+  }
+
+  // 💸 돈이 모자랄 때: 대출 · 경매 · 헐값 정리 중에서 골라요
+  async function settleMe() {
+    var M = me();
+    for (var guard = 0; guard < 6 && M.cash < 0 && !G.over; guard++) {
+      var mine = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0; }).map(Number);
+      var need = -M.cash, amt = Math.max(300000, Math.ceil((need + 200000) / 100000) * 100000), wasAuto = AUTO; AUTO = false;
+      fsShow("debt", '<div class="fs-top debt-top"><b>💸 돈이 부족해요</b><span>' + won(need) + ' 모자라요</span></div><div class="fs-body">' +
+        '<div class="debt-big">−' + won(need) + "</div><p class=\"fs-p\">어떻게 해결할까요?</p>" +
+        (!G.loan ? '<button class="opt" data-town="pk_loanask"><span>🦈</span><b>샤크캐피탈 대출</b><small>' + won(amt) + " · 매 턴 이자 " + Math.round(LOAN_RATE * 100) + "%</small></button>" : "") +
+        (mine.length ? '<button class="opt" data-town="pk_auc"><span>🔨</span><b>내 땅 경매에 붙이기</b><small>가장 큰 금액을 부른 사람에게 팔아요</small></button>' : "") +
+        '<button class="opt" data-town="pk_dump"><span>🏚️</span><b>헐값에 정리</b><small>호텔·땅을 반값에 팔고, 그래도 모자라면 파산</small></button></div>');
+      var pick = await waitPick();
+      if (pick === "loanask") {
+        fsShow("shark", loanOfferHTML(amt, "급하시죠?"));
+        var p2 = await waitPick();
+        if (p2 === "loan") takeLoan(amt);
+      } else if (pick === "auc") {
+        var pickT = await pickMyLand("경매에 붙일 땅을 골라요");
+        if (pickT != null) { fsHide(); await auction(pickT, M, "급매 경매 · 내 땅"); }
+      } else if (pick === "dump") {
+        fsHide(); G.debtMode = false; liquidate(M); if (M.cash < 0) bankrupt(M, null); G.debtMode = true;
+      }
+      AUTO = wasAuto; fsHide(); draw();
+    }
+  }
+  function pickMyLand(title) {
+    var mine = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0; }).map(Number);
+    fsShow("debt", '<div class="fs-top debt-top"><b>🔨 ' + esc(title) + '</b></div><div class="fs-body"><div class="deeds pick">' +
+      mine.map(function (i) { return '<button class="deedbtn" data-town="pk_t' + i + '">' + deedHTML(i) + "</button>"; }).join("") +
+      '</div><div class="fs-btns"><button class="ghost" data-town="pk_no">취소</button></div></div>');
+    return waitPick().then(function (v) { return /^t\d+$/.test(v) ? +v.slice(1) : null; });
   }
 
   // 🏁 판 결과 화면
@@ -648,7 +826,23 @@
   async function landInner(p) {
     var i = p.pos, t = TILES[i], isMe = p === me(), k = pi(p);
     if (t.t === "p") {
-      var o = G.own[i];
+      var o = G.own[i], fs = G.sale && G.sale[i];
+      if (!o && fs) {
+        if (isMe) {
+          if (p.cash >= fs.price && await ask("sale", i)) {
+            p.cash -= fs.price; G.own[i] = { by: 0, lv: fs.lv }; delete G.sale[i]; unlock("first"); gs("bought", 1);
+            notify(-fs.price, t.n + " - 부도 매물 인수" + (fs.lv ? " (호텔 포함)" : ""));
+            log("🏷️", fs.from + "의 부도 매물 " + t.n + (fs.lv ? " 호텔" : "") + "을 " + won(fs.price) + "에 인수했어요" + (groupFull(t.g, 0) ? " · 독점!" : ""));
+            if (groupFull(t.g, 0)) unlock("mono");
+            deedPop(i); buzz(25);
+          } else if (p.cash < fs.price) log("😢", t.n + " 부도 매물 살 돈이 부족해요");
+        } else if (p.cash >= fs.price + 20000) {
+          p.cash -= fs.price; G.own[i] = { by: k, lv: fs.lv }; delete G.sale[i];
+          log("🏷️", nm(p) + " " + fs.from + "의 부도 매물 " + t.n + (fs.lv ? " 호텔" : "") + "을 " + won(fs.price) + "에 주워 갔어요");
+          sayText(p, ["헐값 득템!", "부도 매물은 못 참지", "호텔째 공짜나 다름없네"][Math.floor(Math.random() * 3)]);
+        }
+        draw(); return;
+      }
       if (!o) {
         var pr = price(i);
         if (isMe) {
@@ -657,12 +851,17 @@
             log("📜", t.n + " 땅을 " + won(pr) + "에 샀어요" + (groupFull(t.g, 0) ? " · " + GROUPS[t.g].name + " 독점! 이제 🏨 호텔을 지을 수 있어요" : ""));
             if (groupFull(t.g, 0)) unlock("mono");
             buzz(20);
-          } else if (p.cash < pr) log("😢", t.n + " 살 돈이 부족해요");
+          } else {
+            if (p.cash < pr) log("😢", t.n + " 살 돈이 부족해요");
+            await auction(i, null, "주인 없는 땅 · 🐷 내가 안 사서 경매가 열렸어요");
+          }
         } else {
           var d = devilDef(p), fav = d.fav && d.fav.indexOf(t.g) >= 0;
           if (p.cash >= pr + (fav ? 0 : d.buyRes) && (!d.fav || fav || p.cash >= pr + 150000)) {
             p.cash -= pr; G.own[i] = { by: k, lv: 0 };
             log(p.e, nm(p) + " " + t.n + " 땅을 샀어요 · “" + d.talk[Math.floor(Math.random() * d.talk.length)] + "”");
+          } else if (Math.random() < 0.4) {
+            await auction(i, null, "주인 없는 땅 · " + p.e + " " + p.n + "이 안 사서 경매가 열렸어요");
           }
         }
       } else if (o.by !== k && G.pl[o.by] && !G.pl[o.by].out && isAlly(p, G.pl[o.by])) {
@@ -702,6 +901,7 @@
 
   async function chance(p) {
     var isMe = p === me(), deck = isMe ? ME_CARDS : DEVIL_CARDS, c = deck[Math.floor(Math.random() * deck.length)], v = c[2];
+    if (isMe && Math.random() < 0.03) { c = ["🧓", "처음 보는 먼 친척의 유산을 상속받았어요!", Math.round((300000 + Math.random() * 500000) / 10000) * 10000]; v = c[2]; setTimeout(function () { sfx("win"); burst(["🧓", "💰", "💎", "✨"]); }, 400); unlock("heir"); }
     var title = (isMe ? "" : p.n + ", ") + c[1];
     G.card = { e: c[0], n: title, who: isMe ? "🍀 행운 카드" : p.e + " " + p.n + "의 카드" }; draw(); await sleep(900);
     if (isMe) { rec("cards", 1); if ((G.rec.cards || 0) >= 10) unlock("lucky"); }
@@ -780,8 +980,18 @@
     busy = true; building = false; trading = false; spendRoll(); G.pending = null; if (!buildable(0).length) G.autoBuildSeen = false; draw();
     try {
       var M = me();
+      G.debtMode = true;
       await disasterRound();
+      await loanTick();
+      await settleMe();
       if (G.over) return;
+      // 🦈 돈이 바닥이면 상어가 먼저 찾아와요
+      if (!G.loan && M.cash < 40000 && Math.random() < 0.6) {
+        var amt0 = 300000, w0 = AUTO; AUTO = false;
+        fsShow("shark", loanOfferHTML(amt0, "요즘 지갑이 가벼우시죠?"));
+        if (await waitPick() === "loan") takeLoan(amt0);
+        fsHide(); AUTO = w0; draw();
+      }
       if (M.jail) { M.jail = 0; log("🛒", "장바구니 감옥에서 한 턴 쉬었어요"); draw(); await sleep(500); }
       else {
         dice = await rollAnim();
@@ -790,6 +1000,7 @@
         if (dbl) { M.cash += 10000; notify(10000, "더블 보너스"); }
         M.lastRoll = dice[0] + dice[1];
         await move(M, dice[0] + dice[1]); await land(M);
+        await settleMe();
       }
       for (var k = 1; k < G.pl.length && !G.over; k++) {
         var P = G.pl[k];
@@ -807,7 +1018,9 @@
         if (!P.out && !G.over && P !== L0 && devilBuild(P)) { draw(); await sleep(250); }
       }
       if (!G.over) await proactiveOffer();
+      await settleMe();
     } finally {
+      G.debtMode = false; if (me().cash < 0 && !G.over) { liquidate(me()); if (me().cash < 0) bankrupt(me(), null); }
       G.turnOf = 0; busy = false; save(); draw();
       if (G.over === "win") burst(["🏆", "🎉", "🐷", "✨"]);
       autoNext();
@@ -870,12 +1083,13 @@
     var t = TILES[i], p = rc(i), o = G.own[i], corner = CORNERS.indexOf(i) >= 0, owner = o ? G.pl[o.by] : null, cb = building && buildable(0).indexOf(i) >= 0;
     var ct = trading && o && o.by > 0 && !o.lv && !(G.tradeBlock && G.tradeBlock[i] === (G.played || 0));
     var meHere = !G.setup && !me().out && me().pos === i;
-    var cls = "tw-t" + (meHere ? " mehere" : "") + (t.g && disOn(t.g) ? (disOn(t.g).kind === "good" ? " boom" : " damaged") : "") + (t.t === "p" ? " prop" : " sp") + (corner ? " corner" : "") + (cb ? " canbuild" : "") + (ct ? " cantrade" : "") + (owner ? " owned " + (o.by === 0 ? "mine" : "theirs") : "");
+    var cls = "tw-t" + (meHere ? " mehere" : "") + (!o && G.sale && G.sale[i] ? " onsale" : "") + (t.g && disOn(t.g) ? (disOn(t.g).kind === "good" ? " boom" : " damaged") : "") + (t.t === "p" ? " prop" : " sp") + (corner ? " corner" : "") + (cb ? " canbuild" : "") + (ct ? " cantrade" : "") + (owner ? " owned " + (o.by === 0 ? "mine" : "theirs") : "");
     var style = "grid-row:" + p[0] + ";grid-column:" + p[1] + (t.g ? ";--gc:" + GROUPS[t.g].c : ";--sb:" + (SP_BG[t.t] || "#f7f4ec")) + (owner ? ";--oc:" + owner.c : "");
     var full = o && groupFull(t.g, o.by);
     var body = t.t === "p"
       ? '<div class="th">' + (full ? "★" : "") + t.n + '</div><div class="tbd">' + (owner ? '<span class="ol">' + owner.e + (o.by === 0 ? "내 땅" : owner.n) + "</span>" : "") +
-        '<span class="tp">' + (o && o.lv ? '<i class="lvc">🏨</i>' : "") + (o ? short(rent(i)) : short(price(i))) + "</span></div>" +
+        '<span class="tp">' + (o && o.lv ? '<i class="lvc">🏨</i>' : "") + (o ? short(rent(i)) : G.sale && G.sale[i] ? short(G.sale[i].price) : short(price(i))) + "</span></div>" +
+        (!o && G.sale && G.sale[i] ? '<i class="salebadge">🏷️' + (G.sale[i].lv ? "🏨" : "") + "</i>" : "") +
         (disOn(t.g) ? '<i class="dmg' + (disOn(t.g).kind === "good" ? " gd" : "") + '">' + disOn(t.g).e + "<b>" + disOn(t.g).left + "</b></i>" : "")
       : '<span class="te">' + t.e + '</span><span class="tn">' + (t.s || t.n) + "</span>";
     var here = G.setup ? [] : G.pl.filter(function (x, k) { return k > 0 && !x.out && x.pos === i; });
@@ -915,7 +1129,9 @@
     if (G.card) h += '<div class="tw-card"><span>' + G.card.e + '</span><b>' + esc(G.card.n) + "</b><small>" + esc(G.card.who) + "</small></div>";
     else if (G.pending) {
       var i = G.pending.i, t = TILES[i];
-      h += '<div class="tw-ask"><b>📜 ' + t.n + " 땅을 살까요? " + won(price(i)) + "</b><small>" + GROUPS[t.g].name + " " + groupTiles(t.g).length + "칸 중 " +
+      var fsp = G.pending.kind === "sale" && G.sale && G.sale[i];
+      if (fsp) h += '<div class="tw-ask"><b>🏷️ ' + t.n + " 부도 매물 인수? " + won(fsp.price) + "</b><small>" + esc(fsp.from) + "의 " + (fsp.lv ? "<b>호텔 포함</b> · " : "") + "원래 가치의 40% · 이용료 " + won(Math.round(t.p * (fsp.lv ? HOTEL_RENT : 0.15))) + '</small><div class="tw-btns"><button class="primary" data-town="yes">인수할래요</button><button class="ghost" data-town="no">패스</button></div></div>';
+      else h += '<div class="tw-ask"><b>📜 ' + t.n + " 땅을 살까요? " + won(price(i)) + "</b><small>" + GROUPS[t.g].name + " " + groupTiles(t.g).length + "칸 중 " +
         groupTiles(t.g).filter(function (x) { return G.own[x] && G.own[x].by === 0; }).length + "칸 보유 · 이용료 " + won(Math.round(t.p * 0.15)) + " → 호텔이면 " + won(Math.round(t.p * HOTEL_RENT)) + " (건설비 " + won(Math.round(t.p * HOTEL_COST)) + ")" + "</small>" +
         '<div class="tw-btns"><button class="primary" data-town="yes">살래요</button><button class="ghost" data-town="no">패스</button></div></div>';
     } else if (trading) {
@@ -934,7 +1150,9 @@
         (!AUTO && !busy ? '<div class="tw-acts">' +
           (left > 1 ? '<button class="act a-auto" data-town="autoon">🔁 자동</button>' : "") +
           (tradable().length ? '<button class="act a-trade" data-town="trade">🤝 거래</button>' : "") +
-          (nb ? '<button class="act a-build" data-town="build">🏨 호텔 <b>' + nb + "</b></button>" : "") + "</div>" : "") +
+          (nb ? '<button class="act a-build" data-town="build">🏨 호텔 <b>' + nb + "</b></button>" : "") +
+          (Object.keys(G.own).some(function (x) { return G.own[x].by === 0; }) ? '<button class="act a-auc" data-town="auc">🔨 경매</button>' : "") + "</div>" : "") +
+        (G.loan ? '<div class="loanbar">🦈 대출 ' + short(G.loan.p) + "원 · 이자 매 턴 " + short(G.loan.p * LOAN_RATE) + "원 · " + G.loan.left + '턴 남음 <button data-town="loanpay">갚기</button></div>' : "") +
         '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +" + CHARGE_PER : "") + "</span></div>";
     }
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
@@ -1024,6 +1242,11 @@
       "<li><b>🎲 주사위</b> 받는 법: 무지출한 날 20개 · 만 원 이하 10개 · 예산 지킨 날 10개 · 📅 출석 10개 · 🙅 참기 버튼 10개(하루 3번) · 🪙 아아 코인 1개 = 30개 · 🔋 1시간마다 10개 자동 충전(최대 50개). 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
       "<li>👹 지름신은 웬만하면 사고, 😈 할부귀신은 돈이 없어도 사고, 👺 배달마왕은 핫플·망원 라인을 노려요.</li>" +
       "<li>🧠 <b>판매 심리</b>: 피해 지역·현금 바닥이면 팔고 싶어하고, 호재·독점·대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
+      "<li>🔨 <b>경매</b>: 빈 땅에 서서 안 사면 경매가 열려요(나도 입찰 가능). 내 땅도 🔨 버튼으로 경매에 붙일 수 있어요. 간 큰 사람이 이겨요!</li>" +
+      "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. 잘 갚으면 빈 땅 권리증을 선물로 줘요. 못 갚으면 땅을 압류해요.</li>" +
+      "<li>🤡 <b>직접 값 부르기</b>: 거래할 때 금액을 직접 부를 수 있어요. 호가의 절반도 안 되면 불쾌해서 5라운드 동안 거래를 끊고, 1.8배 넘게 부르면 호구로 봐서 앞으로 호가가 올라요.</li>" +
+      "<li>🏷️ <b>부도 매물</b>: 누가 파산하면 그 땅과 호텔이 그대로 원래 가치의 40% 헐값으로 시장에 나와요. 그 칸에 착지하면 건물째 인수할 수 있어요!</li>" +
+      "<li>🏪 <b>악마 부동산 시장</b>: 급매로 나온 땅은 같은 지역을 가진 다른 악마가 먼저 채가기도 해요. 좋은 급매는 빨리 잡으세요!</li>" +
       "<li>🤝 <b>땅 거래</b>: 호텔이 없는 악마의 땅은 웃돈(1.5·2·3배)을 주고 사들일 수 있어요. 같은 색을 완성시키는 땅은 악마가 1.6배 더 불러요. 😈 할부귀신은 싸게, 👺 배달마왕은 아끼는 지역을 비싸게 팔아요.</li>" +
       "<li>👿 <b>악마 연합</b>: 악마 하나가 파산하면 남은 악마들이 가장 부자인 악마를 👑 대장으로 뽑아 몰아줘요. 부하는 돈의 15%와 대장 지역의 땅을 바치고, 악마끼리는 이용료가 공짜예요. 대장을 먼저 노려요!</li>" +
       "<li>📈 <b>호재 특보</b>: 메가시티 발표, 기업 주가 폭등, 촬영지 열풍, 플래그십 오픈, 국제 행사, 새 지하철, 학원가 확장! 2~5라운드 동안 빈 땅 시세 +40%, 이용료 1.5배, 땅 주인은 매 라운드 개발 수익(땅값 5% · 호텔 12%)을 받아요.</li>" +
@@ -1079,7 +1302,7 @@
   var DEAL_YES = ["콜! 돈 앞에 장사 없지", "이 정도면 팔지 😏", "좋아, 대신 후회하지 마", "현금이 최고야!", "거래 성사! 🤝"];
   var DEAL_NO = ["장난해? 😤", "그 돈으론 어림없어", "더 불러 봐", "내 땅은 비싸다고", "흥, 안 팔아!"];
   function tradable() {
-    return Object.keys(G.own).map(Number).filter(function (i) { var o = G.own[i]; return o.by > 0 && !o.lv && G.pl[o.by] && !G.pl[o.by].out; });
+    return Object.keys(G.own).map(Number).filter(function (i) { var o = G.own[i]; return o.by > 0 && !o.lv && G.pl[o.by] && !G.pl[o.by].out && !(G.ban && G.ban[o.by] > (G.played || 0)); });
   }
   // 악마가 부르는 값: 땅값 × 1.6, 내 독점을 완성시키면 ×2, 자기 독점이 깨지면 ×1.5 · 성격 반영
   // 🧠 판매 심리 (0~1): 높을수록 팔고 싶어해요
@@ -1102,6 +1325,7 @@
     var t = TILES[i], o = G.own[i], ow = G.pl[o.by], m = sellMood(ow, i), k = 2.4 - 1.8 * m.d;
     var completesMine = groupTiles(t.g).every(function (x) { return x === i || (G.own[x] && G.own[x].by === 0); });
     if (completesMine) k *= 1.6;
+    k *= 1 + (G.hogu || 0) * 0.1;
     return { price: Math.round(t.p * k / 1000) * 1000, completes: completesMine, mood: m };
   }
   // 📨 악마가 먼저 찾아오는 제안: 😰 급매(내가 싸게 사기) 또는 🤑 웃돈 매입(내 땅을 비싸게 팔기)
@@ -1115,8 +1339,35 @@
       if (bg) bg.addEventListener("click", function () { if (offerSheet._done) offerSheet._done(false); }, { once: true });
     });
   }
+  // 🏪 악마끼리의 부동산 시장: 급매 땅을 같은 지역을 가진 다른 악마가 먼저 채가요
+  function devilMarket(live) {
+    if (live.length < 2) return false;
+    var cands = [];
+    live.forEach(function (S) {
+      Object.keys(G.own).forEach(function (i) {
+        i = +i; var o = G.own[i]; if (o.by !== pi(S) || o.lv) return;
+        var m = sellMood(S, i); if (m.d < 0.65) return;
+        live.forEach(function (B) {
+          if (B === S) return;
+          var gain = groupTiles(TILES[i].g).filter(function (x) { return G.own[x] && G.own[x].by === pi(B); }).length;
+          var pr = Math.round(TILES[i].p * (1 - 0.3 * Math.min(1, (m.d - 0.65) / 0.35)) / 1000) * 1000;
+          if (gain && B.cash >= pr + 60000) cands.push({ S: S, B: B, i: i, pr: pr, gain: gain });
+        });
+      });
+    });
+    if (!cands.length) return false;
+    var c = cands.sort(function (a, b) { return b.gain - a.gain; })[0], t = TILES[c.i];
+    c.B.cash -= c.pr; c.S.cash += c.pr; G.own[c.i] = { by: pi(c.B), lv: 0 };
+    log("🏪", nm(c.B) + "이 " + nm(c.S) + "의 " + t.n + " 급매를 " + won(c.pr) + "에 채갔어요" + (groupFull(t.g, pi(c.B)) ? " · " + GROUPS[t.g].name + " 독점!" : ""));
+    toast("🏪 " + c.B.e + " " + c.B.n + "이 " + t.n + " 급매를 먼저 채갔어요");
+    sayText(c.B, ["이건 내가 먹는다", "급매는 빨리 줍는 놈이 임자", "땡큐~ 싸게 잘 샀다", "독점 완성 가즈아"][Math.floor(Math.random() * 4)]);
+    return true;
+  }
+
   async function proactiveOffer() {
     var M = me(), live = G.pl.filter(function (p, k) { return k > 0 && !p.out; });
+    // 악마끼리 시장이 먼저 열릴 때도 있어요 (내가 망설이면 뺏겨요)
+    if (Math.random() < 0.3 && devilMarket(live)) { save(); draw(); await sleep(900); }
     // 1) 급매: 심리가 높은 악마가 땅을 싸게 내놔요
     var sells = [];
     live.forEach(function (P) {
@@ -1177,7 +1428,8 @@
       '<div class="offers">' + offers.map(function (v, n) {
         return '<button class="primary" data-town="of' + v + '"' + (M.cash < v ? " disabled" : "") + ">" + mult[n] + "배<small>" + won(v) + "</small></button>";
       }).join("") + "</div>" +
-      '<div class="hint" style="text-align:center;margin-top:8px">거절당하면 다음 주사위를 굴릴 때까지 같은 땅은 다시 제안할 수 없어요</div>';
+      '<div class="custom"><input id="tofr" inputmode="numeric" placeholder="직접 금액 부르기 (원)"><button class="primary" data-town="ofc">제안</button></div>' +
+      '<div class="hint" style="text-align:center;margin-top:8px">너무 낮게 부르면 불쾌해서 거래를 끊고, 너무 높게 부르면 호구로 봐요 🤡</div>';
   }
   function openTrade(i) {
     var sh = document.getElementById("sheet"); if (!sh) return;
@@ -1186,16 +1438,24 @@
   function offer(v) {
     var i = G.tradeTile, o = G.own[i], M = me();
     if (i == null || !o || !o.by) return;
-    var ow = G.pl[o.by], t = TILES[i], ap = askPrice(i);
+    var ow = G.pl[o.by], t = TILES[i], ap = askPrice(i), ratio = v / ap.price;
     G.tradeBlock = G.tradeBlock || {};
     document.body.classList.remove("sheet-open");
     if (M.cash < v) { toast("돈이 부족해요"); return; }
-    if (v >= ap.price) {
+    if (ratio < 0.5) {
+      G.ban = G.ban || {}; G.ban[o.by] = (G.played || 0) + 5;
+      log("😡", ow.n + "이 " + won(v) + " 제안에 불쾌해하며 5라운드 동안 거래를 끊었어요");
+      sayText(ow, ["날 뭘로 보고! 😡", "장난하냐? 거래 끝!", "모욕적이군… 다신 안 해", "이 가격에? 어이가 없네"][Math.floor(Math.random() * 4)]);
+      trading = false; save(); draw(); return;
+    }
+    var hogu = ratio >= 1.8;
+    if (hogu || ratio >= 1 || (ratio >= 0.9 && Math.random() < 0.35)) {
+      if (hogu) { G.hogu = Math.min(5, (G.hogu || 0) + 1); log("🤡", ow.n + "이 나를 호구로 봐요 · 앞으로 악마들 호가 +" + G.hogu * 10 + "%"); }
       M.cash -= v; ow.cash += v; G.own[i] = { by: 0, lv: 0 };
       notify(-v, t.n + " - 땅 거래");
       log("🤝", ow.n + "에게서 " + t.n + "을 " + won(v) + "에 샀어요" + (groupFull(t.g, 0) ? " · " + GROUPS[t.g].name + " 독점!" : ""));
       unlock("deal"); if (groupFull(t.g, 0)) unlock("mono");
-      sayText(ow, DEAL_YES[Math.floor(Math.random() * DEAL_YES.length)]);
+      sayText(ow, hogu ? ["호구 잡았다 ㅋㅋ", "땡큐~ 바로 콜!", "이걸 이 돈에? 개이득", "너 부자구나? ㅋㅋ"][Math.floor(Math.random() * 4)] : DEAL_YES[Math.floor(Math.random() * DEAL_YES.length)]);
       setTimeout(function () { deedPop(i); }, 900);
       buzz(25);
     } else {
@@ -1211,10 +1471,11 @@
     if (G.newsDay !== TODAY && !G.over && !G.setup) { var ev = todayEvent(); G.newsDay = TODAY; log("📰", "오늘의 동네 소식 · " + ev.n + " (" + ev.d + ")"); save(); }
     var root = document.getElementById("town");
     if (!root) { root = document.createElement("div"); root.id = "town"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "티끌 타운"); document.body.appendChild(root); }
-    root.innerHTML = '<div id="twbody"></div><div id="twdice" aria-hidden="true"><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div></div><div id="twstep" aria-hidden="true"></div><div id="twres" role="dialog" aria-label="판 결과"></div><div id="twnews" role="alertdialog" aria-label="긴급 속보"></div><div id="twturn" aria-hidden="true"></div><div id="twnoti" aria-live="polite"></div><div id="twsay" aria-live="polite"></div>';
+    root.innerHTML = '<div id="twbody"></div><div id="twdice" aria-hidden="true"><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div></div><div id="twstep" aria-hidden="true"></div><div id="twres" role="dialog" aria-label="판 결과"></div><div id="twnews" role="alertdialog" aria-label="긴급 속보"></div><div id="twfs" role="dialog"></div><div id="twturn" aria-hidden="true"></div><div id="twnoti" aria-live="polite"></div><div id="twsay" aria-live="polite"></div>';
     document.body.classList.add("town-open");
     draw();
     if (G.pendNoti) { var pn = G.pendNoti; G.pendNoti = 0; save(); setTimeout(function () { notify(pn, "실제로 아낀 돈 입금"); }, 400); }
+    if (!LS.get("pp-town-gift500") && !BOOT.demo) { LS.set("pp-town-gift500", "1"); G.extra = (G.extra || 0) + 500; save(); draw(); setTimeout(function () { toast("🎁 테스트용 주사위 500개를 충전했어요!"); }, 600); }
     if (!LS.get("pp-town-help2")) { LS.set("pp-town-help2", "1"); setTimeout(showHelp, 300); }
   }
   function closeTown() {
@@ -1247,6 +1508,11 @@
     if (a === "helpclose") { document.body.classList.remove("sheet-open"); return; }
     if (a === "roll") { turn(); return; }
     if ((a === "pofy" || a === "pofn") && offerSheet._done) { offerSheet._done(a === "pofy"); return; }
+    if (a === "pk_ok" && !waitPick._r) { fsHide(); return; }
+    if (a.indexOf("pk_") === 0) { if (a === "pk_ok") { if (waitPick._r) { var r0 = waitPick._r; waitPick._r = null; r0("ok"); } return; } if (waitPick._r) { var rr = waitPick._r; waitPick._r = null; rr(a.slice(3)); } return; }
+    if (a === "ofc") { var vv = parseInt(String((document.getElementById("tofr") || {}).value || "").replace(/[^0-9]/g, ""), 10) || 0; if (vv < 1000) { toast("금액을 적어 주세요"); return; } offer(vv); return; }
+    if (a === "auc") { (async function () { if (busy) return; busy = true; var tt = await pickMyLand("경매에 붙일 땅을 골라요"); if (tt != null) { fsHide(); await auction(tt, me(), "내 땅 경매"); } else fsHide(); busy = false; draw(); })(); return; }
+    if (a === "loanpay") { if (G.loan && me().cash >= G.loan.p) { repayLoan(false); save(); draw(); } else toast("원금을 갚을 돈이 부족해요"); return; }
     if (a === "newsok") { if (breaking._done) breaking._done(); return; }
     if (a === "resclose") { document.getElementById("twres").classList.remove("on"); return; }
     if (a === "resnew") { document.getElementById("twres").classList.remove("on"); G.setup = true; save(); draw(); return; }
@@ -1585,6 +1851,38 @@
     ".mood small{font-size:11.5px;color:var(--text2)}",
     ".offer-big{text-align:center;background:var(--fill);border-radius:14px;padding:10px;margin:6px 0 4px}.offer-big span{display:block;font-size:12px;color:var(--text2);text-decoration:line-through}",
     ".offer-big b{display:block;font-size:26px;color:#e0453a;letter-spacing:-.5px}.offer-big.up b{color:#12a150}.offer-big small{font-size:13px;font-weight:700;color:var(--text2)}",
+    // 부도 매물
+    ".tw-t.onsale{box-shadow:inset 0 0 0 2.5px #ff8a00,0 0 10px rgba(255,138,0,.6)}.tw-t.onsale .tp{color:#e06b00}",
+    ".tw-t .salebadge{position:absolute;bottom:1px;left:1px;font-style:normal;font-size:9px;background:#ff8a00;border-radius:5px;padding:0 2px;line-height:1.35}",
+    // 경매장 · 대부업체 · 빚
+    "#twfs{position:fixed;inset:0;z-index:78;display:none;flex-direction:column;background:#0c1022;color:#fff}#twfs.on{display:flex;animation:bnin .3s ease}",
+    ".fs-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:calc(14px + env(safe-area-inset-top)) 16px 12px}.fs-top b{font-size:20px;font-weight:900;white-space:nowrap}.fs-top span{margin-left:auto;font-size:12px;opacity:.85;text-align:right}",
+    ".auc-top{background:#8a5a00}.shark-top{background:#1b2a44;box-shadow:0 3px 0 #0d1526}.debt-top{background:#a32020}",
+    ".fs-body{flex:1;overflow:auto;padding:16px 18px calc(20px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;width:100%}",
+    ".fs-body h2{font-size:20px;line-height:1.35;margin:10px 0;text-align:center}.fs-p{color:#c3cadb;text-align:center;font-size:14px;margin:0 0 12px}",
+    ".fs-btns{display:flex;gap:8px;margin-top:14px}.fs-btns button{flex:1;min-height:52px;border-radius:14px;font-size:16px;margin:0}.fs-btns.three button{font-size:14px;line-height:1.25}.fs-btns small{display:block;font-size:11px;opacity:.85}",
+    "#twfs .ghost{background:rgba(255,255,255,.14);color:#fff}#twfs .primary:disabled{opacity:.35}",
+    ".fs-btns .hot{background:linear-gradient(180deg,#ff8a65,#e0453a)}",
+    ".shark{display:block;width:150px;height:160px;margin:0 auto;image-rendering:pixelated}.shark .jaw{animation:mouth .4s steps(1) infinite}",
+    ".loan-card{display:grid;grid-template-columns:1fr 1fr;gap:8px}.loan-card div{background:rgba(255,255,255,.07);border-radius:12px;padding:10px}.loan-card span{display:block;font-size:12px;color:#9aa3b8}.loan-card b{font-size:15px}.loan-card .dn{color:#ff8a80}.loan-card .up{color:#5cf09a}",
+    ".fs-warn{font-size:12.5px;color:#ffb4a8;text-align:center;margin:10px 0 0}",
+    ".auc-now{text-align:center;background:rgba(255,211,77,.12);border-radius:14px;padding:10px;margin:8px 0}.auc-now span{display:block;font-size:13px;color:#ffe08a}.auc-now b{font-size:30px;color:#ffd34d;font-variant-numeric:tabular-nums}",
+    ".auc-log{font-size:13.5px;line-height:1.6;min-height:60px}.auc-log div{border-bottom:1px solid rgba(255,255,255,.07);padding:3px 0}.auc-log div:last-child{color:#ffd34d;font-weight:700}.auc-log small{color:#9aa3b8}",
+    ".auc-msg{margin-top:10px;font-size:15px;text-align:center}.auc-cash{text-align:center;font-size:12px;color:#9aa3b8;margin-top:6px}",
+    ".debt-big{text-align:center;font-size:40px;font-weight:900;color:#ff6b6b;margin:10px 0}",
+    ".opt{display:grid;grid-template-columns:44px 1fr;align-items:center;column-gap:10px;width:100%;text-align:left;border:0;border-radius:16px;background:rgba(255,255,255,.08);color:#fff;padding:14px;margin-top:10px}",
+    ".opt span{grid-row:1/3;font-size:28px;text-align:center}.opt b{font-size:16px}.opt small{color:#aab3c9;font-size:12.5px}",
+    ".deeds.pick{flex-wrap:wrap;justify-content:center;overflow:visible}.deedbtn{border:0;background:none;padding:0}",
+    ".custom{display:flex;gap:8px;margin-top:10px}.custom input{flex:1;min-width:0;height:46px;border:0;border-radius:12px;background:var(--fill);padding:0 12px;font-size:16px;color:var(--text)}.custom .primary{width:auto;padding:0 16px;margin:0;height:46px}",
+    ".a-auc{background:linear-gradient(180deg,#ffcf6b,#e0a000);box-shadow:0 3px 0 #9a6b00}",
+    ".loanbar{font-size:11px;font-weight:700;color:#1b2a44;background:#dfe8ff;border-radius:10px;padding:5px 8px;display:flex;align-items:center;gap:6px}.loanbar button{margin-left:auto;border:0;border-radius:8px;background:#1b2a44;color:#fff;font-size:11px;font-weight:800;padding:4px 8px}",
+    // 호재 반짝 · 악재 비
+    ".tw-t.boom::before{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%);background-size:250% 100%;animation:shine 1.6s linear infinite;pointer-events:none;z-index:1;mix-blend-mode:screen}",
+    "@keyframes shine{from{background-position:130% 0}to{background-position:-130% 0}}",
+    ".tw-t.boom .th::after{content:'✨';position:absolute;top:-2px;right:1px;font-size:9px;animation:twinkle 1s ease-in-out infinite alternate}@keyframes twinkle{from{opacity:.2;transform:scale(.7)}to{opacity:1;transform:scale(1.2)}}",
+    ".tw-t.damaged::after{background:linear-gradient(180deg,rgba(40,60,110,.25),rgba(40,60,110,.12)),repeating-linear-gradient(100deg,transparent 0 6px,rgba(170,200,255,.75) 6px 7px,transparent 7px 13px)!important;background-size:100% 100%,26px 18px!important;animation:rain .5s linear infinite}",
+    "@keyframes rain{from{background-position:0 0,0 0}to{background-position:0 0,-4px 18px}}",
+    "@media (prefers-reduced-motion: reduce){.tw-t.boom::before,.tw-t.boom .th::after,.tw-t.damaged::after,.shark .jaw{animation:none}}",
     // 입출금 알림
     "#twnoti{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,420px);z-index:70;display:flex;flex-direction:column;gap:6px;pointer-events:none}",
     ".nt{display:flex;align-items:center;gap:12px;background:rgba(18,22,38,.93);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border-radius:18px;padding:11px 14px;box-shadow:0 12px 30px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.08);animation:ntin .38s cubic-bezier(.2,.8,.2,1)}",
