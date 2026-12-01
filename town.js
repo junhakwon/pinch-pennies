@@ -1070,10 +1070,15 @@
           }
         } else {
           var d = devilDef(p), fav = d.fav && d.fav.indexOf(t.g) >= 0;
-          if (p.cash >= pr + (fav ? 0 : d.buyRes) + (p.wary || 0) * 30000 && (!d.fav || fav || p.cash >= pr + 150000)) {
+          // 🎰 빚에 쫓기는 조급한 악마는 한 방을 노려 여윳돈 없이 질러요 · 침착한 악마는 빚이 있으면 더 아껴요
+          var ds = desperation(p), gamble = ds > 0.5, frugal = p.loan && d.calm > 0.6;
+          var resv = gamble ? 0 : (fav ? 0 : d.buyRes) + (p.wary || 0) * 30000 + (frugal ? 50000 : 0);
+          if (p.cash >= pr + resv && (gamble || !d.fav || fav || p.cash >= pr + 150000)) {
             p.cash -= pr; G.own[i] = { by: k, lv: 0 };
-            log(p.e, nm(p) + " " + t.n + " 땅을 샀어요 · “" + d.talk[Math.floor(Math.random() * d.talk.length)] + "”");
+            log(p.e, nm(p) + " " + t.n + " 땅을 샀어요 · “" + (gamble ? ["빚 갚으려면 한 방이야!", "이거 하나면 역전이다!!", "에라 모르겠다, 올인!"][Math.floor(Math.random() * 3)] : d.talk[Math.floor(Math.random() * d.talk.length)]) + "”");
+            if (gamble) sayText(p, "🎰 한 방이다!!");
           } else if (Math.random() < 0.4) {
+            if (frugal) log(p.e, nm(p) + "은 빚이 있어서 " + t.n + "을 침착하게 넘겼어요");
             await auction(i, null, "주인 없는 땅 · " + p.e + " " + p.n + "이 안 사서 경매가 열렸어요");
           }
         }
@@ -1152,6 +1157,8 @@
     var d = devilDef(p), k = pi(p), n = 0;
     for (var guard = 0; guard < 8; guard++) {
       var res = (allyLeader() === p ? Math.round(d.buildRes / 2) : d.buildRes) + (p.wary || 0) * 30000;
+      if (desperation(p) > 0.5) res = 0;                 // 🎰 빚에 쫓기면 호텔로 한 방 역전을 노려요
+      else if (p.loan && d.calm > 0.6) res += 60000;     // 침착한 악마는 빚이 있으면 아껴요
       var can = buildable(k).filter(function (i) { return p.cash - buildCost(i) >= res; });
       if (!can.length) break;
       var i = can[0]; p.cash -= buildCost(i); G.own[i].lv = 1; n++;
