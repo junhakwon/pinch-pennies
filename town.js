@@ -1,12 +1,12 @@
 // 티끌 타운 — Pinch Pennies 미니게임
 // 주사위를 굴려 동네를 돌며 가게를 사고, 지름신을 파산시키면 이겨요.
 //  · 내 자금   = 실제로 아낀 돈 (위시에서 놓아준 물건 + 카드 미션으로 모은 돈)
-//  · 지름신 자금 = 내가 실제로 쓴 생활비 (고정비 제외)
+//  · 지름신 자금 = 내가 실제로 쓴 생활비의 10% (고정비 제외)
 //  · 주사위    = 무지출한 날 🎲2, 1만 원 이하로 쓴 날 🎲1 (지난날 기준, 오늘은 내일 들어와요)
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var KEY = "pp-town", START_CASH = 100000, PAYDAY = 20000, STARTER_ROLLS = 5;
+  var KEY = "pp-town", START_CASH = 100000, PAYDAY = 20000, STARTER_ROLLS = 5, FOE_SHARE = 0.1;
   var GROUPS = {
     snack: { name: "간식 골목", c: "#c98a5b" },
     drink: { name: "음료 거리", c: "#3aa7de" },
@@ -107,7 +107,8 @@
     if (d > 0) { G.me.cash += d; log("💰", "실제로 아낀 돈 " + won(d) + "이 내 자금으로 들어왔어요"); }
     G.dep = Math.max(G.dep || 0, s);
     var sp = spendSince(G.start), f = sp - (G.fed || 0);
-    if (f > 0) { G.foe.cash += f; log("👹", "내가 쓴 " + won(f) + "으로 지름신이 힘을 얻었어요"); }
+    var fg = Math.round(f * FOE_SHARE / 100) * 100;
+    if (fg > 0) { G.foe.cash += fg; log("👹", "내가 쓴 " + won(f) + "의 10%, " + won(fg) + "으로 지름신이 힘을 얻었어요"); }
     G.fed = Math.max(G.fed || 0, sp);
     save();
   }
@@ -237,7 +238,7 @@
   async function turn() {
     if (busy || G.over) return;
     if (rollsLeft() <= 0) { toast("주사위가 없어요 · 무지출한 날이 지나면 🎲 2개가 생겨요"); return; }
-    busy = true; G.used++; G.pending = null;
+    busy = true; G.used++; G.pending = null; draw();
     try {
       // 나
       if (G.me.jail) { G.me.jail = 0; log("🛒", "장바구니 감옥에서 한 턴 쉬었어요"); draw(); await sleep(500); }
@@ -327,7 +328,7 @@
   function helpHTML() {
     return '<div class="grab"></div><div class="title" style="font-size:20px">티끌 타운 규칙</div><ol class="steps">' +
       "<li><b>🐷 내 자금</b>은 시작 10만 원 + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션으로 모은 돈)이에요.</li>" +
-      "<li><b>👹 지름신 자금</b>은 시작 10만 원 + 게임을 시작한 뒤 <b>내가 실제로 쓴 생활비</b>예요. 많이 쓸수록 지름신이 강해져요.</li>" +
+      "<li><b>👹 지름신 자금</b>은 시작 10만 원 + 게임을 시작한 뒤 <b>내가 실제로 쓴 생활비의 10%</b>예요. 많이 쓸수록 지름신이 강해져요.</li>" +
       "<li><b>🎲 주사위</b>는 무지출한 날 2개, 1만 원 이하로 쓴 날 1개씩 생겨요. 오늘 몫은 내일 들어와요.</li>" +
       "<li>주사위를 굴리면 나와 지름신이 차례로 움직여요. 빈 가게에 서면 살 수 있고, 내 가게에 다시 서면 <b>지점</b>으로 키울 수 있어요.</li>" +
       "<li>상대 가게에 서면 임대료를 내요. 같은 색 가게를 모두 가지면 임대료가 2배예요.</li>" +
