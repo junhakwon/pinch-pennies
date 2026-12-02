@@ -1798,6 +1798,30 @@
       R(2, 23, 28, 3, "#3d2a18") + R(0, 25, 32, 3, "#2a1c10");
     return '<svg class="mole" viewBox="0 0 32 28" shape-rendering="crispEdges" aria-hidden="true">' + g + "</svg>";
   }
+  // 🐹 두더지가 덤으로 흘리는 쓸데없는 정보 ({n} = 악마 이름)
+  var TRIVIA = {
+    jir: ["{n}이 최근에 산 물건은 창고형 마트 로고 모자야!", "{n}은 배달비 아낀다고 피자를 포장해서 먹어. 근데 콜라는 2리터 두 병 사.", "{n}의 장바구니엔 지금 물건 214개가 담겨 있어", "{n}은 '오늘만 이 가격' 문자를 받으면 심박수가 120을 넘어", "{n}의 현관에는 뜯지 않은 택배가 7개 쌓여 있어"],
+    hal: ["{n}의 지갑엔 카드가 11장 있는데 현금은 0원이야", "{n}은 할부 개월 수를 외우는 게 특기야. 최고 기록 36개월!", "{n}이 제일 좋아하는 단어는 '무이자'야", "{n}은 카드 명세서가 오는 날 휴대폰을 비행기 모드로 해 둬", "{n}은 커피도 3개월 할부로 결제하려다 거절당한 적이 있어"],
+    bae: ["{n}의 배달 앱 등급은 '전설'이야. 기사님들이 이름을 외워", "{n}은 최소주문금액 맞추려고 매번 감자튀김을 추가해", "{n}이 지난달 배달비로 쓴 돈이면 자전거를 한 대 샀을 거야", "{n}은 집에서 편의점까지 50m인데 그것도 배달시켜", "{n}의 냉장고엔 소스 봉지만 300개 있어"],
+    flex: ["{n}은 영수증을 액자에 넣어 걸어 둬", "{n}의 차는 리스인데 키링은 진짜 금이야", "{n}은 커피를 마시러 가는 게 아니라 컵 인증샷을 찍으러 가", "{n}은 호텔 조식 사진만 2,000장 갖고 있어", "{n}은 엘리베이터에서도 선글라스를 안 벗어"],
+    fomo: ["{n}은 자다가도 '떡상' 소리에 벌떡 일어나", "{n}의 휴대폰 알림은 하루 900개야. 전부 시세 알림", "{n}이 제일 무서워하는 건 귀신이 아니라 '나만 못 산 종목'이야", "{n}은 물타기를 너무 많이 해서 계좌가 수영장이 됐어", "{n}은 단톡방 '확실한 정보'를 17번 믿었어. 확실히 물렸지"],
+    yolo: ["{n}의 좌우명은 '내일의 나는 남이다'야", "{n}은 복권 번호를 생일 대신 오늘 먹은 메뉴 가격으로 골라", "{n}은 인형뽑기 기계 사장님이랑 친구야", "{n}은 여행 가방을 늘 싸 두고 있어. 갈 돈은 없지만", "{n}은 '한 번 사는 인생'을 일주일에 다섯 번 말해"],
+    sub: ["{n}이 가장 좋아하는 콘텐츠는 반지의 제왕 2편이야!", "{n}은 구독 서비스가 너무 많아서 비밀번호 관리 앱도 구독해", "{n}은 무료 체험 해지 알람을 맞춰 놓고 알람을 꺼", "{n}은 같은 드라마를 플랫폼 세 곳에서 동시에 보고 있어", "{n}의 헬스장 출석은 올해 2번이야. 1월 1일이랑 2일"],
+    cheap: ["{n}은 1+1 샴푸를 사서 집에 샴푸가 40통 있어", "{n}은 사은품 받으려고 필요 없는 냄비를 3개 샀어", "{n}은 쿠폰 지갑이 두꺼워서 바지 주머니가 늘어났어", "{n}은 '대용량이 이득'이라며 마요네즈 5kg을 샀어. 유통기한은 지났지", "{n}은 떨이 코너 앞에서 매일 저녁 7시에 출근 도장을 찍어"],
+    mm: ["{n}은 가계부를 20년째 하루도 안 빼먹고 썼어", "{n}의 취미는 영수증 분류야. 색깔별로", "{n}은 복리 계산을 암산으로 해. 소수점 넷째 자리까지", "{n}은 생일 선물로 '비상금 통장'을 받고 싶어 해", "{n}은 커피를 집에서 내려 마시고 아낀 돈을 바로 적금에 넣어"]
+  };
+  var TRIVIA_ALL = ["{n}은 민트초코를 좋아해. 이건 진짜 쓸데없는 정보야", "{n}의 MBTI는 매주 바뀌어", "{n}은 엘리베이터 닫힘 버튼을 세 번씩 눌러", "{n}은 노래방 18번이 '돈 워리 비 해피'야", "{n}은 비 오는 날엔 꼭 파전을 시켜 먹어", "{n}은 고양이 영상을 보다가 새벽 4시에 자", "{n}의 휴대폰 배경 화면은 금괴 사진이야", "{n}은 양말을 짝짝이로 신는 게 행운이라고 믿어"];
+  function triviaFor(P) {
+    G.trivia = G.trivia || {};
+    if (!G.trivia[P.n]) {
+      var pool = (TRIVIA[P.id] || []).slice().sort(function () { return Math.random() - 0.5; }), n = 1 + Math.floor(Math.random() * 3);
+      var picks = pool.slice(0, Math.min(n, 2));
+      if (picks.length < n) picks.push(TRIVIA_ALL[Math.floor(Math.random() * TRIVIA_ALL.length)]);
+      G.trivia[P.n] = picks.map(function (t) { return t.replace(/\{n\}/g, P.n); });
+    }
+    return G.trivia[P.n];
+  }
+  function triviaHTML(P) { return '<div class="trivia"><b>🐹 덤으로 알려 주는 쓸데없는 정보</b>' + triviaFor(P).map(function (t) { return "<div>• " + esc(t) + "</div>"; }).join("") + "</div>"; }
   var MOLE_LINES = ["정보는 공짜가 아니지~", "이 동네 소문은 내가 다 알아", "쉿… 비밀이야", "현금 박치기면 바로 알려 줌"];
   function sleepReal(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function askMole(k) {
@@ -1823,7 +1847,7 @@
       if (stage) stage.classList.add("got"); var sw = document.querySelector(".mole-say"); if (sw) sw.textContent = "“거래 성사! 잘 들어~”"; await sleepReal(reduced() ? 200 : 1000);
       if (stage) stage.classList.add("bye"); await sleepReal(reduced() ? 200 : 700);
       var dd = devilDef(P) || {};
-      fsShow("mole", '<div class="mole-reveal" style="--pc:' + P.c + '"><div class="mr-h">🐹 두더지의 귓속말</div><div class="mr-av">' + P.e + "</div><b>" + esc(P.n) + "</b><div class=\"mr-tag\">" + (dd.tag || "") + "</div><p>" + (DEVIL_DESC[P.id] || "") + "</p>" +
+      fsShow("mole", '<div class="mole-reveal" style="--pc:' + P.c + '"><div class="mr-h">🐹 두더지의 귓속말</div><div class="mr-av">' + P.e + "</div><b>" + esc(P.n) + "</b><div class=\"mr-tag\">" + (dd.tag || "") + "</div><p>" + (DEVIL_DESC[P.id] || "") + "</p>" + triviaHTML(P) +
         '<div class="fs-btns"><button class="primary" data-town="pk_ok">알겠어요</button></div></div>');
       sfx("hotel"); await waitPick(); fsHide();
     } finally { busy = false; save(); draw(); }
@@ -1855,6 +1879,7 @@
       '<div class="mortinfo"><div><span>현금</span><b>' + (P.out ? "파산" : won(P.cash)) + "</b></div><div><span>땅</span><b>" + props.length + "곳" + (props.some(function (i) { return G.own[i].lv; }) ? " · 🏨" + props.filter(function (i) { return G.own[i].lv; }).length : "") + "</b></div>" +
       "<div><span>짜증</span><b>" + (irr >= 70 ? "😡 " : irr >= 35 ? "😤 " : "🙂 ") + irr + "%</b></div><div><span>절박함</span><b>" + (ds > 0.5 ? "🔥 " : "") + Math.round(ds * 100) + "%</b></div></div>" +
       (debts.length ? '<div class="prof-l">' + debts.map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
+      (knownType(P) ? triviaHTML(P) : "") +
       (knownType(P) ? '<div class="prof-q">💬 “' + esc((dd.talk || ["…"])[Math.floor(Math.random() * (dd.talk || ["…"]).length)]) + "”</div>" : "") +
       '<button class="ghost" data-town="moreclose" style="width:100%;margin-top:10px">닫기</button>';
   }
@@ -3023,6 +3048,8 @@
     ".bill-sign{align-items:center;border-top:1px solid #d8cfb5;margin-top:6px;padding-top:6px}.sig{width:130px;height:32px;border-bottom:1px solid #2a2418}.sig path{fill:none;stroke:#1b3a8a;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260}",
     ".bill.signed .sig path{transition:stroke-dashoffset 1s ease-out;stroke-dashoffset:0}",
     ".bill.roll{transform:translateY(-170px) scale(.16,.06) rotate(-10deg);opacity:0;border-radius:60px}",
+    ".trivia{width:100%;max-width:340px;text-align:left;background:rgba(255,213,74,.1);border:1px dashed rgba(255,213,74,.5);border-radius:14px;padding:10px 12px;margin:4px 0 8px;font-size:13.5px;line-height:1.55}.trivia b,.mole-reveal .trivia b{display:block;font-size:12.5px;color:#ffd54a;margin-bottom:4px;font-weight:800}",
+    "#sheet .trivia{max-width:none;background:var(--fill);border-color:var(--line);color:var(--text)}#sheet .trivia b{color:#b07a00}",
     ".mole-btns,.mole-reveal .fs-btns{width:100%;max-width:330px}",
     ".mole-reveal{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 22px;gap:8px}.mr-h{font-size:13px;letter-spacing:2px;opacity:.7}",
     ".mr-av{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:56px;background:rgba(255,255,255,.08);box-shadow:0 0 0 4px var(--pc),0 0 30px var(--pc);animation:envb .6s}",
