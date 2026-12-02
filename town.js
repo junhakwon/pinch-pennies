@@ -157,7 +157,11 @@
     ["bonk", "🔨", "상어 사냥꾼", "뿅망치로 상어 쫓아내기"],
     ["goat", "🐐", "GOAT 격파", "레어 악마 마스터마인드 회장 파산시키기"],
     ["news20", "📰", "뉴스 수집가", "뉴스 도감 20개 모으기"],
-    ["newsall", "🗞️", "전설의 기자", "뉴스 도감 전부 모으기"]
+    ["newsall", "🗞️", "전설의 기자", "뉴스 도감 전부 모으기"],
+    ["mortwin", "🏦", "저당 고수", "빌려준 악마가 파산해서 저당 땅 인수하기"],
+    ["swapmono", "🔄", "맞교환의 신", "맞교환으로 독점 완성하기"],
+    ["career", "🚀", "커리어 점프", "이직·연봉 카드로 월급 3배 넘기기"],
+    ["night", "🌙", "야간 영업", "밤에 호텔 이용료 받기"]
   ];
 
   // ── 실제 데이터 연결 ──
@@ -774,7 +778,7 @@
       delete G.own[i];
       if (L.cash >= fee + (L === me() ? 0 : 20000)) {
         L.cash -= fee; G.own[i] = { by: m.l, lv: lv, pay: m.acq };
-        if (L === me()) { notify(-fee, TILES[i].n + " - 저당 땅 인수 수수료"); setTimeout(function () { deedPop(i); }, 400); }
+        if (L === me()) { unlock("mortwin"); notify(-fee, TILES[i].n + " - 저당 땅 인수 수수료"); setTimeout(function () { deedPop(i); }, 400); }
         log("🏦", nm(L) + "이 저당 잡은 " + TILES[i].n + "을 인수했어요 · 수수료 " + won(fee));
       } else {
         G.claim = G.claim || {}; G.claim[i] = { by: m.l, fee: fee, lv: lv, acq: m.acq };
@@ -786,7 +790,7 @@
     var c = claimOf(i); if (!c) return false;
     var P = G.pl[c.by]; if (!P || P.out || P.cash < c.fee) return false;
     P.cash -= c.fee; G.own[i] = { by: c.by, lv: c.lv, pay: c.acq }; delete G.claim[i];
-    if (P === me()) { notify(-c.fee, TILES[i].n + " - 저당 땅 인수"); deedPop(i); if (groupFull(TILES[i].g, 0)) unlock("mono"); }
+    if (P === me()) { unlock("mortwin"); notify(-c.fee, TILES[i].n + " - 저당 땅 인수"); deedPop(i); if (groupFull(TILES[i].g, 0)) unlock("mono"); }
     log("🏦", nm(P) + "이 " + TILES[i].n + "을 수수료 " + won(c.fee) + "에 인수했어요");
     return true;
   }
@@ -1436,7 +1440,7 @@
         if (dz && dz.kind === "good") { r = Math.round(r * 1.5 / 100) * 100; log("📈", t.n + " 호재 · 이용료 1.5배"); }
         else if (dz) { var disc = Math.min(0.6, (p.lastRoll || 2) * 0.05); r = Math.round(r * (1 - disc) / 100) * 100; log("🚧", t.n + " 복구 중 · 주사위 " + (p.lastRoll || 2) + " × 5% = " + Math.round(disc * 100) + "% 할인"); }
         if (owner === me()) gs("rin", r); else if (isMe) gs("rout", r);
-        if (owner === me()) { rec("rentIn", r); rec("bestRent", r, "max"); if (r >= 100000) unlock("bigrent"); }
+        if (owner === me()) { rec("rentIn", r); rec("bestRent", r, "max"); if (r >= 100000) unlock("bigrent"); if (o.lv && tod() === "night") unlock("night"); }
         pay(p, owner, r, nm(p) + " → " + nm(owner) + " " + t.n + " " + LV_NAME[o.lv || 0] + " 임대료 " + won(r));
         if ((owner === me() || isMe) && r >= 50000) impact(owner === me() ? r : -r, t.n + " " + useName(o.lv || 0));
         if (owner === me()) { notify(r, t.n + " - " + useName(o.lv || 0)); say(p); }
@@ -1488,6 +1492,7 @@
       var before = payday(p), mul = v === "job" ? 2.5 : v === "raise" ? 1.3 : 0.8;
       p.sal = Math.max(0.5, Math.min(8, (p.sal || 1) * mul));
       var after = payday(p);
+      if (isMe && p.sal >= 3) unlock("career");
       log(c[0], title + " · 월급 " + short(before) + "원 → " + short(after) + "원");
       if (isMe) {
         if (v === "cut") { arcade("PAY CUT", "월급 " + short(before) + " → " + short(after) + "원", "#ff6b6b"); sfx("lose"); }
@@ -2333,8 +2338,8 @@
     var ka = pi(A), kb = pi(B);
     G.own[a] = { by: kb, lv: 0, pay: TILES[a].p }; G.own[b] = { by: ka, lv: 0, pay: TILES[b].p };
     if (cash) { A.cash -= cash; B.cash += cash; }
-    if (A === me()) { if (cash) notify(-cash, "맞교환 · 얹어 준 돈"); setTimeout(function () { deedPop(b); }, 700); if (groupFull(TILES[b].g, 0)) unlock("mono"); unlock("deal"); }
-    if (B === me()) { if (cash) notify(cash, "맞교환 · 얹어 받은 돈"); setTimeout(function () { deedPop(a); }, 700); if (groupFull(TILES[a].g, 0)) unlock("mono"); unlock("deal"); }
+    if (A === me()) { if (cash) notify(-cash, "맞교환 · 얹어 준 돈"); setTimeout(function () { deedPop(b); }, 700); if (groupFull(TILES[b].g, 0)) { unlock("mono"); unlock("swapmono"); } unlock("deal"); }
+    if (B === me()) { if (cash) notify(cash, "맞교환 · 얹어 받은 돈"); setTimeout(function () { deedPop(a); }, 700); if (groupFull(TILES[a].g, 0)) { unlock("mono"); unlock("swapmono"); } unlock("deal"); }
     log("🔄", nm(A) + "의 " + TILES[a].n + " ⇄ " + nm(B) + "의 " + TILES[b].n + " 맞교환" + (cash ? " · " + A.n + "이 " + won(cash) + " 얹음" : "") +
       (groupFull(TILES[b].g, ka) ? " · " + A.n + " " + GROUPS[TILES[b].g].name + " 독점!" : "") + (groupFull(TILES[a].g, kb) ? " · " + B.n + " " + GROUPS[TILES[a].g].name + " 독점!" : ""));
     gs("swaps", 1); buzz(25);
