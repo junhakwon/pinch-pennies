@@ -1160,7 +1160,8 @@
       var st0 = Number(LS.get("pp-town-streak") || 0), best0 = Number(LS.get("pp-town-beststreak") || 0);
       st0 = win ? st0 + 1 : 0; LS.set("pp-town-streak", String(st0)); if (st0 > best0) LS.set("pp-town-beststreak", String(st0));
       if (win) { G.extra = (G.extra || 0) + WIN_DICE; setTimeout(fireworks, 300); }
-      G.resQ = win ? pickQ(RICH_Q) : pickQ(LOSE_Q); G.resTip = win ? "" : pickQ(RAINY); save();
+      G.resQ = win ? pickQ(RICH_Q) : pickQ(LOSE_Q); G.resTip = win ? "" : pickQ(RAINY);
+      hallAdd(win, n); save();
     }
     var st = Number(LS.get("pp-town-streak") || 0), best = Number(LS.get("pp-town-beststreak") || 0), mot;
     if (win) mot = ["🏆 <b>" + st + "연승</b> 중" + (best > st ? " · 최고 " + best + "연승" : st > 1 ? " · 최고 기록!" : ""), "🎲 승리 보너스 <b>+" + WIN_DICE + "개</b> 충전 완료", "👹 이번 판 「" + esc(G.lvT || "") + "」 격파! 다음 판 악마들은 <b>Lv." + devilLevel() + "</b> · 새 칭호를 달고 더 세져서 돌아와요. " + (st + 1) + "연승, 가 볼까요?"];
@@ -1910,6 +1911,32 @@
       return '<span class="lg ' + (k ? "theirs" : "mine") + '" style="--oc:' + p.c + '"><i></i>' + p.e + " " + (k ? p.n : "내 땅") + " " + n + "</span>";
     }).join("") + "</div>";
   }
+  // 🏛️ 명예의 전당: 지난 판 기록 (최근 30판, 기기에 저장)
+  function hallGet() { try { return JSON.parse(LS.get("pp-town-hall") || "[]") || []; } catch (e) { return []; } }
+  function hallAdd(win, rolls) {
+    if (BOOT.demo) return;
+    var g = G.gs || {}, h = hallGet(), head = "";
+    try { head = paperData().H[0][0]; } catch (e) {}
+    h.unshift({ d: TODAY, w: win ? 1 : 0, r: rolls, n: G.pl.length, tok: G.tok || "🐷", c: Math.max(0, me().cash), ho: g.hotels || 0, ri: g.rin || 0, hg: g.haggle || 0,
+      dv: G.pl.slice(1).map(function (p) { return (p.mm ? "🐐 " : p.e + " ") + p.n; }), mm: G.pl.some(function (p) { return p.mm; }) ? 1 : 0, hd: head });
+    LS.set("pp-town-hall", JSON.stringify(h.slice(0, 30)));
+  }
+  function hallHTML() {
+    var h = hallGet(), w = h.filter(function (x) { return x.w; }), best = Number(LS.get("pp-town-beststreak") || 0);
+    var fast = w.length ? Math.min.apply(null, w.map(function (x) { return x.r; })) : 0, rich = h.length ? Math.max.apply(null, h.map(function (x) { return x.c; })) : 0;
+    var top = h.length ? Math.max.apply(null, h.map(function (x) { return x.ri; })) : 0;
+    return '<div class="grab"></div><div class="title" style="font-size:20px">🏛️ 명예의 전당</div>' +
+      (h.length ? '<div class="mortinfo"><div><span>최근 ' + h.length + "판 전적</span><b>" + w.length + "승 " + (h.length - w.length) + "패 · " + Math.round(w.length / h.length * 100) + "%</b></div>" +
+        "<div><span>최고 연승</span><b>🔥 " + best + "연승</b></div><div><span>최단 승리</span><b>" + (fast ? "⚡ " + fast + "번 만에" : "—") + "</b></div><div><span>최고 자산 · 최고 임대 수입</span><b>" + short(rich) + " · " + short(top) + "원</b></div></div>" +
+        h.map(function (x) {
+          return '<div class="hall' + (x.w ? " w" : " l") + (x.mm ? " mm" : "") + '"><div class="hall-t"><b>' + (x.w ? "🏆 승리" : "😵 패배") + "</b><span>" + esc(x.d) + " · " + x.n + "인전 · 주사위 " + x.r + "번</span></div>" +
+            (x.hd ? '<div class="hall-h">📰 ' + esc(x.hd) + "</div>" : "") +
+            '<div class="hall-d">' + esc(x.tok) + " vs " + x.dv.map(esc).join(", ") + "</div>" +
+            '<div class="hall-s">💰 남은 돈 ' + short(x.c) + "원 · 🏨 " + x.ho + "채 · 받은 임대료 " + short(x.ri) + "원" + (x.hg ? " · 🤏 흥정 " + short(x.hg) + "원" : "") + "</div></div>";
+        }).join("")
+        : '<p class="sub" style="text-align:center;margin:30px 0">아직 끝난 판이 없어요. 첫 판을 끝내면 여기에 기록돼요!</p>') +
+      '<button class="ghost" data-town="moreclose" style="width:100%;margin-top:12px">닫기</button>';
+  }
   // 📰 뉴스 도감: 지금까지 본 천재지변·호재를 모아요 (기기에 저장, 판이 바뀌어도 남아요)
   function dexGet() { try { return JSON.parse(LS.get("pp-town-dex") || "{}") || {}; } catch (e) { return {}; } }
   function dexAdd(id) {
@@ -1936,7 +1963,7 @@
     return '<div class="tw-shelf"><div class="pf-h">🏅 업적 <small>' + got + " / " + ACH.length + (recs.length ? " · " + recs.join(" · ") : "") + '</small></div><div class="sh-grid">' +
       ACH.map(function (x) {
         return '<div class="sh' + (a[x[0]] ? " on" : "") + '" data-tip="' + esc(x[2] + " · " + x[3] + (a[x[0]] ? " · 달성 " + a[x[0]] : "")) + '"><span>' + x[1] + "</span><small>" + x[2] + "</small></div>";
-      }).join("") + '</div><button class="dexbtn" data-town="dex">📰 뉴스 도감 · ' + Object.keys(dexGet()).length + " / " + (DISASTERS.length + BOOMS.length) + " 모음</button></div>";
+      }).join("") + '</div><button class="dexbtn" data-town="dex">📰 뉴스 도감 · ' + Object.keys(dexGet()).length + " / " + (DISASTERS.length + BOOMS.length) + " 모음</button>" + '<button class="dexbtn hallb" data-town="hall">🏛️ 명예의 전당 · ' + hallGet().length + "판 기록</button></div>";
   }
   function draw() {
     var root = document.getElementById("twbody");
@@ -2514,6 +2541,7 @@
     if (a.indexOf("pk_") === 0) { if (a === "pk_ok") { if (waitPick._r) { var r0 = waitPick._r; waitPick._r = null; r0("ok"); } return; } if (waitPick._r) { var rr = waitPick._r; waitPick._r = null; rr(a.slice(3)); } return; }
     if (a === "ofc") { var vv = parseInt(String((document.getElementById("tofr") || {}).value || "").replace(/[^0-9]/g, ""), 10) || 0; if (vv < 1000) { toast("금액을 적어 주세요"); return; } offer(vv); return; }
     if (a === "auc") { (async function () { if (busy) return; busy = true; var tt = await pickMyLand("경매에 붙일 땅을 골라요"); if (tt != null) { fsHide(); await auction(tt, me(), "내 땅 경매"); } else fsHide(); busy = false; draw(); })(); return; }
+    if (a === "hall") { var sh5 = document.getElementById("sheet"); if (!sh5) return; sh5.onclick = null; sh5.innerHTML = hallHTML(); document.body.classList.add("sheet-open"); return; }
     if (a === "dex") { var sh4 = document.getElementById("sheet"); if (!sh4) return; sh4.onclick = null; sh4.innerHTML = dexHTML(); document.body.classList.add("sheet-open"); return; }
     if (/^prof\d+$/.test(a)) { var pk2 = +a.slice(4); if (!G.pl[pk2] || G.setup) return; var sh3 = document.getElementById("sheet"); if (!sh3) return; sh3.onclick = null; sh3.innerHTML = profileHTML(pk2); document.body.classList.add("sheet-open"); return; }
     if (a === "mort") { (async function () { if (busy) return; busy = true; try { await myMortgage(); } finally { busy = false; save(); draw(); } })(); return; }
@@ -2869,6 +2897,10 @@
     ".dex-h{font-size:13px;font-weight:800;color:var(--text2);margin:12px 0 6px}",
     ".dex{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--fill);margin-bottom:6px;opacity:.55}.dex span{font-size:24px;width:30px;text-align:center}.dex b{display:block;font-size:13.5px;line-height:1.35}.dex small{font-size:11.5px;color:var(--text2)}",
     ".dex.on{opacity:1}.dex.on.bad{box-shadow:inset 3px 0 0 #e0453a}.dex.on.good{box-shadow:inset 3px 0 0 #12a150}",
+    ".dexbtn.hallb{background:#3b2a12;color:#ffd54a;margin-top:6px}",
+    ".hall{border-radius:14px;padding:10px 12px;margin-top:8px;background:var(--fill);box-shadow:inset 3px 0 0 #9aa3b8}.hall.w{box-shadow:inset 3px 0 0 #12a150}.hall.l{box-shadow:inset 3px 0 0 #e0453a}.hall.mm{background:linear-gradient(135deg,rgba(255,224,138,.35),var(--fill))}",
+    ".hall-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.hall-t b{font-size:14px}.hall-t span{font-size:11.5px;color:var(--text2)}",
+    ".hall-h{font-size:13px;font-weight:700;margin-top:4px;line-height:1.4;word-break:keep-all}.hall-d{font-size:12px;color:var(--text2);margin-top:3px}.hall-s{font-size:11.5px;color:var(--text3);margin-top:3px}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
