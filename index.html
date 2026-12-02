@@ -1837,7 +1837,30 @@ function toastAction(msg, label, fn, ms) {
 }
 
 var SITE = location.origin + location.pathname;
+// 🤖 갤럭시·안드로이드: 단축어·Apple Pay가 없어서 메모 앱 → 복사/공유로 불러와요
+var IS_AND = /Android/i.test(navigator.userAgent || "");
+function noteTemplate() {
+  var d = new Date();
+  return "예산: 800,000\n목표: 10\n\n" + d.getFullYear() + "." + pad2(d.getMonth() + 1) + "." + pad2(d.getDate()) + "\n1. 식사 / 점심 / 9,000 / 신한\n";
+}
+function copyTemplate() {
+  var t = noteTemplate();
+  try { navigator.clipboard.writeText(t).then(function () { toast("📝 메모 양식을 복사했어요 · 메모 앱에 붙여 넣어 주세요"); }, function () { prompt("아래 양식을 복사해 메모 앱에 붙여 넣어 주세요", t); }); }
+  catch (e) { prompt("아래 양식을 복사해 메모 앱에 붙여 넣어 주세요", t); }
+}
+function helpAndHTML() {
+  return '<div class="grab"></div><div class="title" style="font-size:20px">갤럭시에서 기록하기</div>' +
+    '<div class="sub" style="margin:0 0 6px;line-height:1.6">지출은 메모 앱(삼성 노트, Google Keep 등)의 <b>Pinch Pennies</b> 메모에 적고, 이 앱은 그 메모를 읽어서 보여줘요. 내역은 이 기기에만 저장돼요.</div>' +
+    '<ol class="steps">' +
+    '<li>메모 앱에 새 메모를 만들고 양식을 붙여 넣어요<br><button class="ghost" data-boot="tpl" style="margin:8px 0 0;min-height:40px;font-size:14px">📝 메모 양식 복사하기</button></li>' +
+    "<li>결제할 때마다 날짜 아래에 한 줄씩 적어요<br><small><b>카테고리 / 항목 / 금액 / 카드</b> · 예: 식사 / 점심 / 9,000 / 신한</small></li>" +
+    "<li>메모 전체를 복사하고 이 앱을 열면 맨 위 <b>📋 클립보드로 업데이트</b>로 불러와요<br><small>↻ 버튼을 눌러도 복사한 메모를 읽어요</small></li>" +
+    "<li>더 편하게: 크롬 메뉴 → <b>홈 화면에 추가(앱 설치)</b>를 하면 메모 앱에서 <b>공유 → Pinch Pennies</b>로 바로 보낼 수 있어요<br><small>Google Keep은 텍스트로 공유돼요. 삼성 노트는 공유 → <b>텍스트 파일</b>을 골라 주세요</small></li>" +
+    "</ol>" +
+    '<div class="hint" style="text-align:center">아이폰의 단축어·Apple Pay 자동 기록은 갤럭시에서는 쓸 수 없어요.</div>';
+}
 function helpHTML() {
+  if (IS_AND) return helpAndHTML();
   return '<div class="grab"></div><div class="title" style="font-size:20px">자동 기록 설정</div>' +
     '<div class="sub" style="margin:0 0 6px;line-height:1.6">지출은 메모 앱의 <b>Pinch Pennies</b> 메모에 쌓이고, 이 앱은 그 메모를 읽어서 보여줘요. 내역은 이 기기에만 저장돼요.</div>' +
     '<ol class="steps">' +
@@ -1860,9 +1883,13 @@ function onboardingHTML() {
     '<img class="logo" src="icon-192.png" alt="" width="72" height="72">' +
     "<h1>Pinch Pennies</h1>" +
     '<p class="lead">메모에 쌓이는 지출로<br>예산과 무지출 챌린지를 한눈에</p>' +
-    '<div class="card"><div class="title">단축어로 시작하기</div>' +
+    (IS_AND ? '<div class="card"><div class="title">갤럭시에서 시작하기</div>' +
+    '<div class="sub" style="margin:0 0 14px;line-height:1.55">메모 앱(삼성 노트, Google Keep)에 <b>Pinch Pennies</b> 메모를 만들어 지출을 한 줄씩 적어요. 양식을 복사해서 붙여 넣으면 바로 시작할 수 있어요.</div>' +
+    '<button class="primary" data-boot="tpl" style="margin-top:0">📝 메모 양식 복사하기</button>' +
+    '<button class="ghost" data-boot="help">기록하는 방법 보기</button></div>' : "") +
+    (IS_AND ? "" : '<div class="card"><div class="title">단축어로 시작하기</div>' +
     '<div class="sub" style="margin:0 0 14px;line-height:1.55"><b>Pinch Pennies v5</b> 단축어를 한 번 실행하면 메모와 함께 이 앱이 열려요. Apple Pay 자동화와 뒷면 탭을 켜 두면 결제할 때마다 저절로 기록돼요.</div>' +
-    '<button class="primary" data-boot="help" style="margin-top:0">설정 방법 보기</button></div>' +
+    '<button class="primary" data-boot="help" style="margin-top:0">설정 방법 보기</button></div>') +
     '<div class="card"><div class="title">메모 직접 불러오기</div>' +
     '<div class="sub" style="margin:0 0 14px;line-height:1.55">메모 앱에서 <b>Pinch Pennies</b> 메모 전체를 복사한 뒤 아래 버튼을 눌러 주세요.</div>' +
     '<button class="primary" data-boot="clip">📋 복사한 메모 붙여넣기</button>' +
@@ -2019,6 +2046,7 @@ function freshLine() {
     " 메모 " + ago(DATA.synced) + " 업데이트 · " + (stale ? "눌러서 최신 내역 받기" : "새로고침") + "</button>";
 }
 function runShortcutSync() {
+  if (IS_AND) { toastAction("메모 앱에서 메모 전체를 복사한 뒤 다시 눌러 주세요", "직접 붙여넣기", openPaste, 5500); return; }
   toast("단축어로 최신 메모를 받아와요 · 끝나면 이 앱으로 돌아와 주세요");
   setTimeout(function () {
     location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SET.shortcut || "Pinch Pennies v5") + "&input=text&text=pinchsync";
@@ -2031,10 +2059,10 @@ function runSync() {
     if (looksLikeNote(t) && t !== LS.get("pp-note")) { ingest(t); location.replace(location.pathname + "?ok=1"); return; }
     if (looksLikeNote(t)) {
       LS.set("pp-synced", String(Date.now())); DATA.synced = Date.now(); CLIP.show = false; renderApp();
-      toastAction("이미 최신 메모예요 ✓", "단축어로 다시 받기", runShortcutSync, 4500); return;
+      toastAction("이미 최신 메모예요 ✓", IS_AND ? "직접 붙여넣기" : "단축어로 다시 받기", IS_AND ? openPaste : runShortcutSync, 4500); return;
     }
-    toastAction("클립보드에 메모가 없어요", "단축어로 받기", runShortcutSync, 5000);
-  }, function () { toastAction("붙여넣기를 허용하면 바로 불러와요", "단축어로 받기", runShortcutSync, 5000); });
+    toastAction("클립보드에 메모가 없어요" + (IS_AND ? " · 메모 앱에서 전체 복사해 주세요" : ""), IS_AND ? "직접 붙여넣기" : "단축어로 받기", IS_AND ? openPaste : runShortcutSync, 5000);
+  }, function () { toastAction("붙여넣기를 허용하면 바로 불러와요", IS_AND ? "직접 붙여넣기" : "단축어로 받기", IS_AND ? openPaste : runShortcutSync, 5000); });
 }
 // 13. 예산 제안: 지난 최대 3달 평균 (만 원 단위 올림)
 function suggestBudget() {
@@ -2122,7 +2150,7 @@ function planCard(s, plans) {
 }
 function header(title, withMonth) {
   var ym = curYM();
-  var right = '<button class="iconbtn" data-act="sync" aria-label="단축어로 최신 메모 받기">' + I.sync + "</button>" + '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button>";
+  var right = '<button class="iconbtn" data-act="sync" aria-label="최신 메모 받기">' + I.sync + "</button>" + '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button>";
   var mid = withMonth ? '<button class="mbtn" data-act="month" aria-label="달 고르기">' + (ym.y !== NOW.getFullYear() ? ym.y + "년 " : "") + ym.m + "월" + I.down + "</button>" : "";
   return '<div class="top"><h1>' + title + "</h1>" + '<div style="display:flex;align-items:center;gap:4px">' + mid + right + "</div></div>";
 }
@@ -2521,7 +2549,7 @@ function viewHome() {
   if (s.isCurrent && lastKey && lastKey < addDays(TODAY, -4)) {
     var lp = keyParts(lastKey);
     h += '<div class="card tight" style="display:flex;gap:12px;align-items:flex-start"><div style="font-size:22px">📝</div><div class="sub" style="margin:0;line-height:1.5"><b style="color:var(--text)">' +
-      lp.m + "월 " + lp.d + "일 이후 기록이 없어요</b><br>정말 계속 무지출이었다면 대단해요! 기록이 빠졌다면 단축어로 한 번 동기화해 주세요.</div></div>";
+      lp.m + "월 " + lp.d + "일 이후 기록이 없어요</b><br>정말 계속 무지출이었다면 대단해요! 기록이 빠졌다면 " + (IS_AND ? "메모를 복사해서 다시 불러와" : "단축어로 한 번 동기화해") + " 주세요.</div></div>";
   }
 
   // 1. 예산이 있으면: 고정비를 뺀 남은 돈 / 없으면: 이번 달 쓴 돈
@@ -3351,12 +3379,12 @@ function openSettings() {
       return '<div class="it"><i class="sw" style="background:' + cardColor(c.key) + ';width:12px;height:12px"></i><div class="main"><div class="n">' + esc(c.label) + '</div></div>' + typeTag(c.type + "카드") + "</div>";
     }).join("") + '</div><div class="hint">카드는 스크립트 맨 위 CARDS에서 바꿀 수 있어요</div></div>';
     h += '<div class="hint" style="margin:-6px 0 18px">메모 맨 위에 <b>예산: 800,000</b> · <b>목표: 10</b> · <b>제외: 이체</b>처럼 적어두면 다른 기기에서도 같은 설정이 적용되고, 여기 설정보다 우선해요.</div>';
-    h += '<div class="field"><label>단축어 이름</label><input class="tin" id="scn" value="' + esc(draft.shortcut) + '"><div class="hint">↻ 버튼이 이 이름의 단축어를 실행해 최신 메모를 받아와요</div></div>';
+    if (!IS_AND) h += '<div class="field"><label>단축어 이름</label><input class="tin" id="scn" value="' + esc(draft.shortcut) + '"><div class="hint">↻ 버튼이 이 이름의 단축어를 실행해 최신 메모를 받아와요</div></div>';
     h += '<button class="primary" id="save">저장</button>';
     h += '<div class="field" style="margin-top:28px"><label>데이터</label><div class="list">' +
       '<button class="rowbtn" data-sh="profile">👤 내 정보 (또래 비교) · ' + (SET.profile && SET.profile.by ? SET.profile.by + "년 " + SET.profile.bm + "월생" : "입력 전") + "</button>" +
       '<button class="rowbtn" data-sh="clip">📋 복사한 메모로 업데이트</button>' +
-      '<button class="rowbtn" data-sh="help">⚡️ 단축어로 자동 연결하기</button>' +
+      (IS_AND ? '<button class="rowbtn" data-sh="help">📝 갤럭시에서 기록하는 방법</button>' : '<button class="rowbtn" data-sh="help">⚡️ 단축어로 자동 연결하기</button>') +
       (Object.keys(HIDDEN).length ? '<button class="rowbtn" data-sh="unhide">↩️ 앱에서 지운 내역 다시 보기 (' + Object.keys(HIDDEN).reduce(function (a, k) { return a + HIDDEN[k].h; }, 0) + "개)</button>" : "") +
       '<button class="rowbtn danger" data-sh="clear">이 기기에서 데이터 지우기</button></div>' +
       '<div class="hint">지출 내역은 이 기기 브라우저에만 저장돼요. 서버로 보내지 않아요.</div></div>';
@@ -3387,7 +3415,7 @@ function openSettings() {
     var pfc = document.getElementById("pfcard"), pfa = document.getElementById("pfamt");
     if (pfc) pfc.onchange = function () { draft.perf = Object.assign({}, draft.perf || {}, { card: pfc.value }); };
     if (pfa) pfa.addEventListener("input", function () { var v = parseInt(pfa.value.replace(/[^0-9]/g, ""), 10) || 0; pfa.value = v ? num(v) : ""; draft.perf = Object.assign({}, draft.perf || {}, { amount: v }); });
-    document.getElementById("scn").addEventListener("input", function (ev) { draft.shortcut = ev.target.value.trim() || "Pinch Pennies v5"; });
+    if (document.getElementById("scn")) document.getElementById("scn").addEventListener("input", function (ev) { draft.shortcut = ev.target.value.trim() || "Pinch Pennies v5"; });
     document.getElementById("save").onclick = function () {
       var out = Object.assign({}, draft); delete out.fixed; delete out.fixedFrom; delete out.budget;
       if (baseChanged) out.budget = baseB;
@@ -3969,7 +3997,7 @@ function renderApp() {
   document.getElementById("tabs").style.display = "";
   var s = stats(), views = { home: viewHome, challenge: viewChallenge, analysis: viewAnalysis, history: viewHistory, wish: viewWish };
   var app = document.getElementById("app");
-  app.innerHTML = (CLIP.show && !barHidden("clip") ? '<button class="clipbar" data-act="clip"><span>📋</span><span><b>클립보드로 업데이트</b><small>단축어로 복사한 최신 메모 불러오기</small></span><i data-act="clipclose" aria-label="닫기">✕</i></button>' : "") +
+  app.innerHTML = (CLIP.show && !barHidden("clip") ? '<button class="clipbar" data-act="clip"><span>📋</span><span><b>클립보드로 업데이트</b><small>' + (IS_AND ? "메모 앱에서 복사한 최신 메모 불러오기" : "단축어로 복사한 최신 메모 불러오기") + '</small></span><i data-act="clipclose" aria-label="닫기">✕</i></button>' : "") +
     (BOOT.demo && !barHidden("demo") ? '<div class="demo">예시 데이터로 둘러보는 중이에요 <button data-boot="exitdemo">내 메모 불러오기</button><i class="demox" data-act="democlose" role="button" aria-label="닫기">✕</i></div>' : "") +
     '<div class="fade">' + views[st.tab]() + "</div>" +
     (DATE_ISSUES.length ? '<div class="card warnbox">📅 날짜를 확인해 주세요 · 연도를 잘못 적었을 수 있어요<br>' + DATE_ISSUES.map(esc).join("<br>") + "</div>" : "") +
@@ -4077,6 +4105,7 @@ document.addEventListener("click", function (ev) {
     var k = bt.getAttribute("data-boot");
     if (k === "clip") importFromClipboard();
     if (k === "paste") openPaste();
+    if (k === "tpl") copyTemplate();
     if (k === "help") openHelp();
     if (k === "demo") location.replace(location.pathname + "?demo=1");
     if (k === "exitdemo") location.replace(location.pathname);
@@ -4140,6 +4169,21 @@ document.addEventListener("click", function (ev) {
 var lastW = window.innerWidth;
 window.addEventListener("resize", function () { if (window.innerWidth !== lastW) { lastW = window.innerWidth; if (st.tab === "analysis") renderApp(); } });
 renderApp();
+// 📤 안드로이드 공유하기로 받은 메모 (서비스 워커가 기기 안에 잠깐 맡겨 둔 것)
+if (/[?&]shared=1/.test(location.search)) {
+  history.replaceState(null, "", location.pathname);
+  try {
+    caches.open("pp-share").then(function (c) {
+      return c.match("./__shared").then(function (r) {
+        c.delete("./__shared");
+        return r ? r.text() : "";
+      });
+    }).then(function (t) {
+      if (looksLikeNote(t)) { ingest(t); location.replace(location.pathname + "?ok=1"); }
+      else toastAction("공유한 내용에서 지출 메모를 찾지 못했어요", "직접 붙여넣기", openPaste, 6000);
+    });
+  } catch (e) {}
+}
 if (BOOT.imported || /[?&]ok=1/.test(location.search)) {
   toast("메모를 불러왔어요 · " + DATA.entries.length + "건");
   if (/[?&]ok=1/.test(location.search)) history.replaceState(null, "", location.pathname);
