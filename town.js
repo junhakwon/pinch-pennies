@@ -64,6 +64,17 @@
     { id: "hal", n: "할부귀신", e: "😈", c: "#8e44ad", calm: 0, buyRes: 0, buildRes: 20000, talk: ["무이자 12개월이면 공짜지", "일단 사고 나중에 갚자", "한도는 아직 남았어", "카드 긁는 소리 좋다~"] },
     { id: "bae", n: "배달마왕", e: "👺", c: "#ef8f1f", calm: 0.85, buyRes: 100000, buildRes: 80000, fav: ["B", "C"], talk: ["배달비? 그 정도야 뭐", "야식은 못 참지", "최소 주문 금액 맞추자", "리뷰 이벤트 가즈아"] }
   ];
+  // 😈 판마다 악마 이름을 새로 지어요: 성격(충동구매·빚·새는 돈)에 맞는 금융 폐습 이름 (조사 '이/을'이 자연스럽게 받침 있는 이름만)
+  var DEVIL_NAMES = {
+    jir: ["지름신", "충동구매 요정왕", "장바구니 대마왕", "한정판 노예왕", "플렉스 귀신", "새벽배송 중독왕", "라방 폭주족", "1+1 사냥꾼", "언박싱 도깨비왕", "오픈런 좀비왕", "타임세일 망령", "적립금 수집광", "품절 공포증 환자님", "택배상자 건설왕", "리셀가 몽상가님", "무료배송 집착왕", "월급 로그아웃신", "알림 노예 군단장", "세일 문자 추종단", "이번만 산다 대장"],
+    hal: ["할부귀신", "리볼빙 저승사자님", "무이자 할부 유령", "돌려막기 장인", "마통 백작", "현금서비스 VIP님", "최소결제 수호신", "한도초과 망령", "영끌 도사님", "빚투 마법진", "카드론 단골손님", "다음 달의 내가신", "신용점수 파괴왕", "카드 수집왕", "소액결제 늪지기왕", "후불교통 연장왕", "연체 무시 장군", "결제일 망각 남작", "포인트 소멸신", "선결제 후회단"],
+    bae: ["배달마왕", "배달팁 수집왕", "구독 좀비 군단장", "커피값 흡혈귀님", "택시 남작", "편의점 야식 대장", "자동결제 숨바꼭질왕", "OTT 구독왕", "최소주문 맞춤 장인", "새벽 야식 대제님", "티끌 증발 마술사님", "밀키트 사망관", "헬스장 기부 천사님", "탕진잼 전도사님", "소확행 파산 연구원", "가챠 뽑기 중독왕", "네컷사진 출석왕", "디저트 순례단", "사이즈업 장인", "배민 VIP 군단장"]
+  };
+  var DEVIL_TAG = { jir: "🛍️ 충동구매형", hal: "💳 빚부터 쓰는 형", bae: "🛵 티끌 새는 형" };
+  function devilName(id, used) {
+    var pool = (DEVIL_NAMES[id] || []).filter(function (n) { return used.indexOf(n) < 0; });
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : (DEVILS.filter(function (d) { return d.id === id; })[0] || {}).n;
+  }
   var ME_COLOR = "#18a058";
   // 내 말: 짠테크 소품 중에서 골라요
   var TOKENS = [["🐷", "돼지저금통"], ["🪙", "동전"], ["🧦", "비상금 양말"], ["🍱", "도시락"], ["🚲", "자전거"], ["🦔", "짠돌이 고슴도치"], ["🐢", "느림보 거북이"], ["🧮", "주판"]];
@@ -183,7 +194,8 @@
     var pl = [{ id: "me", n: "나", e: tok, c: ME_COLOR, cash: sc, pos: 0, jail: 0, out: false }];
     var lvT = LV_TITLES[Math.floor(Math.random() * LV_TITLES.length)];
     var face = DEVIL_FACES.slice().sort(function () { return Math.random() - 0.5; });
-    DEVILS.slice(0, nd).forEach(function (d, k) { pl.push({ id: d.id, n: d.n, e: face[k], c: d.c, cash: sc + levelBonus(wins), pos: 0, jail: 0, out: false }); });
+    var usedN = [];
+    DEVILS.slice(0, nd).forEach(function (d, k) { var n = devilName(d.id, usedN); usedN.push(n); pl.push({ id: d.id, n: n, e: face[k], c: d.c, cash: sc + levelBonus(wins), pos: 0, jail: 0, out: false }); });
     return {
       v: VER, lvT: lvT, start: TODAY, nd: nd, mode: md, tok: tok, pl: pl, own: {}, log: [], over: null, pending: null,
       used: prev ? prev.used || 0 : 0, dep: prev ? realSaved() : 0, fed: spendSince(TODAY),
@@ -943,7 +955,7 @@
     var root = document.getElementById("town"); if (!root || !open) return;
     var q = pickQ(RICH_Q), old = document.getElementById("twq"); if (old) old.remove();
     var d = document.createElement("div"); d.id = "twq"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "이번 판의 한 줄");
-    d.innerHTML = '<div class="twq-in"><div class="twq-h">🍃 이번 판의 한 줄</div>' + quoteHTML(q) + '<div class="twq-vs">' + G.pl.slice(1).map(function (P) { return '<span>' + P.e + "<small>" + esc(P.n) + "</small></span>"; }).join("") + '</div><div class="twq-lv">Lv.' + devilLevel() + " 「" + esc(G.lvT || "") + '」</div><div class="twq-s">이번 판의 악마들이에요. 하나도 남김없이 파산시켜요.</div><button class="primary" data-town="qclose">마음에 새기고 시작</button></div>';
+    d.innerHTML = '<div class="twq-in"><div class="twq-h">🍃 이번 판의 한 줄</div>' + quoteHTML(q) + '<div class="twq-vs">' + G.pl.slice(1).map(function (P) { return '<span>' + P.e + "<small>" + esc(P.n) + "</small><em>" + (DEVIL_TAG[P.id] || "") + "</em></span>"; }).join("") + '</div><div class="twq-lv">Lv.' + devilLevel() + " 「" + esc(G.lvT || "") + '」</div><div class="twq-s">이번 판의 악마들이에요. 하나도 남김없이 파산시켜요.</div><button class="primary" data-town="qclose">마음에 새기고 시작</button></div>';
     root.appendChild(d); log("🍃", "“" + q[0] + "” — " + q[1]); draw();
   }
   var WIN_DICE = 30;
@@ -1824,10 +1836,10 @@
       "<li><b>🛒 감옥</b> 최대 두 턴. 더블이 나오면 탈출, 두 번째 턴이 지나면 무료 석방 (둘 다 다음 턴부터 이동). 보석금 " + won(JAIL_FEE) + "을 내면 바로 나가요 (저금통으로)</li>" +
       "<li><b>😰 조심</b> 경매에서 땅값보다 비싸게 산 악마는 그 판 내내 돈을 덜 써요</li>" +
       "<li><b>🎲 주사위</b> 받는 법: 무지출한 날 20개 · 만 원 이하 10개 · 예산 지킨 날 10개 · 📅 출석 10개 · 🙅 참기 버튼 10개(하루 3번) · 🪙 아아 코인 1개 = 30개 · 🔋 1시간마다 10개 자동 충전(최대 50개). 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
-      "<li>👹 지름신은 웬만하면 사고, 😈 할부귀신은 돈이 없어도 사고, 👺 배달마왕은 핫플·망원 라인을 노려요.</li>" +
+      "<li>😈 악마 이름은 판마다 새로 지어져요(예: 리볼빙 저승사자님, 새벽배송 중독왕, 커피값 흡혈귀님). 성격은 셋: 🛍️ 충동구매형은 웬만하면 사고, 💳 빚부터 쓰는 형은 돈이 없어도 사고, 🛵 티끌 새는 형은 핫플·망원 라인을 노리고 침착해요.</li>" +
       "<li>🧠 <b>판매 심리</b>: 피해 지역·현금 바닥이면 팔고 싶어하고, 호재·독점·대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
       "<li>🔨 <b>경매 (비공개 봉투 입찰)</b>: 빈 땅에 서서 안 사면 경매가 열려요. 모두 봉투에 금액을 한 번만 적어 내고, 남이 얼마를 냈는지는 끝까지 몰라요. 마감 뒤 봉투를 작은 금액부터 한 장씩 열고, 가장 높게 쓴 사람이 자기 금액을 내고 가져가요. 내 땅도 🔨 버튼으로 경매에 붙일 수 있어요.</li>" +
-      "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. 잘 갚으면 빈 땅 권리증을 선물로 줘요. 못 갚으면 땅을 압류해요. 거절할수록 🐙 경쟁 업체를 의식해 이자를 깎아 오고(최저 4%), 상어를 누르면 🔨 뿅망치로 때려서 이번 판엔 다시 안 와요. 악마도 돈이 바닥나면 빌리는데, 빚이 있으면 쫓기듯 급매를 내놔요(👺 배달마왕은 침착해요).</li>" +
+      "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. 잘 갚으면 빈 땅 권리증을 선물로 줘요. 못 갚으면 땅을 압류해요. 거절할수록 🐙 경쟁 업체를 의식해 이자를 깎아 오고(최저 4%), 상어를 누르면 🔨 뿅망치로 때려서 이번 판엔 다시 안 와요. 악마도 돈이 바닥나면 빌리는데, 빚이 있으면 쫓기듯 급매를 내놔요(🛵 티끌 새는 형은 침착해요).</li>" +
       "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
       "<li>🏦 <b>저당 대출</b>: 내 땅을 담보로 악마에게 취득가의 50%를 빌릴 수 있어요(🏦 저당). 돈이 궁한 악마도 땅을 맡기고 나에게 빌리러 와요. 저당 잡힌 땅엔 누가 서도 이용료가 없고, 호텔·거래·경매도 안 돼요. 빌린 쪽이 파산하면 빌려준 쪽이 인수 수수료(취득가의 25%)를 내고 땅을 가져가요. 돈이 없으면 ⏳ 인수 대기로 두고 나중에 가져가도 돼요.</li>" +
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
@@ -2760,7 +2772,7 @@
     "#twq{position:fixed;inset:0;z-index:79;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 35%,#2b3a2f,#0b120e 75%);animation:bnin .4s ease}",
     ".twq-in{max-width:360px;width:100%;text-align:center;color:#eef3ea}.twq-h{font-size:13px;letter-spacing:4px;opacity:.6;margin-bottom:18px}",
     ".zq{margin:0 auto}.zq p{margin:0;font-size:21px;line-height:1.6;font-weight:700;letter-spacing:-.4px;word-break:keep-all}.zq small{display:block;margin-top:12px;font-size:14px;opacity:.65;letter-spacing:1px}",
-    ".twq-vs{display:flex;justify-content:center;gap:22px;margin:30px 0 6px}.twq-vs span{font-size:44px;line-height:1;display:flex;flex-direction:column;align-items:center;gap:6px}.twq-vs small{font-size:12px;opacity:.7}",
+    ".twq-vs{display:flex;justify-content:center;gap:22px;margin:30px 0 6px}.twq-vs span{font-size:44px;line-height:1;display:flex;flex-direction:column;align-items:center;gap:6px}.twq-vs small{font-size:12.5px;font-weight:700;opacity:.9;max-width:104px;text-align:center;line-height:1.3;word-break:keep-all}.twq-vs em{font-style:normal;font-size:10.5px;opacity:.6;white-space:nowrap}.twq-vs{gap:12px!important}",
     ".twq-s{font-size:13px;opacity:.7;margin-bottom:22px}.twq-in .primary{width:100%;height:52px;border-radius:14px;font-size:16px;background:#e9f1e4;color:#14301f}",
     ".rcard .zq{background:rgba(127,140,120,.12);border-radius:14px;padding:14px 14px 12px;margin:14px 0 8px}.rcard .zq p{font-size:16px;line-height:1.55}.rcard .zq small{margin-top:6px;font-size:12px}",
     ".rcard .zq.rain{background:rgba(90,120,170,.14)}.rtip{font-size:13.5px;line-height:1.5;margin:0 2px 10px;opacity:.9;word-break:keep-all}",
