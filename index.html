@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Pinch Pennies</title>
 <meta name="description" content="메모에 적은 지출로 보는 무지출 챌린지 · 개인 지출 관리">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f4f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#17171c" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -466,7 +467,7 @@ nav#tabs button.on{color:var(--text)}
 .lrow b{font-weight:600;color:var(--text-strong);font-variant-numeric:tabular-nums}
 .perday{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-soft);border-radius:16px;padding:16px 18px;margin-top:14px}
 .perday span{font-size:15px;font-weight:600;color:var(--text-strong);display:flex;flex-direction:column;gap:2px}
-.perday span small{font-size:13px;font-weight:500;color:var(--text2)}
+.perday span small{font-size:13px;font-weight:500;color:var(--text2);white-space:nowrap}
 .perday b{font-size:20px;font-weight:700;color:var(--accent-ink);font-variant-numeric:tabular-nums;letter-spacing:-0.5px}
 .hfoot{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
 .hfoot b.down{color:var(--good)}.hfoot b.up{color:var(--bad)}
@@ -2533,7 +2534,7 @@ function viewHome() {
       '<div class="big num cheerable"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>' +
       '<div class="sub">' + (s.isFuture ? "아직 시작 전이에요 · 생활비 한도 <b>" + won(s.avail) + "</b>" : (F ? "생활비 " + won(s.avail) + " 중 <b>" + won(V) + "</b> 썼어요" : "예산 " + won(s.budget) + " 중 <b>" + won(V) + "</b> 썼어요")) + "</div>";
     if (s.isCurrent && s.left <= 0) h += '<div class="perday over"><span>예산을 ' + won(-s.left) + ' 넘었어요<small>남은 ' + s.remainDays + '일은 0원 모드로 버텨요. 다음 달 예산에서 이만큼 먼저 빼 두면 안전해요</small></span><b>0원</b></div>';
-    else if (s.isCurrent) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>' + keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일 (오늘 포함)</small></span><b>" + won(s.perDay) + "</b></div>";
+    else if (s.isCurrent) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>' + keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일</small></span><b>" + won(s.perDay) + "</b></div>";
     h += '<div class="bwrap"><div class="bbar">' +
       (F ? '<i class="fp" style="width:' + pw(F) + '" data-tip="고정비 ' + (s.isFuture ? "예정 " : "") + won(F) + '"></i>' : "") +
       '<i class="vv' + (s.left < 0 ? " over" : "") + '" style="width:' + pw(V) + '" data-tip="생활비 ' + won(V) + '"></i></div>' +
