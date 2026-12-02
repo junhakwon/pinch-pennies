@@ -2122,7 +2122,7 @@
   }
   // 📨 악마가 먼저 찾아오는 제안: 😰 급매(내가 싸게 사기) 또는 🤑 웃돈 매입(내 땅을 비싸게 팔기)
   // 제안 창을 내려서 닫아도 답을 기다리는 동안은 "다시 보기" 버튼으로 언제든 다시 열 수 있어요
-  var OFFER_HTML = null;
+  var OFFER_HTML = null, OFFER_ASK = 0;
   function reopenOffer() {
     var sh = document.getElementById("sheet"); if (!sh || !OFFER_HTML) return;
     sh.onclick = null; sh.innerHTML = OFFER_HTML; document.body.classList.add("sheet-open");
@@ -2399,19 +2399,57 @@
     var M = me(); if (M.out) return false;
     var cands = live.filter(function (P) { return !(G.ban && G.ban[pi(P)] > (G.played || 0)) && (P.irr || 0) < 70; }).map(function (P) { var b = bestSwapFor(P, 0); return b ? { P: P, b: b } : null; }).filter(Boolean);
     if (!cands.length) return false;
-    var c = cands.sort(function (x, y) { return y.b.gain - x.b.gain; })[0], P = c.P, give = c.b.give, take = c.b.take;
-    // 내가 손해 보는 만큼은 악마가 돈을 얹어 줘요 (욕심만큼 덜)
-    var sweet = Math.max(0, Math.round((-c.b.og + TILES[take].p * 0.1) * (devilDef(P) && devilDef(P).smart ? 0.6 : 0.85) / 1000) * 1000);
-    sweet = Math.min(sweet, Math.max(0, P.cash - 30000));
+    var c = cands.sort(function (x, y) { return y.b.gain - x.b.gain; })[0], P = c.P, k = pi(P), give = c.b.give, take = c.b.take, dd = devilDef(P) || {};
+    function completesMe(g) { return groupTiles(TILES[g].g).every(function (x) { return x === g || (G.own[x] && G.own[x].by === 0); }); }
+    // 악마가 이 맞교환에 최대로 얹어 줄 수 있는 돈 (자기가 얻는 만큼에서 욕심을 빼고)
+    function maxSweet(g) {
+      var gainP = landWorth(take, k, false) - landWorth(g, k, true) - (completesMe(g) ? TILES[g].p * 1.4 : 0);
+      return Math.max(0, Math.min(P.cash - 30000, Math.round(gainP * (dd.smart ? 0.5 : dd.yolo ? 0.95 : 0.75) / 1000) * 1000));
+    }
+    var sweet = Math.max(0, Math.round((-c.b.og + TILES[take].p * 0.1) * (dd.smart ? 0.6 : 0.85) / 1000) * 1000);
+    sweet = Math.min(sweet, maxSweet(give));
+    var irr = Math.min(60, P.irr || 0), line = "", nAsk = 0;
     sayText(P, ["우리 땅 좀 바꿀래?", "서로 좋은 거래 하나 하자", "이 땅이 너한테 더 어울려"][Math.floor(Math.random() * 3)]);
-    var yes = await offerSheet('<div class="grab"></div><div class="title" style="font-size:20px">🔄 ' + nm(P) + "의 맞교환 신청</div>" +
-      '<div class="swap2"><div>' + deedHTML(take) + '<small>내가 주는 땅</small></div><b>⇄</b><div>' + deedHTML(give) + "<small>받는 땅</small></div></div>" +
-      (groupFull(TILES[take].g, pi(P)) || groupTiles(TILES[take].g).every(function (x) { return x === take || (G.own[x] && G.own[x].by === pi(P)); }) ? '<div class="sub" style="text-align:center;color:#e0453a;font-weight:700;margin:4px 0">⚠️ 바꿔 주면 ' + P.n + "이 " + GROUPS[TILES[take].g].name + " 독점!</div>" : "") +
-      (groupTiles(TILES[give].g).every(function (x) { return x === give || (G.own[x] && G.own[x].by === 0); }) ? '<div class="sub" style="text-align:center;color:#12a150;font-weight:700;margin:4px 0">✨ 받으면 내가 ' + GROUPS[TILES[give].g].name + " 독점!</div>" : "") +
-      (sweet ? '<div class="offer-big up"><span>맞교환에 더해</span><b>+' + won(sweet) + "</b><small>" + P.n + "이 얹어 준대요</small></div>" : "") +
-      '<div class="tw-btns"><button class="primary" data-town="pofy">바꿀래요</button><button class="ghost" data-town="pofn">안 바꿔요</button></div>');
-    if (yes === true && G.own[give] && G.own[give].by === pi(P) && G.own[take] && G.own[take].by === 0 && P.cash >= sweet) doSwap(give, take, P, M, sweet);
-    else log("🙅", nm(P) + "의 " + TILES[give].n + " ⇄ " + TILES[take].n + " 맞교환 신청을 거절했어요");
+    var yes;
+    while (true) {
+      var alts = swapable(k).filter(function (x) { return x !== give && TILES[x].g !== TILES[take].g; });
+      var face = irr < 35 ? "🙂" : irr < 70 ? "😤" : "😡";
+      yes = await offerSheet('<div class="grab"></div><div class="title" style="font-size:20px">🔄 ' + nm(P) + "의 맞교환 신청</div>" +
+        '<div class="swap2"><div>' + deedHTML(take) + '<small>내가 주는 땅</small></div><b>⇄</b><div>' + deedHTML(give) + "<small>받는 땅</small></div></div>" +
+        (groupTiles(TILES[take].g).every(function (x) { return x === take || (G.own[x] && G.own[x].by === k); }) ? '<div class="sub" style="text-align:center;color:#e0453a;font-weight:700;margin:4px 0">⚠️ 바꿔 주면 ' + P.n + "이 " + GROUPS[TILES[take].g].name + " 독점!</div>" : "") +
+        (completesMe(give) ? '<div class="sub" style="text-align:center;color:#12a150;font-weight:700;margin:4px 0">✨ 받으면 내가 ' + GROUPS[TILES[give].g].name + " 독점!</div>" : "") +
+        (line ? '<div class="haggle-say">' + P.e + " " + esc(line) + "</div>" : "") +
+        (sweet ? '<div class="offer-big up"><span class="plain">맞교환에 더해</span><b>+' + won(sweet) + "</b><small>" + P.n + "이 얹어 준대요</small></div>" : "") +
+        (nAsk ? '<div class="irr"><span>' + face + " " + P.n + "의 짜증</span><div class=\"irrbar\"><i style=\"width:" + Math.min(100, irr) + '%"></i></div></div>' : "") +
+        '<div class="tw-btns"><button class="primary" data-town="pofy">바꿀래요</button><button class="ghost" data-town="pofn">안 바꿔요</button></div>' +
+        '<div class="ctr"><b>🤔 역제안하기</b><div class="custom"><input id="swask" inputmode="numeric" placeholder="얼마 더? (원)"><button class="primary" data-town="pofh">💰 더 얹어 줘</button></div>' +
+        (alts.length ? '<small>이 땅 말고 다른 땅으로 줘:</small><div class="swapl">' + alts.map(function (x) { return '<button class="swc" data-town="pofl' + x + '" style="--gc:' + GROUPS[TILES[x].g].c + '"><i></i>' + TILES[x].n + "<small>" + short(TILES[x].p) + "</small></button>"; }).join("") + "</div>" : "") + "</div>");
+      if (yes === "h") {
+        var ask = OFFER_ASK || 0; nAsk++;
+        if (ask < 1000) { line = "얼마를 더 달라는 거야?"; continue; }
+        var want = sweet + ask, mx = maxSweet(give);
+        if (want <= mx) { sweet = want; line = ["좋아, " + won(sweet) + " 얹을게!", "쳇… " + won(sweet) + ". 콜!", "알았어, " + won(sweet) + "까지 줄게"][Math.floor(Math.random() * 3)]; irr += 8; }
+        else if (want <= mx * 1.6 + 5000 && mx > sweet) { sweet = mx; irr += 22; line = "그건 너무하고… " + won(mx) + "까지가 최선이야"; }
+        else { irr += 35; line = ["욕심이 과하네!", "그 돈이면 다른 데 알아본다", "장난해? 😤"][Math.floor(Math.random() * 3)]; }
+      } else if (typeof yes === "string" && /^l\d+$/.test(yes)) {
+        var g2 = +yes.slice(1); nAsk++;
+        var gain2 = landWorth(take, k, false) - landWorth(g2, k, true) - (completesMe(g2) ? TILES[g2].p * 1.4 : 0);
+        if (gain2 >= 0 && G.own[g2] && G.own[g2].by === k) {
+          give = g2; sweet = Math.min(sweet, maxSweet(give)); irr += 10;
+          line = completesMe(g2) ? "그 땅은 독점이 되잖아… 좋아, 대신 얹는 돈은 없어" : ["좋아, " + TILES[g2].n + "(으)로 하자", "음… " + TILES[g2].n + "도 괜찮지", "그래, 바꿔 줄게"][Math.floor(Math.random() * 3)];
+          if (completesMe(g2)) sweet = 0;
+        } else { irr += 18; line = TILES[g2].n + "은 안 돼, 그건 내가 아끼는 땅이야"; }
+      } else break;
+      if (irr >= 100) {
+        P.irr = 60; yes = false;
+        sayText(P, ["됐어! 거래 안 해!", "피곤하다, 없던 일로 해", "다신 안 물어본다"][Math.floor(Math.random() * 3)]);
+        log("😡", nm(P) + "이 역제안에 질려서 맞교환 신청을 거둬들였어요"); toast("😡 " + P.n + "이 화가 나서 제안을 거둬들였어요");
+        break;
+      }
+    }
+    P.irr = Math.max(P.irr || 0, irr - 30);
+    if (yes === true && G.own[give] && G.own[give].by === k && G.own[take] && G.own[take].by === 0 && P.cash >= sweet) doSwap(give, take, P, M, sweet);
+    else if (yes !== false || irr < 100) log("🙅", nm(P) + "의 " + TILES[give].n + " ⇄ " + TILES[take].n + " 맞교환 신청을 거절했어요");
     save(); draw(); return true;
   }
   // 악마끼리도 서로 독점이 되는 맞교환을 해요
@@ -2523,6 +2561,8 @@
     if (a === "helpclose") { document.body.classList.remove("sheet-open"); return; }
     if (a === "roll") { turn(); return; }
     if (a === "reopen") { reopenOffer(); return; }
+    if (a === "pofh" && offerSheet._done) { OFFER_ASK = parseInt(String((document.getElementById("swask") || {}).value || "0").replace(/[^0-9]/g, ""), 10) || 0; }
+    if (/^pofl\d+$/.test(a) && offerSheet._done) { offerSheet._done("l" + a.slice(4)); return; }
     if ((a === "pofy" || a === "pofn" || a === "pofh") && offerSheet._done) { offerSheet._done(a === "pofh" ? "h" : a === "pofy"); return; }
     if (a === "pk_ok" && !waitPick._r) { fsHide(); return; }
     if (a === "paper") { showPaper(); return; }
@@ -2606,6 +2646,7 @@
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Enter" || !ev.target) return;
     if (ev.target.id === "aucv") { var b = document.querySelector('[data-town="aucbid"]'); if (b) b.click(); }
+    if (ev.target.id === "swask") { var b5 = document.querySelector('[data-town="pofh"]'); if (b5) b5.click(); }
     if (ev.target.id === "tofr") { var b2 = document.querySelector('[data-town="ofc"]'); if (b2) b2.click(); }
   });
 
@@ -2906,6 +2947,7 @@
     ".hall{border-radius:14px;padding:10px 12px;margin-top:8px;background:var(--fill);box-shadow:inset 3px 0 0 #9aa3b8}.hall.w{box-shadow:inset 3px 0 0 #12a150}.hall.l{box-shadow:inset 3px 0 0 #e0453a}.hall.mm{background:linear-gradient(135deg,rgba(255,224,138,.35),var(--fill))}",
     ".hall-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.hall-t b{font-size:14px}.hall-t span{font-size:11.5px;color:var(--text2)}",
     ".hall-h{font-size:13px;font-weight:700;margin-top:4px;line-height:1.4;word-break:keep-all}.hall-d{font-size:12px;color:var(--text2);margin-top:3px}.hall-s{font-size:11.5px;color:var(--text3);margin-top:3px}",
+    ".offer-big span.plain{text-decoration:none}.ctr{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.ctr>b{display:block;font-size:14px;margin-bottom:2px}.ctr>small{display:block;font-size:12px;color:var(--text2);margin:10px 0 6px}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
