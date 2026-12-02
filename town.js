@@ -1762,10 +1762,32 @@
     if (i === 15) side = "up";
     return '<div class="memk ' + side + '" style="grid-row:' + p[0] + ";grid-column:" + p[1] + ";--pc:" + me().c + '" aria-hidden="true"><i>' + me().e + "</i></div>";
   }
+  // 🪪 악마 프로필: 칩을 누르면 성격·심리·빚을 보여줘요 (전략 세우기용)
+  var DEVIL_DESC = {
+    jir: "웬만하면 사요. 여윳돈은 조금 남겨요.", hal: "돈이 없어도 사고, 경매에서 세게 불러요. 급하면 땅을 싸게 내놔요.",
+    bae: "좋아하는 동네(한옥 마을·망원 라인)만 노리고 침착해요.", flex: "싼 땅은 안 사고 호텔부터 지어요. 경매에서 허세를 부려요.",
+    fomo: "호재가 뜬 동네는 무조건 사고, 천재지변이 나면 서둘러 던져요.", yolo: "반은 그냥 질러요. 맞교환도 기분 따라 받아 줘요.",
+    sub: "매 턴 구독료 3,000원이 새요. 그래도 꽤 침착해요.", cheap: "싼 땅만 줍줍해요. 비싼 땅은 쳐다도 안 봐요.",
+    mm: "돈관리계의 GOAT. 매 턴 복리 이자를 받고, 빚을 지지 않고, 독점이 보이면 과감해요. 땅은 웬만해선 안 팔아요."
+  };
+  function profileHTML(k) {
+    var P = G.pl[k], dd = devilDef(P) || {}, props = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).map(Number);
+    var debts = []; if (P.loan) debts.push("🦈 상어 대출 " + short(P.loan.p) + "원 · " + P.loan.left + "턴 남음");
+    Object.keys(G.mort || {}).forEach(function (i) { var m = G.mort[i]; if (m.b === k) debts.push("🔒 " + TILES[i].n + " 저당 · " + G.pl[m.l].n + "에게 " + short(m.rep) + "원"); });
+    var ds = desperation(P), irr = P.irr || 0;
+    return '<div class="grab"></div><div class="prof' + (P.mm ? " goat" : "") + '" style="--pc:' + P.c + '"><div class="prof-av">' + P.e + "</div><div><b>" + esc(P.n) + "</b><small>" + (dd.tag || "") + (devilLevel() > 1 ? " · Lv." + devilLevel() : "") + "</small></div></div>" +
+      '<p class="prof-d">' + (DEVIL_DESC[P.id] || "") + "</p>" +
+      '<div class="mortinfo"><div><span>현금</span><b>' + (P.out ? "파산" : won(P.cash)) + "</b></div><div><span>땅</span><b>" + props.length + "곳" + (props.some(function (i) { return G.own[i].lv; }) ? " · 🏨" + props.filter(function (i) { return G.own[i].lv; }).length : "") + "</b></div>" +
+      "<div><span>짜증</span><b>" + (irr >= 70 ? "😡 " : irr >= 35 ? "😤 " : "🙂 ") + irr + "%</b></div><div><span>절박함</span><b>" + (ds > 0.5 ? "🔥 " : "") + Math.round(ds * 100) + "%</b></div></div>" +
+      (debts.length ? '<div class="prof-l">' + debts.map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("") + "</div>" : "") +
+      '<div class="prof-q">💬 “' + esc((dd.talk || ["…"])[Math.floor(Math.random() * (dd.talk || ["…"]).length)]) + "”</div>" +
+      '<button class="ghost" data-town="moreclose" style="width:100%;margin-top:10px">닫기</button>';
+  }
   function playersHTML() {
     return '<div class="tw-pl">' + G.pl.map(function (p, k) {
       var props = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }), blds = props.reduce(function (a, i) { return a + (G.own[i].lv || 0); }, 0);
-      return '<div class="pl' + (p.out ? " out" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"><i class="av">' + (p.out ? "💀" : p.e) + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (p.loan ? " 🦈" : "") + ((p.irr || 0) >= 70 ? " 😡" : (p.irr || 0) >= 35 ? " 😤" : "") + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
+      var tg = k && DEVIL_TAG[p.id] ? DEVIL_TAG[p.id].split(" ")[0] : "";
+      return '<div class="pl' + (p.out ? " out" : "") + (p.mm ? " goat" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"' + (k ? ' data-town="prof' + k + '" role="button" aria-label="' + esc(p.n) + ' 프로필"' : "") + '><i class="av">' + (p.out ? "💀" : p.e) + (tg && !p.out ? '<i class="tg">' + tg + "</i>" : "") + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (p.loan ? " 🦈" : "") + ((p.irr || 0) >= 70 ? " 😡" : (p.irr || 0) >= 35 ? " 😤" : "") + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
         (p.out ? "파산" : short(p.cash) + "원") + "</b><small>" + (p.out ? "탈락" : "땅 " + props.length + (blds ? " · 🏨" + blds : "") + (p.jail ? " · 🛒" : "") + (p.wary ? " · 😰" + p.wary : "") + (p.sal && p.sal !== 1 ? " · 💼" + short(payday(p)) : "")) + "</small></div></div>";
     }).join("") + "</div>";
   }
@@ -2460,6 +2482,7 @@
     if (a.indexOf("pk_") === 0) { if (a === "pk_ok") { if (waitPick._r) { var r0 = waitPick._r; waitPick._r = null; r0("ok"); } return; } if (waitPick._r) { var rr = waitPick._r; waitPick._r = null; rr(a.slice(3)); } return; }
     if (a === "ofc") { var vv = parseInt(String((document.getElementById("tofr") || {}).value || "").replace(/[^0-9]/g, ""), 10) || 0; if (vv < 1000) { toast("금액을 적어 주세요"); return; } offer(vv); return; }
     if (a === "auc") { (async function () { if (busy) return; busy = true; var tt = await pickMyLand("경매에 붙일 땅을 골라요"); if (tt != null) { fsHide(); await auction(tt, me(), "내 땅 경매"); } else fsHide(); busy = false; draw(); })(); return; }
+    if (/^prof\d+$/.test(a)) { var pk2 = +a.slice(4); if (!G.pl[pk2] || G.setup) return; var sh3 = document.getElementById("sheet"); if (!sh3) return; sh3.onclick = null; sh3.innerHTML = profileHTML(pk2); document.body.classList.add("sheet-open"); return; }
     if (a === "mort") { (async function () { if (busy) return; busy = true; try { await myMortgage(); } finally { busy = false; save(); draw(); } })(); return; }
     if (/^mrep\d+$/.test(a)) { if (busy) return; if (repayMort(+a.slice(4))) { save(); draw(); } else toast("갚을 돈이 부족해요"); return; }
     if (/^mclm\d+$/.test(a)) { if (busy) return; if (payClaim(+a.slice(4))) { save(); draw(); } else toast("인수 수수료가 부족해요"); return; }
@@ -2803,6 +2826,11 @@
     ".mortb{position:absolute;left:1px;top:15px;font-style:normal;font-size:9px;line-height:1;background:#3c5a8a;color:#fff;border-radius:6px;padding:2px 3px;z-index:2}.mortb.cl{background:#c98a00}",
     ".mortinfo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.mortinfo div{background:var(--fill);border-radius:12px;padding:9px 10px}.mortinfo span{display:block;font-size:11.5px;color:var(--text2)}.mortinfo b{font-size:14px}.mortinfo .up{color:#12a150}.mortinfo .dn{color:#e0453a}",
     "#twfs .fs-top.mort-top{background:#3c5a8a;box-shadow:0 3px 0 #233a60}",
+    ".pl .av{position:relative}.pl .av .tg{position:absolute;right:-5px;bottom:-4px;font-style:normal;font-size:11px;line-height:1;background:#fff;border-radius:50%;padding:1px;box-shadow:0 1px 3px rgba(0,0,0,.3)}",
+    ".pl[data-town]{cursor:pointer}.pl.goat{background:linear-gradient(135deg,#fff7d6,#ffe08a)!important;box-shadow:0 0 0 2px #d4a017,0 0 14px rgba(212,160,23,.55)!important}",
+    ".prof{display:flex;align-items:center;gap:12px;margin:4px 0 8px}.prof-av{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:var(--fill);box-shadow:0 0 0 3px var(--pc)}.prof b{display:block;font-size:20px}.prof small{font-size:13px;color:var(--text2)}",
+    ".prof.goat .prof-av{box-shadow:0 0 0 3px #d4a017,0 0 18px rgba(212,160,23,.7)}.prof-d{font-size:14px;line-height:1.55;margin:0 0 8px;color:var(--text)}",
+    ".prof-l{font-size:12.5px;line-height:1.7;background:var(--fill);border-radius:12px;padding:8px 12px;margin:4px 0}.prof-q{font-size:14px;font-weight:700;color:var(--text2);text-align:center;margin-top:10px}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
