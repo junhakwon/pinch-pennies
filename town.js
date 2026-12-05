@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v136"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v137"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1286,6 +1286,7 @@
       G.resDone = 1;
       var st0 = Number(LS.get("pp-town-streak") || 0), best0 = Number(LS.get("pp-town-beststreak") || 0);
       st0 = win ? st0 + 1 : 0; LS.set("pp-town-streak", String(st0)); if (st0 > best0) LS.set("pp-town-beststreak", String(st0));
+      var ls0 = Number(LS.get("pp-town-lstreak") || 0); LS.set("pp-town-lstreak", String(win ? 0 : ls0 + 1));
       if (win) { G.extra = (G.extra || 0) + WIN_DICE; setTimeout(fireworks, 300); }
       G.resQ = win ? pickQ(RICH_Q) : pickQ(LOSE_Q); G.resTip = win ? "" : pickQ(RAINY);
       hallAdd(win, n); save();
@@ -1568,7 +1569,11 @@
         else if (dz) { var disc = Math.min(0.6, (p.lastRoll || 2) * 0.05); r = Math.round(r * (1 - disc) / 100) * 100; log("🚧", t.n + " 복구 중 · 주사위 " + (p.lastRoll || 2) + " × 5% = " + Math.round(disc * 100) + "% 할인"); }
         if (owner === me()) { gs("rin", r); G.tin = G.tin || {}; G.tin[i] = (G.tin[i] || 0) + r; } else if (isMe) gs("rout", r);
         if (owner === me()) { rec("rentIn", r); rec("bestRent", r, "max"); if (r >= 100000) unlock("bigrent"); if (o.lv && tod() === "night") unlock("night"); }
+        if (isMe && G.buff && G.buff.left > 0) { var bc = Math.round(r * 0.25 / 100) * 100; r -= bc; log("🍀", "연패 위로 버프 · 이용료 " + won(bc) + " 할인"); }
+        var angelCut = 0;
+        if (owner === me() && G.angel && G.angel.left > 0) { angelCut = Math.round(r * G.angel.share / 100) * 100; }
         pay(p, owner, r, nm(p) + " → " + nm(owner) + " " + t.n + " " + LV_NAME[o.lv || 0] + " 임대료 " + won(r));
+        if (angelCut) { me().cash -= angelCut; G.angel.paid = (G.angel.paid || 0) + angelCut; log("😇", "엔젤 투자자 지분 " + Math.round(G.angel.share * 100) + "% · " + won(angelCut) + " 정산"); }
         if ((owner === me() || isMe) && r >= 50000) impact(owner === me() ? r : -r, t.n + " " + useName(o.lv || 0));
         if (owner === me()) { notify(r, t.n + " - " + useName(o.lv || 0)); say(p); }
         else if (isMe) notify(-r, t.n + " - " + useName(o.lv || 0));
@@ -1731,6 +1736,9 @@
       G.debtMode = true;
       await disasterRound();
       marketTick();
+      if (G.buff && G.buff.left > 0) { G.buff.left--; if (!G.buff.left) log("🍀", "연패 위로 버프가 끝났어요 · 이제 실력으로!"); }
+      if (G.angel && G.angel.left > 0) { G.angel.left--; if (!G.angel.left) log("😇", "엔젤 투자 계약 종료 · 지분 정산 총 " + won(G.angel.paid || 0)); }
+      await angelOffer();
       if (skill() >= 0.5 && !G.ally && devilsAlive().length >= 2) {
         var topD = Math.max.apply(null, devilsAlive().map(function (x) { return netWorth(x); }));
         if (netWorth(M) > topD * (1.6 - 0.4 * skill())) { formAlliance(true); log("🧠", "악마들이 당신의 기세를 눈치채고 일찍 손을 잡았어요"); }
@@ -2036,6 +2044,25 @@
       (knownType(P) ? '<div class="prof-q">💬 “' + esc((dd.talk || ["…"])[Math.floor(Math.random() * (dd.talk || ["…"]).length)]) + "”</div>" : "") +
       '<button class="ghost" data-town="moreclose" style="width:100%;margin-top:10px">닫기</button>';
   }
+  // 😇 역전 장치: 크게 밀리면 한 판에 한 번 엔젤 투자자가 지분 투자를 제안해요 (빚이 아니라 지분: 앞으로 받는 이용료의 30%를 8라운드 동안 나눠요)
+  async function angelOffer() {
+    var M = me(); if (G.angelUsed || M.out || G.over) return;
+    var n = (G.played || 0) - ((G.base || {}).played || 0); if (n < 6) return;
+    var top = Math.max.apply(null, devilsAlive().map(function (x) { return netWorth(x); }).concat([1]));
+    if (netWorth(M) > top * 0.45) return;
+    G.angelUsed = 1;
+    var amt = Math.max(60000, Math.round(top * 0.25 / 10000) * 10000), w0 = AUTO; AUTO = false;
+    fsShow("angel", '<div class="fs-top angel-top"><b>😇 엔젤 투자자</b><span>역전의 기회</span></div><div class="fs-body">' +
+      '<div class="angel-e">😇</div><h2>"가능성이 보여요. 투자할게요."</h2>' +
+      '<div class="loan-card"><div><span>투자금</span><b class="up">' + won(amt) + '</b></div><div><span>이자</span><b>없음 (빚 아님)</b></div>' +
+      '<div><span>대신</span><b>받는 이용료의 30%</b></div><div><span>기간</span><b>8라운드</b></div></div>' +
+      '<p class="fs-p">💡 빚(대출)은 이자를 내고 원금을 갚아야 하지만, 지분 투자는 갚을 필요가 없는 대신 수익을 나눠요.</p>' +
+      '<div class="fs-btns"><button class="primary" data-town="pk_yes">투자 받을게요</button><button class="ghost" data-town="pk_no">혼자 해 볼게요</button></div></div>');
+    var pk = await waitPick(); fsHide(); AUTO = w0;
+    if (pk === "yes") { M.cash += amt; G.angel = { left: 8, share: 0.3, paid: 0 }; notify(amt, "엔젤 투자자 - 지분 투자"); log("😇", "엔젤 투자자에게 " + won(amt) + "을 받았어요 · 8라운드 동안 받는 이용료의 30%를 나눠요"); burst(["😇", "💰", "✨"]); }
+    else log("💪", "엔젤 투자를 거절하고 혼자 버텨 보기로 했어요");
+    draw();
+  }
   function roundSumHTML() {
     var S = G.lastSum; if (!S || busy || G.over || G.setup) return "";
     var rows = S.filter(function (r) { return r.dc || r.dl || r.dh || r.bust; });
@@ -2255,6 +2282,7 @@
       "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
       "<li>🏦 <b>저당 대출</b>: 내 땅을 담보로 악마에게 취득가의 50%를 빌릴 수 있어요(🏦 저당). 돈이 궁한 악마도 땅을 맡기고 나에게 빌리러 와요. 저당 잡힌 땅엔 누가 서도 이용료가 없고, 호텔·거래·경매도 안 돼요. 빌린 쪽이 파산하면 빌려준 쪽이 인수 수수료(취득가의 25%)를 내고 땅을 가져가요. 돈이 없으면 ⏳ 인수 대기로 두고 나중에 가져가도 돼요.</li>" +
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
+      "<li>😇 <b>역전 장치</b>: 순자산이 1등 악마의 45% 아래로 밀리면 한 판에 한 번 엔젤 투자자가 지분 투자를 제안해요(빚이 아니라 8라운드 동안 받는 이용료 30%를 나눠요). 2연패 이상이면 다음 판 처음 5라운드 동안 내는 이용료가 25% 할인돼요.</li>" +
       "<li>📊 <b>공시지가</b>: 8번 굴릴 때마다 동네별 시세가 −12%~+15% 움직여요(호재·재난 동네는 더 크게). 빈 땅 값과 이용료에 반영되고, 칸 이름 옆 ▲▼로 보여요.</li>" +
       "<li>🐹 <b>두더지 흥신소</b>: 악마의 성격은 처음엔 몰라요(❓). 🐹 두더지 버튼이나 악마 프로필에서 물어보면 두더지가 500~5,000원 청구서를 내밀어요. 지불하면 사인하고 성격을 알려 줘요. 🐐 마스터마인드는 원래 티가 나요.</li>" +
       "<li>🔄 <b>땅 맞교환</b>: 🤝 거래에서 악마 땅을 고른 뒤 내 땅을 골라 맞바꾸자고 할 수 있어요. 모자라면 돈을 얹고, 악마가 \'조금 더 얹으면\' 하고 역제안도 해요. 악마가 먼저 맞교환을 신청하기도 하고, 악마끼리 서로 독점이 되게 바꾸기도 해요. 상대에게 독점을 만들어 주는 땅은 비싸게 쳐요.</li>" +
@@ -2818,6 +2846,8 @@
     var prev = G;
     G = fresh(prev, nd, prev && prev.mode); G.setup = false; if (FEE_GID) { G.gid = FEE_GID; FEE_GID = ""; }
     if (prev && prev.games === 0) G.games = 1;
+    var lst = Number(LS.get("pp-town-lstreak") || 0);
+    if (lst >= 2) { G.buff = { left: 5 }; setTimeout(function () { log("🍀", lst + "연패 위로 버프 · 처음 5라운드 동안 내가 내는 이용료 25% 할인"); toast("🍀 " + lst + "연패 위로 버프 · 처음 5라운드 이용료 −25%"); draw(); }, 1200); }
     log("🎲", (G.mode === "quick" ? "⚡ 빠른 판 · " : "") + (nd + 1) + "인전 시작! " + G.pl.slice(1).map(function (d) { return d.e + " " + d.n; }).join(", ") + "을 모두 파산시켜 봐요");
     log("🏷️", "이번 판 악마 등급 · Lv." + devilLevel() + " 「" + G.lvT + "」");
     log("⚖️", "모두 같은 돈 " + won(G.pl[0].cash) + "으로 시작해요 · 악마도 숨은 보너스 없음");
@@ -3264,6 +3294,7 @@
     ".th .mk{font-style:normal;font-size:8px;margin-left:1px}.th .mk.up{color:#ffe08a}.th .mk.dn{color:#9fd3ff}",
     ".rsum{background:rgba(255,255,255,.92);color:#1d2433;border-radius:12px;padding:8px 10px;margin:6px 0;font-size:12px}.rsum>b{display:block;font-size:12px;color:#5b6475;margin-bottom:3px}",
     ".rsum div{display:flex;align-items:center;gap:6px;padding:2px 0}.rsum div span{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%}.rsum div em{flex:1;font-style:normal;font-size:11px;color:#6b7486;text-align:right}.rsum div b{min-width:54px;text-align:right;font-variant-numeric:tabular-nums}.rsum .up{color:#12a150}.rsum .dn{color:#e0453a}.rsum div.me span{color:#18a058}",
+    "#twfs.fs-angel{background:radial-gradient(120% 80% at 50% 0%,#3a3a7a,#0c1022 70%)}#twfs .fs-top.angel-top{background:#5a5ad6;box-shadow:0 3px 0 #3a3aa0}.angel-e{font-size:72px;text-align:center;animation:envb 1.6s ease-in-out infinite}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
