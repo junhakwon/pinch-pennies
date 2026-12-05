@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v133"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v134"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1201,6 +1201,8 @@
     if (g.haggle) H.push(["‘흥정의 신’ 등장? 악마들 “짜증 나서 못 해 먹겠다”", "흥정으로만 " + won(g.haggle) + " 이득… 동네 부동산 “깎는 손님 무서워”"]);
     if ((m = find(/긴급 속보|호재 특보/))) H.push([m.replace(/^(긴급 속보|호재 특보) · /, "") + "", m.indexOf("호재") >= 0 ? "땅 주인들 표정 관리 중… “팔 생각 없다”" : "피해 지역 주민들 복구에 구슬땀… 땅값은 일시 하락"]);
     dead.forEach(function (p) { H.push(["【부고】 " + p.e + " " + p.n + " 파산", "생전에 “" + ((devilDef(p) || {}).talk || ["딱 하나만 더~"])[0] + "”라는 말을 남겨… 부도 매물은 헐값 시장으로"]); });
+    var tinK = Object.keys(G.tin || {}).map(Number).sort(function (a, b) { return roiOf(b) - roiOf(a); })[0];
+    if (tinK != null && roiOf(tinK) >= 100) H.push(["수익률 " + roiOf(tinK) + "%… " + TILES[tinK].n + " 투자 대박", tname + "의 " + TILES[tinK].n + "에서만 임대료 " + won(G.tin[tinK]) + " · 전문가 “입지가 다 했다”"]);
     if ((g.hotels || 0) >= 2) H.push(["큰손 등장… 호텔 " + g.hotels + "채 올린 " + tname, "받은 이용료만 " + won(g.rin || 0) + "… 동네 스카이라인 바뀐다"]);
     if ((m = find(/낙찰/))) H.push(["봉투 경매 열기… " + m.replace(/^.*?·\s*/, ""), "“남이 얼마 썼는지 몰라서 더 떨려”… 봉투 개봉 순간 탄성"]);
     var inf = 1 + 0.04 * ((G.played || 0) - ((G.base || {}).played || 0));
@@ -1245,6 +1247,15 @@
     } catch (e) {}
     copyIt();
   }
+  // 💹 수익률: 땅마다 받은 임대료 ÷ 들인 돈(땅값 + 호텔 건설비)
+  function roiOf(i) { var o = G.own[i], cost = TILES[i].p + (o && o.lv ? Math.round(TILES[i].p * HOTEL_COST) : 0); return cost ? Math.round(((G.tin || {})[i] || 0) / cost * 100) : 0; }
+  function roiHTML() {
+    var t = G.tin || {}, ks = Object.keys(t).map(Number).filter(function (i) { return t[i] > 0; }).sort(function (a, b) { return roiOf(b) - roiOf(a); }).slice(0, 3);
+    if (!ks.length) return "";
+    return '<div class="roi"><b>💹 내 부동산 수익률 TOP ' + ks.length + "</b>" + ks.map(function (i, n) {
+      return '<div><span>' + ["🥇", "🥈", "🥉"][n] + " " + TILES[i].n + "</span><em>임대 " + short(t[i]) + "원</em><b>" + roiOf(i) + "%</b></div>";
+    }).join("") + "<small>수익률 = 받은 임대료 ÷ (땅값 + 호텔 건설비)</small></div>";
+  }
   function showResult() {
     var box = document.getElementById("twres");
     if (!box || !open || !G.over) return;
@@ -1276,6 +1287,7 @@
       "<p>" + (win ? "티끌 모아 태산 · 통산 " + G.wins + "승" : (L ? "👑 " + nm(L) + "의 연합에게 졌어요" : "다음 판엔 대장부터 노려 봐요")) + "</p>" +
       '<div class="rstats">' + row("🎲", "굴린 주사위", n + "번") + row("📜", "산 땅", (g.bought || 0) + "곳") + row("🏨", "지은 호텔", (g.hotels || 0) + "채") +
       row("💰", "받은 이용료", won(g.rin || 0)) + row("💸", "낸 이용료", won(g.rout || 0)) + row("💀", "파산한 악마", G.pl.filter(function (p, k) { return k > 0 && p.out; }).length + "명" + (g.kills ? " (내 땅에서 " + g.kills + "명)" : "")) + (g.haggle ? row("🤏", "흥정으로 번 돈", won(g.haggle)) : "") + (G.sharkBan ? row("🔨", "상어", "뿅망치로 쫓아냄") : "") + "</div>" +
+      roiHTML() +
       (z > 0 || sv > 0 ? '<div class="rreal">이번 판 동안 진짜로 · ' + [z > 0 ? "무지출 " + z + "일" : "", sv > 0 ? "아낀 돈 " + won(sv) : ""].filter(Boolean).join(" · ") + "</div>" : "") +
       zen + '<button class="paperbtn" data-town="paper">📰 티끌 일보 호외가 나왔어요 · 1면 보기</button><div class="rbtns"><button class="primary" data-town="resnew">' + (win ? "한 판 더 이기러 가기" : "복수전 하러 가기") + '</button><button class="ghost" data-town="resclose">판 다시 보기</button></div></div>';
     box.classList.add("on");
@@ -1534,7 +1546,7 @@
         var owner = G.pl[o.by], r = rent(i), dz = disOn(t.g);
         if (dz && dz.kind === "good") { r = Math.round(r * 1.5 / 100) * 100; log("📈", t.n + " 호재 · 이용료 1.5배"); }
         else if (dz) { var disc = Math.min(0.6, (p.lastRoll || 2) * 0.05); r = Math.round(r * (1 - disc) / 100) * 100; log("🚧", t.n + " 복구 중 · 주사위 " + (p.lastRoll || 2) + " × 5% = " + Math.round(disc * 100) + "% 할인"); }
-        if (owner === me()) gs("rin", r); else if (isMe) gs("rout", r);
+        if (owner === me()) { gs("rin", r); G.tin = G.tin || {}; G.tin[i] = (G.tin[i] || 0) + r; } else if (isMe) gs("rout", r);
         if (owner === me()) { rec("rentIn", r); rec("bestRent", r, "max"); if (r >= 100000) unlock("bigrent"); if (o.lv && tod() === "night") unlock("night"); }
         pay(p, owner, r, nm(p) + " → " + nm(owner) + " " + t.n + " " + LV_NAME[o.lv || 0] + " 임대료 " + won(r));
         if ((owner === me() || isMe) && r >= 50000) impact(owner === me() ? r : -r, t.n + " " + useName(o.lv || 0));
@@ -2090,6 +2102,7 @@
       row("l", "땅 이용료", land) + row("m", "독점 이용료", mono) + row("h", "🏨 호텔 이용료", hotel) +
       '<div class="dr"><span>호텔 건설비</span><b>' + won(Math.round(t.p * HOTEL_COST)) + "</b></div></div>" +
       (infl() > 1.001 && !G.setup ? '<div class="dr" style="padding:0 9px"><span>📈 지금 물가</span><b>×' + infl().toFixed(2) + "</b></div>" : "") +
+      (o && o.by === 0 && !G.setup && (G.tin || {})[i] ? '<div class="dr droi"><span>💹 받은 임대 · 수익률</span><b>' + short(G.tin[i]) + "원 · " + roiOf(i) + "%</b></div>" : "") +
       '<div class="df"><span>티끌 타운 등기소</span><i class="stamp">등기</i></div>' +
       (o && o.lv ? '<i class="hstamp">🏨 호텔 영업 중</i>' : "") + "</div>";
   }
@@ -3207,6 +3220,8 @@
     ".tw-t.nearme{box-shadow:0 0 0 2px #18a058,0 0 10px rgba(24,160,88,.7)!important;animation:nearp 1.6s ease-in-out infinite}.tw-t.neardv{box-shadow:0 0 0 2px #e0453a,0 0 8px rgba(224,69,58,.6)!important}",
     "@keyframes nearp{50%{box-shadow:0 0 0 3px #18a058,0 0 16px rgba(24,160,88,.9)}}",
     ".nearb{position:absolute;left:50%;top:15px;transform:translateX(-50%);z-index:4;font-style:normal;font-size:8.5px;font-weight:900;white-space:nowrap;line-height:1;padding:2px 4px;border-radius:6px;background:#18a058;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}.tw-t.neardv .nearb{background:#e0453a}",
+    ".roi{background:#eefaf3;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:left}.roi>b{display:block;font-size:13.5px;color:#0d6b3a;margin-bottom:4px}.roi div{display:flex;align-items:baseline;gap:8px;font-size:13px;padding:2px 0}.roi div span{flex:1;font-weight:700;color:#1d2b22}.roi div em{font-style:normal;font-size:11.5px;color:#5b6b60}.roi div b{color:#12a150;font-size:14px}.roi small{display:block;font-size:10.5px;color:#7a8a80;margin-top:3px}",
+    ".deed .droi{padding:2px 9px;background:#eefaf3}.deed .droi b{color:#12a150}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
