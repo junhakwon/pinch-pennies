@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v145"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v146"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1759,6 +1759,7 @@
       if (!opening) {
       await disasterRound();
       marketTick();
+      await subscriptionDraw();
       if (G.buff && G.buff.left > 0) { G.buff.left--; if (!G.buff.left) log("🍀", "연패 위로 버프가 끝났어요 · 이제 실력으로!"); }
       if (G.angel && G.angel.left > 0) { G.angel.left--; if (!G.angel.left) log("😇", "엔젤 투자 계약 종료 · 지분 정산 총 " + won(G.angel.paid || 0)); }
       await angelOffer();
@@ -2195,8 +2196,7 @@
   }
   function zeroBuffHTML() {
     var v = zeroBuff(); if (G.setup || G.over) return "";
-    return v ? '<div class="zbuff">🔥 진짜 무지출 ' + ZB_CACHE.d + "일 연속 · 내가 받는 이용료 <b>+" + v + "%</b></div>"
-      : '<div class="zbuff off">🔥 진짜 무지출을 2일 연속하면 내가 받는 이용료가 올라가요 (하루 +5%, 최대 +25%)</div>';
+    return v ? '<div class="zbuff">🔥 진짜 무지출 ' + ZB_CACHE.d + "일 연속 · 내가 받는 이용료 <b>+" + v + "%</b></div>" : "";
   }
   // 📋 판별 미션 3개: 이루면 주사위 보너스
   var MISSIONS = [
@@ -2227,6 +2227,44 @@
       var d = MISSIONS.filter(function (x) { return x.id === m.id; })[0]; if (!d) return "";
       return '<span class="' + (m.done ? "ok" : "") + '">' + (m.done ? "✅" : d.e) + " " + d.t + "</span>";
     }).join("") + "</div>";
+  }
+  // 🏗️ 청약 추첨: 12번 굴릴 때마다(6번째부터) 빈 땅 하나를 70% 가격에 분양해요. 청약금 5천 원, 당첨은 추첨!
+  var SUB_FEE = 5000;
+  async function subscriptionDraw() {
+    var n = (G.played || 0) - ((G.base || {}).played || 0);
+    if (n < 6 || (n - 6) % 12 !== 0 || G.subAt === n || G.over) return;
+    G.subAt = n;
+    var free = TILES.map(function (t, i) { return i; }).filter(function (i) { return TILES[i].t === "p" && !G.own[i] && !(G.sale && G.sale[i]) && !claimOf(i); });
+    if (!free.length) return;
+    var i = free.sort(function (a, b) { return TILES[b].p - TILES[a].p; })[Math.floor(Math.random() * Math.min(4, free.length))], t = TILES[i];
+    var pr = Math.round(price(i) * 0.7 / 1000) * 1000, M = me(), w0 = AUTO; AUTO = false;
+    // 악마들의 청약: 돈이 되고 동네에 관심이 있으면 넣어요
+    var apps = devilsAlive().filter(function (P) { var mine = groupTiles(t.g).some(function (x) { return G.own[x] && G.own[x].by === pi(P); }); return P.cash >= pr + SUB_FEE + 30000 && (mine || Math.random() < 0.55); });
+    var canMe = !M.out && M.cash >= pr + SUB_FEE;
+    fsShow("sub", '<div class="fs-top sub-top"><b>🏗️ 신축 청약 공고</b><span>추첨으로 1명 당첨</span></div><div class="fs-body">' +
+      '<div class="trade-deed">' + deedHTML(i) + "</div>" +
+      '<div class="loan-card"><div><span>분양가 (시세의 70%)</span><b class="up">' + won(pr) + '</b></div><div><span>청약금 (환불 안 됨)</span><b>' + won(SUB_FEE) + "</b></div>" +
+      '<div><span>지금 청약한 악마</span><b>' + (apps.length ? apps.map(function (P) { return P.e; }).join(" ") : "아직 없음") + '</b></div><div><span>당첨 확률</span><b>' + Math.round(100 / (apps.length + 1)) + "%</b></div></div>" +
+      '<p class="fs-p">당첨되면 분양가를 내고 바로 내 땅이 돼요. 떨어지면 청약금만 날려요.</p>' +
+      '<div class="fs-btns"><button class="primary" data-town="pk_yes"' + (canMe ? "" : " disabled") + ">" + (canMe ? "🎫 청약 넣기" : "돈이 부족해요") + '</button><button class="ghost" data-town="pk_no">이번엔 패스</button></div></div>');
+    var pk = await waitPick();
+    var pool = apps.slice(); if (pk === "yes" && canMe) { pool.push(M); M.cash -= SUB_FEE; notify(-SUB_FEE, "청약금 · " + t.n); }
+    apps.forEach(function (P) { P.cash -= SUB_FEE; });
+    G.pot = (G.pot || 0) + SUB_FEE * pool.length;
+    if (!pool.length) { fsHide(); AUTO = w0; log("🏗️", t.n + " 청약에 아무도 넣지 않았어요"); draw(); return; }
+    // 🎰 추첨 연출
+    var body = document.querySelector("#twfs .fs-body");
+    if (body) body.innerHTML = '<h2 style="text-align:center">🎰 추첨 중…</h2><div class="sub-draw" id="subd">' + pool.map(function (P) { return '<span data-k="' + pi(P) + '">' + P.e + "<small>" + esc(P === M ? "나" : P.n) + "</small></span>"; }).join("") + "</div>";
+    var win = pool[Math.floor(Math.random() * pool.length)], spans = document.querySelectorAll("#subd span");
+    for (var r = 0; r < (reduced() ? 1 : 14); r++) { spans.forEach(function (x) { x.classList.remove("on"); }); if (spans.length) spans[r % spans.length].classList.add("on"); sfx("tick"); await sleepReal(90 + r * 12); }
+    spans.forEach(function (x) { x.classList.toggle("on", +x.dataset.k === pi(win)); });
+    win.cash -= pr; G.own[i] = { by: pi(win), lv: 0, pay: pr };
+    log("🏗️", t.n + " 청약 당첨! " + nm(win) + " · 분양가 " + won(pr) + " (경쟁 " + pool.length + ":1, 청약금 " + won(SUB_FEE * pool.length) + "은 티끌 저금통으로)");
+    if (win === M) { notify(-pr, t.n + " - 청약 당첨 분양"); sfx("win"); burst(["🏗️", "🎉", "📜"]); unlock("first"); if (groupFull(t.g, 0)) unlock("mono"); }
+    else sayText(win, ["청약 당첨! 운도 실력이야", "로또보다 낫네 ㅋㅋ", "분양가 개이득~"][Math.floor(Math.random() * 3)]);
+    if (body) body.insertAdjacentHTML("beforeend", '<h2 style="text-align:center;margin-top:12px">' + (win === M ? "🎉 내가 당첨됐어요!" : win.e + " " + esc(win.n) + " 당첨") + '</h2><div class="fs-btns"><button class="primary" data-town="pk_ok">확인</button></div>');
+    await waitPick(); fsHide(); AUTO = w0; save(); draw();
+    if (win === M) setTimeout(function () { deedPop(i); }, 300);
   }
   function roundSumHTML() {
     var S = G.lastSum; if (!S || busy || G.over || G.setup) return "";
@@ -2447,6 +2485,7 @@
       "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
       "<li>🏦 <b>저당 대출</b>: 내 땅을 담보로 악마에게 취득가의 50%를 빌릴 수 있어요(🏦 저당). 돈이 궁한 악마도 땅을 맡기고 나에게 빌리러 와요. 저당 잡힌 땅엔 누가 서도 이용료가 없고, 호텔·거래·경매도 안 돼요. 빌린 쪽이 파산하면 빌려준 쪽이 인수 수수료(취득가의 25%)를 내고 땅을 가져가요. 돈이 없으면 ⏳ 인수 대기로 두고 나중에 가져가도 돼요.</li>" +
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
+      "<li>🏗️ <b>청약 추첨</b>: 6번째 굴림부터 12번마다 빈 땅 하나가 시세의 70%에 분양돼요. 청약금 5천 원을 내고 넣으면 청약자 중 한 명이 추첨으로 당첨돼요. 청약금은 🐷 티끌 저금통으로 가요.</li>" +
       "<li>📋 <b>판별 미션</b>: 판마다 미션 3개가 주어져요(땅 4곳, 독점, 호텔 2채, 흥정, 맞교환 등). 하나 이룰 때마다 🎲 20개, 셋 다 이루면 20개 더!</li>" +
       "<li>🔥 <b>무지출 버프</b>: 진짜로 무지출을 2일 이상 이어 가면 게임에서 내가 받는 이용료가 하루당 5%씩(최대 25%) 올라가요.</li>" +
       "<li>🎲 <b>출발 순서</b>: 새 판을 시작하면 모두 주사위 1개를 굴려 높은 숫자부터 출발해요. 같은 숫자가 나오면 그 사람들만 다시 굴려 순위를 정해요.</li>" +
@@ -3482,6 +3521,8 @@
     ".zbuff{font-size:12px;font-weight:700;border-radius:10px;padding:5px 10px;margin:5px 0;background:linear-gradient(90deg,#ff7a45,#ffb300);color:#fff;text-align:center}.zbuff b{font-size:14px}.zbuff.off{background:#f1f3f8;color:#5b6475;font-weight:600;font-size:11px}",
     ".mis{display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:#fff8e6;border-radius:10px;padding:6px 8px;margin:5px 0}.mis>b{width:100%;font-size:12px;color:#8a5a00}.mis>b small{font-weight:600;color:#a08a5a;font-size:10.5px;margin-left:4px}",
     ".mis span{font-size:11.5px;font-weight:700;background:#fff;color:#3b2a00;box-shadow:inset 0 0 0 1px #f0dca8;border-radius:999px;padding:3px 8px}.mis span.ok{background:#18a058;color:#fff;text-decoration:line-through;text-decoration-thickness:1.5px}",
+    "#twfs.fs-sub{background:radial-gradient(120% 80% at 50% 0%,#5a3a1a,#0c1022 70%)}#twfs .fs-top.sub-top{background:#c97a00;box-shadow:0 3px 0 #8a5300}",
+    ".sub-draw{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}.sub-draw span{display:flex;flex-direction:column;align-items:center;font-size:40px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.08);transition:transform .1s,background .1s}.sub-draw span small{font-size:11px;margin-top:2px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sub-draw span.on{background:#ffd54a;color:#1b1400;transform:scale(1.15)}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
