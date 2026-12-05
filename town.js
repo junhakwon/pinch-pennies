@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v139"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v140"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1742,13 +1742,16 @@
 
   async function turn() {
     if (busy || G.over || G.setup) return;
-    if (rollsLeft() <= 0) { toast("주사위가 없어요 · 1시간마다 🎲 10개씩 충전돼요"); return; }
+    if (G.needOrder) { await orderCeremony(); return; }
+    var opening = !!G.openSeq;
+    if (!opening && rollsLeft() <= 0) { toast("주사위가 없어요 · 1시간마다 🎲 10개씩 충전돼요"); return; }
     var tw = document.getElementById("town"); if (tw && tw.scrollTop > 60) tw.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
-    busy = true; building = false; trading = false; spendRoll(); G.pending = null; G.lastSum = null;
+    busy = true; building = false; trading = false; if (!opening) spendRoll(); G.pending = null; G.lastSum = null;
     var snap0 = G.pl.map(function (x, k) { return { c: x.cash, l: Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).length, h: Object.keys(G.own).filter(function (i) { return G.own[i].by === k && G.own[i].lv; }).length, out: x.out }; }); if (!buildable(0).length) G.autoBuildSeen = false; draw();
     try {
       var M = me();
       G.debtMode = true;
+      if (!opening) {
       await disasterRound();
       marketTick();
       if (G.buff && G.buff.left > 0) { G.buff.left--; if (!G.buff.left) log("🍀", "연패 위로 버프가 끝났어요 · 이제 실력으로!"); }
@@ -1790,8 +1793,11 @@
         }
       }
       if (goOn && !G.over) await rollMove(M, true);
-      for (var k = 1; k < G.pl.length && !G.over; k++) {
-        var P = G.pl[k];
+      }
+      // 🎲 출발 순서대로: 첫 바퀴엔 나보다 먼저인 악마만, 그 뒤엔 내 다음 사람부터 한 바퀴
+      var seq = opening ? G.openSeq : cycleSeq(); G.openSeq = null;
+      for (var si = 0; si < seq.length && !G.over; si++) {
+        var k = seq[si], P = G.pl[k];
         if (P.out) continue;
         G.turnOf = k; draw(); turnBanner(P);
         await sleep(300);
@@ -2102,6 +2108,63 @@
     try { log("🚀", "순간이동권으로 " + TILES[i].n + "에 도착!"); await jumpTo(M, i); await settleMe(); }
     finally { G.debtMode = false; if (M.cash < 0 && !G.over) { liquidate(M); if (M.cash < 0) bankrupt(M, null); } busy = false; save(); draw(); }
   }
+  // 🎲 출발 순서: 판을 시작할 때 모두 주사위 1개를 굴려 높은 순서대로 출발해요 (동점자끼리만 다시 굴려요)
+  function cycleSeq() {
+    var ord = G.order || G.pl.map(function (p, k) { return k; }), m = ord.indexOf(0);
+    if (m < 0) return ord.filter(function (k) { return k > 0; });
+    return ord.slice(m + 1).concat(ord.slice(0, m)).filter(function (k) { return k > 0; });
+  }
+  var DIEF = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+  function orderRowsHTML(st) {
+    return G.pl.map(function (P, k) {
+      var r = st[k] || {};
+      return '<div class="ord-r' + (r.tie ? " tie" : "") + (r.rank ? " done" : "") + (k === 0 ? " me" : "") + '" style="--pc:' + P.c + '"><span class="ord-av">' + P.e + "</span><b>" + esc(k ? P.n : "나") + '</b><i class="ord-d" id="od' + k + '">' + (r.v ? DIEF[r.v - 1] : "🎲") + "</i>" +
+        '<em>' + (r.rank ? r.rank + "번째 출발" : r.tie ? "동점! 다시" : r.v ? r.v : "") + "</em></div>";
+    }).join("");
+  }
+  async function orderCeremony() {
+    if (busy) return;
+    busy = true; G.needOrder = false; var w0 = AUTO; AUTO = false;
+    try {
+      var st = {}, final = [];
+      function show(msg, myTurn) {
+        fsShow("order", '<div class="fs-top order-top"><b>🎲 출발 순서 정하기</b><span>높은 숫자부터 출발</span></div><div class="fs-body"><p class="fs-p">' + msg + '</p><div class="ord">' + orderRowsHTML(st) + "</div>" +
+          '<div class="fs-btns">' + (myTurn ? '<button class="primary" data-town="pk_oroll">🎲 내 주사위 굴리기</button>' : "") + "</div></div>");
+      }
+      async function spin(k, v) {
+        var el = document.getElementById("od" + k);
+        for (var n = 0; n < (reduced() ? 1 : 8); n++) { if (el) el.textContent = DIEF[Math.floor(Math.random() * 6)]; await sleepReal(70); }
+        st[k].v = v; if (el) { el.textContent = DIEF[v - 1]; el.classList.add("pop"); }
+        sfx("tick");
+      }
+      async function rollGroup(group, round) {
+        group.forEach(function (k) { st[k] = { tie: round > 0 }; });
+        var hasMe = group.indexOf(0) >= 0;
+        show(round ? "동점이에요! " + group.map(function (k) { return k ? G.pl[k].n : "나"; }).join(", ") + "만 다시 굴려요" : "모두 주사위 1개를 굴려요. 가장 높은 숫자부터 출발해요!", hasMe);
+        if (hasMe) { await waitPick(); show(round ? "다시 굴리는 중…" : "굴리는 중…", false); }
+        var vals = {};
+        for (var n = 0; n < group.length; n++) { var k = group[n]; vals[k] = 1 + Math.floor(Math.random() * 6); await spin(k, vals[k]); await sleepReal(reduced() ? 60 : 220); }
+        await sleepReal(reduced() ? 200 : 700);
+        var uniq = []; group.forEach(function (k) { if (uniq.indexOf(vals[k]) < 0) uniq.push(vals[k]); });
+        uniq.sort(function (a, b) { return b - a; });
+        for (var u = 0; u < uniq.length; u++) {
+          var same = group.filter(function (k) { return vals[k] === uniq[u]; });
+          if (same.length === 1) { final.push(same[0]); st[same[0]] = { v: vals[same[0]], rank: final.length }; }
+          else { log("🎲", same.map(function (k) { return k ? G.pl[k].n : "나"; }).join(", ") + " 모두 " + uniq[u] + " · 동점이라 다시 굴려요"); await rollGroup(same, round + 1); }
+        }
+      }
+      var alive = G.pl.map(function (p, k) { return k; }).filter(function (k) { return !G.pl[k].out; });
+      await rollGroup(alive, 0);
+      G.order = final;
+      log("🎲", "출발 순서 · " + final.map(function (k, n) { return (n + 1) + ". " + G.pl[k].e + (k ? G.pl[k].n : "나"); }).join("  "));
+      fsShow("order", '<div class="fs-top order-top"><b>🎲 출발 순서 확정!</b><span>' + (final[0] === 0 ? "내가 1번!" : G.pl[final[0]].n + " 먼저") + '</span></div><div class="fs-body"><div class="ord">' + orderRowsHTML(st) + "</div>" +
+        '<div class="fs-btns"><button class="primary" data-town="pk_ok">출발!</button></div></div>');
+      sfx("hotel"); await waitPick(); fsHide();
+      var before = final.slice(0, final.indexOf(0));
+      G.openSeq = before.length ? before : null;
+    } finally { busy = false; AUTO = w0; save(); draw(); }
+    if (G.openSeq) { toast("🎲 " + G.openSeq.map(function (k) { return G.pl[k].n; }).join(", ") + " 먼저 출발해요"); await sleepReal(400); await turn(); }
+  }
   function roundSumHTML() {
     var S = G.lastSum; if (!S || busy || G.over || G.setup) return "";
     var rows = S.filter(function (r) { return r.dc || r.dl || r.dh || r.bust; });
@@ -2321,6 +2384,7 @@
       "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
       "<li>🏦 <b>저당 대출</b>: 내 땅을 담보로 악마에게 취득가의 50%를 빌릴 수 있어요(🏦 저당). 돈이 궁한 악마도 땅을 맡기고 나에게 빌리러 와요. 저당 잡힌 땅엔 누가 서도 이용료가 없고, 호텔·거래·경매도 안 돼요. 빌린 쪽이 파산하면 빌려준 쪽이 인수 수수료(취득가의 25%)를 내고 땅을 가져가요. 돈이 없으면 ⏳ 인수 대기로 두고 나중에 가져가도 돼요.</li>" +
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
+      "<li>🎲 <b>출발 순서</b>: 새 판을 시작하면 모두 주사위 1개를 굴려 높은 숫자부터 출발해요. 같은 숫자가 나오면 그 사람들만 다시 굴려 순위를 정해요.</li>" +
       "<li>🎒 <b>아이템</b>: 행운 카드로 🛡️ 이용료 면제권(2만 원 넘는 이용료를 자동으로 한 번 면제), 🚀 순간이동권(원하는 칸으로), 💵 월급 가불권을 얻어 최대 3개까지 보관해요.</li>" +
       "<li>😇 <b>역전 장치</b>: 순자산이 1등 악마의 45% 아래로 밀리면 한 판에 한 번 엔젤 투자자가 지분 투자를 제안해요(빚이 아니라 8라운드 동안 받는 이용료 30%를 나눠요). 2연패 이상이면 다음 판 처음 5라운드 동안 내는 이용료가 25% 할인돼요.</li>" +
       "<li>📊 <b>공시지가</b>: 8번 굴릴 때마다 동네별 시세가 −12%~+15% 움직여요(호재·재난 동네는 더 크게). 빈 땅 값과 이용료에 반영되고, 칸 이름 옆 ▲▼로 보여요.</li>" +
@@ -2886,6 +2950,7 @@
     var prev = G;
     G = fresh(prev, nd, prev && prev.mode); G.setup = false; if (FEE_GID) { G.gid = FEE_GID; FEE_GID = ""; }
     if (prev && prev.games === 0) G.games = 1;
+    G.needOrder = true;
     var lst = Number(LS.get("pp-town-lstreak") || 0);
     if (lst >= 2) { G.buff = { left: 5 }; setTimeout(function () { log("🍀", lst + "연패 위로 버프 · 처음 5라운드 동안 내가 내는 이용료 25% 할인"); toast("🍀 " + lst + "연패 위로 버프 · 처음 5라운드 이용료 −25%"); draw(); }, 1200); }
     log("🎲", (G.mode === "quick" ? "⚡ 빠른 판 · " : "") + (nd + 1) + "인전 시작! " + G.pl.slice(1).map(function (d) { return d.e + " " + d.n; }).join(", ") + "을 모두 파산시켜 봐요");
@@ -2935,6 +3000,7 @@
       return;
     }
     if (a === "pk_pay" && waitPick._r) { var rp = waitPick._r; waitPick._r = null; rp("pay"); return; }
+    if (a === "pk_oroll" && waitPick._r) { var ro = waitPick._r; waitPick._r = null; ro("roll"); return; }
     if (a.indexOf("pk_") === 0) { if (a === "pk_ok") { if (waitPick._r) { var r0 = waitPick._r; waitPick._r = null; r0("ok"); } return; } if (waitPick._r) { var rr = waitPick._r; waitPick._r = null; rr(a.slice(3)); } return; }
     if (a === "ofc") { var vv = parseInt(String((document.getElementById("tofr") || {}).value || "").replace(/[^0-9]/g, ""), 10) || 0; if (vv < 1000) { toast("금액을 적어 주세요"); return; } offer(vv); return; }
     if (a === "auc") { (async function () { if (busy) return; busy = true; var tt = await pickMyLand("경매에 붙일 땅을 골라요"); if (tt != null) { fsHide(); await auction(tt, me(), "내 땅 경매"); } else fsHide(); busy = false; draw(); })(); return; }
@@ -2950,7 +3016,7 @@
     if (/^mclm\d+$/.test(a)) { if (busy) return; if (payClaim(+a.slice(4))) { save(); draw(); } else toast("인수 수수료가 부족해요"); return; }
     if (a === "loanpay") { if (G.loan && me().cash >= G.loan.p) { repayLoan(false); save(); draw(); } else toast("원금을 갚을 돈이 부족해요"); return; }
     if (a === "newsok") { if (breaking._done) breaking._done(); return; }
-    if (a === "qclose") { var qd = document.getElementById("twq"); if (qd) qd.remove(); return; }
+    if (a === "qclose") { var qd = document.getElementById("twq"); if (qd) qd.remove(); if (G.needOrder) setTimeout(function () { orderCeremony(); }, 250); return; }
     if (a === "qmole") { var qd2 = document.getElementById("twq"); if (qd2) qd2.remove(); molePick(); return; }
     if (a === "resclose") { document.getElementById("twres").classList.remove("on"); return; }
     if (a === "resnew") { document.getElementById("twres").classList.remove("on"); toSetup(); return; }
@@ -3339,6 +3405,11 @@
     "#twfs.fs-angel{background:radial-gradient(120% 80% at 50% 0%,#3a3a7a,#0c1022 70%)}#twfs .fs-top.angel-top{background:#5a5ad6;box-shadow:0 3px 0 #3a3aa0}.angel-e{font-size:72px;text-align:center;animation:envb 1.6s ease-in-out infinite}",
     ".items{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}.items>b{font-size:12px;color:#c8d0e4}.itm{display:flex;align-items:center;gap:4px;border:0;border-radius:10px;background:#fff7d6;color:#3b2a00;font-size:16px;padding:5px 9px;box-shadow:0 2px 0 #c9a24a}.itm small{font-size:11px;font-weight:800}.itm:disabled{opacity:.75;box-shadow:none}",
     ".telel{display:flex;flex-wrap:wrap;gap:6px;max-height:50vh;overflow:auto}",
+    "#twfs.fs-order{background:radial-gradient(120% 80% at 50% 0%,#2a3a78,#0c1022 70%)}#twfs .fs-top.order-top{background:#2e7d4f;box-shadow:0 3px 0 #1b5a37}",
+    ".ord{display:flex;flex-direction:column;gap:8px;margin:10px 0}.ord-r{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:14px;padding:10px 12px;border-left:4px solid var(--pc);transition:background .3s}",
+    ".ord-r.me{background:rgba(24,160,88,.18)}.ord-r.tie{background:rgba(255,213,74,.18);animation:envb .6s}.ord-r.done{background:rgba(255,255,255,.14)}",
+    ".ord-av{font-size:26px}.ord-r b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ord-d{font-style:normal;font-size:38px;line-height:1;width:42px;text-align:center}.ord-d.pop{animation:dpop .3s}@keyframes dpop{50%{transform:scale(1.35)}}",
+    ".ord-r em{font-style:normal;font-size:12.5px;font-weight:800;color:#ffd54a;min-width:70px;text-align:right}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
