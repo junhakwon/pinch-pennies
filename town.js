@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v176"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v177"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -425,13 +425,39 @@
     log("📊", "공시지가 발표 · " + lines.map(function (x) { return GROUPS[x.g].name + " " + (x.d > 0 ? "▲" : "▼") + Math.abs(x.d) + "%"; }).join(", "));
     toast("📊 공시지가 발표 · " + GROUPS[top.g].name + " ▲" + top.d + "%" + (bot.d < 0 ? " · " + GROUPS[bot.g].name + " ▼" + Math.abs(bot.d) + "%" : ""));
   }
-  function price(i) { var t = TILES[i], ev = todayEvent(); return Math.round(t.p * mkt(t.g) * ((ev.priceMul || {})[t.g] || 1) * (ev.priceAll || 1) * newsMul(t.g, 0.7, 1.4) / 1000) * 1000; }
+  // 🃏 판 규칙 카드: 판마다 하나, 판 전체를 바꾸는 큰 규칙
+  var RULES = [
+    { id: "pay2", e: "💵", n: "월급 두 배", d: "모두 월급날 2배" },
+    { id: "build50", e: "🏗️", n: "건설 붐", d: "호텔 건설비 반값" },
+    { id: "rent15", e: "🔥", n: "화끈한 판", d: "모든 이용료 1.5배" },
+    { id: "sale30", e: "🏷️", n: "땅 바겐세일", d: "빈 땅 30% 할인" },
+    { id: "dbl5", e: "🎲", n: "더블 잭팟", d: "내가 더블 굴리면 +5만" },
+    { id: "myrent", e: "🐷", n: "내 땅 프리미엄", d: "내 땅 이용료 +30%" },
+    { id: "rich", e: "💰", n: "넉넉한 출발", d: "모두 시작 돈 +10만" },
+    { id: "poor", e: "🥶", n: "악마 보릿고개", d: "악마 시작 돈 −5만" },
+    { id: "hotelfast", e: "⚡", n: "번개 호텔", d: "같은 색 2곳만 있어도 호텔 가능" }
+  ];
+  function rule(id) { return G && G.rule === id; }
+  async function rulePick() {
+    var pool = RULES.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3), w0 = AUTO; AUTO = false;
+    function cards(open, pick) { return '<div class="rcards">' + pool.map(function (r, k) { return '<button class="rcd' + (open ? " open" : "") + (pick === k ? " pick" : "") + '" data-town="pk_r' + k + '"' + (open ? " disabled" : "") + '><div class="rcd-in"><div class="rcd-b">🃏</div><div class="rcd-f"><span>' + r.e + "</span><b>" + r.n + "</b><small>" + r.d + "</small></div></div></button>"; }).join("") + "</div>"; }
+    fsShow("rule", '<div class="fs-top rule-top"><b>🃏 이번 판 규칙 뽑기</b><span>카드 한 장을 골라요</span></div><div class="fs-body"><p class="fs-p">뒤집은 카드의 규칙이 <b>이번 판 내내</b> 적용돼요</p>' + cards(false) + "</div>");
+    var pk = await waitPick(), k = /^r\d$/.test(pk || "") ? +pk.slice(1) : 0, R = pool[k];
+    G.rule = R.id; sfx("dbl");
+    if (R.id === "rich") G.pl.forEach(function (P) { P.cash += 100000; });
+    if (R.id === "poor") G.pl.forEach(function (P, j) { if (j) P.cash -= 50000; });
+    var body = document.querySelector("#twfs .fs-body");
+    if (body) body.innerHTML = '<p class="fs-p">' + R.e + " <b>" + R.n + "</b> · " + R.d + "</p>" + cards(true, k) + '<p class="fs-p" style="opacity:.7;font-size:12.5px">다른 카드엔 이런 규칙이 있었어요</p><div class="fs-btns"><button class="primary" data-town="pk_ok">이 규칙으로 시작!</button></div>';
+    log("🃏", "이번 판 규칙 · " + R.e + " " + R.n + " (" + R.d + ")");
+    await waitPick(); fsHide(); AUTO = w0;
+  }
+  function price(i) { var t = TILES[i], ev = todayEvent(); return Math.round(t.p * (rule("sale30") ? 0.7 : 1) * mkt(t.g) * ((ev.priceMul || {})[t.g] || 1) * (ev.priceAll || 1) * newsMul(t.g, 0.7, 1.4) / 1000) * 1000; }
   // 📈 물가 상승: 이번 판에서 주사위를 굴릴 때마다 이용료·청구서가 4%씩 올라요 (판이 꼭 끝나도록)
   function infl() { var n = Math.max(0, (G.played || 0) - ((G.base || {}).played || 0)); return 1 + n * 0.04; }
   // 💵 월급: 이직·승진 카드로 내 월급 배율(sal)이 오를 수 있어요
-  function payday(p) { return Math.round((todayEvent().payday || PAYDAY) * ((p && p.sal) || 1) / 100) * 100; }
+  function payday(p) { return Math.round((todayEvent().payday || PAYDAY) * ((p && p.sal) || 1) * (rule("pay2") ? 2 : 1) / 100) * 100; }
   // 호텔 건설비 = 땅값의 2배 (만만치 않아요)
-  function buildCost(i) { return Math.round(TILES[i].p * HOTEL_COST * (todayEvent().buildMul || 1) / 1000) * 1000; }
+  function buildCost(i) { return Math.round(TILES[i].p * HOTEL_COST * (todayEvent().buildMul || 1) * (rule("build50") ? 0.5 : 1) / 1000) * 1000; }
   function groupTiles(g) { var r = []; TILES.forEach(function (t, i) { if (t.g === g) r.push(i); }); return r; }
   function groupFull(g, owner) { return groupTiles(g).every(function (i) { return G.own[i] && G.own[i].by === owner; }); }
   function rent(i) {
@@ -441,7 +467,8 @@
     var r = (o.lv ? t.p * HOTEL_RENT : t.p * 0.15 * (groupFull(t.g, o.by) ? MONO_MUL : 1)) * infl();
     r *= ((todayEvent().rentMul || {})[t.g] || 1) * (G.mode === "quick" ? 1.5 : 1) * mkt(t.g);
     if (o.lv && tod() === "night") r *= 1.1;
-    if (o.by > 0 && (G.tier || 0) >= 4) r *= 1.1;   // 👑 달인부터: 악마 땅 이용료 +10%   // 🌙 밤엔 호텔 야간 할증 10%
+    if (o.by > 0 && (G.tier || 0) >= 4) r *= 1.1;
+    if (rule("rent15")) r *= 1.5; if (rule("myrent") && o.by === 0) r *= 1.3;   // 👑 달인부터: 악마 땅 이용료 +10%   // 🌙 밤엔 호텔 야간 할증 10%
     return Math.round(r / 100) * 100;
   }
   // 🌗 실제 시간에 따라 보드가 새벽·낮·노을·밤으로 바뀌어요
@@ -451,8 +478,9 @@
   function buildable(owner) {
     var res = [];
     Object.keys(GROUPS).forEach(function (g) {
-      if (!groupFull(g, owner)) return;
-      groupTiles(g).forEach(function (i) { if (!G.own[i].lv && !mortOf(i)) res.push(i); });
+      var mineG = groupTiles(g).filter(function (i) { return G.own[i] && G.own[i].by === owner; });
+      if (!groupFull(g, owner) && !(rule("hotelfast") && mineG.length >= 2)) return;
+      mineG.forEach(function (i) { if (!G.own[i].lv && !mortOf(i)) res.push(i); });
     });
     return res;
   }
@@ -1820,7 +1848,7 @@
       }
       if (isMe) {
         log("🎲", "주사위 " + dd[0] + " + " + dd[1] + " = " + sum + (dbl ? " · 더블! 보너스 +1만 · 한 번 더 굴려요" : ""));
-        if (dbl) { p.cash += 10000; notify(10000, "더블 보너스"); arcade("DOUBLE!", "한 번 더 굴려요", "#ffd45c"); }
+        if (dbl) { var db = rule("dbl5") ? 50000 : 10000; p.cash += db; notify(db, "더블 보너스"); arcade("DOUBLE!", "한 번 더 굴려요", "#ffd45c"); }
       } else log(p.e, nm(p) + " 주사위 " + sum + (dbl ? " · 더블! 한 번 더" : ""));
       p.lastRoll = sum;
       await move(p, sum, !isMe); await land(p);
@@ -2261,6 +2289,7 @@
       fsShow("order", '<div class="fs-top order-top"><b>🎲 출발 순서 확정!</b><span>' + (final[0] === 0 ? "내가 1번!" : G.pl[final[0]].n + " 먼저") + '</span></div><div class="fs-body"><div class="ord">' + orderRowsHTML(st) + "</div>" +
         '<div class="fs-btns"><button class="primary" data-town="pk_ok">출발!</button></div></div>');
       sfx("hotel"); await waitPick(); fsHide();
+      if (!G.rule) await rulePick();
       var before = final.slice(0, final.indexOf(0));
       G.openSeq = before.length ? before : null;
     } finally { busy = false; AUTO = w0; save(); draw(); }
@@ -2637,7 +2666,7 @@
     var bld3 = V3D && !G.setup ? Object.keys(G.own).filter(function (i) { return G.own[i].lv; }).map(function (i) { var p0 = rc(+i), ow = G.pl[G.own[i].by]; return '<div class="bld3" style="grid-row:' + p0[0] + ";grid-column:" + p0[1] + ";--oc:" + (ow ? ow.c : "#888") + '" aria-hidden="true"><i class="htl">' + hotelSVG(TILES[i].g) + "</i><b></b></div>"; }).join("") : "";
     var board = '<div class="tw-stage' + (V3D ? " on" : "") + '"><div class="tw-board' + (trading || building ? " picking" : "") + '" role="list" aria-label="티끌 타운 게임판">' + TILES.map(function (t, i) { return tileHTML(i); }).join("") + bld3 + meMarker() + '<div class="tw-center">' + panelHTML() + "</div></div></div>";
     root.innerHTML = '<div class="tw-top"><button class="iconbtn" data-town="close" aria-label="닫기">' + XSVG + '</button><div><b>티끌 타운</b><small>' + (!G.setup && !G.over ? "🎲 " + ((G.played || 0) - ((G.base || {}).played || 0) + 1) + "라운드 · " : "") +
-      (G.setup ? "새 판 준비" : G.games + "번째 게임 · " + (G.nd + 1) + "인전" + (G.mode === "quick" ? " · ⚡빠른 판" : "")) + " · " + (G.wins || 0) + "승 " + (G.losses || 0) + "패" + (!G.setup && G.tier != null ? " · " + TIERS[G.tier].n.split(" ")[0] + " " + TIERS[G.tier].n.split(" ")[1] : "") + (!G.setup && G.lvT ? " · 👹 Lv." + devilLevel() + " " + G.lvT : "") + "</small></div>" +
+      (G.setup ? "새 판 준비" : G.games + "번째 게임 · " + (G.nd + 1) + "인전" + (G.mode === "quick" ? " · ⚡빠른 판" : "")) + " · " + (G.wins || 0) + "승 " + (G.losses || 0) + "패" + (!G.setup && G.tier != null ? " · " + TIERS[G.tier].n.split(" ")[0] + " " + TIERS[G.tier].n.split(" ")[1] : "") + (!G.setup && G.rule ? " · 🃏 " + RULES.filter(function (r) { return r.id === G.rule; }).map(function (r) { return r.e + r.n; })[0] : "") + (!G.setup && G.lvT ? " · 👹 Lv." + devilLevel() + " " + G.lvT : "") + "</small></div>" +
       '<div class="tw-tb"><button class="iconbtn sndb" data-town="snd" aria-pressed="' + SND + '" aria-label="효과음">' + (SND ? "🔊" : "🔇") + "</button>" + '<button class="iconbtn fastb' + (FAST ? " on" : "") + '" data-town="fast" aria-pressed="' + FAST + '" aria-label="빨리 감기">⏩</button><button class="iconbtn v3db' + (V3D ? " on" : "") + '" data-town="v3d" aria-pressed="' + V3D + '" aria-label="3D 보기">3D</button><button class="iconbtn" data-town="help" aria-label="규칙">?</button></div></div>' + newsHTML() + board + legendHTML() +
       '<div class="tw-earn">🎲 주사위 버는 법 · 무지출한 날 <b>20개</b> · 1만 원 이하 <b>10개</b> · 예산 지킨 날 <b>10개</b> · 1시간마다 <b>10개</b> 충전<br><span>지금까지 무지출 ' + rs.zero + "일 · 만 원 이하 " + rs.small + "일 · 시작 보너스 " + STARTER_ROLLS + "개 · 남은 주사위 " + rollsLeft() + "개</span></div>" +
       portfolioHTML() + shelfHTML() +
@@ -2811,6 +2840,7 @@
       "<li>🎒 <b>아이템</b>: 행운 카드로 🛡️ 이용료 면제권(2만 원 넘는 이용료를 자동으로 한 번 면제), 🚀 순간이동권(원하는 칸으로), 💵 월급 가불권을 얻어 최대 3개까지 보관해요.</li>" +
       "<li>😇 <b>역전 장치</b>: 순자산이 1등 악마의 45% 아래로 밀리면 한 판에 한 번 엔젤 투자자가 지분 투자를 제안해요(빚이 아니라 8라운드 동안 받는 이용료 30%를 나눠요). 2연패 이상이면 다음 판 처음 5라운드 동안 내는 이용료가 25% 할인돼요.</li>" +
       "<li>📊 <b>공시지가</b>: 8번 굴릴 때마다 동네별 시세가 −12%~+15% 움직여요(호재·재난 동네는 더 크게). 빈 땅 값과 이용료에 반영되고, 칸 이름 옆 ▲▼로 보여요.</li>" +
+      "<li>🃏 <b>판 규칙 카드</b>: 판을 시작할 때 엎어 둔 카드 3장 중 1장을 골라요. 월급 두 배, 건설 붐, 화끈한 판(이용료 1.5배), 땅 바겐세일, 더블 잭팟, 번개 호텔 등 그 판 내내 적용돼요.</li>" +
       "<li>🧩 <b>간단 모드</b>(기본): 땅 사기 → 이용료 → 호텔과 경매·행운 카드·천재지변만 남기고, 공시지가·청약·재산세·정기예금·엔젤·미션·아이템·저당 요청·맞교환 신청·호텔 유지비는 꺼요. 악마 성격도 처음부터 보여요. 화면 맨 아래 버튼으로 끄면 모든 규칙이 켜져요.</li>" +
       "<li>🪜 <b>난이도 단계</b>: 🌱 새싹 → 🐣 견습 → 🔨 숙련 → ⚔️ 고수 → 👑 달인 → 🐉 전설. 이기면 오르고 지면 조금 내려가요(점수 = 승 − 패×0.5). 단계가 오르면 악마가 영리해지고, 고수부터는 땅 1곳씩 들고 시작하고, 달인부터는 악마 땅 이용료 +10%, 전설에선 🐐 마스터마인드가 꼭 나와요.</li>" +
       "<li>🕵️ <b>성격 단서</b>: 악마가 성격다운 행동(허세형이 비싼 땅만 산다든지)을 세 번쯤 하면 \'○○형 같아요\' 추측이 떠요. 확실히 알려면 두더지에게!</li>" +
@@ -3905,6 +3935,11 @@
     ".tstrip span{display:flex;align-items:center;gap:3px;font-size:16px;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.05);opacity:.55;transition:all .25s;min-width:0}.tstrip span small{font-size:10.5px;font-weight:700;color:#1d2433;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px;display:none}.tstrip span.now small{display:inline}",
     ".tstrip span.now{opacity:1;background:#fff;box-shadow:0 0 0 2px var(--pc),0 3px 10px rgba(0,0,0,.18);transform:scale(1.12)}.tstrip span.out{opacity:.3;text-decoration:line-through}",
     ".ntip{font-size:12.5px;line-height:1.45;border-radius:10px;padding:7px 10px;margin:6px 0;background:#eef2f8;color:#2a3550;word-break:keep-all}.ntip.go{background:#e7f6ec;color:#0d5a2f}.ntip.warn{background:#fff4d6;color:#6a4a00}",
+    "#twfs.fs-rule{background:radial-gradient(120% 80% at 50% 0%,#4a2a7a,#0c1022 70%)}#twfs .fs-top.rule-top{background:#7b3fe4;box-shadow:0 3px 0 #4f22a0}",
+    ".rcards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;perspective:800px}.rcd{border:0;background:none;padding:0;height:150px;cursor:pointer}.rcd-in{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}.rcd.open .rcd-in{transform:rotateY(180deg)}",
+    ".rcd-b,.rcd-f{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.rcd-b{background:repeating-linear-gradient(45deg,#7b3fe4 0 8px,#6a2fd0 8px 16px);font-size:40px;box-shadow:0 0 0 3px #c9a6ff}",
+    ".rcd-f{transform:rotateY(180deg);background:#fff;color:#1d2433;padding:8px;text-align:center}.rcd-f span{font-size:30px}.rcd-f b{font-size:14px}.rcd-f small{font-size:11.5px;color:#5b6475;line-height:1.35;word-break:keep-all}",
+    ".rcd.open:not(.pick){opacity:.55}.rcd.pick .rcd-f{box-shadow:0 0 0 3px #ffd54a,0 0 20px rgba(255,213,74,.8)}.rcd:not(.open):active{transform:scale(.95)}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
