@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v144"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v145"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1834,6 +1834,7 @@
     } finally {
       G.debtMode = false; if (me().cash < 0 && !G.over) { liquidate(me()); if (me().cash < 0) bankrupt(me(), null); }
       G.turnOf = 0; busy = false;
+      missionTick();
       // 🧾 라운드 요약: 이번 한 바퀴 동안 누가 얼마나 벌고 잃었는지
       G.lastSum = G.pl.map(function (x, k) { var o = snap0[k] || { c: x.cash, l: 0, h: 0 }; return { k: k, dc: x.cash - o.c, dl: Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).length - o.l, dh: Object.keys(G.own).filter(function (i) { return G.own[i].by === k && G.own[i].lv; }).length - o.h, bust: x.out && !o.out }; });
       G.hist = G.hist || []; G.hist.push(G.pl.map(function (x) { return x.out ? 0 : Math.max(0, netWorth(x)); })); if (G.hist.length > 160) G.hist = G.hist.filter(function (x, k) { return k % 2 === 0; });
@@ -2197,6 +2198,36 @@
     return v ? '<div class="zbuff">🔥 진짜 무지출 ' + ZB_CACHE.d + "일 연속 · 내가 받는 이용료 <b>+" + v + "%</b></div>"
       : '<div class="zbuff off">🔥 진짜 무지출을 2일 연속하면 내가 받는 이용료가 올라가요 (하루 +5%, 최대 +25%)</div>';
   }
+  // 📋 판별 미션 3개: 이루면 주사위 보너스
+  var MISSIONS = [
+    { id: "land4", e: "📜", t: "땅 4곳 갖기", ok: function () { return Object.keys(G.own).filter(function (i) { return G.own[i].by === 0; }).length >= 4; } },
+    { id: "mono1", e: "🎨", t: "한 동네 독점하기", ok: function () { return Object.keys(GROUPS).some(function (g) { return groupFull(g, 0); }); } },
+    { id: "hotel2", e: "🏨", t: "호텔 2채 짓기", ok: function () { return Object.keys(G.own).filter(function (i) { return G.own[i].by === 0 && G.own[i].lv; }).length >= 2; } },
+    { id: "rent10", e: "💰", t: "이용료 10만 원 받기", ok: function () { return ((G.gs || {}).rin || 0) >= 100000; } },
+    { id: "haggle", e: "🤏", t: "흥정으로 1만 원 이득", ok: function () { return ((G.gs || {}).haggle || 0) >= 10000; } },
+    { id: "cash30", e: "💵", t: "현금 30만 원 모으기", ok: function () { return me().cash >= 300000; } },
+    { id: "boom", e: "📈", t: "호재 동네 땅 갖기", ok: function () { return Object.keys(G.own).some(function (i) { var d = disOn(TILES[i].g); return G.own[i].by === 0 && d && d.kind === "good"; }); } },
+    { id: "mktup", e: "📊", t: "시세 ▲ 동네 땅 갖기", ok: function () { return Object.keys(G.own).some(function (i) { return G.own[i].by === 0 && mkt(TILES[i].g) >= 1.05; }); } },
+    { id: "kill1", e: "💀", t: "악마 1명 파산시키기", ok: function () { return G.pl.some(function (p, k) { return k > 0 && p.out; }); } },
+    { id: "swap1", e: "🔄", t: "맞교환 1번 성사", ok: function () { return ((G.gs || {}).swaps || 0) >= 1; } },
+    { id: "nodebt", e: "🧘", t: "빚 없이 20번 굴리기", ok: function () { return !G.loan && !Object.keys(G.mort || {}).some(function (i) { return G.mort[i].b === 0; }) && (G.played || 0) - ((G.base || {}).played || 0) >= 20; } }
+  ];
+  var MISSION_DICE = 20;
+  function missionTick() {
+    if (!G.mis || G.over || G.setup) return;
+    G.mis.forEach(function (m) {
+      if (m.done) return; var d = MISSIONS.filter(function (x) { return x.id === m.id; })[0];
+      if (d && d.ok()) { m.done = 1; G.extra = (G.extra || 0) + MISSION_DICE; log("📋", "미션 완료! " + d.e + " " + d.t + " · 주사위 +" + MISSION_DICE); toast("📋 미션 완료! " + d.e + " " + d.t + " · 🎲 +" + MISSION_DICE); burst([d.e, "📋", "🎲"]); sfx("coin");
+        if (G.mis.every(function (x) { return x.done; })) { G.extra += MISSION_DICE; log("🏅", "미션 3개 모두 완료! 보너스 주사위 +" + MISSION_DICE); setTimeout(function () { toast("🏅 미션 올클리어! 🎲 +" + MISSION_DICE + " 추가"); }, 1500); } }
+    });
+  }
+  function missionHTML() {
+    if (!G.mis || G.setup || G.over) return "";
+    return '<div class="mis"><b>📋 이번 판 미션 <small>하나당 🎲 ' + MISSION_DICE + "</small></b>" + G.mis.map(function (m) {
+      var d = MISSIONS.filter(function (x) { return x.id === m.id; })[0]; if (!d) return "";
+      return '<span class="' + (m.done ? "ok" : "") + '">' + (m.done ? "✅" : d.e) + " " + d.t + "</span>";
+    }).join("") + "</div>";
+  }
   function roundSumHTML() {
     var S = G.lastSum; if (!S || busy || G.over || G.setup) return "";
     var rows = S.filter(function (r) { return r.dc || r.dl || r.dh || r.bust; });
@@ -2268,7 +2299,7 @@
         (G.loan ? '<div class="loanbar' + (G.loan.left <= 3 ? " urgent" : "") + '">' + (G.loan.left <= 3 ? "⏰ 만기 " + G.loan.left + "턴! 원금 " + short(G.loan.p) + "원" + (me().cash < G.loan.p ? " · " + short(G.loan.p - me().cash) + "원 부족" : " · 준비 완료") : "🦈 대출 " + short(G.loan.p) + "원 · 이자 매 턴 " + short(G.loan.p * (G.loan.r || LOAN_RATE)) + "원 · " + G.loan.left + "턴 남음") + ' <button data-town="loanpay">갚기</button></div>' : "") +
         '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +" + CHARGE_PER : "") + "</span></div>";
     }
-    h += zeroBuffHTML() + itemsHTML() + roundSumHTML();
+    h += missionHTML() + zeroBuffHTML() + itemsHTML() + roundSumHTML();
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
   }
@@ -2416,6 +2447,7 @@
       "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
       "<li>🏦 <b>저당 대출</b>: 내 땅을 담보로 악마에게 취득가의 50%를 빌릴 수 있어요(🏦 저당). 돈이 궁한 악마도 땅을 맡기고 나에게 빌리러 와요. 저당 잡힌 땅엔 누가 서도 이용료가 없고, 호텔·거래·경매도 안 돼요. 빌린 쪽이 파산하면 빌려준 쪽이 인수 수수료(취득가의 25%)를 내고 땅을 가져가요. 돈이 없으면 ⏳ 인수 대기로 두고 나중에 가져가도 돼요.</li>" +
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
+      "<li>📋 <b>판별 미션</b>: 판마다 미션 3개가 주어져요(땅 4곳, 독점, 호텔 2채, 흥정, 맞교환 등). 하나 이룰 때마다 🎲 20개, 셋 다 이루면 20개 더!</li>" +
       "<li>🔥 <b>무지출 버프</b>: 진짜로 무지출을 2일 이상 이어 가면 게임에서 내가 받는 이용료가 하루당 5%씩(최대 25%) 올라가요.</li>" +
       "<li>🎲 <b>출발 순서</b>: 새 판을 시작하면 모두 주사위 1개를 굴려 높은 숫자부터 출발해요. 같은 숫자가 나오면 그 사람들만 다시 굴려 순위를 정해요.</li>" +
       "<li>🎒 <b>아이템</b>: 행운 카드로 🛡️ 이용료 면제권(2만 원 넘는 이용료를 자동으로 한 번 면제), 🚀 순간이동권(원하는 칸으로), 💵 월급 가불권을 얻어 최대 3개까지 보관해요.</li>" +
@@ -2984,6 +3016,7 @@
     G = fresh(prev, nd, prev && prev.mode); G.setup = false; if (FEE_GID) { G.gid = FEE_GID; FEE_GID = ""; }
     if (prev && prev.games === 0) G.games = 1;
     G.needOrder = true;
+    G.mis = MISSIONS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3).map(function (m) { return { id: m.id }; });
     var lst = Number(LS.get("pp-town-lstreak") || 0);
     if (lst >= 2) { G.buff = { left: 5 }; setTimeout(function () { log("🍀", lst + "연패 위로 버프 · 처음 5라운드 동안 내가 내는 이용료 25% 할인"); toast("🍀 " + lst + "연패 위로 버프 · 처음 5라운드 이용료 −25%"); draw(); }, 1200); }
     log("🎲", (G.mode === "quick" ? "⚡ 빠른 판 · " : "") + (nd + 1) + "인전 시작! " + G.pl.slice(1).map(function (d) { return d.e + " " + d.n; }).join(", ") + "을 모두 파산시켜 봐요");
@@ -3436,7 +3469,7 @@
     ".rsum{background:rgba(255,255,255,.92);color:#1d2433;border-radius:12px;padding:8px 10px;margin:6px 0;font-size:12px}.rsum>b{display:block;font-size:12px;color:#5b6475;margin-bottom:3px}",
     ".rsum div{display:flex;align-items:center;gap:6px;padding:2px 0}.rsum div span{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%}.rsum div em{flex:1;font-style:normal;font-size:11px;color:#6b7486;text-align:right}.rsum div b{min-width:54px;text-align:right;font-variant-numeric:tabular-nums}.rsum .up{color:#12a150}.rsum .dn{color:#e0453a}.rsum div.me span{color:#18a058}",
     "#twfs.fs-angel{background:radial-gradient(120% 80% at 50% 0%,#3a3a7a,#0c1022 70%)}#twfs .fs-top.angel-top{background:#5a5ad6;box-shadow:0 3px 0 #3a3aa0}.angel-e{font-size:72px;text-align:center;animation:envb 1.6s ease-in-out infinite}",
-    ".items{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}.items>b{font-size:12px;color:#c8d0e4}.itm{display:flex;align-items:center;gap:4px;border:0;border-radius:10px;background:#fff7d6;color:#3b2a00;font-size:16px;padding:5px 9px;box-shadow:0 2px 0 #c9a24a}.itm small{font-size:11px;font-weight:800}.itm:disabled{opacity:.75;box-shadow:none}",
+    ".items{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}.items>b{font-size:12px;color:#5b6475}.itm{display:flex;align-items:center;gap:4px;border:0;border-radius:10px;background:#fff7d6;color:#3b2a00;font-size:16px;padding:5px 9px;box-shadow:0 2px 0 #c9a24a}.itm small{font-size:11px;font-weight:800}.itm:disabled{opacity:.75;box-shadow:none}",
     ".telel{display:flex;flex-wrap:wrap;gap:6px;max-height:50vh;overflow:auto}",
     "#twfs.fs-order{background:radial-gradient(120% 80% at 50% 0%,#2a3a78,#0c1022 70%)}#twfs .fs-top.order-top{background:#2e7d4f;box-shadow:0 3px 0 #1b5a37}",
     ".ord{display:flex;flex-direction:column;gap:8px;margin:10px 0}.ord-r{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:14px;padding:10px 12px;border-left:4px solid var(--pc);transition:background .3s}",
@@ -3446,7 +3479,9 @@
     ".pl .av .ordn{position:absolute;left:-5px;top:-5px;font-style:normal;font-size:10px;font-weight:900;line-height:16px;width:16px;height:16px;border-radius:50%;background:#1f2a44;color:#ffd54a;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}",
     ".risk{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;border-radius:10px;padding:5px 10px;margin:5px 0;font-size:12px;font-weight:700;background:#eef2f8;color:#2a3550}.risk b{font-size:14px}.risk small{font-size:11px;font-weight:600;opacity:.8}",
     ".risk.mid{background:#fff4d6;color:#6a4a00}.risk.hi{background:#ffe1e1;color:#a32020}.risk.safe{background:#e7f6ec;color:#0d5a2f;justify-content:center}",
-    ".zbuff{font-size:12px;font-weight:700;border-radius:10px;padding:5px 10px;margin:5px 0;background:linear-gradient(90deg,#ff7a45,#ffb300);color:#fff;text-align:center}.zbuff b{font-size:14px}.zbuff.off{background:rgba(255,255,255,.1);color:#c8d0e4;font-weight:600;font-size:11px}",
+    ".zbuff{font-size:12px;font-weight:700;border-radius:10px;padding:5px 10px;margin:5px 0;background:linear-gradient(90deg,#ff7a45,#ffb300);color:#fff;text-align:center}.zbuff b{font-size:14px}.zbuff.off{background:#f1f3f8;color:#5b6475;font-weight:600;font-size:11px}",
+    ".mis{display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:#fff8e6;border-radius:10px;padding:6px 8px;margin:5px 0}.mis>b{width:100%;font-size:12px;color:#8a5a00}.mis>b small{font-weight:600;color:#a08a5a;font-size:10.5px;margin-left:4px}",
+    ".mis span{font-size:11.5px;font-weight:700;background:#fff;color:#3b2a00;box-shadow:inset 0 0 0 1px #f0dca8;border-radius:999px;padding:3px 8px}.mis span.ok{background:#18a058;color:#fff;text-decoration:line-through;text-decoration-thickness:1.5px}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
