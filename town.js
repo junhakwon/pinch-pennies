@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v173"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v174"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -2408,6 +2408,22 @@
   // 📋 지난 턴에 일어난 일: 이번 턴 기록만 순서대로, 돈이 오간 줄은 금액을 크게, 나와 관련된 줄은 강조
   var DIGEST_SKIP = /오늘의 동네 소식|단서|실력|난이도|등급|같은 돈|청약에 아무도|미션|무지출 연속 버프|침착하게 거절/;
   // ➡️ 차례 띠: 출발 순서대로, 지금 움직이는 사람을 크게
+  // 💡 지금 할 일: 상황에 맞는 한 줄 (간단 모드)
+  function nextTipHTML() {
+    var M = me(); if (G.setup || G.over || M.out || G.needOrder) return "";
+    var tip, cls = "";
+    var nb = buildable(0);
+    if (nb.length) { var i0 = nb[0]; tip = "🏨 <b>호텔을 지을 수 있어요!</b> 위 🏨 버튼 · " + TILES[i0].n + " 이용료 " + short(rent(i0)) + " → 약 " + short(Math.round(TILES[i0].p * HOTEL_RENT * infl() / 1000) * 1000) + "원"; cls = "go"; }
+    else {
+      var mineNear = null, foeNear = null;
+      TILES.forEach(function (t, i) { if (t.t !== "p" || G.own[i]) return; var nm0 = nearMono(i); if (!nm0) return; if (nm0.k === 0 && !mineNear) mineNear = i; else if (nm0.k > 0 && !foeNear) foeNear = { i: i, k: nm0.k }; });
+      if (mineNear != null) { tip = "🎯 <b>" + TILES[mineNear].n + "</b>만 사면 " + GROUPS[TILES[mineNear].g].name + " 독점! 그 칸에 서면 꼭 사요"; cls = "go"; }
+      else if (foeNear) { tip = "⚠️ " + esc(G.pl[foeNear.k].n) + "이 <b>" + TILES[foeNear.i].n + "</b>만 사면 독점 · 내가 먼저 서면 사서 막아요"; cls = "warn"; }
+      else if (M.cash < 50000) { tip = "💸 현금이 얇아요 (" + short(M.cash) + "원) · 비싼 땅은 쉬어 가요"; cls = "warn"; }
+      else tip = "🎲 굴려서 빈 땅을 사 모아요 · <b>같은 색을 다 모으면</b> 호텔을 지을 수 있어요";
+    }
+    return '<div class="ntip ' + cls + '">' + tip + "</div>";
+  }
   function turnStripHTML() {
     if (G.setup || G.over || !G.order) return "";
     var cur = busy ? G.turnOf : 0;
@@ -2485,7 +2501,7 @@
       h += '<div class="tw-roll"><span id="twdie" class="die' + (G.goldR != null && G.goldR === (G.myRolls || 0) ? " golden" : "") + '">' + (dice[0] ? diePair(dice[0], dice[1]) : dieSVG(5)) + "</span>" +
         (AUTO ? '<button class="primary autoon" data-town="autooff">⏸ 자동 멈추기 · ' + left + "개</button>"
           : '<button class="primary" data-town="roll"' + (left && !busy ? "" : " disabled") + ">" + (busy ? "진행 중…" : left ? "굴리기 · " + left + "개" : "주사위 없음") + "</button>") +
-        "</div>" + (!busy && !AUTO ? riskHTML() : "") +
+        "</div>" + (!busy && !AUTO ? (SIMPLE() ? nextTipHTML() : riskHTML()) : "") +
         (!AUTO && !busy ? '<div class="tw-acts">' +
           (left > 1 ? '<button class="act a-auto" data-town="autoon">🔁 자동</button>' : "") +
           (left > 1 ? '<button class="act a-abuy' + (LS.get("pp-town-autobuy") === "1" ? " on" : "") + '" data-town="autobuy">🛒 자동구매 ' + (LS.get("pp-town-autobuy") === "1" ? "ON" : "OFF") + "</button>" : "") +
@@ -2656,8 +2672,8 @@
     var power = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0 && !mortOf(i); }).reduce(function (a, i) { return a + rent(+i); }, 0);
     setTimeout(function () { nwMilestone(now); }, 50);
     return '<div class="nwhud"><div><small>💎 내 순자산</small><b>' + short(now) + '원</b>' + ((G.inStreak || 0) >= 2 ? '<small class="pw strk">🔥 수입 ' + G.inStreak + "라운드 연속" + (STREAK_BONUS[G.inStreak + 1] ? " · 다음 라운드 보너스 +" + short(STREAK_BONUS[G.inStreak + 1]) : "") + "</small>" : "") +
-      potHint() +
-      (power || (G.gs || {}).rin ? '<small class="pw">' + (power ? "⚡ 임대 파워 " + short(power) + "원" : "") + ((G.gs || {}).rin ? (power ? " · " : "") + "🪙 누적 수입 " + short(G.gs.rin) + "원" : "") + "</small>" : "") + "</div>" +
+      (SIMPLE() ? "" : potHint()) +
+      (!SIMPLE() && (power || (G.gs || {}).rin) ? '<small class="pw">' + (power ? "⚡ 임대 파워 " + short(power) + "원" : "") + ((G.gs || {}).rin ? (power ? " · " : "") + "🪙 누적 수입 " + short(G.gs.rin) + "원" : "") + "</small>" : "") + "</div>" +
       (d ? '<em class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "▲ +" : "▼ −") + short(Math.abs(d)) + "</em>" : "<em>지난 라운드 그대로</em>") +
       (line ? '<svg viewBox="0 0 ' + W + " " + H + '" class="spark" preserveAspectRatio="none"><polyline points="' + line + '" fill="none" stroke="' + (up ? "#12a150" : "#e0453a") + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>' : "") + "</div>";
   }
@@ -3884,6 +3900,7 @@
     ".tstrip{display:flex;align-items:center;justify-content:center;gap:3px;margin:0 0 6px;flex-wrap:nowrap;overflow:hidden}.tstrip i{font-style:normal;color:#9aa3b5;font-size:12px}",
     ".tstrip span{display:flex;align-items:center;gap:3px;font-size:16px;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.05);opacity:.55;transition:all .25s;min-width:0}.tstrip span small{font-size:10.5px;font-weight:700;color:#1d2433;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:54px}",
     ".tstrip span.now{opacity:1;background:#fff;box-shadow:0 0 0 2px var(--pc),0 3px 10px rgba(0,0,0,.18);transform:scale(1.12)}.tstrip span.out{opacity:.3;text-decoration:line-through}",
+    ".ntip{font-size:12.5px;line-height:1.45;border-radius:10px;padding:7px 10px;margin:6px 0;background:#eef2f8;color:#2a3550;word-break:keep-all}.ntip.go{background:#e7f6ec;color:#0d5a2f}.ntip.warn{background:#fff4d6;color:#6a4a00}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
