@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v174"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v175"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1462,7 +1462,10 @@
     return SAYS[idx] || SAYS[0];
   }
   // 💬 악마 말풍선: 악마 색 테두리의 하얀 말풍선에 또렷한 글씨로 보여줘요
+  var SAY_AT = 0;
   function sayText(p, text) {
+    if (SIMPLE() && Date.now() - SAY_AT < 2500) return;   // 간단 모드: 말풍선은 2.5초에 하나만
+    SAY_AT = Date.now();
     sfx("say");
     var box = document.getElementById("twsay");
     if (!box || !open) return;
@@ -2566,6 +2569,7 @@
       (mine.length ? '<div class="deeds">' + mine.map(function (i) { return deedHTML(i); }).join("") + '</div><div class="pf-note">권리증은 보기 전용이에요 · 저당·급매는 돈이 모자랄 때 뜨는 메뉴에서 골라요</div>' : "") + "</div>";
   }
   function legendHTML() {
+    if (SIMPLE()) return "";
     if (G.setup) return "";
     return '<div class="tw-legend">' + G.pl.map(function (p, k) {
       var n = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).length;
