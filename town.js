@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v177"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v178"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -106,6 +106,23 @@
   // 내 말: 짠테크 소품 중에서 골라요
   var TOKENS = [["🐷", "돼지저금통"], ["🪙", "동전"], ["🧦", "비상금 양말"], ["🍱", "도시락"], ["🚲", "자전거"], ["🦔", "짠돌이 고슴도치"], ["🐢", "느림보 거북이"], ["🧮", "주판"]];
 
+  // 🐷 해금 말: 하면서 모으는 특별한 말 (조건 · 설명)
+  var XTOK = [
+    ["🦄", "유니콘", function () { return (G.wins || 0) >= 3; }, "3승 하면 열려요"],
+    ["🔥", "불꽃", function () { return Number(LS.get("pp-town-beststreak") || 0) >= 3; }, "3연승 하면 열려요"],
+    ["🐉", "용", function () { return tierOf(G) >= 2; }, "🔨 숙련 단계가 되면 열려요"],
+    ["🎰", "슬롯머신", function () { return LS.get("pp-town-jp") === "1"; }, "저금통 잭팟을 받으면 열려요"],
+    ["🚀", "로켓", function () { return Object.keys(G.ach || {}).length >= 10; }, "업적 10개를 모으면 열려요"],
+    ["💎", "다이아몬드", function () { return LS.get("pp-town-nw5m") === "1"; }, "순자산 500만을 넘기면 열려요"],
+    ["🐐", "황금 염소", function () { return !!(G.ach || {}).goat; }, "🐐 마스터마인드를 이기면 열려요"],
+    ["👑", "왕관", function () { return (G.wins || 0) >= 10; }, "10승 하면 열려요"]
+  ];
+  function tokLocked(x) { return XTOK.indexOf(x) >= 0 && !x[2](); }
+  function tokCheck() {   // 새로 열린 말이 있으면 축하
+    var got = JSON.parse(LS.get("pp-town-xtok") || "[]");
+    XTOK.forEach(function (x) { if (x[2]() && got.indexOf(x[0]) < 0) { got.push(x[0]); setTimeout(function () { arcade("새 말 해금!", x[0] + " " + x[1] + " · 새 판에서 골라요", "#c9a6ff"); burst([x[0], "✨", "🎉"]); }, 2200); log("🔓", "새 말 해금! " + x[0] + " " + x[1]); } });
+    LS.set("pp-town-xtok", JSON.stringify(got));
+  }
   var ME_CARDS = [
     ["☕", "텀블러 할인 받았어요", 5000], ["📺", "안 쓰는 구독 해지 성공", 14900], ["📦", "중고로 팔았어요", 50000],
     ["🚶", "택시 대신 걸었어요", 12000], ["🍱", "도시락 싸 왔어요", 9000], ["💳", "포인트가 쌓였어요", 8000],
@@ -1277,7 +1294,7 @@
   // 📰 티끌 일보 호외: 판이 끝나면 이번 판 사건으로 신문 1면을 만들어요
   function paperData() {
     var g = G.gs || {}, hl = G.hl || [], win = G.over === "win", tok = G.tok || "🐷";
-    var tname = (TOKENS.filter(function (x) { return x[0] === tok; })[0] || TOKENS[0])[1];
+    var tname = (TOKENS.concat(XTOK).filter(function (x) { return x[0] === tok; })[0] || TOKENS[0])[1];
     function find(re) { for (var k = hl.length - 1; k >= 0; k--) if (re.test(hl[k][1])) return hl[k][1]; return null; }
     function who(m) { var P = G.pl.slice(1).filter(function (p) { return m.indexOf(p.n) >= 0; })[0]; return P ? P.e + " " + P.n : "악마"; }
     var H = [], L = allyLeader(), dead = G.pl.slice(1).filter(function (p) { return p.out; });
@@ -1363,7 +1380,7 @@
       if (win) { G.extra = (G.extra || 0) + WIN_DICE; setTimeout(fireworks, 300); }
       G.resQ = win ? pickQ(RICH_Q) : pickQ(LOSE_Q); G.resTip = win ? "" : pickQ(RAINY);
       var tNew = tierOf(G); G.tierMsg = tNew > (G.tier || 0) ? "⬆️ 난이도 승급! " + TIERS[G.tier || 0].n + " → " + TIERS[tNew].n : tNew < (G.tier || 0) ? "⬇️ 난이도 조정 " + TIERS[G.tier || 0].n + " → " + TIERS[tNew].n + " · 다음 판은 조금 쉬워요" : "🪜 난이도 " + TIERS[tNew].n + (tNew < TIERS.length - 1 ? " · 다음 단계까지 승 " + Math.max(1, Math.ceil(TIERS[tNew + 1].r - ratingOf(G))) + "번" : " · 최고 단계!");
-      hallAdd(win, n); save();
+      hallAdd(win, n); save(); tokCheck();
     }
     var st = Number(LS.get("pp-town-streak") || 0), best = Number(LS.get("pp-town-beststreak") || 0), mot;
     if (win) mot = ["🏆 <b>" + st + "연승</b> 중" + (best > st ? " · 최고 " + best + "연승" : st > 1 ? " · 최고 기록!" : ""), "🎲 승리 보너스 <b>+" + WIN_DICE + "개</b> 충전 완료", "👹 이번 판 「" + esc(G.lvT || "") + "」 격파! 다음 판 악마들은 <b>Lv." + devilLevel() + "</b> · 새 칭호를 달고 더 세져서 돌아와요. " + (st + 1) + "연승, 가 볼까요?"];
@@ -1727,7 +1744,7 @@
       var pot = G.pot || 0;
       if (pot > 0) {
         p.cash += pot; G.pot = 0; log("🐷", nm(p) + " 한강공원에서 티끌 저금통 잭팟 " + won(pot) + "!");
-        if (isMe) { notify(pot, "티끌 저금통 잭팟"); jackpotFx(pot); } else { say(p); toast("😱 " + p.n + "이 저금통 " + won(pot) + "을 털어 갔어요!"); }
+        if (isMe) { LS.set("pp-town-jp", "1"); notify(pot, "티끌 저금통 잭팟"); jackpotFx(pot); } else { say(p); toast("😱 " + p.n + "이 저금통 " + won(pot) + "을 털어 갔어요!"); }
       } else log("🌳", nm(p) + " 한강공원에서 쉬어요");
     }
     draw();
@@ -2497,9 +2514,9 @@
   function panelHTML() {
     var left = rollsLeft(), h = nwHUD() + turnStripHTML() + playersHTML();
     if (G.setup) {
-      var cur = G.tok || "🐷", tname = (TOKENS.filter(function (x) { return x[0] === cur; })[0] || TOKENS[0])[1];
+      var cur = G.tok || "🐷", tname = (TOKENS.concat(XTOK).filter(function (x) { return x[0] === cur; })[0] || TOKENS[0])[1];
       return '<div class="tw-setup"><b>1. 내 말 고르기</b><small>' + cur + " " + tname + '</small><div class="tok-grid">' +
-        TOKENS.map(function (x) { return '<button class="tokb' + (x[0] === cur ? " on" : "") + '" data-town="tok' + x[0] + '" aria-label="' + x[1] + '" aria-pressed="' + (x[0] === cur) + '">' + x[0] + "</button>"; }).join("") +
+        TOKENS.concat(XTOK).map(function (x) { var lk = tokLocked(x); if (lk) return '<button class="tokb lock" data-town="toklock' + XTOK.indexOf(x) + '" aria-label="잠김: ' + x[1] + '"><span>' + x[0] + "</span><i>🔒</i></button>"; return '<button class="tokb' + (x[0] === cur ? " on" : "") + '" data-town="tok' + x[0] + '" aria-label="' + x[1] + '" aria-pressed="' + (x[0] === cur) + '">' + x[0] + "</button>"; }).join("") +
         '</div><b style="margin-top:6px">2. 판 길이</b><div class="seg2"><button class="' + (G.mode !== "quick" ? "on" : "") + '" data-town="mnormal">🗓️ 보통<small>느긋하게 · 하루 이틀</small></button><button class="' + (G.mode === "quick" ? "on" : "") + '" data-town="mquick">⚡ 빠른 판<small>한나절 · 임대료 1.5배</small></button></div>' +
         '<b style="margin-top:6px">3. 몇 명이서 할까요?</b>' +
         '<div class="tw-btns"><button class="primary" data-town="n2">3인전<br><small>' + cur + ' vs ❓ ❓</small></button><button class="primary" data-town="n3">4인전<br><small>' + cur + " vs ❓ ❓ ❓</small></button></div></div>";
@@ -2722,7 +2739,7 @@
     var top = G.nwMs; while (top < NW_MS.length && now >= NW_MS[top]) top++;
     if (top > G.nwMs + 1) G.nwMs = top - 1;   // 한꺼번에 여러 단계를 넘으면 가장 높은 것만 축하해요
     while (G.nwMs < NW_MS.length && now >= NW_MS[G.nwMs]) {
-      var m = NW_MS[G.nwMs]; G.nwMs++;
+      var m = NW_MS[G.nwMs]; G.nwMs++; if (m >= 5000000) LS.set("pp-town-nw5m", "1");
       log("🎉", "순자산 " + short(m) + "원 돌파!");
       (function (m) { setTimeout(function () { arcade(short(m) + " 돌파!", "💎 순자산 " + short(m) + "원을 넘었어요", "#5cf09a"); burst(["💎", "💰", "🎉", "✨"]); if (SND && !reduced()) [523, 659, 784, 1047, 1319].forEach(function (f, k) { tone(f, 0.14, "triangle", 0.11, k * 0.07); }); buzz([20, 30, 20, 30, 40]); }, 400); })(m);
       save();
@@ -3543,6 +3560,7 @@
     if (a === "mnormal" || a === "mquick") { G.mode = a === "mquick" ? "quick" : "normal"; save(); draw(); return; }
     if (a === "snd") { SND = !SND; LS.set("pp-town-sound", SND ? "1" : "0"); draw(); if (SND) sfx("coin"); return; }
     if (a === "fast") { FAST = !FAST; LS.set("pp-town-fast", FAST ? "1" : "0"); draw(); toast(FAST ? "⏩ 빨리 감기 켰어요" : "▶️ 보통 속도로 돌아왔어요"); return; }
+    if (/^toklock\d+$/.test(a)) { var xt = XTOK[+a.slice(7)]; toast("🔒 " + xt[0] + " " + xt[1] + " · " + xt[3]); return; }
     if (a.indexOf("tok") === 0) { G.tok = a.slice(3); save(); draw(); buzz(10); return; }
     if (a === "n2" || a === "n3") { if (BOOT.demo) startGame(a === "n2" ? 2 : 3); else feeGate(a === "n2" ? 2 : 3); return; }
     if ((a === "yes" || a === "no") && pendingResolve) { var r = pendingResolve; pendingResolve = null; G.pending = null; r(a === "yes"); return; }
@@ -3940,6 +3958,7 @@
     ".rcd-b,.rcd-f{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.rcd-b{background:repeating-linear-gradient(45deg,#7b3fe4 0 8px,#6a2fd0 8px 16px);font-size:40px;box-shadow:0 0 0 3px #c9a6ff}",
     ".rcd-f{transform:rotateY(180deg);background:#fff;color:#1d2433;padding:8px;text-align:center}.rcd-f span{font-size:30px}.rcd-f b{font-size:14px}.rcd-f small{font-size:11.5px;color:#5b6475;line-height:1.35;word-break:keep-all}",
     ".rcd.open:not(.pick){opacity:.55}.rcd.pick .rcd-f{box-shadow:0 0 0 3px #ffd54a,0 0 20px rgba(255,213,74,.8)}.rcd:not(.open):active{transform:scale(.95)}",
+    ".tokb.lock{position:relative;opacity:.45;filter:grayscale(1)}.tokb.lock i{position:absolute;right:2px;bottom:0;font-style:normal;font-size:12px;filter:none}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
