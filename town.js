@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v132"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v133"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1861,6 +1861,14 @@
     setTimeout(function () { if (d.parentNode) d.remove(); }, 2900);
   }
   var SP_BG = { go: "#d9f6e2", jail: "#ffe1dc", bank: "#dce8ff", rest: "#e3f6e9", chance: "#fff3c4", bill: "#ffe4ef", night: "#ebe5ff" };
+  function nearMono(i) {
+    var g = TILES[i].g, tl = groupTiles(g), o = G.own[i];
+    for (var k = 0; k < G.pl.length; k++) {
+      if (G.pl[k].out || (o && o.by === k)) continue;
+      if (tl.every(function (x) { return x === i || (G.own[x] && G.own[x].by === k); })) return { k: k };
+    }
+    return null;
+  }
   function tileHTML(i) {
     var t = TILES[i], p = rc(i), o = G.own[i], corner = CORNERS.indexOf(i) >= 0, owner = o ? G.pl[o.by] : null, cb = building && buildable(0).indexOf(i) >= 0;
     var ct = trading && o && o.by > 0 && !o.lv && !(G.tradeBlock && G.tradeBlock[i] === (G.played || 0));
@@ -1869,9 +1877,14 @@
     var style = "grid-row:" + p[0] + ";grid-column:" + p[1] + (t.g ? ";--gc:" + GROUPS[t.g].c : ";--sb:" + (SP_BG[t.t] || "#f7f4ec")) + (owner ? ";--oc:" + owner.c : "");
     var full = o && groupFull(t.g, o.by), mg = mortOf(i), cl = !o && claimOf(i);
     if (mg) cls += " mort"; if (cl) cls += " claimed";
+    // 🎯 독점 임박: 이 땅만 있으면 누군가 독점이 돼요 (내 기회면 초록, 악마 위협이면 빨강)
+    var near = t.t === "p" && !G.setup ? nearMono(i) : null;
+    if (near) { cls += near.k === 0 ? " nearme" : " neardv"; style += ";--nc:" + G.pl[near.k].c; }
+    var nearBadge = near ? '<i class="nearb">' + (near.k === 0 ? "🎯 독점!" : "⚠️ " + G.pl[near.k].e) + "</i>" : "";
     var body = t.t === "p"
       ? '<div class="th">' + (full ? "★" : "") + t.n + '</div><div class="tbd">' + (owner ? '<span class="ol">' + owner.e + (o.by === 0 ? "내 땅" : owner.n) + "</span>" : "") +
         '<span class="tp">' + (o && o.lv ? '<i class="lvc htl" aria-label="' + bldName(t.g) + '">' + hotelSVG(t.g) + "</i>" : "") + (o ? short(rent(i)) : G.sale && G.sale[i] ? short(G.sale[i].price) : short(price(i))) + "</span></div>" +
+        nearBadge +
         (!o && G.sale && G.sale[i] ? '<i class="salebadge">🏷️' + (G.sale[i].lv ? "🏨" : "") + "</i>" : "") +
         (mg ? '<i class="mortb" title="저당">🔒' + G.pl[mg.l].e + "</i>" : cl ? '<i class="mortb cl" title="인수 대기">⏳' + G.pl[cl.by].e + "</i>" : "") +
         (disOn(t.g) ? '<i class="dmg' + (disOn(t.g).kind === "good" ? " gd" : "") + '">' + disOn(t.g).e + "<b>" + disOn(t.g).left + "</b></i>" : "")
@@ -3015,7 +3028,7 @@
     ".sh{background:var(--fill);border-radius:10px;padding:8px 2px;text-align:center}.sh span{font-size:20px;filter:grayscale(1);opacity:.35}.sh small{display:block;font-size:10.5px;color:var(--text3);margin-top:2px;line-height:1.25}",
     ".sh.on span{filter:none;opacity:1}.sh.on small{color:var(--text);font-weight:600}",
     ".tw-more summary{font-weight:600;color:var(--text2)}.tw-more div{display:flex;gap:6px;padding:4px 0;border-top:1px solid var(--line)}",
-    "@media (prefers-reduced-motion: reduce){.mole-wrap,.bill,.sig path,.impact,#town.shake,.paper,.loanbar.urgent,.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
+    "@media (prefers-reduced-motion: reduce){.tw-t.nearme,.mole-wrap,.bill,.sig path,.impact,#town.shake,.paper,.loanbar.urgent,.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
     // ── v72 밤의 도시 테마 ──
     "#town{background:radial-gradient(130% 70% at 50% 0%,#2a3a78 0%,#141c3d 55%,#0b1026 100%);color:#eef1f8;--card:#1c2549;--text:#eef1f8;--text2:#aab3c9;--text3:#7f89a3;--line:rgba(255,255,255,.08);--fill:rgba(255,255,255,.07);--press:rgba(255,255,255,.12)}",
     "#town .iconbtn{color:#cfd6e8}.tw-top b{font-size:20px;letter-spacing:-.5px}.tw-top small{color:#aab3c9}",
@@ -3191,6 +3204,9 @@
     ".mr-av{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:56px;background:rgba(255,255,255,.08);box-shadow:0 0 0 4px var(--pc),0 0 30px var(--pc);animation:envb .6s}",
     ".mole-reveal b{font-size:22px}.mr-tag{font-size:18px;font-weight:900;color:#ffd54a}.mole-reveal p{font-size:15px;line-height:1.6;opacity:.85;max-width:320px;margin:4px 0 6px}",
     ".tw-ver{text-align:center;font-size:11px;color:var(--text3);margin:14px 0 4px}",
+    ".tw-t.nearme{box-shadow:0 0 0 2px #18a058,0 0 10px rgba(24,160,88,.7)!important;animation:nearp 1.6s ease-in-out infinite}.tw-t.neardv{box-shadow:0 0 0 2px #e0453a,0 0 8px rgba(224,69,58,.6)!important}",
+    "@keyframes nearp{50%{box-shadow:0 0 0 3px #18a058,0 0 16px rgba(24,160,88,.9)}}",
+    ".nearb{position:absolute;left:50%;top:15px;transform:translateX(-50%);z-index:4;font-style:normal;font-size:8.5px;font-weight:900;white-space:nowrap;line-height:1;padding:2px 4px;border-radius:6px;background:#18a058;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}.tw-t.neardv .nearb{background:#e0453a}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
