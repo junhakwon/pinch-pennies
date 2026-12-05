@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v148"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v149"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -3093,6 +3093,20 @@
     if (MM0) { log("🐐", "⚠️ 레어 등장! 돈관리계의 GOAT " + MM0.n + "이 이번 판에 나왔어요 · 복리 이자를 받고 빚을 지지 않아요"); setTimeout(function () { arcade("LEGEND!", "🐐 " + MM0.n + " 등장", "#d4a017"); sfx("hotel"); }, 2600); }
   }
 
+  // 🔍 보드 칸을 누르면 그 칸 정보(권리증·주인·수익률)를 보여줘요 (거래·건설 모드가 아닐 때)
+  document.addEventListener("click", function (ev) {
+    var tl = ev.target.closest && ev.target.closest("[data-town-tile]");
+    if (!tl || tl.hasAttribute("data-town") || !open || G.setup || busy || document.body.classList.contains("sheet-open")) return;
+    var i = +tl.getAttribute("data-town-tile"), t = TILES[i]; if (t.t !== "p") { toast((t.e || "") + " " + t.n + (t.t === "rest" && G.pot ? " · 🐷 저금통 " + won(G.pot) : "")); return; }
+    var o = G.own[i], sh = document.getElementById("sheet"); if (!sh) return; sh.onclick = null;
+    var who = o ? G.pl[o.by] : null, near = nearMono(i);
+    sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">' + (t.e || "📍") + " " + t.n + ' <small style="font-size:13px;color:var(--text2)">' + GROUPS[t.g].name + "</small></div>" +
+      '<div class="trade-deed">' + deedHTML(i) + "</div>" +
+      '<div class="sub" style="text-align:center;margin:6px 0">' + (o ? who.e + " " + (o.by ? esc(who.n) + "의 땅" : "내 땅") + (o.lv ? " · 🏨 호텔" : "") + (mortOf(i) ? " · 🔒 저당 중" : "") + " · 지금 이용료 " + won(rent(i)) : G.sale && G.sale[i] ? "🏷️ 부도 매물 " + won(G.sale[i].price) : claimOf(i) ? "⏳ 인수 대기 땅" : "빈 땅 · 지금 사면 " + won(price(i))) + "</div>" +
+      (near ? '<div class="sub" style="text-align:center;font-weight:800;color:' + (near.k === 0 ? "#12a150" : "#e0453a") + '">' + (near.k === 0 ? "🎯 이 땅만 있으면 내가 독점!" : "⚠️ " + esc(G.pl[near.k].n) + "이 이 땅만 있으면 독점!") + "</div>" : "") +
+      '<button class="ghost" data-town="moreclose" style="width:100%;margin-top:10px">닫기</button>';
+    document.body.classList.add("sheet-open");
+  });
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest && ev.target.closest("[data-town]");
     if (!b) return;
