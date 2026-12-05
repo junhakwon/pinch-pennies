@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v164"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v165"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -400,7 +400,7 @@
     var n = G.myRolls || 0;
     if (n < 8 || n % 8 !== 0 || G.mktAt === n) return;
     G.mktAt = n; G.mkt = G.mkt || {};
-    var lines = [];
+    var lines = [], mine0 = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0; }).reduce(function (a, i) { return a + TILES[i].p * mkt(TILES[i].g); }, 0);
     Object.keys(GROUPS).forEach(function (g) {
       var ch = Math.round((Math.random() * 0.27 - 0.12) * 100) / 100;
       if (disOn(g)) ch += disOn(g).kind === "good" ? 0.06 : -0.06;      // 호재·재난이 있는 동네는 더 크게 움직여요
@@ -409,6 +409,15 @@
       if (Math.abs(d) >= 1) lines.push({ g: g, d: d });
     });
     lines.sort(function (a, b) { return b.d - a.d; });
+    // 📈 내 땅 평가이익: 시세가 바뀐 만큼 내 땅 가치가 얼마나 변했는지
+    var mine1 = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0; }).reduce(function (a, i) { return a + TILES[i].p * mkt(TILES[i].g); }, 0), gain = Math.round((mine1 - mine0) / 100) * 100;
+    if (Math.abs(gain) >= 1000) {
+      log(gain > 0 ? "📈" : "📉", "공시지가 반영 · 내 땅 평가" + (gain > 0 ? "이익 +" : "손실 −") + won(Math.abs(gain)));
+      setTimeout(function () {
+        if (gain > 0) { arcade("평가이익 +" + short(gain), "📈 내 땅 값이 올랐어요 · 이용료도 같이 올라요", "#5cf09a"); if (SND && !reduced()) [659, 784, 988].forEach(function (f, j) { tone(f, 0.1, "triangle", 0.1, j * 0.07); }); }
+        else toast("📉 내 땅 평가손실 −" + won(-gain) + " · 시세가 내려간 동네예요");
+      }, 900);
+    }
     if (!lines.length) return;
     var top = lines[0], bot = lines[lines.length - 1];
     log("📊", "공시지가 발표 · " + lines.map(function (x) { return GROUPS[x.g].name + " " + (x.d > 0 ? "▲" : "▼") + Math.abs(x.d) + "%"; }).join(", "));
