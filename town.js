@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v171"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v172"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -292,7 +292,7 @@
   }
   function save() { if (!BOOT.demo) LS.set(KEY, JSON.stringify(G)); }
   function log(e, msg) {
-    G.log.unshift([e, msg]); if (G.log.length > 50) G.log.length = 50;
+    G.log.unshift([e, msg]); if (G.log.length > 50) G.log.length = 50; G.logN = (G.logN || 0) + 1;
     // 📰 신문감이 될 만한 사건은 따로 모아 둬요 (티끌 일보 호외)
     if (/파산|뿅망치|한 방|올인|헐값|낙찰|독점|완공|긴급 속보|호재 특보|빌렸어요|유산|흥정|압류|급매/.test(msg)) { G.hl = G.hl || []; G.hl.push([e, msg, G.played || 0]); if (G.hl.length > 60) G.hl.shift(); }
   }
@@ -1833,7 +1833,7 @@
     var opening = !!G.openSeq;
     if (!opening && rollsLeft() <= 0) { toast("주사위가 없어요 · 1시간마다 🎲 10개씩 충전돼요"); return; }
     var tw = document.getElementById("town"); if (tw && tw.scrollTop > 60) tw.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
-    busy = true; building = false; trading = false; if (!opening) { spendRoll(); G.myRolls = (G.myRolls || 0) + 1; COMBO = 0; ROUND_IN = []; } G.pending = null; G.lastSum = null;
+    busy = true; building = false; trading = false; if (!opening) { spendRoll(); G.myRolls = (G.myRolls || 0) + 1; COMBO = 0; ROUND_IN = []; } G.turnMark = G.logN || 0; G.pending = null; G.lastSum = null;
     var snap0 = G.pl.map(function (x, k) { return { c: x.cash, l: Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).length, h: Object.keys(G.own).filter(function (i) { return G.own[i].by === k && G.own[i].lv; }).length, out: x.out }; }); if (!buildable(0).length) G.autoBuildSeen = false; draw();
     try {
       var M = me();
@@ -1922,7 +1922,7 @@
       G.turnOf = 0; busy = false;
       if (!SIMPLE()) missionTick();
       finaleCheck();
-      if (ROUND_IN.length) receiptFx(ROUND_IN.slice());
+      if (ROUND_IN.length && !SIMPLE()) receiptFx(ROUND_IN.slice());
       inStreakTick(ROUND_IN.length > 0);
       // 🧾 라운드 요약: 이번 한 바퀴 동안 누가 얼마나 벌고 잃었는지
       G.lastSum = G.pl.map(function (x, k) { var o = snap0[k] || { c: x.cash, l: 0, h: 0 }; return { k: k, dc: x.cash - o.c, dl: Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).length - o.l, dh: Object.keys(G.own).filter(function (i) { return G.own[i].by === k && G.own[i].lv; }).length - o.h, bust: x.out && !o.out }; });
@@ -2405,6 +2405,21 @@
     }
     log("📮", "재산세 정산 · 모두 땅값의 2%를 냈어요");
   }
+  // 📋 지난 턴에 일어난 일: 이번 턴 기록만 순서대로, 돈이 오간 줄은 금액을 크게, 나와 관련된 줄은 강조
+  var DIGEST_SKIP = /오늘의 동네 소식|단서|실력|난이도|등급|같은 돈|청약에 아무도|미션|무지출 연속 버프|침착하게 거절/;
+  function turnDigestHTML() {
+    var n = Math.max(0, Math.min(40, (G.logN || 0) - (G.turnMark || 0)));
+    var lines = G.log.slice(0, n).reverse().filter(function (l) { return !DIGEST_SKIP.test(l[1]) && !/^\S+ \S+ 주사위 \d+( · 더블! 한 번 더)?$/.test(l[1]); });
+    if (!lines.length) return '<div class="tw-log" role="log">' + G.log.slice(0, 4).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
+    var more = lines.length > 9 ? lines.length - 9 : 0; if (more) lines = lines.slice(-9);
+    return '<div class="digest"><b>📋 지난 턴에 일어난 일</b>' + (more ? '<small class="dg-more">앞의 ' + more + "줄 생략 · 지난 기록 보기에서 전부 볼 수 있어요</small>" : "") +
+      lines.map(function (l) {
+        var raw = l[1].indexOf(l[0] + " ") === 0 ? l[1].slice(l[0].length + 1) : l[1];
+        var t = esc(raw), mine = /나 |🐷|내 |나에게|나의|^나/.test(l[1]) || /^(📜|💸|🤑|🎲|💵|🏨)$/.test(l[0]);
+        t = t.replace(/([+−-]?\d{1,3}(,\d{3})+원|[+−-]?\d+(\.\d)?만원)/g, '<em>$1</em>');
+        return '<div class="dg' + (mine ? " me" : "") + '"><span>' + l[0] + "</span><p>" + t + "</p></div>";
+      }).join("") + "</div>";
+  }
   function roundSumHTML() {
     var S = G.lastSum; if (!S || busy || G.over || G.setup) return "";
     var rows = S.filter(function (r) { return r.dc || r.dl || r.dh || r.bust; });
@@ -2477,8 +2492,8 @@
         (G.loan ? '<div class="loanbar' + (G.loan.left <= 3 ? " urgent" : "") + '">' + (G.loan.left <= 3 ? "⏰ 만기 " + G.loan.left + "턴! 원금 " + short(G.loan.p) + "원" + (me().cash < G.loan.p ? " · " + short(G.loan.p - me().cash) + "원 부족" : " · 준비 완료") : "🦈 대출 " + short(G.loan.p) + "원 · 이자 매 턴 " + short(G.loan.p * (G.loan.r || LOAN_RATE)) + "원 · " + G.loan.left + "턴 남음") + ' <button data-town="loanpay">갚기</button></div>' : "") +
         '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +" + CHARGE_PER : "") + "</span></div>";
     }
-    h += (SIMPLE() ? "" : missionHTML()) + (G.tdep && G.tdep.amt && !G.over ? '<div class="depbar">🏦 정기예금 ' + short(G.tdep.amt) + "원 · 만기까지 " + G.tdep.left + "라운드 · 만기 " + short(Math.round(G.tdep.amt * 1.12)) + "원</div>" : "") + zeroBuffHTML() + itemsHTML() + roundSumHTML();
-    h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
+    h += (SIMPLE() ? "" : missionHTML()) + (G.tdep && G.tdep.amt && !G.over ? '<div class="depbar">🏦 정기예금 ' + short(G.tdep.amt) + "원 · 만기까지 " + G.tdep.left + "라운드 · 만기 " + short(Math.round(G.tdep.amt * 1.12)) + "원</div>" : "") + zeroBuffHTML() + itemsHTML() + (SIMPLE() ? "" : roundSumHTML());
+    h += SIMPLE() && !busy ? turnDigestHTML() : '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
   }
   function recapHTML() {
@@ -3858,6 +3873,8 @@
     ".jpot small{display:block;font-size:13px;font-weight:800;opacity:.9}.jpot b{display:block;font-family:'Black Han Sans',sans-serif;font-size:40px;letter-spacing:1px;text-shadow:0 3px 0 #b0306a}.jpot em{display:block;font-style:normal;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}",
     ".jpot.hit em{animation:dpop .4s;color:#fff59d}.jpot.bye{transition:opacity .5s,transform .5s;opacity:0;transform:translate(-50%,-70%)}",
     ".simpbtn{display:block;width:100%;margin-top:12px;min-height:42px;border:0;border-radius:12px;background:#e8f3ff;color:#1b64da;font-weight:800;font-size:13.5px}",
+    ".digest{background:#fff;color:#1d2433;border-radius:12px;padding:8px 10px;margin:6px 0}.digest>b{display:block;font-size:12.5px;color:#5b6475;margin-bottom:4px}.dg-more{display:block;font-size:10.5px;color:#9aa3b5;margin-bottom:3px}",
+    ".dg{display:flex;gap:6px;align-items:flex-start;padding:3px 4px;border-radius:8px;font-size:12.5px;line-height:1.4}.dg span{flex:none;width:20px;text-align:center}.dg p{margin:0;word-break:keep-all}.dg em{font-style:normal;font-weight:800;color:#1b64da}.dg.me{background:#eefaf3}.dg.me p{font-weight:600}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
