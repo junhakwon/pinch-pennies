@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v156"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v157"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1617,8 +1617,8 @@
         if (r > 0) pay(p, owner, r, nm(p) + " → " + nm(owner) + " " + t.n + " " + LV_NAME[o.lv || 0] + " 임대료 " + won(r));
         if (angelCut) { me().cash -= angelCut; G.angel.paid = (G.angel.paid || 0) + angelCut; log("😇", "엔젤 투자자 지분 " + Math.round(G.angel.share * 100) + "% · " + won(angelCut) + " 정산"); }
         if ((owner === me() || isMe) && r >= 50000) impact(owner === me() ? r : -r, t.n + " " + useName(o.lv || 0));
-        if (owner === me()) { notify(r, t.n + " - " + useName(o.lv || 0)); say(p); }
-        else if (isMe) notify(-r, t.n + " - " + useName(o.lv || 0));
+        if (owner === me() && r > 0) { notify(r, t.n + " - " + useName(o.lv || 0)); say(p); setTimeout(function () { rentIn(r, i, pi(p)); }, 120); }
+        else if (isMe && r > 0) { notify(-r, t.n + " - " + useName(o.lv || 0)); setTimeout(function () { rentOut(r, o.by); }, 120); }
         if (owner === me()) { buzz(30); burst(["🪙", "💰"]); }
       }
     } else if (t.t === "chance") {
@@ -1788,7 +1788,7 @@
     var opening = !!G.openSeq;
     if (!opening && rollsLeft() <= 0) { toast("주사위가 없어요 · 1시간마다 🎲 10개씩 충전돼요"); return; }
     var tw = document.getElementById("town"); if (tw && tw.scrollTop > 60) tw.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
-    busy = true; building = false; trading = false; if (!opening) { spendRoll(); G.myRolls = (G.myRolls || 0) + 1; } G.pending = null; G.lastSum = null;
+    busy = true; building = false; trading = false; if (!opening) { spendRoll(); G.myRolls = (G.myRolls || 0) + 1; COMBO = 0; } G.pending = null; G.lastSum = null;
     var snap0 = G.pl.map(function (x, k) { return { c: x.cash, l: Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).length, h: Object.keys(G.own).filter(function (i) { return G.own[i].by === k && G.own[i].lv; }).length, out: x.out }; }); if (!buildable(0).length) G.autoBuildSeen = false; draw();
     try {
       var M = me();
@@ -2552,6 +2552,53 @@
       portfolioHTML() + shelfHTML() +
       (G.log.length > 5 ? '<details class="tw-more"><summary>지난 기록 보기</summary>' + G.log.slice(5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</details>" : "") +
       '<div class="tw-ver">티끌 타운 · 앱 버전 ' + APP_VER + "</div>";
+    cashTick();
+  }
+  // 💸 현금 흐름 체감: 내 돈 숫자가 휘리릭 오르내리고, 동전이 날아가고, 연속 수입엔 콤보!
+  var LAST_CASH = null, CASH_RAF = 0;
+  function cashTick() {
+    var M = me(); if (!M || G.setup) { LAST_CASH = null; return; }
+    var el = document.querySelector(".tw-pl .pl:first-child .pm b"); if (!el) return;
+    var to = M.cash, from = LAST_CASH == null ? to : LAST_CASH; LAST_CASH = to;
+    if (from === to || reduced()) return;
+    var chip = el.closest(".pl"); chip.classList.remove("cup", "cdn"); void chip.offsetWidth; chip.classList.add(to > from ? "cup" : "cdn");
+    var d = document.createElement("i"); d.className = "cdelta " + (to > from ? "up" : "dn"); d.textContent = (to > from ? "+" : "−") + short(Math.abs(to - from));
+    chip.appendChild(d); setTimeout(function () { d.remove(); }, 1300);
+    var t0 = performance.now(), dur = Math.min(900, 300 + Math.abs(to - from) / 300);
+    cancelAnimationFrame(CASH_RAF);
+    (function f(now) {
+      var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = Math.round(from + (to - from) * e);
+      var b = document.querySelector(".tw-pl .pl:first-child .pm b"); if (b) b.textContent = short(v) + "원";
+      if (k < 1) CASH_RAF = requestAnimationFrame(f);
+    })(t0);
+  }
+  function chipOf(k) { return document.querySelectorAll(".tw-pl .pl")[k]; }
+  function flyCoins(fromEl, toEl, n, emoji) {
+    if (!fromEl || !toEl || reduced() || !open) return;
+    var a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    for (var j = 0; j < n; j++) (function (j) {
+      var c = document.createElement("i"); c.className = "flycoin"; c.textContent = emoji || "🪙";
+      c.style.left = (a.left + a.width / 2 + (Math.random() * 20 - 10)) + "px"; c.style.top = (a.top + a.height / 2 + (Math.random() * 20 - 10)) + "px";
+      document.body.appendChild(c);
+      setTimeout(function () {
+        c.style.transform = "translate(" + (b.left + b.width / 2 - a.left - a.width / 2) + "px," + (b.top + b.height / 2 - a.top - a.height / 2) + "px) scale(.7)";
+        c.style.opacity = "0.2";
+      }, 30 + j * 70);
+      setTimeout(function () { c.remove(); }, 900 + j * 70);
+    })(j);
+  }
+  // 💰 수입 콤보: 한 라운드에 이용료를 연달아 받으면 소리가 점점 높아져요
+  var COMBO = 0;
+  function rentIn(r, tileI, payerK) {
+    COMBO++;
+    var n = Math.min(8, 2 + Math.round(r / 15000));
+    flyCoins(document.querySelector('[data-town-tile="' + tileI + '"]') || chipOf(payerK), chipOf(0), n, r >= 50000 ? "💰" : "🪙");
+    if (SND && !reduced()) for (var j = 0; j < Math.min(COMBO, 5); j++) tone(880 * Math.pow(1.122, COMBO + j), 0.09, "triangle", 0.1, j * 0.06);
+    if (COMBO >= 2) { arcade("COMBO x" + COMBO + "!", "이번 라운드 수입 연속 " + COMBO + "번", "#ffd54a"); buzz([15, 30, 15]); }
+  }
+  function rentOut(r, ownerK) {
+    var n = Math.min(8, 2 + Math.round(r / 15000));
+    flyCoins(chipOf(0), chipOf(ownerK), n, r >= 50000 ? "💸" : "🪙");
   }
   function helpHTML() {
     return '<div class="grab"></div><div class="title" style="font-size:20px">티끌 타운 규칙</div><ol class="steps">' +
@@ -3648,6 +3695,9 @@
     "#twfs.fs-tax{background:radial-gradient(120% 80% at 50% 0%,#5a1a1a,#0c1022 70%)}#twfs .fs-top.tax-top{background:#a32020;box-shadow:0 3px 0 #6a1414}",
     ".tw-acts .a-abuy{background:#6b7486;box-shadow:0 3px 0 #474e5c}.tw-acts .a-abuy.on{background:#12a150;box-shadow:0 3px 0 #0b6b35}",
     ".tiermsg{display:inline-block;margin:6px 0;font-size:13px;font-weight:800;border-radius:999px;padding:5px 12px;background:#eef2f8;color:#2a3550}.tiermsg.up{background:#ffe9a8;color:#6a4a00;animation:envb .8s}",
+    ".pl{position:relative}.pl.cup{animation:cup .7s ease}.pl.cdn{animation:cdn .6s ease}@keyframes cup{30%{box-shadow:0 0 0 3px #18c060,0 0 22px rgba(24,192,96,.8);transform:scale(1.04)}}@keyframes cdn{30%{box-shadow:0 0 0 3px #ff4d4d,0 0 18px rgba(255,77,77,.7)}50%{transform:translateX(-3px)}70%{transform:translateX(3px)}}",
+    ".cdelta{position:absolute;right:6px;top:-6px;z-index:5;font-style:normal;font-size:13px;font-weight:900;pointer-events:none;animation:cdel 1.3s ease-out forwards;text-shadow:0 1px 2px rgba(0,0,0,.25)}.cdelta.up{color:#12a150}.cdelta.dn{color:#e0453a}@keyframes cdel{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:translateY(0) scale(1.2)}100%{opacity:0;transform:translateY(-22px)}}",
+    ".flycoin{position:fixed;z-index:97;font-style:normal;font-size:20px;line-height:1;pointer-events:none;margin:-10px 0 0 -10px;transition:transform .75s cubic-bezier(.3,.1,.3,1),opacity .75s ease-in;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",

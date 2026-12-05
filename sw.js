@@ -1,5 +1,5 @@
 // 오프라인 캐시: 화면 파일만 저장해요 (지출 데이터는 캐시하지 않아요)
-const CACHE = "pinch-pennies-v156";
+const CACHE = "pinch-pennies-v157";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "town.js"];
 
 self.addEventListener("install", (e) => {
