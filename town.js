@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v138"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v139"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -776,19 +776,26 @@
     if (P.out || P.loan || P.cash >= 30000 || G.over || P.mm) return;
     var dd = devilDef(P), calm = dd ? dd.calm : 0.3;
     if (Math.random() > 0.95 - calm * 0.6 || Math.random() < skill() * 0.6) { log(P.e, nm(P) + "은 상어 대출을 침착하게 거절했어요"); return; }
-    var amt = 200000; P.loan = { p: amt, left: LOAN_TERM }; P.cash += amt;
-    log("🦈", nm(P) + "이 샤크캐피탈에서 " + won(amt) + "을 빌렸어요 · 매 턴 이자 " + won(amt * LOAN_RATE));
+    // ⚖️ 밸런스: 악마 대출은 12만 원 · 매 턴 이자 5% (예전 20만 원·10%는 8턴 이자만 16만 원이라 악마가 줄줄이 파산했어요)
+    var amt = 120000; P.loan = { p: amt, left: LOAN_TERM, r: 0.05 }; P.cash += amt;
+    log("🦈", nm(P) + "이 샤크캐피탈에서 " + won(amt) + "을 빌렸어요 · 매 턴 이자 " + won(amt * 0.05));
     sayText(P, calm > 0.6 ? "계획대로 갚으면 돼. 침착하게." : ["일단 빌리고 보자!!", "이번 한 번만…", "상어 형님 감사합니다 ㅠ"][Math.floor(Math.random() * 3)]);
   }
   function devilLoanTick(P) {
     var L = P.loan; if (!L || P.out) return;
-    var it = Math.round(L.p * LOAN_RATE / 100) * 100;
+    var it = Math.round(L.p * (L.r || LOAN_RATE) / 100) * 100;
     pay(P, null, it, nm(P) + " 🦈 이자 " + won(it)); if (P.out) return;
     L.left--;
     if (L.left <= 0) {
-      P.loan = null;
-      if (P.cash >= L.p) { P.cash -= L.p; log("🦈", nm(P) + "이 대출 " + won(L.p) + "을 다 갚았어요"); }
-      else { log("🦈", nm(P) + "이 대출을 못 갚아 상어가 땅을 압류해요"); pay(P, null, L.p); }
+      if (P.cash >= L.p) { P.loan = null; P.cash -= L.p; log("🦈", nm(P) + "이 대출 " + won(L.p) + "을 다 갚았어요"); }
+      else if (!L.roll) {
+        // 🔁 만기 연장 한 번: 원금 20% 가산 · 4턴 더 (악마도 숨 쉴 구멍)
+        var paid = Math.max(0, Math.min(P.cash - 10000, L.p)); P.cash -= paid;
+        L.p = Math.round((L.p - paid) * 1.2 / 1000) * 1000; L.left = 4; L.roll = 1;
+        if (L.p <= 0) { P.loan = null; log("🦈", nm(P) + "이 대출을 다 갚았어요"); }
+        else { log("🦈", nm(P) + "이 " + won(paid) + "만 갚고 만기를 연장했어요 · 남은 원금 " + won(L.p) + " (20% 가산) · 4턴 뒤"); sayText(P, ["한 번만 봐 주세요 ㅠ", "다음엔 꼭 갚을게!", "상어 형님 제발…"][Math.floor(Math.random() * 3)]); }
+      }
+      else { P.loan = null; log("🦈", nm(P) + "이 대출을 못 갚아 상어가 땅을 압류해요"); pay(P, null, L.p); }
     }
   }
   // 절박함 0~1: 빚이 많고 만기가 가까울수록 커져요 · 침착한 성격은 덜 흔들려요
