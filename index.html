@@ -3452,7 +3452,7 @@ function openSettings() {
       (IS_AND ? '<button class="rowbtn" data-sh="help">📝 갤럭시에서 기록하는 방법</button>' : '<button class="rowbtn" data-sh="help">⚡️ 단축어로 자동 연결하기</button>') +
       (Object.keys(HIDDEN).length ? '<button class="rowbtn" data-sh="unhide">↩️ 앱에서 지운 내역 다시 보기 (' + Object.keys(HIDDEN).reduce(function (a, k) { return a + HIDDEN[k].h; }, 0) + "개)</button>" : "") +
       '<button class="rowbtn danger" data-sh="clear">이 기기에서 데이터 지우기</button></div>' +
-      '<div class="hint">지출 내역은 이 기기 브라우저에만 저장돼요. 서버로 보내지 않아요.</div></div>';
+      '<div class="hint">지출 내역은 이 기기 브라우저에만 저장돼요. 서버로 보내지 않아요.</div></div>' + '<div class="hint" style="text-align:center;margin-top:18px">Pinch Pennies · 앱 버전 ' + (window.PP_VER || "") + '</div>';
     document.getElementById("sheet").innerHTML = h;
     Array.prototype.forEach.call(document.querySelectorAll("[data-bm]"), function (inp) {
       inp.addEventListener("input", function () {

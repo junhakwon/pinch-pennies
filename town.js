@@ -7,6 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
+  var APP_VER = "v132"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1924,7 +1925,7 @@
     }
     return G.trivia[P.n];
   }
-  function triviaHTML(P) { return '<div class="trivia"><b>🐹 덤으로 알려 주는 쓸데없는 정보</b>' + triviaFor(P).map(function (t) { return "<div>• " + esc(t) + "</div>"; }).join("") + "</div>"; }
+  function triviaHTML(P) { return '<div class="trivia"><b>🐹 덤으로 알려 주는 쓸데없는 정보</b>' + triviaFor(P).map(function (t) { return '<div><i class="tb">•</i>' + esc(t) + "</div>"; }).join("") + "</div>"; }
   var MOLE_LINES = ["정보는 공짜가 아니지~", "이 동네 소문은 내가 다 알아", "쉿… 비밀이야", "현금 박치기면 바로 알려 줌"];
   function sleepReal(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function askMole(k) {
@@ -2165,7 +2166,8 @@
       '<div class="tw-tb"><button class="iconbtn sndb" data-town="snd" aria-pressed="' + SND + '" aria-label="효과음">' + (SND ? "🔊" : "🔇") + "</button>" + '<button class="iconbtn fastb' + (FAST ? " on" : "") + '" data-town="fast" aria-pressed="' + FAST + '" aria-label="빨리 감기">⏩</button><button class="iconbtn v3db' + (V3D ? " on" : "") + '" data-town="v3d" aria-pressed="' + V3D + '" aria-label="3D 보기">3D</button><button class="iconbtn" data-town="help" aria-label="규칙">?</button></div></div>' + newsHTML() + board + legendHTML() +
       '<div class="tw-earn">🎲 주사위 버는 법 · 무지출한 날 <b>20개</b> · 1만 원 이하 <b>10개</b> · 예산 지킨 날 <b>10개</b> · 1시간마다 <b>10개</b> 충전<br><span>지금까지 무지출 ' + rs.zero + "일 · 만 원 이하 " + rs.small + "일 · 시작 보너스 " + STARTER_ROLLS + "개 · 남은 주사위 " + rollsLeft() + "개</span></div>" +
       portfolioHTML() + shelfHTML() +
-      (G.log.length > 5 ? '<details class="tw-more"><summary>지난 기록 보기</summary>' + G.log.slice(5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</details>" : "");
+      (G.log.length > 5 ? '<details class="tw-more"><summary>지난 기록 보기</summary>' + G.log.slice(5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</details>" : "") +
+      '<div class="tw-ver">티끌 타운 · 앱 버전 ' + APP_VER + "</div>";
   }
   function helpHTML() {
     return '<div class="grab"></div><div class="title" style="font-size:20px">티끌 타운 규칙</div><ol class="steps">' +
@@ -3181,11 +3183,14 @@
     ".bill.signed .sig path{transition:stroke-dashoffset 1s ease-out;stroke-dashoffset:0}",
     ".bill.roll{transform:translateY(-170px) scale(.16,.06) rotate(-10deg);opacity:0;border-radius:60px}",
     ".trivia{width:100%;max-width:340px;text-align:left;background:rgba(255,213,74,.1);border:1px dashed rgba(255,213,74,.5);border-radius:14px;padding:10px 12px;margin:4px 0 8px;font-size:13.5px;line-height:1.55}.trivia b,.mole-reveal .trivia b{display:block;font-size:12.5px;color:#ffd54a;margin-bottom:4px;font-weight:800}",
+    ".trivia div{position:relative;padding-left:14px;margin-top:3px;word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}.trivia .tb{position:absolute;left:2px;top:0;font-style:normal;opacity:.7}",
+    ".mole-reveal p,.prof-d,.mole-reveal b,.mr-tag,.mole-say,.bill b,.haggle-say,.offer-big small,.dex b,.hall-h,.pp-h1,.pp-dek,.pp-art b,.pp-art p{word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}",
     "#sheet .trivia{max-width:none;background:var(--fill);border-color:var(--line);color:var(--text)}#sheet .trivia b{color:#b07a00}",
     ".mole-btns,.mole-reveal .fs-btns{width:100%;max-width:330px}",
     ".mole-reveal{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 22px;gap:8px}.mr-h{font-size:13px;letter-spacing:2px;opacity:.7}",
     ".mr-av{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:56px;background:rgba(255,255,255,.08);box-shadow:0 0 0 4px var(--pc),0 0 30px var(--pc);animation:envb .6s}",
     ".mole-reveal b{font-size:22px}.mr-tag{font-size:18px;font-weight:900;color:#ffd54a}.mole-reveal p{font-size:15px;line-height:1.6;opacity:.85;max-width:320px;margin:4px 0 6px}",
+    ".tw-ver{text-align:center;font-size:11px;color:var(--text3);margin:14px 0 4px}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
