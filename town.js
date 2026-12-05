@@ -172,7 +172,7 @@
     var w = typeof WISH !== "undefined" && Array.isArray(WISH) ? WISH : [];
     var gave = w.filter(function (x) { return x.status === "gaveup"; }).reduce(function (a, x) { return a + (x.price || 0); }, 0);
     var card = 0;
-    try { card = (cdLoad() || {}).saved || 0; } catch (e) {}
+    try { card = typeof ledgerTotal === "function" ? ledgerTotal("card") : (cdLoad() || {}).saved || 0; } catch (e) {}
     return gave + card;
   }
   function varByDay() {
@@ -1166,7 +1166,7 @@
     if ((m = find(/낙찰/))) H.push(["봉투 경매 열기… " + m.replace(/^.*?·\s*/, ""), "“남이 얼마 썼는지 몰라서 더 떨려”… 봉투 개봉 순간 탄성"]);
     var inf = 1 + 0.04 * ((G.played || 0) - ((G.base || {}).played || 0));
     H.push(["물가 " + inf.toFixed(2) + "배… 서민들 “숨만 쉬어도 돈 나가”", "청구서·이용료 일제히 인상… 짠테크 열풍 계속"]);
-    var b = G.base || {}, rs = rollStats(), z = rs.zero - (b.zero || 0), sv = Math.max(0, realSaved() - (b.saved || 0)), fee = Number(LS.get("pp-town-fee") || 0);
+    var b = G.base || {}, rs = rollStats(), z = rs.zero - (b.zero || 0), sv = Math.max(0, realSaved() - (b.saved || 0)), fee = feeTotal();
     return { H: H, win: win, tok: tok, tname: tname, z: z, sv: sv, fee: fee, no: (G.games || 1), rolls: (G.played || 0) - (b.played || 0) };
   }
   function paperHTML() {
@@ -2162,7 +2162,8 @@
   // 🎲 주사위 더 받기
   var RESIST = [["☕", "커피", 4500], ["🍰", "디저트", 6000], ["🛵", "배달 음식", 20000], ["🚕", "택시", 12000], ["🛍️", "충동 쇼핑", 30000], ["🍺", "술자리 2차", 25000]];
   function coinInfo() { try { return coinStats(challenge(ENTRIES, TODAY, SET.exclude)); } catch (e) { return { avail: 0 }; } }
-  var FEE = 3000, FEE_DICE = 100, FEE_NEXT = 0;
+  var FEE = 3000, FEE_DICE = 100, FEE_NEXT = 0, FEE_GID = "";
+  function feeTotal() { try { return typeof ledgerTotal === "function" ? ledgerTotal("town") : Number(LS.get("pp-town-fee") || 0); } catch (e) { return 0; } }
   // 🐷 게임비 저금통: 3만 원(10판)마다 목표 달성 보너스
   var FEE_GOAL = 30000, FEE_BONUS = 50;
   function feeJar(tot) {
@@ -2170,14 +2171,18 @@
     return '<div class="feejar"><div class="fj-h"><span>🐷 게임비 저금통 · ' + won(tot) + (n ? " · 🏅 " + n + "번 채움" : "") + "</span><b>" + won(inG) + " / " + won(FEE_GOAL) + '</b></div><div class="fj-bar"><i style="width:' + Math.round(inG / FEE_GOAL * 100) + '%"></i></div><small>' + won(FEE_GOAL) + "을 채울 때마다 보너스 🎲 " + FEE_BONUS + "개</small></div>";
   }
   function feeHTML(big) {
-    var tot = Number(LS.get("pp-town-fee") || 0);
+    var tot = feeTotal();
     return '<div class="feebox' + (big ? " big" : "") + '"><div class="fee-e">🐷</div><div><b>게임비 ' + won(FEE) + '을 내 저금통에 입금하기</b>' +
       "<small>실제로 내 저축 통장(또는 저금통)에 " + won(FEE) + "을 넣고 눌러 주세요 · 🎲 " + FEE_DICE + "개 충전" + "</small></div>" +
       '<button class="primary" data-town="feepaid">입금했어요</button></div>' + (tot ? feeJar(tot) : "");
   }
   function payFee() {
-    var tot = Number(LS.get("pp-town-fee") || 0) + FEE;
-    if (!BOOT.demo) LS.set("pp-town-fee", String(tot));
+    // 같은 판(입장권)으로는 한 번만, 입장권 없이 더보기에서 낼 때는 1.5초 안 두 번 누름을 막아요
+    var gid = FEE_GID || ("x" + Date.now().toString(36)), L0 = ledgerLoad(), last = L0.entries.filter(function (e) { return e.src === "town"; }).pop();
+    if (!FEE_GID && last && Date.now() - last.ts < 1500) return;
+    var added = ledgerAdd({ src: "town", amt: FEE, gid: gid, desc: "티끌 타운 게임비 (새 판 입장료)", key: "town-" + gid });
+    if (!added) return;
+    var tot = feeTotal();
     LS.set("pp-town-feeask", TODAY);
     G.extra = (G.extra || 0) + FEE_DICE;
     log("🐷", "게임비 " + won(FEE) + " 저금 완료 · 주사위 +" + FEE_DICE + " (게임비 저금 합계 " + won(tot) + ")");
@@ -2664,7 +2669,7 @@
   // 🎟️ 새 판 입장: 나에게 ${FEE}원을 보내야 판이 열려요
   function feeGate(nd) {
     var sh = document.getElementById("sheet"); if (!sh) { startGame(nd); return; }
-    FEE_NEXT = nd; sh.onclick = null;
+    FEE_NEXT = nd; FEE_GID = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); sh.onclick = null;
     sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">🎟️ 새 판 입장료</div><p class="sub" style="margin:0 0 10px;line-height:1.5">판을 시작하려면 <b>나 자신에게 ' + won(FEE) + '</b>을 보내요. 실제 저축 통장(또는 저금통)에 넣고 누르면 🎲 <b>' + FEE_DICE + "개</b>가 충전되고 바로 " + (nd + 1) + "인전이 열려요.</p>" + feeHTML(true) +
       '<button class="ghost" data-town="feecancel" style="width:100%;margin-top:8px">아직 안 보냈어요 · 나중에</button>';
     document.body.classList.add("sheet-open");
@@ -2696,7 +2701,7 @@
   }
   function startGame(nd) {
     var prev = G;
-    G = fresh(prev, nd, prev && prev.mode); G.setup = false;
+    G = fresh(prev, nd, prev && prev.mode); G.setup = false; if (FEE_GID) { G.gid = FEE_GID; FEE_GID = ""; }
     if (prev && prev.games === 0) G.games = 1;
     log("🎲", (G.mode === "quick" ? "⚡ 빠른 판 · " : "") + (nd + 1) + "인전 시작! " + G.pl.slice(1).map(function (d) { return d.e + " " + d.n; }).join(", ") + "을 모두 파산시켜 봐요");
     log("🏷️", "이번 판 악마 등급 · Lv." + devilLevel() + " 「" + G.lvT + "」");
@@ -2776,7 +2781,7 @@
       if (document.body.classList.contains("sheet-open")) { var sh0 = document.getElementById("sheet"); if (sh0 && sh0.querySelector(".mr")) openMore(); else document.body.classList.remove("sheet-open"); }
       return;
     }
-    if (a === "feecancel") { FEE_NEXT = 0; document.body.classList.remove("sheet-open"); toast("🎟️ " + won(FEE) + "을 나에게 보내면 새 판이 열려요"); return; }
+    if (a === "feecancel") { FEE_NEXT = 0; FEE_GID = ""; document.body.classList.remove("sheet-open"); toast("🎟️ " + won(FEE) + "을 나에게 보내면 새 판이 열려요"); return; }
     if (a === "feelater") { LS.set("pp-town-feeask", TODAY); document.body.classList.remove("sheet-open"); return; }
     if (a === "moreclose") { closeTownSheet(); return; }
     if (a === "att") { if (G.att !== TODAY) { G.att = TODAY; gainExtra(BOOST, "오늘 출석"); } return; }
@@ -2821,7 +2826,7 @@
       '<div class="twc-t">아낀 돈으로 땅 사고 호텔 세워서<br>악마들을 파산시켜요</div></div></div>' +
       '<div class="twc-news">📰 오늘: ' + todayEvent().e + " " + todayEvent().n + " · " + todayEvent().d + "</div>" +
       '<div class="twc-row"><span>🐷 ' + (G.setup ? "새 판 준비" : short(me().cash) + "원") + "</span><span>VS " + (G.setup ? "👹😈👺" : devs) + "</span><span>🏆 " + (G.wins || 0) + "승</span></div>" +
-      (Number(LS.get("pp-town-fee") || 0) ? '<div class="twc-fee">🐷 게임비로 진짜 저금한 돈 <b>' + won(Number(LS.get("pp-town-fee") || 0)) + "</b></div>" : "") +
+      (feeTotal() ? '<div class="twc-fee">🐷 게임비로 진짜 저금한 돈 <b>' + won(feeTotal()) + "</b></div>" : "") +
       '<button class="primary" data-town="open">' + (left ? "🎲 주사위 " + left + "개 굴리러 가기" : "티끌 타운 구경하기") + "</button></div>";
   };
   window.openTown = openTown;
