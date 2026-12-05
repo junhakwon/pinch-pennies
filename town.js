@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v134"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v135"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -370,7 +370,27 @@
   function disChance() { var n = Math.max(0, (G.played || 0) - ((G.base || {}).played || 0)); return n < 6 ? 0 : Math.min(0.22, 0.04 + n * 0.004); }
 
   function newsMul(g, bad, good) { var d = disOn(g); return d ? (d.kind === "good" ? good : bad) : 1; }
-  function price(i) { var t = TILES[i], ev = todayEvent(); return Math.round(t.p * ((ev.priceMul || {})[t.g] || 1) * (ev.priceAll || 1) * newsMul(t.g, 0.7, 1.4) / 1000) * 1000; }
+  // 📊 공시지가: 8번 굴릴 때마다 동네별 땅 시세가 오르내려요 (빈 땅 값과 이용료에 반영, 0.7~1.4배)
+  function mkt(g) { return (G.mkt && G.mkt[g]) || 1; }
+  function marketTick() {
+    var n = (G.played || 0) - ((G.base || {}).played || 0);
+    if (n < 8 || n % 8 !== 0 || G.mktAt === n) return;
+    G.mktAt = n; G.mkt = G.mkt || {};
+    var lines = [];
+    Object.keys(GROUPS).forEach(function (g) {
+      var ch = Math.round((Math.random() * 0.27 - 0.12) * 100) / 100;
+      if (disOn(g)) ch += disOn(g).kind === "good" ? 0.06 : -0.06;      // 호재·재난이 있는 동네는 더 크게 움직여요
+      var v = Math.max(0.7, Math.min(1.4, Math.round(mkt(g) * (1 + ch) * 100) / 100));
+      var d = Math.round((v / mkt(g) - 1) * 100); G.mkt[g] = v;
+      if (Math.abs(d) >= 1) lines.push({ g: g, d: d });
+    });
+    lines.sort(function (a, b) { return b.d - a.d; });
+    if (!lines.length) return;
+    var top = lines[0], bot = lines[lines.length - 1];
+    log("📊", "공시지가 발표 · " + lines.map(function (x) { return GROUPS[x.g].name + " " + (x.d > 0 ? "▲" : "▼") + Math.abs(x.d) + "%"; }).join(", "));
+    toast("📊 공시지가 발표 · " + GROUPS[top.g].name + " ▲" + top.d + "%" + (bot.d < 0 ? " · " + GROUPS[bot.g].name + " ▼" + Math.abs(bot.d) + "%" : ""));
+  }
+  function price(i) { var t = TILES[i], ev = todayEvent(); return Math.round(t.p * mkt(t.g) * ((ev.priceMul || {})[t.g] || 1) * (ev.priceAll || 1) * newsMul(t.g, 0.7, 1.4) / 1000) * 1000; }
   // 📈 물가 상승: 이번 판에서 주사위를 굴릴 때마다 이용료·청구서가 4%씩 올라요 (판이 꼭 끝나도록)
   function infl() { var n = Math.max(0, (G.played || 0) - ((G.base || {}).played || 0)); return 1 + n * 0.04; }
   // 💵 월급: 이직·승진 카드로 내 월급 배율(sal)이 오를 수 있어요
@@ -384,7 +404,7 @@
     if (!o) return 0;
     // 계산 순서: ① 기본(땅 15% / 호텔 1.2배) → ② 거리 독점 ×1.2 (땅만, 한 번) → ③ 물가 → ④ 동네 소식·빠른 판 → ⑤ 밤 호텔 할증 → 100원 반올림
     var r = (o.lv ? t.p * HOTEL_RENT : t.p * 0.15 * (groupFull(t.g, o.by) ? MONO_MUL : 1)) * infl();
-    r *= ((todayEvent().rentMul || {})[t.g] || 1) * (G.mode === "quick" ? 1.5 : 1);
+    r *= ((todayEvent().rentMul || {})[t.g] || 1) * (G.mode === "quick" ? 1.5 : 1) * mkt(t.g);
     if (o.lv && tod() === "night") r *= 1.1;   // 🌙 밤엔 호텔 야간 할증 10%
     return Math.round(r / 100) * 100;
   }
@@ -1709,6 +1729,7 @@
       var M = me();
       G.debtMode = true;
       await disasterRound();
+      marketTick();
       if (skill() >= 0.5 && !G.ally && devilsAlive().length >= 2) {
         var topD = Math.max.apply(null, devilsAlive().map(function (x) { return netWorth(x); }));
         if (netWorth(M) > topD * (1.6 - 0.4 * skill())) { formAlliance(true); log("🧠", "악마들이 당신의 기세를 눈치채고 일찍 손을 잡았어요"); }
@@ -1894,7 +1915,7 @@
     if (near) { cls += near.k === 0 ? " nearme" : " neardv"; style += ";--nc:" + G.pl[near.k].c; }
     var nearBadge = near ? '<i class="nearb">' + (near.k === 0 ? "🎯 독점!" : "⚠️ " + G.pl[near.k].e) + "</i>" : "";
     var body = t.t === "p"
-      ? '<div class="th">' + (full ? "★" : "") + t.n + '</div><div class="tbd">' + (owner ? '<span class="ol">' + owner.e + (o.by === 0 ? "내 땅" : owner.n) + "</span>" : "") +
+      ? '<div class="th">' + (full ? "★" : "") + t.n + (mkt(t.g) >= 1.05 ? '<i class="mk up">▲</i>' : mkt(t.g) <= 0.95 ? '<i class="mk dn">▼</i>' : "") + '</div><div class="tbd">' + (owner ? '<span class="ol">' + owner.e + (o.by === 0 ? "내 땅" : owner.n) + "</span>" : "") +
         '<span class="tp">' + (o && o.lv ? '<i class="lvc htl" aria-label="' + bldName(t.g) + '">' + hotelSVG(t.g) + "</i>" : "") + (o ? short(rent(i)) : G.sale && G.sale[i] ? short(G.sale[i].price) : short(price(i))) + "</span></div>" +
         nearBadge +
         (!o && G.sale && G.sale[i] ? '<i class="salebadge">🏷️' + (G.sale[i].lv ? "🏨" : "") + "</i>" : "") +
@@ -2102,6 +2123,7 @@
       row("l", "땅 이용료", land) + row("m", "독점 이용료", mono) + row("h", "🏨 호텔 이용료", hotel) +
       '<div class="dr"><span>호텔 건설비</span><b>' + won(Math.round(t.p * HOTEL_COST)) + "</b></div></div>" +
       (infl() > 1.001 && !G.setup ? '<div class="dr" style="padding:0 9px"><span>📈 지금 물가</span><b>×' + infl().toFixed(2) + "</b></div>" : "") +
+      (Math.abs(mkt(t.g) - 1) > 0.001 && !G.setup ? '<div class="dr" style="padding:0 9px"><span>📊 공시지가</span><b style="color:' + (mkt(t.g) > 1 ? "#c62828" : "#1565c0") + '">×' + mkt(t.g).toFixed(2) + "</b></div>" : "") +
       (o && o.by === 0 && !G.setup && (G.tin || {})[i] ? '<div class="dr droi"><span>💹 받은 임대 · 수익률</span><b>' + short(G.tin[i]) + "원 · " + roiOf(i) + "%</b></div>" : "") +
       '<div class="df"><span>티끌 타운 등기소</span><i class="stamp">등기</i></div>' +
       (o && o.lv ? '<i class="hstamp">🏨 호텔 영업 중</i>' : "") + "</div>";
@@ -2217,6 +2239,7 @@
       "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
       "<li>🏦 <b>저당 대출</b>: 내 땅을 담보로 악마에게 취득가의 50%를 빌릴 수 있어요(🏦 저당). 돈이 궁한 악마도 땅을 맡기고 나에게 빌리러 와요. 저당 잡힌 땅엔 누가 서도 이용료가 없고, 호텔·거래·경매도 안 돼요. 빌린 쪽이 파산하면 빌려준 쪽이 인수 수수료(취득가의 25%)를 내고 땅을 가져가요. 돈이 없으면 ⏳ 인수 대기로 두고 나중에 가져가도 돼요.</li>" +
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
+      "<li>📊 <b>공시지가</b>: 8번 굴릴 때마다 동네별 시세가 −12%~+15% 움직여요(호재·재난 동네는 더 크게). 빈 땅 값과 이용료에 반영되고, 칸 이름 옆 ▲▼로 보여요.</li>" +
       "<li>🐹 <b>두더지 흥신소</b>: 악마의 성격은 처음엔 몰라요(❓). 🐹 두더지 버튼이나 악마 프로필에서 물어보면 두더지가 500~5,000원 청구서를 내밀어요. 지불하면 사인하고 성격을 알려 줘요. 🐐 마스터마인드는 원래 티가 나요.</li>" +
       "<li>🔄 <b>땅 맞교환</b>: 🤝 거래에서 악마 땅을 고른 뒤 내 땅을 골라 맞바꾸자고 할 수 있어요. 모자라면 돈을 얹고, 악마가 \'조금 더 얹으면\' 하고 역제안도 해요. 악마가 먼저 맞교환을 신청하기도 하고, 악마끼리 서로 독점이 되게 바꾸기도 해요. 상대에게 독점을 만들어 주는 땅은 비싸게 쳐요.</li>" +
       "<li>🤏 <b>급매 흥정</b>: 급매 제안에 '조금 더 싸게 해주면 살지도?'를 누르면 악마의 짜증이 올라요. 돈이 급할수록 더 많이 깎아 주지만, 짜증이 가득 차면 제안을 거둬들여요. 짜증은 매 턴 조금씩 풀리지만, 남아 있는 동안엔 이름 옆에 😤·😡가 뜨고 땅 거래 호가를 최대 40% 올려요. 😡 상태면 급매 제안도 안 와요. 흥정 없이 바로 받아 주면 기분이 풀려요.</li>" +
@@ -3222,6 +3245,7 @@
     ".nearb{position:absolute;left:50%;top:15px;transform:translateX(-50%);z-index:4;font-style:normal;font-size:8.5px;font-weight:900;white-space:nowrap;line-height:1;padding:2px 4px;border-radius:6px;background:#18a058;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}.tw-t.neardv .nearb{background:#e0453a}",
     ".roi{background:#eefaf3;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:left}.roi>b{display:block;font-size:13.5px;color:#0d6b3a;margin-bottom:4px}.roi div{display:flex;align-items:baseline;gap:8px;font-size:13px;padding:2px 0}.roi div span{flex:1;font-weight:700;color:#1d2b22}.roi div em{font-style:normal;font-size:11.5px;color:#5b6b60}.roi div b{color:#12a150;font-size:14px}.roi small{display:block;font-size:10.5px;color:#7a8a80;margin-top:3px}",
     ".deed .droi{padding:2px 9px;background:#eefaf3}.deed .droi b{color:#12a150}",
+    ".th .mk{font-style:normal;font-size:8px;margin-left:1px}.th .mk.up{color:#ffe08a}.th .mk.dn{color:#9fd3ff}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
