@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v163"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v164"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1341,6 +1341,7 @@
     box.innerHTML = '<div class="rcard ' + (win ? "win" : "lose") + '"><div class="rbig">' + (win ? "🏆" : "😵") + "</div>" +
       "<h2>" + (win ? "악마들을 모두 파산시켰어요!" : "이번엔 악마들이 이겼어요") + "</h2>" +
       (G.tierMsg ? '<div class="tiermsg' + (/승급/.test(G.tierMsg) ? " up" : "") + '">' + G.tierMsg + "</div>" : "") +
+      ((g.rin || 0) > 0 ? '<div class="rtot"><small>🪙 이번 판 총 임대 수입</small><b id="rtotv" data-v="' + (g.rin || 0) + '">0원</b></div>' : "") +
       "<p>" + (win ? "티끌 모아 태산 · 통산 " + G.wins + "승" : (L ? "👑 " + nm(L) + "의 연합에게 졌어요" : "다음 판엔 대장부터 노려 봐요")) + "</p>" +
       '<div class="rstats">' + row("🎲", "굴린 주사위", n + "번") + row("📜", "산 땅", (g.bought || 0) + "곳") + row("🏨", "지은 호텔", (g.hotels || 0) + "채") +
       row("💰", "받은 이용료", won(g.rin || 0)) + row("💸", "낸 이용료", won(g.rout || 0)) + row("💀", "파산한 악마", G.pl.filter(function (p, k) { return k > 0 && p.out; }).length + "명" + (g.kills ? " (내 땅에서 " + g.kills + "명)" : "")) + (g.haggle ? row("🤏", "흥정으로 번 돈", won(g.haggle)) : "") + (G.sharkBan ? row("🔨", "상어", "뿅망치로 쫓아냄") : "") + "</div>" +
@@ -1348,6 +1349,10 @@
       (z > 0 || sv > 0 ? '<div class="rreal">이번 판 동안 진짜로 · ' + [z > 0 ? "무지출 " + z + "일" : "", sv > 0 ? "아낀 돈 " + won(sv) : ""].filter(Boolean).join(" · ") + "</div>" : "") +
       zen + '<button class="paperbtn" data-town="paper">📰 티끌 일보 호외가 나왔어요 · 1면 보기</button><div class="rbtns"><button class="primary" data-town="resnew">' + (win ? "한 판 더 이기러 가기" : "복수전 하러 가기") + '</button><button class="ghost" data-town="resclose">판 다시 보기</button></div></div>';
     box.classList.add("on");
+    (function () { var el = document.getElementById("rtotv"); if (!el) return; var to = +el.dataset.v, t0 = performance.now(), dur = reduced() ? 1 : 1600, tk = 0;
+      (function f(now) { var k = Math.min(1, (now - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = num(v) + "원";
+        if (SND && !reduced() && k < 1 && ++tk % 4 === 0) tone(700 + 900 * k, 0.03, "square", 0.04);
+        if (k < 1) requestAnimationFrame(f); else { el.classList.add("done"); if (SND && !reduced()) { tone(1568, 0.08, "triangle", 0.12); tone(2093, 0.25, "triangle", 0.12, 0.08); } } })(t0); })();
     if (!G.paperSeen) setTimeout(function () { if (open && G.over && !G.paperSeen) showPaper(); }, reduced() ? 300 : 2200);
   }
 
@@ -1612,6 +1617,7 @@
         if (owner === me()) { rec("rentIn", r); rec("bestRent", r, "max"); if (r >= 100000) unlock("bigrent"); if (o.lv && tod() === "night") unlock("night"); }
         if (isMe && r >= 20000 && (G.items || []).indexOf("shield") >= 0) { G.items.splice(G.items.indexOf("shield"), 1); log("🛡️", "이용료 면제권 발동! " + t.n + " 이용료 " + won(r) + " 면제"); toast("🛡️ 면제권 발동! " + won(r) + " 아꼈어요"); r = 0; }
         if (isMe && G.buff && G.buff.left > 0) { var bc = Math.round(r * 0.25 / 100) * 100; r -= bc; log("🍀", "연패 위로 버프 · 이용료 " + won(bc) + " 할인"); }
+        if (owner === me() && r > 0 && G.goldR != null && G.goldR === (G.myRolls || 0)) { var gx = Math.round(r * 0.5 / 100) * 100; r += gx; log("🌟", "황금 주사위 보너스 +" + won(gx)); }
         if (owner === me() && r > 0) { var zb = zeroBuff(); if (zb) { var zx = Math.round(r * zb / 100 / 100) * 100; if (zx) { r += zx; if (zb >= 25) unlock("zero25"); log("🔥", "무지출 연속 버프 +" + zb + "% · 이용료 " + won(zx) + " 더 받았어요"); } } }
         var angelCut = 0;
         if (owner === me() && G.angel && G.angel.left > 0) { angelCut = Math.round(r * G.angel.share / 100) * 100; }
@@ -1764,6 +1770,7 @@
   async function rollMove(p, isMe) {
     for (var n = 1; n <= 2 && !p.out && !G.over; n++) {
       var dd = isMe ? (dice = await rollAnim()) : rollTwo(), dbl = dd[0] === dd[1];
+      if (isMe && n === 1 && Math.random() < 0.04) { G.goldR = G.myRolls || 0; arcade("GOLDEN DICE!", "🌟 이번 라운드 받는 이용료 1.5배", "#ffd54a"); log("🌟", "황금 주사위! 이번 라운드 동안 받는 이용료 1.5배"); buzz([20, 40, 20, 40]); if (SND && !reduced()) [784, 988, 1175, 1568].forEach(function (f, j) { tone(f, 0.12, "triangle", 0.11, j * 0.07); }); var dEl = document.getElementById("twdie"); if (dEl) dEl.classList.add("golden"); }
       var sum = isMe ? dd[0] + dd[1] : Math.max(2, dd[0] + dd[1] + (todayEvent().devilDice || 0));
       if (dbl && n >= 2) {
         p.pos = JAIL; p.jail = 1;
@@ -2416,7 +2423,7 @@
         '<div class="tw-btns"><button class="ghost" data-town="buildoff">다 지었어요</button></div></div>';
     } else {
       var F = "⚀⚁⚂⚃⚄⚅", nb = buildable(0).length;
-      h += '<div class="tw-roll"><span id="twdie" class="die">' + (dice[0] ? diePair(dice[0], dice[1]) : dieSVG(5)) + "</span>" +
+      h += '<div class="tw-roll"><span id="twdie" class="die' + (G.goldR != null && G.goldR === (G.myRolls || 0) ? " golden" : "") + '">' + (dice[0] ? diePair(dice[0], dice[1]) : dieSVG(5)) + "</span>" +
         (AUTO ? '<button class="primary autoon" data-town="autooff">⏸ 자동 멈추기 · ' + left + "개</button>"
           : '<button class="primary" data-town="roll"' + (left && !busy ? "" : " disabled") + ">" + (busy ? "진행 중…" : left ? "굴리기 · " + left + "개" : "주사위 없음") + "</button>") +
         "</div>" + (!busy && !AUTO ? riskHTML() : "") +
@@ -2679,6 +2686,7 @@
       "<li>📋 <b>판별 미션</b>: 판마다 미션 3개가 주어져요(땅 4곳, 독점, 호텔 2채, 흥정, 맞교환 등). 하나 이룰 때마다 🎲 20개, 셋 다 이루면 20개 더!</li>" +
       "<li>🔥 <b>무지출 버프</b>: 진짜로 무지출을 2일 이상 이어 가면 게임에서 내가 받는 이용료가 하루당 5%씩(최대 25%) 올라가요.</li>" +
       "<li>🎲 <b>출발 순서</b>: 새 판을 시작하면 모두 주사위 1개를 굴려 높은 숫자부터 출발해요. 같은 숫자가 나오면 그 사람들만 다시 굴려 순위를 정해요.</li>" +
+      "<li>🌟 <b>황금 주사위</b>: 아주 가끔(4%) 주사위가 황금으로 빛나요. 그 라운드 동안 내가 받는 이용료가 1.5배!</li>" +
       "<li>🎒 <b>아이템</b>: 행운 카드로 🛡️ 이용료 면제권(2만 원 넘는 이용료를 자동으로 한 번 면제), 🚀 순간이동권(원하는 칸으로), 💵 월급 가불권을 얻어 최대 3개까지 보관해요.</li>" +
       "<li>😇 <b>역전 장치</b>: 순자산이 1등 악마의 45% 아래로 밀리면 한 판에 한 번 엔젤 투자자가 지분 투자를 제안해요(빚이 아니라 8라운드 동안 받는 이용료 30%를 나눠요). 2연패 이상이면 다음 판 처음 5라운드 동안 내는 이용료가 25% 할인돼요.</li>" +
       "<li>📊 <b>공시지가</b>: 8번 굴릴 때마다 동네별 시세가 −12%~+15% 움직여요(호재·재난 동네는 더 크게). 빈 땅 값과 이용료에 반영되고, 칸 이름 옆 ▲▼로 보여요.</li>" +
@@ -3757,6 +3765,8 @@
     "#rcpt.bye{animation:rcout .5s ease-in forwards}@keyframes rcin{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}@keyframes rcout{to{opacity:0;transform:translateY(-20px)}}",
     ".rc-h{font-weight:900;font-size:13px;text-align:center;border-bottom:1px dashed #b8ad90;padding-bottom:5px;margin-bottom:5px}.rc-r,.rc-t{display:flex;justify-content:space-between;gap:6px;font-size:12px;padding:1px 0}.rc-r b{color:#12a150}.rc-t{border-top:1px dashed #b8ad90;margin-top:4px;padding-top:4px;font-size:13px}.rc-t b{color:#12a150;font-size:15px}.rc-f{text-align:center;font-size:10.5px;color:#8a8170;margin-top:4px}",
     ".tw-t.cashflash{animation:cflash .9s ease-out}@keyframes cflash{0%{box-shadow:0 0 0 0 rgba(255,215,64,0)}25%{box-shadow:0 0 0 3px #ffd54a,0 0 22px rgba(255,200,40,.95);transform:scale(1.08)}100%{box-shadow:0 0 0 0 rgba(255,215,64,0)}}",
+    ".rtot{margin:8px 0;background:linear-gradient(135deg,#fff7d6,#ffe08a);border-radius:14px;padding:8px 12px;text-align:center}.rtot small{display:block;font-size:12px;color:#8a5a00;font-weight:700}.rtot b{font-size:28px;color:#6a4a00;font-variant-numeric:tabular-nums;letter-spacing:-.5px}.rtot b.done{animation:envb .5s}",
+    "#twdie.golden{filter:drop-shadow(0 0 8px #ffd54a) drop-shadow(0 0 16px rgba(255,200,40,.9)) sepia(.6) saturate(3) hue-rotate(-10deg)}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
