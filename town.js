@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v162"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v163"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -543,7 +543,7 @@
       return;
     }
     log("💀", nm(p) + " 파산! 땅이 모두 시장에 나왔어요");
-    if (creditor === me()) { unlock("kill"); gs("kills", 1); }
+    if (creditor === me()) { unlock("kill"); gs("kills", 1); (function (kk, P) { setTimeout(function () { flyCoins(chipOf(kk), chipOf(0), 10, "💰"); arcade("KO!", "💀 " + P.n + " 파산 · 남은 돈 회수", "#ffd54a"); burst(["💀", "💰", "🏆"]); if (SND && !reduced()) [392, 523, 659, 784, 1047].forEach(function (f, j) { tone(f, 0.12, "square", 0.08, j * 0.06); }); buzz([40, 30, 60]); }, 500); })(k, p); }
     burst([p.e, "💥", "✨"]);
     if (devilsAlive().length >= 2) formAlliance(!G.ally);
     if (!devilsAlive().length) {
@@ -1354,7 +1354,8 @@
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, reduced() ? Math.min(ms, 40) : FAST ? Math.max(15, ms * 0.3) : ms); }); }
   function reduced() { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
   function buzz(n) { try { navigator.vibrate && navigator.vibrate(n || 10); } catch (e) {} }
-  function burst(list) { try { var nw = document.getElementById("twnews"); if (nw && nw.classList.contains("on")) return; if (typeof wishBurst === "function" && !reduced()) wishBurst(list); } catch (e) {} }
+  var BURST_AT = 0;
+  function burst(list) { if (Date.now() - BURST_AT < 900) return; BURST_AT = Date.now(); try { var nw = document.getElementById("twnews"); if (nw && nw.classList.contains("on")) return; if (typeof wishBurst === "function" && !reduced()) wishBurst(list); } catch (e) {} }
   // 💳 입출금 알림: 내 돈이 움직일 때마다 위에서 내려와요
   var NOTI = [];
   // 🔊 효과음 (파일 없이 브라우저에서 합성)
@@ -2627,9 +2628,10 @@
   var ROUND_IN = [];
   function rentIn(r, tileI, payerK) {
     COMBO++; ROUND_IN.push({ n: TILES[tileI].n, r: r, e: G.pl[payerK] ? G.pl[payerK].e : "" });
+    var tEl = document.querySelector('[data-town-tile="' + tileI + '"]'); if (tEl && !reduced()) { tEl.classList.remove("cashflash"); void tEl.offsetWidth; tEl.classList.add("cashflash"); }
     var n = Math.min(8, 2 + Math.round(r / 15000));
     flyCoins(document.querySelector('[data-town-tile="' + tileI + '"]') || chipOf(payerK), chipOf(0), n, r >= 50000 ? "💰" : "🪙");
-    if (SND && !reduced()) for (var j = 0; j < Math.min(COMBO, 5); j++) tone(880 * Math.pow(1.122, COMBO + j), 0.09, "triangle", 0.1, j * 0.06);
+    if (SND && !reduced()) { var big = Math.min(6, 1 + Math.floor(r / 20000)); for (var j = 0; j < Math.max(big, Math.min(COMBO, 5)); j++) tone(880 * Math.pow(1.122, COMBO + j), 0.09, "triangle", 0.1, j * 0.055); }   // 금액이 클수록 띵띵 소리가 길어져요
     if (r >= 100000 && !reduced()) { var fl = document.createElement("div"); fl.className = "jflash"; document.body.appendChild(fl); setTimeout(function () { fl.remove(); }, 900); burst(["💰", "💎", "🪙", "✨"]); }
     if (COMBO >= 2) { arcade("COMBO x" + COMBO + "!", "이번 라운드 수입 연속 " + COMBO + "번", "#ffd54a"); buzz([15, 30, 15]); }
   }
@@ -3754,6 +3756,7 @@
     "#rcpt{position:fixed;right:12px;top:110px;z-index:93;width:190px;background:#fffdf5;color:#2a2418;border-radius:4px 4px 0 0;padding:10px 12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-family:'Nanum Myeongjo','Noto Serif KR',serif;transform-origin:50% 0;animation:rcin .6s steps(8) both;-webkit-mask:linear-gradient(#000 calc(100% - 8px),transparent 0),conic-gradient(from 135deg at 50% calc(100% - 8px),#000 90deg,transparent 0) 0 100%/12px 8px repeat-x;mask:linear-gradient(#000 calc(100% - 8px),transparent 0),conic-gradient(from 135deg at 50% calc(100% - 8px),#000 90deg,transparent 0) 0 100%/12px 8px repeat-x}",
     "#rcpt.bye{animation:rcout .5s ease-in forwards}@keyframes rcin{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}@keyframes rcout{to{opacity:0;transform:translateY(-20px)}}",
     ".rc-h{font-weight:900;font-size:13px;text-align:center;border-bottom:1px dashed #b8ad90;padding-bottom:5px;margin-bottom:5px}.rc-r,.rc-t{display:flex;justify-content:space-between;gap:6px;font-size:12px;padding:1px 0}.rc-r b{color:#12a150}.rc-t{border-top:1px dashed #b8ad90;margin-top:4px;padding-top:4px;font-size:13px}.rc-t b{color:#12a150;font-size:15px}.rc-f{text-align:center;font-size:10.5px;color:#8a8170;margin-top:4px}",
+    ".tw-t.cashflash{animation:cflash .9s ease-out}@keyframes cflash{0%{box-shadow:0 0 0 0 rgba(255,215,64,0)}25%{box-shadow:0 0 0 3px #ffd54a,0 0 22px rgba(255,200,40,.95);transform:scale(1.08)}100%{box-shadow:0 0 0 0 rgba(255,215,64,0)}}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
