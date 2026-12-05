@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v157"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v158"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -2376,7 +2376,7 @@
     }).join("") + "</div>";
   }
   function panelHTML() {
-    var left = rollsLeft(), h = playersHTML();
+    var left = rollsLeft(), h = nwHUD() + playersHTML();
     if (G.setup) {
       var cur = G.tok || "🐷", tname = (TOKENS.filter(function (x) { return x[0] === cur; })[0] || TOKENS[0])[1];
       return '<div class="tw-setup"><b>1. 내 말 고르기</b><small>' + cur + " " + tname + '</small><div class="tok-grid">' +
@@ -2571,6 +2571,19 @@
       var b = document.querySelector(".tw-pl .pl:first-child .pm b"); if (b) b.textContent = short(v) + "원";
       if (k < 1) CASH_RAF = requestAnimationFrame(f);
     })(t0);
+  }
+  // 💎 순자산 HUD: 지금 순자산 · 지난 라운드 대비 · 최근 흐름 미니 그래프
+  function nwHUD() {
+    if (G.setup || G.over || me().out) return "";
+    var hs = (G.hist || []).map(function (r) { return r[0] || 0; }).slice(-15), now = netWorth(me());
+    var pts = hs.length ? hs.slice() : [now]; if (busy || Math.abs(pts[pts.length - 1] - now) > 1) pts.push(now);
+    var d = pts.length > 1 ? pts[pts.length - 1] - pts[pts.length - 2] : 0;
+    var mx = Math.max.apply(null, pts.concat([1])), mn = Math.min.apply(null, pts), W = 90, H = 24;
+    var line = pts.length > 1 ? pts.map(function (v, k) { return (k / (pts.length - 1) * W).toFixed(1) + "," + (H - 2 - (v - mn) / Math.max(1, mx - mn) * (H - 4)).toFixed(1); }).join(" ") : "";
+    var up = pts.length > 1 && pts[pts.length - 1] >= pts[0];
+    return '<div class="nwhud"><div><small>💎 내 순자산</small><b>' + short(now) + '원</b></div>' +
+      (d ? '<em class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "▲ +" : "▼ −") + short(Math.abs(d)) + "</em>" : "<em>지난 라운드 그대로</em>") +
+      (line ? '<svg viewBox="0 0 ' + W + " " + H + '" class="spark" preserveAspectRatio="none"><polyline points="' + line + '" fill="none" stroke="' + (up ? "#12a150" : "#e0453a") + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>' : "") + "</div>";
   }
   function chipOf(k) { return document.querySelectorAll(".tw-pl .pl")[k]; }
   function flyCoins(fromEl, toEl, n, emoji) {
@@ -3698,6 +3711,8 @@
     ".pl{position:relative}.pl.cup{animation:cup .7s ease}.pl.cdn{animation:cdn .6s ease}@keyframes cup{30%{box-shadow:0 0 0 3px #18c060,0 0 22px rgba(24,192,96,.8);transform:scale(1.04)}}@keyframes cdn{30%{box-shadow:0 0 0 3px #ff4d4d,0 0 18px rgba(255,77,77,.7)}50%{transform:translateX(-3px)}70%{transform:translateX(3px)}}",
     ".cdelta{position:absolute;right:6px;top:-6px;z-index:5;font-style:normal;font-size:13px;font-weight:900;pointer-events:none;animation:cdel 1.3s ease-out forwards;text-shadow:0 1px 2px rgba(0,0,0,.25)}.cdelta.up{color:#12a150}.cdelta.dn{color:#e0453a}@keyframes cdel{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:translateY(0) scale(1.2)}100%{opacity:0;transform:translateY(-22px)}}",
     ".flycoin{position:fixed;z-index:97;font-style:normal;font-size:20px;line-height:1;pointer-events:none;margin:-10px 0 0 -10px;transition:transform .75s cubic-bezier(.3,.1,.3,1),opacity .75s ease-in;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}",
+    ".nwhud{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#1f2a44,#2c3a63);color:#fff;border-radius:12px;padding:6px 12px;margin:0 0 6px}.nwhud small{display:block;font-size:10.5px;opacity:.75}.nwhud b{font-size:17px;font-variant-numeric:tabular-nums}",
+    ".nwhud em{font-style:normal;font-size:12px;font-weight:800;white-space:nowrap;opacity:.8}.nwhud em.up{color:#5cf09a;opacity:1}.nwhud em.dn{color:#ff8a80;opacity:1}.nwhud .spark{flex:1;height:26px;min-width:60px}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
