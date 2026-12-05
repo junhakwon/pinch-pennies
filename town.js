@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v141"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v142"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -2165,6 +2165,19 @@
     } finally { busy = false; AUTO = w0; save(); draw(); }
     if (G.openSeq) { toast("🎲 " + G.openSeq.map(function (k) { return G.pl[k].n; }).join(", ") + " 먼저 출발해요"); await sleepReal(400); await turn(); }
   }
+  // 🎯 다음 굴림 위험도: 주사위 두 개 합(2~12) 확률로 악마 땅에 걸릴 확률과 최대 이용료를 미리 보여줘요
+  function riskHTML() {
+    var M = me(); if (G.setup || G.over || M.out || M.jail || G.needOrder) return "";
+    var pr = 0, worst = 0, ev = 0, hits = [];
+    for (var a = 1; a <= 6; a++) for (var b = 1; b <= 6; b++) {
+      var i = (M.pos + a + b) % N, o = G.own[i];
+      if (!o || o.by === 0 || mortOf(i) || !G.pl[o.by] || G.pl[o.by].out) continue;
+      var r = rent(i); pr += 1 / 36; ev += r / 36; if (r > worst) worst = r; if (hits.indexOf(i) < 0) hits.push(i);
+    }
+    if (!hits.length) return '<div class="risk safe">🍀 다음 굴림: 사정권에 악마 땅 없음 · 안심!</div>';
+    var pct = Math.round(pr * 100), lvl = pct >= 40 ? "hi" : pct >= 20 ? "mid" : "lo";
+    return '<div class="risk ' + lvl + '"><span>' + (lvl === "hi" ? "🔥" : lvl === "mid" ? "⚠️" : "🎲") + " 다음 굴림 위험도 <b>" + pct + "%</b></span><small>악마 땅 " + hits.length + "곳 사정권 · 최대 " + short(worst) + "원 · 기대 손실 " + short(Math.round(ev / 100) * 100) + "원</small></div>";
+  }
   function roundSumHTML() {
     var S = G.lastSum; if (!S || busy || G.over || G.setup) return "";
     var rows = S.filter(function (r) { return r.dc || r.dl || r.dh || r.bust; });
@@ -2224,7 +2237,7 @@
       h += '<div class="tw-roll"><span id="twdie" class="die">' + (dice[0] ? diePair(dice[0], dice[1]) : dieSVG(5)) + "</span>" +
         (AUTO ? '<button class="primary autoon" data-town="autooff">⏸ 자동 멈추기 · ' + left + "개</button>"
           : '<button class="primary" data-town="roll"' + (left && !busy ? "" : " disabled") + ">" + (busy ? "진행 중…" : left ? "굴리기 · " + left + "개" : "주사위 없음") + "</button>") +
-        "</div>" +
+        "</div>" + (!busy && !AUTO ? riskHTML() : "") +
         (!AUTO && !busy ? '<div class="tw-acts">' +
           (left > 1 ? '<button class="act a-auto" data-town="autoon">🔁 자동</button>' : "") +
           (tradable().length ? '<button class="act a-trade" data-town="trade">🤝 거래</button>' : "") +
@@ -3411,6 +3424,8 @@
     ".ord-av{font-size:26px}.ord-r b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ord-d{font-style:normal;font-size:38px;line-height:1;width:42px;text-align:center}.ord-d.pop{animation:dpop .3s}@keyframes dpop{50%{transform:scale(1.35)}}",
     ".ord-r em{font-style:normal;font-size:12.5px;font-weight:800;color:#ffd54a;min-width:70px;text-align:right}",
     ".pl .av .ordn{position:absolute;left:-5px;top:-5px;font-style:normal;font-size:10px;font-weight:900;line-height:16px;width:16px;height:16px;border-radius:50%;background:#1f2a44;color:#ffd54a;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}",
+    ".risk{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;border-radius:10px;padding:5px 10px;margin:5px 0;font-size:12px;font-weight:700;background:#eef2f8;color:#2a3550}.risk b{font-size:14px}.risk small{font-size:11px;font-weight:600;opacity:.8}",
+    ".risk.mid{background:#fff4d6;color:#6a4a00}.risk.hi{background:#ffe1e1;color:#a32020}.risk.safe{background:#e7f6ec;color:#0d5a2f;justify-content:center}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
