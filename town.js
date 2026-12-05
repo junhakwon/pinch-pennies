@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v168"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v169"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1694,7 +1694,7 @@
       var pot = G.pot || 0;
       if (pot > 0) {
         p.cash += pot; G.pot = 0; log("🐷", nm(p) + " 한강공원에서 티끌 저금통 잭팟 " + won(pot) + "!");
-        if (isMe) { notify(pot, "티끌 저금통 잭팟"); sfx("coin"); buzz([20, 40, 20]); burst(["🐷", "💰", "🎉"]); } else say(p);
+        if (isMe) { notify(pot, "티끌 저금통 잭팟"); jackpotFx(pot); } else { say(p); toast("😱 " + p.n + "이 저금통 " + won(pot) + "을 털어 갔어요!"); }
       } else log("🌳", nm(p) + " 한강공원에서 쉬어요");
     }
     draw();
@@ -2704,6 +2704,22 @@
       log("🔥", "수입 연속 " + G.inStreak + "라운드! 보너스 +" + won(b));
       setTimeout(function () { arcade("🔥 " + G.inStreak + "연속 수입!", "보너스 +" + short(b) + "원", "#ff9f43"); if (SND && !reduced()) [523, 659, 784, 1047, 1319, 1568].slice(0, 2 + G.inStreak / 2 | 0).forEach(function (f, j) { tone(f, 0.11, "square", 0.08, j * 0.06); }); buzz([20, 20, 20, 20, 50]); }, 1200);
     }
+  }
+  // 🐷 저금통 잭팟: 슬롯머신처럼 금액이 돌다가 '딱' 멈추고 돈이 쏟아져요
+  function jackpotFx(pot) {
+    var rest = TILES.map(function (t, i) { return t.t === "rest" ? i : -1; }).filter(function (i) { return i >= 0; })[0];
+    setTimeout(function () { flyCoins(document.querySelector('[data-town-tile="' + rest + '"]'), chipOf(0), 10, "💰"); }, 200);
+    buzz([30, 40, 30, 40, 80]); burst(["🐷", "💰", "🎉", "✨"]);
+    if (reduced() || !open) { arcade("JACKPOT!", "🐷 저금통 +" + won(pot), "#ff9ec4"); return; }
+    var d = document.createElement("div"); d.className = "jpot"; d.innerHTML = '<small>🐷 티끌 저금통</small><b>JACKPOT!</b><em id="jpv">0원</em>';
+    document.body.appendChild(d);
+    var t0 = performance.now(), dur = 1300, k0 = 0, el = d.querySelector("#jpv");
+    (function f(now) {
+      var k = Math.min(1, (now - t0) / dur), v = k < 1 ? Math.round(pot * (0.3 + Math.random() * 0.9) / 100) * 100 : pot;
+      el.textContent = "+" + num(v) + "원";
+      if (SND && k < 1 && ++k0 % 3 === 0) tone(600 + Math.random() * 900, 0.04, "square", 0.05);
+      if (k < 1) requestAnimationFrame(f); else { d.classList.add("hit"); if (SND) [784, 988, 1175, 1568, 2093].forEach(function (fq, j) { tone(fq, 0.16, "triangle", 0.12, j * 0.08); }); setTimeout(function () { d.classList.add("bye"); }, 1300); setTimeout(function () { d.remove(); }, 1800); }
+    })(t0);
   }
   function rentOut(r, ownerK) {
     var n = Math.min(8, 2 + Math.round(r / 15000));
@@ -3821,6 +3837,9 @@
     "#twdie.golden{filter:drop-shadow(0 0 8px #ffd54a) drop-shadow(0 0 16px rgba(255,200,40,.9)) sepia(.6) saturate(3) hue-rotate(-10deg)}",
     ".nwhud .pw.strk{color:#ffb070;font-weight:800}",
     "#twnoti .nt{padding:7px 12px;border-radius:14px;gap:10px}#twnoti .nt .ni{font-size:20px}#twnoti .nt b{font-size:17px}#twnoti .nt small{font-size:11.5px}#twnoti .nt.bump{animation:ntb .35s}@keyframes ntb{50%{transform:scale(1.04)}}",
+    ".jpot{position:fixed;left:50%;top:38%;z-index:96;transform:translate(-50%,-50%);text-align:center;background:linear-gradient(160deg,#ff9ec4,#f06292);color:#fff;border-radius:22px;padding:14px 26px;box-shadow:0 0 0 4px #fff3,0 20px 50px rgba(0,0,0,.5);pointer-events:none;animation:envb .5s}",
+    ".jpot small{display:block;font-size:13px;font-weight:800;opacity:.9}.jpot b{display:block;font-family:'Black Han Sans',sans-serif;font-size:40px;letter-spacing:1px;text-shadow:0 3px 0 #b0306a}.jpot em{display:block;font-style:normal;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}",
+    ".jpot.hit em{animation:dpop .4s;color:#fff59d}.jpot.bye{transition:opacity .5s,transform .5s;opacity:0;transform:translate(-50%,-70%)}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
