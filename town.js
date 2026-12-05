@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v167"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v168"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1408,6 +1408,16 @@
   function notify(delta, label) {
     if (delta) sfx(/부지 구입|땅 거래/.test(label) ? "buy" : /호텔 건설/.test(label) ? "hotel" : delta > 0 ? "coin" : "pay");
     if (!delta || !open) return;
+    // 🧾 1.5초 안에 같은 방향(들어옴/나감) 알림이 또 오면 한 장으로 합쳐요
+    var last = LAST_NT;
+    if (last && last.el.parentNode && !last.el.classList.contains("bye") && Date.now() - last.t < 1500 && (last.v > 0) === (delta > 0)) {
+      last.v += delta; last.n++; last.t = Date.now();
+      last.el.querySelector("b").textContent = (last.v > 0 ? "+ " : "- ") + num(Math.abs(last.v)) + "원";
+      last.el.querySelector("small").textContent = last.first + " 외 " + (last.n - 1) + "건";
+      last.el.classList.remove("bump"); void last.el.offsetWidth; last.el.classList.add("bump");
+      clearTimeout(last.k); last.k = setTimeout(function () { ntBye(last.el); }, 2400);
+      return;
+    }
     NOTI.push([delta, label]);
     if (NOTI.length === 1) showNoti();
   }
@@ -1418,10 +1428,13 @@
     el.className = "nt " + (n[0] > 0 ? "in" : "out");
     el.innerHTML = '<span class="ni">' + (n[0] > 0 ? "💰" : "💸") + '</span><span class="nb2"><b>' + (n[0] > 0 ? "+ " : "- ") + num(Math.abs(n[0])) + "원</b><small>" + esc(n[1]) + "</small></span>";
     box.appendChild(el);
-    while (box.children.length > 3) box.removeChild(box.firstChild);
-    setTimeout(function () { NOTI.shift(); showNoti(); }, reduced() ? 400 : 700);
-    setTimeout(function () { el.classList.add("bye"); setTimeout(function () { el.remove(); }, 400); }, 2600);
+    while (box.children.length > 2) box.removeChild(box.firstChild);   // 최대 2장만
+    LAST_NT = { el: el, v: n[0], n: 1, first: n[1], t: Date.now() };
+    LAST_NT.k = setTimeout(function () { ntBye(el); }, 2400);
+    setTimeout(function () { NOTI.shift(); showNoti(); }, reduced() ? 400 : 600);
   }
+  var LAST_NT = null;
+  function ntBye(el) { el.classList.add("bye"); setTimeout(function () { el.remove(); }, 400); }
   function useName(lv) { return lv ? "호텔 이용" : "땅 이용"; }
 
   // 😭 내 땅에 걸린 악마의 한마디 (100개를 한 바퀴씩 돌려 써요)
@@ -3807,6 +3820,7 @@
     ".rtot{margin:8px 0;background:linear-gradient(135deg,#fff7d6,#ffe08a);border-radius:14px;padding:8px 12px;text-align:center}.rtot small{display:block;font-size:12px;color:#8a5a00;font-weight:700}.rtot b{font-size:28px;color:#6a4a00;font-variant-numeric:tabular-nums;letter-spacing:-.5px}.rtot b.done{animation:envb .5s}",
     "#twdie.golden{filter:drop-shadow(0 0 8px #ffd54a) drop-shadow(0 0 16px rgba(255,200,40,.9)) sepia(.6) saturate(3) hue-rotate(-10deg)}",
     ".nwhud .pw.strk{color:#ffb070;font-weight:800}",
+    "#twnoti .nt{padding:7px 12px;border-radius:14px;gap:10px}#twnoti .nt .ni{font-size:20px}#twnoti .nt b{font-size:17px}#twnoti .nt small{font-size:11.5px}#twnoti .nt.bump{animation:ntb .35s}@keyframes ntb{50%{transform:scale(1.04)}}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
