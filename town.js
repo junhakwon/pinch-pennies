@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v147"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v148"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -87,8 +87,14 @@
   };
   var DEVIL_TAG = {}; DEVILS.forEach(function (d) { DEVIL_TAG[d.id] = d.tag; });
   // 🕵️ 악마 성격은 처음엔 몰라요 (마스터마인드만 티가 나요) · 🐹 두더지에게 돈을 내면 알려 줘요
+  function tell(P, w) {
+    if (!P || P.mm || knownType(P)) return;
+    G.tells = G.tells || {}; var before = G.tells[P.n] || 0; G.tells[P.n] = before + (w || 1);
+    if (before < 2 && G.tells[P.n] >= 2) { var tg = DEVIL_TAG[P.id] || ""; log("🕵️", nm(P) + "… 하는 짓을 보니 " + tg + " 같아요 (추측 · 두더지에게 확인 가능)"); toast("🕵️ 단서 포착! " + P.n + "은 " + tg + " 같아요"); }
+  }
+  function guessTag(P) { return !knownType(P) && G.tells && (G.tells[P.n] || 0) >= 2 ? DEVIL_TAG[P.id] || "" : ""; }
   function knownType(P) { return !!(P && (P.mm || (G.known && G.known[P.n]))); }
-  function shownTag(P) { return knownType(P) ? (DEVIL_TAG[P.id] || "") : "❓ 성격 모름"; }
+  function shownTag(P) { return knownType(P) ? (DEVIL_TAG[P.id] || "") : guessTag(P) ? "🤔 " + guessTag(P) + " 같아요 (추측)" : "❓ 성격 모름"; }
   var MM_CHANCE = 0.08;   // 🐐 마스터마인드 등장 확률 (판마다)
   function devilName(id, used) {
     var pool = (DEVIL_NAMES[id] || []).filter(function (n) { return used.indexOf(n) < 0; });
@@ -781,7 +787,7 @@
     var dd = devilDef(P), calm = dd ? dd.calm : 0.3;
     if (Math.random() > 0.95 - calm * 0.6 || Math.random() < skill() * 0.6) { log(P.e, nm(P) + "은 상어 대출을 침착하게 거절했어요"); return; }
     // ⚖️ 밸런스: 악마 대출은 12만 원 · 매 턴 이자 5% (예전 20만 원·10%는 8턴 이자만 16만 원이라 악마가 줄줄이 파산했어요)
-    var amt = 120000; P.loan = { p: amt, left: LOAN_TERM, r: 0.05 }; P.cash += amt;
+    var amt = 120000; P.loan = { p: amt, left: LOAN_TERM, r: 0.05 }; P.cash += amt; if (calm <= 0.3) tell(P);
     log("🦈", nm(P) + "이 샤크캐피탈에서 " + won(amt) + "을 빌렸어요 · 매 턴 이자 " + won(amt * 0.05));
     sayText(P, calm > 0.6 ? "계획대로 갚으면 돼. 침착하게." : ["일단 빌리고 보자!!", "이번 한 번만…", "상어 형님 감사합니다 ㅠ"][Math.floor(Math.random() * 3)]);
   }
@@ -1553,8 +1559,8 @@
           var ds = desperation(p), gamble = ds > 0.5 + 0.35 * skill(), frugal = p.loan && d.calm > 0.6;
           var resv = gamble ? 0 : (fav ? 0 : d.buyRes) + (p.wary || 0) * 30000 + (frugal ? 50000 : 0);
           var mineInG = groupTiles(t.g).some(function (x) { return G.own[x] && G.own[x].by === k; });
-          if (d.prefer === "pricey" && t.p < 70000) resv = Infinity;                       // 💎 허세형: 싼 땅은 안 사요
-          if (d.prefer === "cheap" && t.p > 60000) resv = Infinity;                        // 🧾 가성비형: 비싼 땅은 안 사요
+          if (d.prefer === "pricey" && t.p < 70000) { resv = Infinity; tell(p, 0.7); }       // 💎 허세형: 싼 땅은 안 사요
+          if (d.prefer === "cheap" && t.p > 60000) { resv = Infinity; tell(p, 0.7); }        // 🧾 가성비형: 비싼 땅은 안 사요
           if (d.boom && disOn(t.g) && disOn(t.g).kind === "good") resv = 0;                // 📈 FOMO형: 호재엔 올인
           if (d.yolo && Math.random() < 0.5) resv = 0;                                      // 🎰 욜로형: 반은 그냥 질러요
           if (d.smart) resv = mineInG ? 10000 : d.buyRes;                                   // 🐐 GOAT: 독점이 보이면 과감하게
@@ -1565,6 +1571,8 @@
             p.cash -= pr; G.own[i] = { by: k, lv: 0, pay: pr };
             log(p.e, nm(p) + " " + t.n + " 땅을 샀어요 · “" + (gamble ? ["빚 갚으려면 한 방이야!", "이거 하나면 역전이다!!", "에라 모르겠다, 올인!"][Math.floor(Math.random() * 3)] : d.talk[Math.floor(Math.random() * d.talk.length)]) + "”");
             if (gamble) sayText(p, "🎰 한 방이다!!");
+            // 🕵️ 성격 단서: 성격다운 행동이 쌓이면 짐작할 수 있어요
+            if ((d.prefer === "pricey" && t.p >= 70000) || (d.prefer === "cheap" && t.p <= 60000) || (d.boom && disOn(t.g) && disOn(t.g).kind === "good") || (d.yolo && resv === 0) || (d.fav && fav) || (d.id === "hal" && p.cash < 40000) || d.id === "jir") tell(p);
           } else if (Math.random() < 0.4) {
             if (frugal) log(p.e, nm(p) + "은 빚이 있어서 " + t.n + "을 침착하게 넘겼어요");
             await auction(i, null, "주인 없는 땅 · " + p.e + " " + p.n + "이 안 사서 경매가 열렸어요");
@@ -1811,6 +1819,7 @@
         devilLoanTick(P); if (P.out || G.over) { draw(); continue; }
         devilMortSettle(P);
         var pdef = devilDef(P) || {};
+        if (pdef.leak) tell(P, 0.5);
         if (pdef.leak && Math.random() > 0.8 * skill()) { pay(P, null, pdef.leak, nm(P) + " 📺 구독료 " + won(pdef.leak) + " 자동결제"); if (P.out) { draw(); continue; } }
         if (pdef.smart && P.cash > 0) { var ci = Math.min(6000, Math.round(P.cash * 0.02 / 100) * 100); if (ci) { P.cash += ci; log("🐐", nm(P) + " 복리 이자 +" + won(ci)); } }
         if (P.jail) {
@@ -2294,7 +2303,7 @@
   function playersHTML() {
     return '<div class="tw-pl">' + G.pl.map(function (p, k) {
       var props = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }), blds = props.reduce(function (a, i) { return a + (G.own[i].lv || 0); }, 0);
-      var tg = k ? (knownType(p) && DEVIL_TAG[p.id] ? DEVIL_TAG[p.id].split(" ")[0] : "❓") : "";
+      var tg = k ? (knownType(p) && DEVIL_TAG[p.id] ? DEVIL_TAG[p.id].split(" ")[0] : guessTag(p) ? guessTag(p).split(" ")[0] + "?" : "❓") : "";
       return '<div class="pl' + (p.out ? " out" : "") + (p.mm ? " goat" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"' + (k ? ' data-town="prof' + k + '" role="button" aria-label="' + esc(p.n) + ' 프로필"' : "") + '><i class="av">' + (p.out ? "💀" : p.e) + (G.order && !p.out ? '<i class="ordn">' + (G.order.indexOf(k) + 1) + "</i>" : "") + (tg && !p.out ? '<i class="tg">' + tg + "</i>" : "") + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (p.loan ? " 🦈" : "") + ((p.irr || 0) >= 70 ? " 😡" : (p.irr || 0) >= 35 ? " 😤" : "") + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
         (p.out ? "파산" : short(p.cash) + "원") + "</b><small>" + (p.out ? "탈락" : "땅 " + props.length + (blds ? " · 🏨" + blds : "") + (p.jail ? " · 🛒" : "") + (p.wary ? " · 😰" + p.wary : "") + (p.sal && p.sal !== 1 ? " · 💼" + short(payday(p)) : "")) + "</small></div></div>";
     }).join("") + "</div>";
@@ -2505,6 +2514,7 @@
       "<li>🎒 <b>아이템</b>: 행운 카드로 🛡️ 이용료 면제권(2만 원 넘는 이용료를 자동으로 한 번 면제), 🚀 순간이동권(원하는 칸으로), 💵 월급 가불권을 얻어 최대 3개까지 보관해요.</li>" +
       "<li>😇 <b>역전 장치</b>: 순자산이 1등 악마의 45% 아래로 밀리면 한 판에 한 번 엔젤 투자자가 지분 투자를 제안해요(빚이 아니라 8라운드 동안 받는 이용료 30%를 나눠요). 2연패 이상이면 다음 판 처음 5라운드 동안 내는 이용료가 25% 할인돼요.</li>" +
       "<li>📊 <b>공시지가</b>: 8번 굴릴 때마다 동네별 시세가 −12%~+15% 움직여요(호재·재난 동네는 더 크게). 빈 땅 값과 이용료에 반영되고, 칸 이름 옆 ▲▼로 보여요.</li>" +
+      "<li>🕵️ <b>성격 단서</b>: 악마가 성격다운 행동(허세형이 비싼 땅만 산다든지)을 세 번쯤 하면 \'○○형 같아요\' 추측이 떠요. 확실히 알려면 두더지에게!</li>" +
       "<li>🐹 <b>두더지 흥신소</b>: 악마의 성격은 처음엔 몰라요(❓). 🐹 두더지 버튼이나 악마 프로필에서 물어보면 두더지가 500~5,000원 청구서를 내밀어요. 지불하면 사인하고 성격을 알려 줘요. 🐐 마스터마인드는 원래 티가 나요.</li>" +
       "<li>🔄 <b>땅 맞교환</b>: 🤝 거래에서 악마 땅을 고른 뒤 내 땅을 골라 맞바꾸자고 할 수 있어요. 모자라면 돈을 얹고, 악마가 \'조금 더 얹으면\' 하고 역제안도 해요. 악마가 먼저 맞교환을 신청하기도 하고, 악마끼리 서로 독점이 되게 바꾸기도 해요. 상대에게 독점을 만들어 주는 땅은 비싸게 쳐요.</li>" +
       "<li>🤏 <b>급매 흥정</b>: 급매 제안에 '조금 더 싸게 해주면 살지도?'를 누르면 악마의 짜증이 올라요. 돈이 급할수록 더 많이 깎아 주지만, 짜증이 가득 차면 제안을 거둬들여요. 짜증은 매 턴 조금씩 풀리지만, 남아 있는 동안엔 이름 옆에 😤·😡가 뜨고 땅 거래 호가를 최대 40% 올려요. 😡 상태면 급매 제안도 안 와요. 흥정 없이 바로 받아 주면 기분이 풀려요.</li>" +
