@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v143"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v144"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -167,7 +167,11 @@
     ["mortwin", "🏦", "저당 고수", "빌려준 악마가 파산해서 저당 땅 인수하기"],
     ["swapmono", "🔄", "맞교환의 신", "맞교환으로 독점 완성하기"],
     ["career", "🚀", "커리어 점프", "이직·연봉 카드로 월급 3배 넘기기"],
-    ["night", "🌙", "야간 영업", "밤에 호텔 이용료 받기"]
+    ["night", "🌙", "야간 영업", "밤에 호텔 이용료 받기"],
+    ["angelwin", "😇", "역전의 주인공", "엔젤 투자를 받고 그 판에서 이기기"],
+    ["leadoff", "🥇", "1번 타자", "출발 순서 정하기에서 1번 출발"],
+    ["bag", "🎒", "만석 보관함", "아이템 3개를 한꺼번에 보관하기"],
+    ["zero25", "🔥", "불타는 무지출", "무지출 버프 +25%로 이용료 받기"]
   ];
 
   // ── 실제 데이터 연결 ──
@@ -524,7 +528,7 @@
     if (devilsAlive().length >= 2) formAlliance(!G.ally);
     if (!devilsAlive().length) {
       var nUsed = (G.played || 0) - ((G.base || {}).played || 0);
-      G.over = "win"; G.wins = (G.wins || 0) + 1; setTimeout(function () { sfx("win"); }, 300); setTimeout(showResult, 1600);
+      G.over = "win"; G.wins = (G.wins || 0) + 1; if (G.angel) unlock("angelwin"); setTimeout(function () { sfx("win"); }, 300); setTimeout(showResult, 1600);
       unlock("win"); if (G.nd >= 3) unlock("win4"); if (nUsed <= 60) unlock("fast"); if (G.wins - 1 >= 4) unlock("lv5");
       rec("fastest", nUsed, "min");
       log("🏆", "악마를 모두 파산시켰어요! 티끌 타운을 지켜냈어요");
@@ -1580,7 +1584,7 @@
         if (owner === me()) { rec("rentIn", r); rec("bestRent", r, "max"); if (r >= 100000) unlock("bigrent"); if (o.lv && tod() === "night") unlock("night"); }
         if (isMe && r >= 20000 && (G.items || []).indexOf("shield") >= 0) { G.items.splice(G.items.indexOf("shield"), 1); log("🛡️", "이용료 면제권 발동! " + t.n + " 이용료 " + won(r) + " 면제"); toast("🛡️ 면제권 발동! " + won(r) + " 아꼈어요"); r = 0; }
         if (isMe && G.buff && G.buff.left > 0) { var bc = Math.round(r * 0.25 / 100) * 100; r -= bc; log("🍀", "연패 위로 버프 · 이용료 " + won(bc) + " 할인"); }
-        if (owner === me() && r > 0) { var zb = zeroBuff(); if (zb) { var zx = Math.round(r * zb / 100 / 100) * 100; if (zx) { r += zx; log("🔥", "무지출 연속 버프 +" + zb + "% · 이용료 " + won(zx) + " 더 받았어요"); } } }
+        if (owner === me() && r > 0) { var zb = zeroBuff(); if (zb) { var zx = Math.round(r * zb / 100 / 100) * 100; if (zx) { r += zx; if (zb >= 25) unlock("zero25"); log("🔥", "무지출 연속 버프 +" + zb + "% · 이용료 " + won(zx) + " 더 받았어요"); } } }
         var angelCut = 0;
         if (owner === me() && G.angel && G.angel.left > 0) { angelCut = Math.round(r * G.angel.share / 100) * 100; }
         if (r > 0) pay(p, owner, r, nm(p) + " → " + nm(owner) + " " + t.n + " " + LV_NAME[o.lv || 0] + " 임대료 " + won(r));
@@ -1644,7 +1648,7 @@
     }
     else if (typeof v === "string" && v.indexOf("item:") === 0) {
       var it = v.slice(5); G.items = G.items || [];
-      if (isMe && G.items.length < 3) { G.items.push(it); log(c[0], title); toast("🎒 아이템 보관함에 넣었어요 · " + ITEM[it].e + " " + ITEM[it].n); burst([ITEM[it].e, "🎒", "✨"]); }
+      if (isMe && G.items.length < 3) { G.items.push(it); if (G.items.length >= 3) unlock("bag"); log(c[0], title); toast("🎒 아이템 보관함에 넣었어요 · " + ITEM[it].e + " " + ITEM[it].n); burst([ITEM[it].e, "🎒", "✨"]); }
       else if (isMe) { p.cash += 10000; log(c[0], "보관함이 가득 차서 대신 1만 원을 받았어요"); notify(10000, "행운 카드 - 보관함 가득"); }
     }
     else if (v === "bonus") { var bn = payday(p) * 2; p.cash += bn; log(c[0], title + " +" + num(bn)); if (isMe) { notify(bn, "행운 카드 - 성과급"); burst(["🏅", "💵"]); } }
@@ -2156,7 +2160,7 @@
       }
       var alive = G.pl.map(function (p, k) { return k; }).filter(function (k) { return !G.pl[k].out; });
       await rollGroup(alive, 0);
-      G.order = final;
+      G.order = final; if (final[0] === 0) unlock("leadoff");
       log("🎲", "출발 순서 · " + final.map(function (k, n) { return (n + 1) + ". " + G.pl[k].e + (k ? G.pl[k].n : "나"); }).join("  "));
       fsShow("order", '<div class="fs-top order-top"><b>🎲 출발 순서 확정!</b><span>' + (final[0] === 0 ? "내가 1번!" : G.pl[final[0]].n + " 먼저") + '</span></div><div class="fs-body"><div class="ord">' + orderRowsHTML(st) + "</div>" +
         '<div class="fs-btns"><button class="primary" data-town="pk_ok">출발!</button></div></div>');
