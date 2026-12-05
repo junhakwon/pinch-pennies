@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v142"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v143"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1580,6 +1580,7 @@
         if (owner === me()) { rec("rentIn", r); rec("bestRent", r, "max"); if (r >= 100000) unlock("bigrent"); if (o.lv && tod() === "night") unlock("night"); }
         if (isMe && r >= 20000 && (G.items || []).indexOf("shield") >= 0) { G.items.splice(G.items.indexOf("shield"), 1); log("🛡️", "이용료 면제권 발동! " + t.n + " 이용료 " + won(r) + " 면제"); toast("🛡️ 면제권 발동! " + won(r) + " 아꼈어요"); r = 0; }
         if (isMe && G.buff && G.buff.left > 0) { var bc = Math.round(r * 0.25 / 100) * 100; r -= bc; log("🍀", "연패 위로 버프 · 이용료 " + won(bc) + " 할인"); }
+        if (owner === me() && r > 0) { var zb = zeroBuff(); if (zb) { var zx = Math.round(r * zb / 100 / 100) * 100; if (zx) { r += zx; log("🔥", "무지출 연속 버프 +" + zb + "% · 이용료 " + won(zx) + " 더 받았어요"); } } }
         var angelCut = 0;
         if (owner === me() && G.angel && G.angel.left > 0) { angelCut = Math.round(r * G.angel.share / 100) * 100; }
         if (r > 0) pay(p, owner, r, nm(p) + " → " + nm(owner) + " " + t.n + " " + LV_NAME[o.lv || 0] + " 임대료 " + won(r));
@@ -2178,6 +2179,20 @@
     var pct = Math.round(pr * 100), lvl = pct >= 40 ? "hi" : pct >= 20 ? "mid" : "lo";
     return '<div class="risk ' + lvl + '"><span>' + (lvl === "hi" ? "🔥" : lvl === "mid" ? "⚠️" : "🎲") + " 다음 굴림 위험도 <b>" + pct + "%</b></span><small>악마 땅 " + hits.length + "곳 사정권 · 최대 " + short(worst) + "원 · 기대 손실 " + short(Math.round(ev / 100) * 100) + "원</small></div>";
   }
+  // 🔥 실제 무지출 연속 기록이 게임 버프가 돼요: 2일부터 하루당 +5% (최대 +25%), 내가 받는 이용료에
+  var ZB_CACHE = { t: 0, v: 0 };
+  function zeroBuff() {
+    if (BOOT.demo) return 0;
+    if (Date.now() - ZB_CACHE.t < 30000) return ZB_CACHE.v;
+    var c = 0; try { c = challenge(ENTRIES, TODAY, SET.exclude).current || 0; } catch (e) {}
+    ZB_CACHE = { t: Date.now(), v: c >= 2 ? Math.min(25, c * 5) : 0, d: c };
+    return ZB_CACHE.v;
+  }
+  function zeroBuffHTML() {
+    var v = zeroBuff(); if (G.setup || G.over) return "";
+    return v ? '<div class="zbuff">🔥 진짜 무지출 ' + ZB_CACHE.d + "일 연속 · 내가 받는 이용료 <b>+" + v + "%</b></div>"
+      : '<div class="zbuff off">🔥 진짜 무지출을 2일 연속하면 내가 받는 이용료가 올라가요 (하루 +5%, 최대 +25%)</div>';
+  }
   function roundSumHTML() {
     var S = G.lastSum; if (!S || busy || G.over || G.setup) return "";
     var rows = S.filter(function (r) { return r.dc || r.dl || r.dh || r.bust; });
@@ -2249,7 +2264,7 @@
         (G.loan ? '<div class="loanbar' + (G.loan.left <= 3 ? " urgent" : "") + '">' + (G.loan.left <= 3 ? "⏰ 만기 " + G.loan.left + "턴! 원금 " + short(G.loan.p) + "원" + (me().cash < G.loan.p ? " · " + short(G.loan.p - me().cash) + "원 부족" : " · 준비 완료") : "🦈 대출 " + short(G.loan.p) + "원 · 이자 매 턴 " + short(G.loan.p * (G.loan.r || LOAN_RATE)) + "원 · " + G.loan.left + "턴 남음") + ' <button data-town="loanpay">갚기</button></div>' : "") +
         '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +" + CHARGE_PER : "") + "</span></div>";
     }
-    h += itemsHTML() + roundSumHTML();
+    h += zeroBuffHTML() + itemsHTML() + roundSumHTML();
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
   }
@@ -2397,6 +2412,7 @@
       "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
       "<li>🏦 <b>저당 대출</b>: 내 땅을 담보로 악마에게 취득가의 50%를 빌릴 수 있어요(🏦 저당). 돈이 궁한 악마도 땅을 맡기고 나에게 빌리러 와요. 저당 잡힌 땅엔 누가 서도 이용료가 없고, 호텔·거래·경매도 안 돼요. 빌린 쪽이 파산하면 빌려준 쪽이 인수 수수료(취득가의 25%)를 내고 땅을 가져가요. 돈이 없으면 ⏳ 인수 대기로 두고 나중에 가져가도 돼요.</li>" +
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
+      "<li>🔥 <b>무지출 버프</b>: 진짜로 무지출을 2일 이상 이어 가면 게임에서 내가 받는 이용료가 하루당 5%씩(최대 25%) 올라가요.</li>" +
       "<li>🎲 <b>출발 순서</b>: 새 판을 시작하면 모두 주사위 1개를 굴려 높은 숫자부터 출발해요. 같은 숫자가 나오면 그 사람들만 다시 굴려 순위를 정해요.</li>" +
       "<li>🎒 <b>아이템</b>: 행운 카드로 🛡️ 이용료 면제권(2만 원 넘는 이용료를 자동으로 한 번 면제), 🚀 순간이동권(원하는 칸으로), 💵 월급 가불권을 얻어 최대 3개까지 보관해요.</li>" +
       "<li>😇 <b>역전 장치</b>: 순자산이 1등 악마의 45% 아래로 밀리면 한 판에 한 번 엔젤 투자자가 지분 투자를 제안해요(빚이 아니라 8라운드 동안 받는 이용료 30%를 나눠요). 2연패 이상이면 다음 판 처음 5라운드 동안 내는 이용료가 25% 할인돼요.</li>" +
@@ -3426,6 +3442,7 @@
     ".pl .av .ordn{position:absolute;left:-5px;top:-5px;font-style:normal;font-size:10px;font-weight:900;line-height:16px;width:16px;height:16px;border-radius:50%;background:#1f2a44;color:#ffd54a;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}",
     ".risk{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;border-radius:10px;padding:5px 10px;margin:5px 0;font-size:12px;font-weight:700;background:#eef2f8;color:#2a3550}.risk b{font-size:14px}.risk small{font-size:11px;font-weight:600;opacity:.8}",
     ".risk.mid{background:#fff4d6;color:#6a4a00}.risk.hi{background:#ffe1e1;color:#a32020}.risk.safe{background:#e7f6ec;color:#0d5a2f;justify-content:center}",
+    ".zbuff{font-size:12px;font-weight:700;border-radius:10px;padding:5px 10px;margin:5px 0;background:linear-gradient(90deg,#ff7a45,#ffb300);color:#fff;text-align:center}.zbuff b{font-size:14px}.zbuff.off{background:rgba(255,255,255,.1);color:#c8d0e4;font-weight:600;font-size:11px}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
