@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v154"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v155"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1323,6 +1323,7 @@
       var ls0 = Number(LS.get("pp-town-lstreak") || 0); LS.set("pp-town-lstreak", String(win ? 0 : ls0 + 1));
       if (win) { G.extra = (G.extra || 0) + WIN_DICE; setTimeout(fireworks, 300); }
       G.resQ = win ? pickQ(RICH_Q) : pickQ(LOSE_Q); G.resTip = win ? "" : pickQ(RAINY);
+      var tNew = tierOf(G); G.tierMsg = tNew > (G.tier || 0) ? "⬆️ 난이도 승급! " + TIERS[G.tier || 0].n + " → " + TIERS[tNew].n : tNew < (G.tier || 0) ? "⬇️ 난이도 조정 " + TIERS[G.tier || 0].n + " → " + TIERS[tNew].n + " · 다음 판은 조금 쉬워요" : "🪜 난이도 " + TIERS[tNew].n + (tNew < TIERS.length - 1 ? " · 다음 단계까지 승 " + Math.max(1, Math.ceil(TIERS[tNew + 1].r - ratingOf(G))) + "번" : " · 최고 단계!");
       hallAdd(win, n); save();
     }
     var st = Number(LS.get("pp-town-streak") || 0), best = Number(LS.get("pp-town-beststreak") || 0), mot;
@@ -1339,6 +1340,7 @@
     function row(e, k, v) { return '<div class="rrow"><span>' + e + " " + k + "</span><b>" + v + "</b></div>"; }
     box.innerHTML = '<div class="rcard ' + (win ? "win" : "lose") + '"><div class="rbig">' + (win ? "🏆" : "😵") + "</div>" +
       "<h2>" + (win ? "악마들을 모두 파산시켰어요!" : "이번엔 악마들이 이겼어요") + "</h2>" +
+      (G.tierMsg ? '<div class="tiermsg' + (/승급/.test(G.tierMsg) ? " up" : "") + '">' + G.tierMsg + "</div>" : "") +
       "<p>" + (win ? "티끌 모아 태산 · 통산 " + G.wins + "승" : (L ? "👑 " + nm(L) + "의 연합에게 졌어요" : "다음 판엔 대장부터 노려 봐요")) + "</p>" +
       '<div class="rstats">' + row("🎲", "굴린 주사위", n + "번") + row("📜", "산 땅", (g.bought || 0) + "곳") + row("🏨", "지은 호텔", (g.hotels || 0) + "채") +
       row("💰", "받은 이용료", won(g.rin || 0)) + row("💸", "낸 이용료", won(g.rout || 0)) + row("💀", "파산한 악마", G.pl.filter(function (p, k) { return k > 0 && p.out; }).length + "명" + (g.kills ? " (내 땅에서 " + g.kills + "명)" : "")) + (g.haggle ? row("🤏", "흥정으로 번 돈", won(g.haggle)) : "") + (G.sharkBan ? row("🔨", "상어", "뿅망치로 쫓아냄") : "") + "</div>" +
@@ -1559,7 +1561,9 @@
       if (!o) {
         var pr = price(i);
         if (isMe) {
-          if (p.cash >= pr && await ask("buy", i)) {
+          var autoBuy = AUTO && LS.get("pp-town-autobuy") === "1" && p.cash >= pr + 50000;
+          if (autoBuy) toast("🛒 자동 구매 · " + t.n + " " + won(pr));
+          if (p.cash >= pr && (autoBuy || await ask("buy", i))) {
             p.cash -= pr; G.own[i] = { by: 0, lv: 0, pay: pr }; tx(p, -pr, "buy", t.n + " 부지 구입", null, i); unlock("first"); gs("bought", 1); notify(-pr, t.n + " - 부지 구입"); deedPop(i);
             log("📜", t.n + " 땅을 " + won(pr) + "에 샀어요" + (groupFull(t.g, 0) ? " · " + GROUPS[t.g].name + " 독점! 이제 🏨 호텔을 지을 수 있어요" : ""));
             if (groupFull(t.g, 0)) unlock("mono");
@@ -2413,6 +2417,7 @@
         "</div>" + (!busy && !AUTO ? riskHTML() : "") +
         (!AUTO && !busy ? '<div class="tw-acts">' +
           (left > 1 ? '<button class="act a-auto" data-town="autoon">🔁 자동</button>' : "") +
+          (left > 1 ? '<button class="act a-abuy' + (LS.get("pp-town-autobuy") === "1" ? " on" : "") + '" data-town="autobuy">🛒 자동구매 ' + (LS.get("pp-town-autobuy") === "1" ? "ON" : "OFF") + "</button>" : "") +
           (tradable().length ? '<button class="act a-trade" data-town="trade">🤝 거래</button>' : "") +
           (nb ? '<button class="act a-build" data-town="build">🏨 호텔 <b>' + nb + "</b></button>" : "") +
           (Object.keys(G.own).some(function (x) { return G.own[x].by === 0; }) ? '<button class="act a-auc" data-town="auc">🔨 경매</button>' : "") +
@@ -3237,6 +3242,7 @@
     if (a === "qmole") { var qd2 = document.getElementById("twq"); if (qd2) qd2.remove(); molePick(); return; }
     if (a === "resclose") { document.getElementById("twres").classList.remove("on"); return; }
     if (a === "resnew") { document.getElementById("twres").classList.remove("on"); toSetup(); return; }
+    if (a === "autobuy") { var ab = LS.get("pp-town-autobuy") === "1"; LS.set("pp-town-autobuy", ab ? "0" : "1"); toast(ab ? "🛒 자동 구매를 껐어요 · 땅마다 물어볼게요" : "🛒 자동 구매 ON · 자동 굴리기 중 돈이 넉넉하면(땅값 + 5만 원) 바로 사요"); draw(); return; }
     if (a === "autoon") { setAuto(true); toast("🔁 자동으로 굴려요 · 땅을 살지 물어볼 때만 멈춰요"); if (!busy) turn(); return; }
     if (a === "autooff") { setAuto(false); return; }
     if (a === "trade") { trading = true; building = false; draw(); return; }
@@ -3640,6 +3646,8 @@
     "#twfs.fs-bankd{background:radial-gradient(120% 80% at 50% 0%,#1a4a6a,#0c1022 70%)}#twfs .fs-top.bankd-top{background:#1565c0;box-shadow:0 3px 0 #0d3f7a}",
     ".depbar{font-size:12px;font-weight:700;border-radius:10px;padding:5px 10px;margin:5px 0;background:#e3f0ff;color:#0d3f7a;text-align:center}",
     "#twfs.fs-tax{background:radial-gradient(120% 80% at 50% 0%,#5a1a1a,#0c1022 70%)}#twfs .fs-top.tax-top{background:#a32020;box-shadow:0 3px 0 #6a1414}",
+    ".tw-acts .a-abuy{background:#6b7486;box-shadow:0 3px 0 #474e5c}.tw-acts .a-abuy.on{background:#12a150;box-shadow:0 3px 0 #0b6b35}",
+    ".tiermsg{display:inline-block;margin:6px 0;font-size:13px;font-weight:800;border-radius:999px;padding:5px 12px;background:#eef2f8;color:#2a3550}.tiermsg.up{background:#ffe9a8;color:#6a4a00;animation:envb .8s}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
