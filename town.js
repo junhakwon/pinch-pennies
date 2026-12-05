@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v149"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v150"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1232,6 +1232,7 @@
     var MMp = G.pl.filter(function (x) { return x.mm; })[0];
     if (MMp && MMp.out) H.push(["[특종] 돈관리계 GOAT " + MMp.n + ", " + tname + " 앞에 무릎", "“복리도 짠돌이 앞에선 무력했다”… 재테크 업계 발칵"]);
     else if (MMp && !win) H.push(["GOAT는 역시 GOAT… " + MMp.n + ", 동네 접수", "“예산 없는 소비는 없다” 명언 남기고 유유히 퇴장"]);
+    if (win && G.finale) H.push(["⚔️ 최종 결전 승리! 마지막 악마까지 쓰러뜨려", "마지막 발악도 소용없었다… 동네에 평화가 찾아왔다"]);
     if (win) H.push(["티끌 모아 태산… " + tok + " " + tname + ", 악마 " + dead.length + "명 모두 파산시켜", "“숨만 쉬어도 돈 나가는 세상, 버티는 게 이기는 것” 소감 밝혀"]);
     else H.push([(L ? L.e + " " + L.n + " 연합" : "악마들") + ", 짠돌이 " + tname + " 꺾었다", tname + " “다음 판에 복수전… 오늘부터 도시락 싼다” 각오"]);
     var m;
@@ -1845,6 +1846,7 @@
       G.debtMode = false; if (me().cash < 0 && !G.over) { liquidate(me()); if (me().cash < 0) bankrupt(me(), null); }
       G.turnOf = 0; busy = false;
       missionTick();
+      finaleCheck();
       // 🧾 라운드 요약: 이번 한 바퀴 동안 누가 얼마나 벌고 잃었는지
       G.lastSum = G.pl.map(function (x, k) { var o = snap0[k] || { c: x.cash, l: 0, h: 0 }; return { k: k, dc: x.cash - o.c, dl: Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).length - o.l, dh: Object.keys(G.own).filter(function (i) { return G.own[i].by === k && G.own[i].lv; }).length - o.h, bust: x.out && !o.out }; });
       G.hist = G.hist || []; G.hist.push(G.pl.map(function (x) { return x.out ? 0 : Math.max(0, netWorth(x)); })); if (G.hist.length > 160) G.hist = G.hist.filter(function (x, k) { return k % 2 === 0; });
@@ -2288,6 +2290,15 @@
       '</ul><button class="primary" data-town="moreclose" style="width:100%;margin-top:10px">좋아요, 해 볼게요</button>';
     document.body.classList.add("sheet-open");
   }
+  // ⚔️ 최종 결전: 악마가 한 명만 남으면 보스전! 마지막 악마는 한 번 "마지막 발악"(현금 +15%)을 해요
+  function finaleCheck() {
+    if (G.finale || G.over || G.pl.length < 3) return;
+    var al = devilsAlive(); if (al.length !== 1 || me().out) return;
+    var B = al[0], bonus = Math.round(B.cash * 0.15 / 1000) * 1000;
+    G.finale = pi(B); B.cash += bonus;
+    log("⚔️", "최종 결전! 마지막 악마 " + nm(B) + " · 마지막 발악으로 현금 +" + won(bonus));
+    setTimeout(function () { arcade("FINAL ROUND!", "⚔️ " + B.n + "와(과)의 최종 결전", "#ff4d4d"); sfx("lose"); sayText(B, ["나 혼자서도 충분해!", "이제부터 진짜다", "끝까지 간다!!"][Math.floor(Math.random() * 3)]); }, 600);
+  }
   function roundSumHTML() {
     var S = G.lastSum; if (!S || busy || G.over || G.setup) return "";
     var rows = S.filter(function (r) { return r.dc || r.dl || r.dh || r.bust; });
@@ -2304,7 +2315,7 @@
     return '<div class="tw-pl">' + G.pl.map(function (p, k) {
       var props = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }), blds = props.reduce(function (a, i) { return a + (G.own[i].lv || 0); }, 0);
       var tg = k ? (knownType(p) && DEVIL_TAG[p.id] ? DEVIL_TAG[p.id].split(" ")[0] : guessTag(p) ? guessTag(p).split(" ")[0] + "?" : "❓") : "";
-      return '<div class="pl' + (p.out ? " out" : "") + (p.mm ? " goat" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"' + (k ? ' data-town="prof' + k + '" role="button" aria-label="' + esc(p.n) + ' 프로필"' : "") + '><i class="av">' + (p.out ? "💀" : p.e) + (G.order && !p.out ? '<i class="ordn">' + (G.order.indexOf(k) + 1) + "</i>" : "") + (tg && !p.out ? '<i class="tg">' + tg + "</i>" : "") + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (p.loan ? " 🦈" : "") + ((p.irr || 0) >= 70 ? " 😡" : (p.irr || 0) >= 35 ? " 😤" : "") + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
+      return '<div class="pl' + (p.out ? " out" : "") + (p.mm ? " goat" : "") + (G.finale === k && !p.out ? " boss" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"' + (k ? ' data-town="prof' + k + '" role="button" aria-label="' + esc(p.n) + ' 프로필"' : "") + '><i class="av">' + (p.out ? "💀" : p.e) + (G.order && !p.out ? '<i class="ordn">' + (G.order.indexOf(k) + 1) + "</i>" : "") + (tg && !p.out ? '<i class="tg">' + tg + "</i>" : "") + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (p.loan ? " 🦈" : "") + ((p.irr || 0) >= 70 ? " 😡" : (p.irr || 0) >= 35 ? " 😤" : "") + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
         (p.out ? "파산" : short(p.cash) + "원") + "</b><small>" + (p.out ? "탈락" : "땅 " + props.length + (blds ? " · 🏨" + blds : "") + (p.jail ? " · 🛒" : "") + (p.wary ? " · 😰" + p.wary : "") + (p.sal && p.sal !== 1 ? " · 💼" + short(payday(p)) : "")) + "</small></div></div>";
     }).join("") + "</div>";
   }
@@ -3361,7 +3372,7 @@
     ".sh{background:var(--fill);border-radius:10px;padding:8px 2px;text-align:center}.sh span{font-size:20px;filter:grayscale(1);opacity:.35}.sh small{display:block;font-size:10.5px;color:var(--text3);margin-top:2px;line-height:1.25}",
     ".sh.on span{filter:none;opacity:1}.sh.on small{color:var(--text);font-weight:600}",
     ".tw-more summary{font-weight:600;color:var(--text2)}.tw-more div{display:flex;gap:6px;padding:4px 0;border-top:1px solid var(--line)}",
-    "@media (prefers-reduced-motion: reduce){.tw-t.nearme,.mole-wrap,.bill,.sig path,.impact,#town.shake,.paper,.loanbar.urgent,.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
+    "@media (prefers-reduced-motion: reduce){.pl.boss,.tw-t.nearme,.mole-wrap,.bill,.sig path,.impact,#town.shake,.paper,.loanbar.urgent,.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
     // ── v72 밤의 도시 테마 ──
     "#town{background:radial-gradient(130% 70% at 50% 0%,#2a3a78 0%,#141c3d 55%,#0b1026 100%);color:#eef1f8;--card:#1c2549;--text:#eef1f8;--text2:#aab3c9;--text3:#7f89a3;--line:rgba(255,255,255,.08);--fill:rgba(255,255,255,.07);--press:rgba(255,255,255,.12)}",
     "#town .iconbtn{color:#cfd6e8}.tw-top b{font-size:20px;letter-spacing:-.5px}.tw-top small{color:#aab3c9}",
@@ -3562,6 +3573,7 @@
     "#twfs.fs-sub{background:radial-gradient(120% 80% at 50% 0%,#5a3a1a,#0c1022 70%)}#twfs .fs-top.sub-top{background:#c97a00;box-shadow:0 3px 0 #8a5300}",
     ".sub-draw{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}.sub-draw span{display:flex;flex-direction:column;align-items:center;font-size:40px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.08);transition:transform .1s,background .1s}.sub-draw span small{font-size:11px;margin-top:2px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sub-draw span.on{background:#ffd54a;color:#1b1400;transform:scale(1.15)}",
     ".wnew{list-style:none;padding:0;margin:0}.wnew li{font-size:14px;line-height:1.5;padding:7px 0;border-bottom:1px solid var(--line);word-break:keep-all}",
+    ".pl.boss{box-shadow:0 0 0 2px #ff4d4d,0 0 16px rgba(255,77,77,.7)!important;animation:bossp 1.4s ease-in-out infinite}@keyframes bossp{50%{box-shadow:0 0 0 3px #ff4d4d,0 0 26px rgba(255,77,77,.95)}}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
