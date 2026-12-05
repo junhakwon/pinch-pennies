@@ -1922,6 +1922,7 @@ function send(obj) { if (obj.type === "settings" && !BOOT.demo) LS.set("pp-setti
 function won(n) { return Math.round(n).toLocaleString("ko-KR") + "원"; }
 function num(n) { return Math.round(n).toLocaleString("ko-KR"); }
 function short(n) {
+  if (n < 0) return "-" + short(-n);
   if (n >= 100000000) return (Math.round(n / 10000000) / 10) + "억";
   if (n >= 10000) { var v = n / 10000; return (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + "만"; }
   if (n >= 1000) return (Math.round(n / 100) / 10) + "천";
@@ -3998,7 +3999,7 @@ function renderApp() {
   var s = stats(), views = { home: viewHome, challenge: viewChallenge, analysis: viewAnalysis, history: viewHistory, wish: viewWish };
   var app = document.getElementById("app");
   app.innerHTML = (CLIP.show && !barHidden("clip") ? '<button class="clipbar" data-act="clip"><span>📋</span><span><b>클립보드로 업데이트</b><small>' + (IS_AND ? "메모 앱에서 복사한 최신 메모 불러오기" : "단축어로 복사한 최신 메모 불러오기") + '</small></span><i data-act="clipclose" aria-label="닫기">✕</i></button>' : "") +
-    (BOOT.demo && !barHidden("demo") ? '<div class="demo">예시 데이터로 둘러보는 중이에요 <button data-boot="exitdemo">내 메모 불러오기</button><i class="demox" data-act="democlose" role="button" aria-label="닫기">✕</i></div>' : "") +
+    (BOOT.demo && !barHidden("demo") ? '<div class="demo">예시 데이터로 둘러보는 중이에요 <button data-boot="exitdemo">내 메모 불러오기</button><i class="demox" data-act="democlose" role="button" aria-label="닫기"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></i></div>' : "") +
     '<div class="fade">' + views[st.tab]() + "</div>" +
     (DATE_ISSUES.length ? '<div class="card warnbox">📅 날짜를 확인해 주세요 · 연도를 잘못 적었을 수 있어요<br>' + DATE_ISSUES.map(esc).join("<br>") + "</div>" : "") +
     (DATA.skipped.length ? '<div class="card warnbox">⚠️ 읽지 못한 줄 ' + DATA.skipped.length + "개<br>" + DATA.skipped.map(esc).join("<br>") + "</div>" : "");
