@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v158"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v159"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1477,7 +1477,7 @@
       p.pos = (p.pos + 1) % N;
       draw();
       if (isMe) stepShow(steps - s - 1);
-      if (p.pos === 0) { p.cash += payday(p); tx(p, payday(p), "payday", "월급날"); if (p === me()) { notify(payday(p), "월급날"); arcade("PAYDAY!", "월급날 +" + short(payday(p)) + "원", "#5cf09a"); } else fx(0, p.e, payday(p)); log(p === me() ? "💵" : p.e, nm(p) + " 월급날 +" + short(payday(p)) + "원"); }
+      if (p.pos === 0) { p.cash += payday(p); tx(p, payday(p), "payday", "월급날"); if (p === me()) { notify(payday(p), "월급날"); arcade("PAYDAY!", "월급날 +" + short(payday(p)) + "원", "#5cf09a"); paydayFx(); } else fx(0, p.e, payday(p)); log(p === me() ? "💵" : p.e, nm(p) + " 월급날 +" + short(payday(p)) + "원"); }
       stepFx(p, s, steps);
       if (p === me()) { buzz(6); if (SND) tone(392 + s * 55, 0.06, "square", 0.05); else sfx("tick"); }
       await sleep(fast ? 90 : isMe ? 240 : 150);
@@ -1564,7 +1564,7 @@
           var autoBuy = AUTO && LS.get("pp-town-autobuy") === "1" && p.cash >= pr + 50000;
           if (autoBuy) toast("🛒 자동 구매 · " + t.n + " " + won(pr));
           if (p.cash >= pr && (autoBuy || await ask("buy", i))) {
-            p.cash -= pr; G.own[i] = { by: 0, lv: 0, pay: pr }; tx(p, -pr, "buy", t.n + " 부지 구입", null, i); unlock("first"); gs("bought", 1); notify(-pr, t.n + " - 부지 구입"); deedPop(i);
+            p.cash -= pr; G.own[i] = { by: 0, lv: 0, pay: pr }; tx(p, -pr, "buy", t.n + " 부지 구입", null, i); (function (ti) { setTimeout(function () { flyCoins(chipOf(0), document.querySelector('[data-town-tile="' + ti + '"]'), 4, "🪙"); }, 80); })(i); unlock("first"); gs("bought", 1); notify(-pr, t.n + " - 부지 구입"); deedPop(i);
             log("📜", t.n + " 땅을 " + won(pr) + "에 샀어요" + (groupFull(t.g, 0) ? " · " + GROUPS[t.g].name + " 독점! 이제 🏨 호텔을 지을 수 있어요" : ""));
             if (groupFull(t.g, 0)) unlock("mono");
             buzz(20);
@@ -2584,6 +2584,10 @@
     return '<div class="nwhud"><div><small>💎 내 순자산</small><b>' + short(now) + '원</b></div>' +
       (d ? '<em class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "▲ +" : "▼ −") + short(Math.abs(d)) + "</em>" : "<em>지난 라운드 그대로</em>") +
       (line ? '<svg viewBox="0 0 ' + W + " " + H + '" class="spark" preserveAspectRatio="none"><polyline points="' + line + '" fill="none" stroke="' + (up ? "#12a150" : "#e0453a") + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>' : "") + "</div>";
+  }
+  function paydayFx() {
+    setTimeout(function () { flyCoins(document.querySelector('[data-town-tile="0"]'), chipOf(0), 6, "💵"); }, 150);
+    if (SND && !reduced()) { tone(1568, 0.06, "square", 0.07, 0.1); tone(2093, 0.25, "triangle", 0.12, 0.17); tone(150, 0.08, "square", 0.05, 0.1); }   // 금전등록기 "철컥-띵!"
   }
   function chipOf(k) { return document.querySelectorAll(".tw-pl .pl")[k]; }
   function flyCoins(fromEl, toEl, n, emoji) {
