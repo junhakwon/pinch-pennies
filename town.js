@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v160"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v161"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1916,12 +1916,15 @@
 
   // 내가 호텔 짓기 (주사위 굴리기 전 언제든)
   function doBuild(i) {
-    var M = me(), c = buildCost(i);
+    var M = me(), c = buildCost(i), r0 = rent(i);
     if (busy || G.over || buildable(0).indexOf(i) < 0) return;
     if (M.cash < c) { toast("건설비 " + won(c) + "이 부족해요"); return; }
     M.cash -= c; G.own[i].lv = 1; tx(M, -c, "build", TILES[i].n + " 호텔 건설", null, i); gs("hotels", 1); notify(-c, TILES[i].n + " - 호텔 건설");
     unlock("build"); if (groupTiles(TILES[i].g).every(function (x) { return G.own[x] && G.own[x].lv; })) { unlock("hotel"); log("🏙️", GROUPS[TILES[i].g].name + " 랜드마크 완성!"); setTimeout(function () { landmark(TILES[i].g); }, 300); }
-    log("🏨", TILES[i].n + "에 " + bldName(TILES[i].g) + " 완공 · 이용료 " + won(rent(i))); arcade("BUILD!", bldName(TILES[i].g), "#5fe3c8");
+    var r1 = rent(i), payback = Math.ceil(c / Math.max(1, r1));
+    log("🏨", TILES[i].n + "에 " + bldName(TILES[i].g) + " 완공 · 이용료 " + won(r0) + " → " + won(r1) + " · " + payback + "번 받으면 본전"); arcade("BUILD!", "⚡ 이용료 " + short(r0) + " → " + short(r1) + " (×" + (r1 / Math.max(1, r0)).toFixed(1) + ")", "#5fe3c8");
+    setTimeout(function () { flyCoins(chipOf(0), document.querySelector('[data-town-tile="' + i + '"]'), 6, "🪙"); }, 60);
+    toast("🏨 " + TILES[i].n + " 호텔 완공! 손님 " + payback + "명이면 건설비 " + short(c) + "원 회수");
     buzz(25); burst(["🏨", "✨", "🎉"]);
     if (!buildable(0).length) building = false;
     save(); draw();
