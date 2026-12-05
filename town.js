@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v151"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v152"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1780,6 +1780,7 @@
       await disasterRound();
       marketTick();
       await subscriptionDraw();
+      await propertyTax();
       if (G.dep) { G.dep.left--; if (G.dep.left <= 0) { var back = Math.round(G.dep.amt * 1.12 / 100) * 100; M.cash += back; notify(back, "정기예금 만기"); log("🏦", "정기예금 만기! 원금 " + won(G.dep.amt) + " + 이자 " + won(back - G.dep.amt)); toast("🏦 정기예금 만기 · " + won(back) + " 입금"); sfx("coin"); G.dep = null; } }
       if (G.buff && G.buff.left > 0) { G.buff.left--; if (!G.buff.left) log("🍀", "연패 위로 버프가 끝났어요 · 이제 실력으로!"); }
       if (G.angel && G.angel.left > 0) { G.angel.left--; if (!G.angel.left) log("😇", "엔젤 투자 계약 종료 · 지분 정산 총 " + won(G.angel.paid || 0)); }
@@ -2311,6 +2312,33 @@
     log("⚔️", "최종 결전! 마지막 악마 " + nm(B) + " · 마지막 발악으로 현금 +" + won(bonus));
     setTimeout(function () { arcade("FINAL ROUND!", "⚔️ " + B.n + "와(과)의 최종 결전", "#ff4d4d"); sfx("lose"); sayText(B, ["나 혼자서도 충분해!", "이제부터 진짜다", "끝까지 간다!!"][Math.floor(Math.random() * 3)]); }, 600);
   }
+  // 📮 재산세: 10번 굴릴 때마다 땅값의 2%를 내요 (땅 부자일수록 많이 · 악마도 똑같이)
+  async function propertyTax() {
+    var n = (G.played || 0) - ((G.base || {}).played || 0);
+    if (n < 10 || n % 10 !== 0 || G.taxAt === n || G.over) return;
+    G.taxAt = n;
+    G.pl.forEach(function (P, k) {
+      if (P.out) return;
+      var lands = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }), base = lands.reduce(function (a, i) { return a + Math.round(TILES[i].p * mkt(TILES[i].g)); }, 0);
+      var tax = Math.round(base * 0.02 / 100) * 100; if (!tax) return;
+      if (k === 0) {
+        fsShow("tax", '<div class="fs-top tax-top"><b>📮 재산세 고지서</b><span>' + n + '번째 굴림 정산</span></div><div class="fs-body"><div class="angel-e">📮</div>' +
+          '<div class="loan-card"><div><span>내 땅</span><b>' + lands.length + "곳</b></div><div><span>과세 기준 (시세 반영)</span><b>" + won(base) + "</b></div>" +
+          '<div><span>세율</span><b>2%</b></div><div><span>낼 세금</span><b class="dn">' + won(tax) + "</b></div></div>" +
+          '<p class="fs-p">💡 땅은 갖고만 있어도 세금이 나와요. 이용료를 못 버는 땅은 팔거나 바꾸는 것도 방법!</p>' +
+          '<div class="fs-btns"><button class="primary" data-town="pk_ok">납부하기</button></div></div>');
+        return;
+      }
+      pay(P, null, tax, nm(P) + " 📮 재산세 " + won(tax));
+    });
+    if (document.querySelector("#twfs.fs-tax")) {
+      var w0 = AUTO; AUTO = false; await waitPick(); fsHide(); AUTO = w0;
+      var M = me(), lands0 = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0; });
+      var tax0 = Math.round(lands0.reduce(function (a, i) { return a + Math.round(TILES[i].p * mkt(TILES[i].g)); }, 0) * 0.02 / 100) * 100;
+      pay(M, null, tax0, "📮 재산세 " + won(tax0) + " 납부"); notify(-tax0, "재산세 (땅 " + lands0.length + "곳)");
+    }
+    log("📮", "재산세 정산 · 모두 땅값의 2%를 냈어요");
+  }
   function roundSumHTML() {
     var S = G.lastSum; if (!S || busy || G.over || G.setup) return "";
     var rows = S.filter(function (r) { return r.dc || r.dl || r.dh || r.bust; });
@@ -2530,6 +2558,7 @@
       "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
       "<li>🏦 <b>저당 대출</b>: 내 땅을 담보로 악마에게 취득가의 50%를 빌릴 수 있어요(🏦 저당). 돈이 궁한 악마도 땅을 맡기고 나에게 빌리러 와요. 저당 잡힌 땅엔 누가 서도 이용료가 없고, 호텔·거래·경매도 안 돼요. 빌린 쪽이 파산하면 빌려준 쪽이 인수 수수료(취득가의 25%)를 내고 땅을 가져가요. 돈이 없으면 ⏳ 인수 대기로 두고 나중에 가져가도 돼요.</li>" +
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
+      "<li>📮 <b>재산세</b>: 10번 굴릴 때마다 모두 가진 땅값(시세 반영)의 2%를 세금으로 내요. 놀고 있는 땅이 많으면 부담돼요.</li>" +
       "<li>🏦 <b>정기예금</b>: 적금 은행 칸에 서면 현금의 20%나 40%를 6라운드 묶어 두고 12% 이자를 받을 수 있어요. 묶인 돈은 급해도 못 꺼내요.</li>" +
       "<li>🏗️ <b>청약 추첨</b>: 6번째 굴림부터 12번마다 빈 땅 하나가 시세의 70%에 분양돼요. 청약금 5천 원을 내고 넣으면 청약자 중 한 명이 추첨으로 당첨돼요. 청약금은 🐷 티끌 저금통으로 가요.</li>" +
       "<li>📋 <b>판별 미션</b>: 판마다 미션 3개가 주어져요(땅 4곳, 독점, 호텔 2채, 흥정, 맞교환 등). 하나 이룰 때마다 🎲 20개, 셋 다 이루면 20개 더!</li>" +
@@ -3589,6 +3618,7 @@
     ".pl.boss{box-shadow:0 0 0 2px #ff4d4d,0 0 16px rgba(255,77,77,.7)!important;animation:bossp 1.4s ease-in-out infinite}@keyframes bossp{50%{box-shadow:0 0 0 3px #ff4d4d,0 0 26px rgba(255,77,77,.95)}}",
     "#twfs.fs-bankd{background:radial-gradient(120% 80% at 50% 0%,#1a4a6a,#0c1022 70%)}#twfs .fs-top.bankd-top{background:#1565c0;box-shadow:0 3px 0 #0d3f7a}",
     ".depbar{font-size:12px;font-weight:700;border-radius:10px;padding:5px 10px;margin:5px 0;background:#e3f0ff;color:#0d3f7a;text-align:center}",
+    "#twfs.fs-tax{background:radial-gradient(120% 80% at 50% 0%,#5a1a1a,#0c1022 70%)}#twfs .fs-top.tax-top{background:#a32020;box-shadow:0 3px 0 #6a1414}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
