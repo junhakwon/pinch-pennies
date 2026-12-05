@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v175"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v176"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -3901,8 +3901,8 @@
     ".simpbtn{display:block;width:100%;margin-top:12px;min-height:42px;border:0;border-radius:12px;background:#e8f3ff;color:#1b64da;font-weight:800;font-size:13.5px}",
     ".digest{background:#fff;color:#1d2433;border-radius:12px;padding:8px 10px;margin:6px 0}.digest>b{display:block;font-size:12.5px;color:#5b6475;margin-bottom:4px}.dg-more{display:block;font-size:10.5px;color:#9aa3b5;margin-bottom:3px}",
     ".dg{display:flex;gap:6px;align-items:flex-start;padding:3px 4px;border-radius:8px;font-size:12.5px;line-height:1.4}.dg span{flex:none;width:20px;text-align:center}.dg p{margin:0;word-break:keep-all}.dg em{font-style:normal;font-weight:800;color:#1b64da}.dg.me{background:#eefaf3}.dg.me p{font-weight:600}",
-    ".tstrip{display:flex;align-items:center;justify-content:center;gap:3px;margin:0 0 6px;flex-wrap:nowrap;overflow:hidden}.tstrip i{font-style:normal;color:#9aa3b5;font-size:12px}",
-    ".tstrip span{display:flex;align-items:center;gap:3px;font-size:16px;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.05);opacity:.55;transition:all .25s;min-width:0}.tstrip span small{font-size:10.5px;font-weight:700;color:#1d2433;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:54px}",
+    ".tstrip{display:flex;align-items:center;justify-content:center;gap:3px;margin:0 0 6px;flex-wrap:nowrap;overflow:hidden;flex:none;min-height:30px}.tstrip i{font-style:normal;color:#9aa3b5;font-size:12px}",
+    ".tstrip span{display:flex;align-items:center;gap:3px;font-size:16px;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.05);opacity:.55;transition:all .25s;min-width:0}.tstrip span small{font-size:10.5px;font-weight:700;color:#1d2433;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px;display:none}.tstrip span.now small{display:inline}",
     ".tstrip span.now{opacity:1;background:#fff;box-shadow:0 0 0 2px var(--pc),0 3px 10px rgba(0,0,0,.18);transform:scale(1.12)}.tstrip span.out{opacity:.3;text-decoration:line-through}",
     ".ntip{font-size:12.5px;line-height:1.45;border-radius:10px;padding:7px 10px;margin:6px 0;background:#eef2f8;color:#2a3550;word-break:keep-all}.ntip.go{background:#e7f6ec;color:#0d5a2f}.ntip.warn{background:#fff4d6;color:#6a4a00}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
