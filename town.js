@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v165"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v166"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1895,6 +1895,7 @@
       missionTick();
       finaleCheck();
       if (ROUND_IN.length) receiptFx(ROUND_IN.slice());
+      inStreakTick(ROUND_IN.length > 0);
       // 🧾 라운드 요약: 이번 한 바퀴 동안 누가 얼마나 벌고 잃었는지
       G.lastSum = G.pl.map(function (x, k) { var o = snap0[k] || { c: x.cash, l: 0, h: 0 }; return { k: k, dc: x.cash - o.c, dl: Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).length - o.l, dh: Object.keys(G.own).filter(function (i) { return G.own[i].by === k && G.own[i].lv; }).length - o.h, bust: x.out && !o.out }; });
       G.hist = G.hist || []; G.hist.push(G.pl.map(function (x) { return x.out ? 0 : Math.max(0, netWorth(x)); })); if (G.hist.length > 160) G.hist = G.hist.filter(function (x, k) { return k % 2 === 0; });
@@ -2604,7 +2605,8 @@
     var up = pts.length > 1 && pts[pts.length - 1] >= pts[0];
     var power = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0 && !mortOf(i); }).reduce(function (a, i) { return a + rent(+i); }, 0);
     setTimeout(function () { nwMilestone(now); }, 50);
-    return '<div class="nwhud"><div><small>💎 내 순자산</small><b>' + short(now) + '원</b>' + (power || (G.gs || {}).rin ? '<small class="pw">' + (power ? "⚡ 임대 파워 " + short(power) + "원" : "") + ((G.gs || {}).rin ? (power ? " · " : "") + "🪙 누적 수입 " + short(G.gs.rin) + "원" : "") + "</small>" : "") + "</div>" +
+    return '<div class="nwhud"><div><small>💎 내 순자산</small><b>' + short(now) + '원</b>' + ((G.inStreak || 0) >= 2 ? '<small class="pw strk">🔥 수입 ' + G.inStreak + "라운드 연속" + (STREAK_BONUS[G.inStreak + 1] ? " · 다음 라운드 보너스 +" + short(STREAK_BONUS[G.inStreak + 1]) : "") + "</small>" : "") +
+      (power || (G.gs || {}).rin ? '<small class="pw">' + (power ? "⚡ 임대 파워 " + short(power) + "원" : "") + ((G.gs || {}).rin ? (power ? " · " : "") + "🪙 누적 수입 " + short(G.gs.rin) + "원" : "") + "</small>" : "") + "</div>" +
       (d ? '<em class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "▲ +" : "▼ −") + short(Math.abs(d)) + "</em>" : "<em>지난 라운드 그대로</em>") +
       (line ? '<svg viewBox="0 0 ' + W + " " + H + '" class="spark" preserveAspectRatio="none"><polyline points="' + line + '" fill="none" stroke="' + (up ? "#12a150" : "#e0453a") + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>' : "") + "</div>";
   }
@@ -2663,6 +2665,19 @@
     setTimeout(function () { d.classList.add("bye"); }, 3200); setTimeout(function () { d.remove(); }, 3800);
     d.onclick = function () { d.remove(); };
   }
+  // 🔥 수입 연속: 라운드마다 이용료를 받으면 기록이 이어지고, 3·5·8라운드에 보너스!
+  var STREAK_BONUS = { 3: 10000, 5: 30000, 8: 60000 };
+  function inStreakTick(got) {
+    if (G.over || me().out) return;
+    if (!got) { if ((G.inStreak || 0) >= 3) toast("💨 수입 연속 " + G.inStreak + "라운드에서 끊겼어요"); G.inStreak = 0; return; }
+    G.inStreak = (G.inStreak || 0) + 1; G.bestStreak = Math.max(G.bestStreak || 0, G.inStreak);
+    var b = STREAK_BONUS[G.inStreak];
+    if (b) {
+      me().cash += b; notify(b, "수입 연속 " + G.inStreak + "라운드 보너스");
+      log("🔥", "수입 연속 " + G.inStreak + "라운드! 보너스 +" + won(b));
+      setTimeout(function () { arcade("🔥 " + G.inStreak + "연속 수입!", "보너스 +" + short(b) + "원", "#ff9f43"); if (SND && !reduced()) [523, 659, 784, 1047, 1319, 1568].slice(0, 2 + G.inStreak / 2 | 0).forEach(function (f, j) { tone(f, 0.11, "square", 0.08, j * 0.06); }); buzz([20, 20, 20, 20, 50]); }, 1200);
+    }
+  }
   function rentOut(r, ownerK) {
     var n = Math.min(8, 2 + Math.round(r / 15000));
     flyCoins(chipOf(0), chipOf(ownerK), n, r >= 50000 ? "💸" : "🪙");
@@ -2695,6 +2710,7 @@
       "<li>📋 <b>판별 미션</b>: 판마다 미션 3개가 주어져요(땅 4곳, 독점, 호텔 2채, 흥정, 맞교환 등). 하나 이룰 때마다 🎲 20개, 셋 다 이루면 20개 더!</li>" +
       "<li>🔥 <b>무지출 버프</b>: 진짜로 무지출을 2일 이상 이어 가면 게임에서 내가 받는 이용료가 하루당 5%씩(최대 25%) 올라가요.</li>" +
       "<li>🎲 <b>출발 순서</b>: 새 판을 시작하면 모두 주사위 1개를 굴려 높은 숫자부터 출발해요. 같은 숫자가 나오면 그 사람들만 다시 굴려 순위를 정해요.</li>" +
+      "<li>🔥 <b>수입 연속</b>: 라운드마다 이용료를 받으면 기록이 이어져요. 3라운드 +1만, 5라운드 +3만, 8라운드 +6만 원 보너스!</li>" +
       "<li>🌟 <b>황금 주사위</b>: 아주 가끔(4%) 주사위가 황금으로 빛나요. 그 라운드 동안 내가 받는 이용료가 1.5배!</li>" +
       "<li>🎒 <b>아이템</b>: 행운 카드로 🛡️ 이용료 면제권(2만 원 넘는 이용료를 자동으로 한 번 면제), 🚀 순간이동권(원하는 칸으로), 💵 월급 가불권을 얻어 최대 3개까지 보관해요.</li>" +
       "<li>😇 <b>역전 장치</b>: 순자산이 1등 악마의 45% 아래로 밀리면 한 판에 한 번 엔젤 투자자가 지분 투자를 제안해요(빚이 아니라 8라운드 동안 받는 이용료 30%를 나눠요). 2연패 이상이면 다음 판 처음 5라운드 동안 내는 이용료가 25% 할인돼요.</li>" +
@@ -3776,6 +3792,7 @@
     ".tw-t.cashflash{animation:cflash .9s ease-out}@keyframes cflash{0%{box-shadow:0 0 0 0 rgba(255,215,64,0)}25%{box-shadow:0 0 0 3px #ffd54a,0 0 22px rgba(255,200,40,.95);transform:scale(1.08)}100%{box-shadow:0 0 0 0 rgba(255,215,64,0)}}",
     ".rtot{margin:8px 0;background:linear-gradient(135deg,#fff7d6,#ffe08a);border-radius:14px;padding:8px 12px;text-align:center}.rtot small{display:block;font-size:12px;color:#8a5a00;font-weight:700}.rtot b{font-size:28px;color:#6a4a00;font-variant-numeric:tabular-nums;letter-spacing:-.5px}.rtot b.done{animation:envb .5s}",
     "#twdie.golden{filter:drop-shadow(0 0 8px #ffd54a) drop-shadow(0 0 16px rgba(255,200,40,.9)) sepia(.6) saturate(3) hue-rotate(-10deg)}",
+    ".nwhud .pw.strk{color:#ffb070;font-weight:800}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
