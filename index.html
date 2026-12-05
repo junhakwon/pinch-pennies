@@ -2961,11 +2961,11 @@ function openPeerDetail(k) {
   var i = PEER_B.map(function (b) { return b[0]; }).indexOf(k); if (i < 0) return;
   var b = PEER_B[i], m = L.mine[k], q = L.P.c[k], d = m - q, its = L.items[k].slice().sort(function (a, z) { return z.a - a.a; });
   var ag = L.P.age < 40 ? "a39" : L.P.age < 50 ? "a40" : L.P.age < 60 ? "a50" : "a60";
-  var rows = ["a39", "a40", "a50", "a60"].map(function (g) { return [PEER_AGE_LABEL[g], peerVal(g, L.p.sex, i), g === ag]; });
+  var rows = ["a39", "a40", "a50", "a60"].map(function (g) { return [PEER_AGE_LABEL[g], Math.round(peerVal(g, L.p.sex, i) * (L.ps || 1)), g === ag]; });
   var mx = Math.max(m, 1); rows.forEach(function (r) { mx = Math.max(mx, r[1]); });
   var h = '<div class="grab"></div><div class="pdh"><div class="e">' + b[1] + '</div><div><div class="title" style="font-size:20px;margin:0">' + b[2] + '</div><div class="hint" style="margin:2px 0 0">통계 항목 · ' + b[3] + "</div></div></div>" +
     '<div class="pdbig">' + (m ? (d > 0 ? "또래보다 월 <b class=\"bad\">" + short(d) + "원 더</b> 써요" : d < 0 ? "또래보다 월 <b class=\"good\">" + short(-d) + "원 덜</b> 써요" : "또래와 같아요") : "이번 달엔 <b>기록이 없어요</b>") + "</div>" +
-    '<div class="sub" style="margin:4px 0 0">' + (m ? "1년이면 약 " + short(Math.abs(d) * 12) + "원 " + (d > 0 ? "더 나가요" : "아끼는 셈이에요") + " · " : "") + (L.cur && L.factor > 1.05 ? "이번 달 페이스로 환산했어요" : L.m + "월 기준") + "</div>";
+    '<div class="sub" style="margin:4px 0 0">' + (m ? "1년이면 약 " + short(Math.abs(d) / (L.ps || 1) * 12) + "원 " + (d > 0 ? "더 나가요" : "아끼는 셈이에요") + " · " : "") + (L.cur && (L.ps || 1) < 0.999 ? "이번 달 " + L.el + "일치 · 또래 값도 같은 기간으로 맞췄어요" : L.m + "월 기준") + "</div>";
   h += '<div class="pdsec">나이대별 평균' + (L.p.sex === "m" ? " · 남성" : L.p.sex === "f" ? " · 여성" : "") + "</div>" +
     '<div class="pdbars"><div class="pdb me"><span>나</span><i style="width:' + Math.max(2, m / mx * 100).toFixed(1) + '%"></i><b>' + short(m) + "원</b></div>" +
     rows.map(function (r) { return '<div class="pdb' + (r[2] ? " cur" : "") + '"><span>' + r[0] + '</span><i style="width:' + Math.max(2, r[1] / mx * 100).toFixed(1) + '%"></i><b>' + short(r[1]) + "원</b></div>"; }).join("") + "</div>" +
@@ -3068,7 +3068,8 @@ function peerCard(s, vlist) {
   var p = SET.profile;
   if (!p || !p.by) return '<div class="card peercard"><div class="title">또래와 비교</div><div class="sub" style="margin:0 0 14px">태어난 해·월과 성별을 알려주면 같은 나이대 평균 지출과 항목별로 비교해 드려요.</div><button class="primary" data-act="profile">👤 내 정보 입력하기</button></div>';
   if (s.isFuture) return "";
-  var P = peerFor(p), factor = s.isCurrent ? s.days / Math.max(1, s.elapsed) : 1, mine = {}, etc = {}, excl = {}, etcSum = 0, exclSum = 0;
+  var P = peerFor(p), factor = 1, ps = s.isCurrent ? Math.min(1, Math.max(1, s.elapsed) / s.days) : 1, mine = {}, etc = {}, excl = {}, etcSum = 0, exclSum = 0;
+  P = Object.assign({}, P, { c: (function () { var c = {}; Object.keys(P.c).forEach(function (k) { c[k] = Math.round(P.c[k] * ps); }); return c; })() });
   PEER_B.forEach(function (b) { mine[b[0]] = 0; });
   var items = {}; PEER_B.forEach(function (b) { items[b[0]] = []; });
   function add(k, label, v, rec) {
@@ -3078,16 +3079,16 @@ function peerCard(s, vlist) {
     else if (!k) { etc[label] = (etc[label] || 0) + v; etcSum += v; }
     else mine[k] += v;
   }
-  vlist.forEach(function (e) { var k = peerClass(e.cat); if (!k) k = peerClass(e.item); add(k, e.cat, e.amount * factor, { n: dispName(e), c: e.cat, a: e.amount, d: e.m + "/" + e.d }); });
-  (s.fixed || []).forEach(function (fx) { add(peerClass(fx.name), fx.name, +fx.amount || 0, { n: fx.name, c: "고정비", a: +fx.amount || 0, d: fx.day ? "매월 " + fx.day + "일" : "매월" }); });
-  PEER_LAST = { P: P, mine: mine, items: items, factor: factor, m: s.m, cur: s.isCurrent, p: p };
+  vlist.forEach(function (e) { var k = peerClass(e.cat); if (!k) k = peerClass(e.item); var va = e.fx >= 0 ? (e.varAmt || 0) : e.amount; add(k, e.cat, va, { n: dispName(e) + (e.fx >= 0 ? " (고정비 넘친 부분)" : ""), c: e.cat, a: va, d: e.m + "/" + e.d }); });
+  (s.fixed || []).forEach(function (fx) { var fa = Math.round((+fx.amount || 0) * ps); add(peerClass(fx.name), fx.name, fa, { n: fx.name + (ps < 0.999 ? " (지난 날만큼)" : ""), c: "고정비", a: fa, d: fx.day ? "매월 " + fx.day + "일" : "매월" }); });
+  PEER_LAST = { P: P, mine: mine, items: items, factor: factor, ps: ps, el: s.elapsed, m: s.m, cur: s.isCurrent, p: p };
   var myT = 0, peerT = 0;
   PEER_B.forEach(function (b) { myT += mine[b[0]]; peerT += P.c[b[0]]; });
   var diff = myT - peerT, pct = Math.round(Math.abs(diff) / Math.max(1, peerT) * 100), less = diff < 0;
   var h = '<div class="card peercard"><div class="title">또래와 비교<small>만 ' + P.age + "세 " + (p.sex === "m" ? "남성" : p.sex === "f" ? "여성" : "") + "</small></div>" +
-    '<div class="label">' + esc(P.label) + " 평균과 비교 · 주거비 제외" + (s.isCurrent ? " · 이번 달 페이스로 환산" : "") + "</div>" +
-    '<div class="pbig ' + (less ? "good" : "bad") + '">또래보다 한 달 <b>' + short(Math.abs(diff)) + "원 " + (less ? "덜" : "더") + "</b> 써요</div>" +
-    '<div class="sub" style="margin:2px 0 0">나 ' + short(myT) + "원 · 또래 " + short(peerT) + "원 (" + (less ? "−" : "+") + pct + "%) · 1년이면 약 <b>" + short(Math.abs(diff) * 12) + "원</b> " + (less ? "아끼는" : "더 쓰는") + " 셈이에요</div>";
+    '<div class="label">' + esc(P.label) + " 평균과 비교 · 주거비 제외" + (s.isCurrent ? " · 이번 달 " + s.elapsed + "일치 · 또래도 같은 기간으로" : "") + "</div>" +
+    '<div class="pbig ' + (less ? "good" : "bad") + '">또래보다 ' + (s.isCurrent ? "같은 기간 " : "한 달 ") + '<b>' + short(Math.abs(diff)) + "원 " + (less ? "덜" : "더") + "</b> 써요</div>" +
+    '<div class="sub" style="margin:2px 0 0">나 ' + short(myT) + "원 · 또래 " + short(peerT) + "원 (" + (less ? "−" : "+") + pct + "%) · 1년이면 약 <b>" + short(Math.abs(diff) / ps * 12) + "원</b> " + (less ? "아끼는" : "더 쓰는") + " 셈이에요</div>";
   var recM = 0, recP = 0, nRec = 0; PEER_B.forEach(function (b) { if (mine[b[0]] > 0) { recM += mine[b[0]]; recP += P.c[b[0]]; nRec++; } });
   var note = [];
   if (nRec && nRec < PEER_B.length) { var rp = Math.round((recM - recP) / Math.max(1, recP) * 100); note.push("기록한 " + nRec + "개 항목만 보면 <b class=\"" + (rp < 0 ? "good" : "bad") + '">' + (rp < 0 ? "−" + (-rp) : "+" + rp) + "%</b>"); }
@@ -3106,7 +3107,7 @@ function peerCard(s, vlist) {
   // 분석 한 줄 요약
   var over = PEER_B.map(function (b) { return [b, mine[b[0]] - P.c[b[0]]]; }).sort(function (a, z) { return z[1] - a[1]; });
   var ins = [];
-  if (over[0][1] > 20000) ins.push(["🔎", "<b>" + over[0][0][2] + "</b> 항목이 또래보다 월 " + short(over[0][1]) + "원 많아요. 또래만큼만 써도 1년에 <b>" + short(over[0][1] * 12) + "원</b>이 남아요"]);
+  if (over[0][1] > 20000) ins.push(["🔎", "<b>" + over[0][0][2] + "</b> 항목이 또래보다 월 " + short(over[0][1]) + "원 많아요. 또래만큼만 써도 1년에 <b>" + short(over[0][1] / ps * 12) + "원</b>이 남아요"]);
   var under = over[over.length - 1];
   if (under[1] < -20000) ins.push(["👍", "<b>" + under[0][2] + "</b> 항목은 또래보다 월 " + short(-under[1]) + "원 적게 써요"]);
   var ek = Object.keys(excl);
