@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v146"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v147"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -2266,6 +2266,19 @@
     await waitPick(); fsHide(); AUTO = w0; save(); draw();
     if (win === M) setTimeout(function () { deedPop(i); }, 300);
   }
+  // 🆕 새 기능 안내: 큰 업데이트마다 한 번만 보여줘요
+  var WHATS_NEW = "2026-12-05";
+  function whatsNew() {
+    if (LS.get("pp-town-new") === WHATS_NEW || BOOT.demo || document.body.classList.contains("sheet-open")) return;
+    LS.set("pp-town-new", WHATS_NEW);
+    var sh = document.getElementById("sheet"); if (!sh) return; sh.onclick = null;
+    sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">🆕 티끌 타운 새 기능</div><p class="sub" style="margin:0 0 8px">전문가 회의에서 나온 아이디어를 넣었어요</p><ul class="wnew">' +
+      ["🎲 <b>출발 순서</b> · 판 시작 때 주사위로 정하고 동점은 다시 굴려요", "🎯 <b>독점 임박 표시</b> · 내 기회는 초록, 악마 위협은 빨강", "🎲 <b>다음 굴림 위험도</b> · 악마 땅에 걸릴 확률을 미리", "📊 <b>공시지가</b> · 8번마다 동네 시세가 오르내려요",
+       "🏗️ <b>청약 추첨</b> · 빈 땅을 시세 70%에 분양", "📋 <b>판별 미션 3개</b> · 이룰 때마다 주사위 20개", "🎒 <b>아이템</b> · 면제권·순간이동권·월급 가불권", "😇 <b>엔젤 투자</b> · 크게 밀리면 역전 기회",
+       "🔥 <b>무지출 버프</b> · 진짜 무지출이 게임 수입을 올려요", "💹 <b>수익률</b> · 땅마다 임대 수익률 · 🧾 라운드 요약"].map(function (x) { return "<li>" + x + "</li>"; }).join("") +
+      '</ul><button class="primary" data-town="moreclose" style="width:100%;margin-top:10px">좋아요, 해 볼게요</button>';
+    document.body.classList.add("sheet-open");
+  }
   function roundSumHTML() {
     var S = G.lastSum; if (!S || busy || G.over || G.setup) return "";
     var rows = S.filter(function (r) { return r.dc || r.dl || r.dh || r.bust; });
@@ -3006,6 +3019,7 @@
     if (!LS.get("pp-town-help2")) { LS.set("pp-town-help2", "1"); setTimeout(showHelp, 300); }
     if (G.over && !G.setup && !G.paperSeen) setTimeout(showResult, 500);
     else if (!G.setup && !G.over) setTimeout(roast, 1800);
+    if (LS.get("pp-town-help2")) setTimeout(whatsNew, 1200);
     if (LS.get("pp-town-tod") !== TODAY + tod()) { LS.set("pp-town-tod", TODAY + tod()); if (tod() !== "day") setTimeout(function () { toast(TOD_NAME[tod()]); }, 900); }   // 결과(와 아직 안 본 호외)를 놓쳤으면 다시 보여 줘요
   }
   function closeTown() {
@@ -3523,6 +3537,7 @@
     ".mis span{font-size:11.5px;font-weight:700;background:#fff;color:#3b2a00;box-shadow:inset 0 0 0 1px #f0dca8;border-radius:999px;padding:3px 8px}.mis span.ok{background:#18a058;color:#fff;text-decoration:line-through;text-decoration-thickness:1.5px}",
     "#twfs.fs-sub{background:radial-gradient(120% 80% at 50% 0%,#5a3a1a,#0c1022 70%)}#twfs .fs-top.sub-top{background:#c97a00;box-shadow:0 3px 0 #8a5300}",
     ".sub-draw{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}.sub-draw span{display:flex;flex-direction:column;align-items:center;font-size:40px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.08);transition:transform .1s,background .1s}.sub-draw span small{font-size:11px;margin-top:2px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sub-draw span.on{background:#ffd54a;color:#1b1400;transform:scale(1.15)}",
+    ".wnew{list-style:none;padding:0;margin:0}.wnew li{font-size:14px;line-height:1.5;padding:7px 0;border-bottom:1px solid var(--line);word-break:keep-all}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
