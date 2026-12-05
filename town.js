@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v135"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v136"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1724,7 +1724,8 @@
     if (busy || G.over || G.setup) return;
     if (rollsLeft() <= 0) { toast("주사위가 없어요 · 1시간마다 🎲 10개씩 충전돼요"); return; }
     var tw = document.getElementById("town"); if (tw && tw.scrollTop > 60) tw.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
-    busy = true; building = false; trading = false; spendRoll(); G.pending = null; if (!buildable(0).length) G.autoBuildSeen = false; draw();
+    busy = true; building = false; trading = false; spendRoll(); G.pending = null; G.lastSum = null;
+    var snap0 = G.pl.map(function (x, k) { return { c: x.cash, l: Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).length, h: Object.keys(G.own).filter(function (i) { return G.own[i].by === k && G.own[i].lv; }).length, out: x.out }; }); if (!buildable(0).length) G.autoBuildSeen = false; draw();
     try {
       var M = me();
       G.debtMode = true;
@@ -1799,6 +1800,8 @@
     } finally {
       G.debtMode = false; if (me().cash < 0 && !G.over) { liquidate(me()); if (me().cash < 0) bankrupt(me(), null); }
       G.turnOf = 0; busy = false;
+      // 🧾 라운드 요약: 이번 한 바퀴 동안 누가 얼마나 벌고 잃었는지
+      G.lastSum = G.pl.map(function (x, k) { var o = snap0[k] || { c: x.cash, l: 0, h: 0 }; return { k: k, dc: x.cash - o.c, dl: Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).length - o.l, dh: Object.keys(G.own).filter(function (i) { return G.own[i].by === k && G.own[i].lv; }).length - o.h, bust: x.out && !o.out }; });
       G.hist = G.hist || []; G.hist.push(G.pl.map(function (x) { return x.out ? 0 : Math.max(0, netWorth(x)); })); if (G.hist.length > 160) G.hist = G.hist.filter(function (x, k) { return k % 2 === 0; });
       save(); draw();
       if (G.over === "win") burst(["🏆", "🎉", "🐷", "✨"]);
@@ -2033,6 +2036,18 @@
       (knownType(P) ? '<div class="prof-q">💬 “' + esc((dd.talk || ["…"])[Math.floor(Math.random() * (dd.talk || ["…"]).length)]) + "”</div>" : "") +
       '<button class="ghost" data-town="moreclose" style="width:100%;margin-top:10px">닫기</button>';
   }
+  function roundSumHTML() {
+    var S = G.lastSum; if (!S || busy || G.over || G.setup) return "";
+    var rows = S.filter(function (r) { return r.dc || r.dl || r.dh || r.bust; });
+    if (!rows.length) return "";
+    return '<div class="rsum"><b>🧾 지난 라운드 요약</b>' + rows.map(function (r) {
+      var P = G.pl[r.k], bits = [];
+      if (r.bust) bits.push("💀 파산");
+      if (r.dl) bits.push("📜 땅 " + (r.dl > 0 ? "+" : "") + r.dl);
+      if (r.dh) bits.push("🏨 " + (r.dh > 0 ? "+" : "") + r.dh);
+      return '<div class="' + (r.k === 0 ? "me" : "") + '"><span>' + P.e + " " + esc(r.k ? P.n : "나") + "</span><em>" + bits.join(" · ") + '</em><b class="' + (r.dc >= 0 ? "up" : "dn") + '">' + (r.dc >= 0 ? "+" : "−") + short(Math.abs(r.dc)) + "</b></div>";
+    }).join("") + "</div>";
+  }
   function playersHTML() {
     return '<div class="tw-pl">' + G.pl.map(function (p, k) {
       var props = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }), blds = props.reduce(function (a, i) { return a + (G.own[i].lv || 0); }, 0);
@@ -2092,6 +2107,7 @@
         (G.loan ? '<div class="loanbar' + (G.loan.left <= 3 ? " urgent" : "") + '">' + (G.loan.left <= 3 ? "⏰ 만기 " + G.loan.left + "턴! 원금 " + short(G.loan.p) + "원" + (me().cash < G.loan.p ? " · " + short(G.loan.p - me().cash) + "원 부족" : " · 준비 완료") : "🦈 대출 " + short(G.loan.p) + "원 · 이자 매 턴 " + short(G.loan.p * (G.loan.r || LOAN_RATE)) + "원 · " + G.loan.left + "턴 남음") + ' <button data-town="loanpay">갚기</button></div>' : "") +
         '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +" + CHARGE_PER : "") + "</span></div>";
     }
+    h += roundSumHTML();
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
   }
@@ -3246,6 +3262,8 @@
     ".roi{background:#eefaf3;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:left}.roi>b{display:block;font-size:13.5px;color:#0d6b3a;margin-bottom:4px}.roi div{display:flex;align-items:baseline;gap:8px;font-size:13px;padding:2px 0}.roi div span{flex:1;font-weight:700;color:#1d2b22}.roi div em{font-style:normal;font-size:11.5px;color:#5b6b60}.roi div b{color:#12a150;font-size:14px}.roi small{display:block;font-size:10.5px;color:#7a8a80;margin-top:3px}",
     ".deed .droi{padding:2px 9px;background:#eefaf3}.deed .droi b{color:#12a150}",
     ".th .mk{font-style:normal;font-size:8px;margin-left:1px}.th .mk.up{color:#ffe08a}.th .mk.dn{color:#9fd3ff}",
+    ".rsum{background:rgba(255,255,255,.92);color:#1d2433;border-radius:12px;padding:8px 10px;margin:6px 0;font-size:12px}.rsum>b{display:block;font-size:12px;color:#5b6475;margin-bottom:3px}",
+    ".rsum div{display:flex;align-items:center;gap:6px;padding:2px 0}.rsum div span{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%}.rsum div em{flex:1;font-style:normal;font-size:11px;color:#6b7486;text-align:right}.rsum div b{min-width:54px;text-align:right;font-variant-numeric:tabular-nums}.rsum .up{color:#12a150}.rsum .dn{color:#e0453a}.rsum div.me span{color:#18a058}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
