@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v152"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v153"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -385,7 +385,7 @@
   // 📊 공시지가: 8번 굴릴 때마다 동네별 땅 시세가 오르내려요 (빈 땅 값과 이용료에 반영, 0.7~1.4배)
   function mkt(g) { return (G.mkt && G.mkt[g]) || 1; }
   function marketTick() {
-    var n = (G.played || 0) - ((G.base || {}).played || 0);
+    var n = G.myRolls || 0;
     if (n < 8 || n % 8 !== 0 || G.mktAt === n) return;
     G.mktAt = n; G.mkt = G.mkt || {};
     var lines = [];
@@ -467,7 +467,7 @@
     Object.keys(G.own).forEach(function (i) { var o = G.own[i]; if (o.by !== k) return; var t = TILES[i]; w += t.p + (o.lv ? t.p * HOTEL_COST : 0); });
     Object.keys(G.mort || {}).forEach(function (i) { var m = G.mort[i]; if (!m) return; if (m.l === k) w += m.rep || 0; if (m.b === k) w -= m.rep || 0; });
     var L = P === me() ? G.loan : P.loan; if (L && L.p) w -= L.p;
-    if (P === me() && G.dep) w += G.dep.amt;
+    if (P === me() && G.tdep && G.tdep.amt) w += G.tdep.amt;
     return Math.round(w);
   }
   // 🧾 유지비: 호텔 한 채마다 라운드에 한 번 (라운드 번호로 중복 방지)
@@ -1622,14 +1622,14 @@
         var rate = todayEvent().bankRate || 0.05, it = Math.min(rate > 0.05 ? 60000 : 30000, Math.max(2000, Math.round(p.cash * rate / 100) * 100));
         p.cash += it; log("🏦", "적금 이자 " + won(it) + "을 받았어요"); notify(it, "적금 은행 - 이자");
         // 💰 정기예금: 현금 일부를 6라운드 묶어 두면 12% 이자 (묶인 돈은 급할 때도 못 꺼내요)
-        if (!G.dep && p.cash >= 80000) {
+        if (!G.tdep && p.cash >= 80000) {
           var opts = [0.2, 0.4].map(function (f) { return Math.round(p.cash * f / 10000) * 10000; }), w0 = AUTO; AUTO = false;
           fsShow("bankd", '<div class="fs-top bankd-top"><b>🏦 정기예금 상품</b><span>6라운드 · 이자 12% 확정</span></div><div class="fs-body"><div class="angel-e">🏦</div>' +
             '<h2>"묶어 둘수록 불어나요"</h2><p class="fs-p">넣은 돈은 6라운드 동안 꺼낼 수 없어요. 대신 만기에 <b>12% 이자</b>를 붙여 돌려줘요.<br>💡 급한 돈(비상금)은 남겨 두고 넣는 게 정석!</p>' +
             opts.map(function (v) { return '<button class="opt" data-town="pk_d' + v + '"><span>💰</span><b>' + won(v) + " 넣기</b><small>만기에 " + won(Math.round(v * 1.12 / 100) * 100) + " · 남는 현금 " + won(p.cash - v) + "</small></button>"; }).join("") +
             '<div class="fs-btns"><button class="ghost" data-town="pk_no">현금으로 둘게요</button></div></div>');
           var dk = await waitPick(); fsHide(); AUTO = w0;
-          if (/^d\d+$/.test(dk || "")) { var dv = +dk.slice(1); if (dv > 0 && p.cash >= dv) { p.cash -= dv; G.dep = { amt: dv, left: 6 }; notify(-dv, "정기예금 가입"); log("🏦", "정기예금 " + won(dv) + " 가입 · 6라운드 뒤 " + won(Math.round(dv * 1.12 / 100) * 100)); gs("dep", 1); } }
+          if (/^d\d+$/.test(dk || "")) { var dv = +dk.slice(1); if (dv > 0 && p.cash >= dv) { p.cash -= dv; G.tdep = { amt: dv, left: 6 }; notify(-dv, "정기예금 가입"); log("🏦", "정기예금 " + won(dv) + " 가입 · 6라운드 뒤 " + won(Math.round(dv * 1.12 / 100) * 100)); gs("dep", 1); } }
         }
       } else log(p.e, nm(p) + "은 은행이 무서워서 그냥 지나가요");
     } else if (t.t === "rest") {
@@ -1771,7 +1771,7 @@
     var opening = !!G.openSeq;
     if (!opening && rollsLeft() <= 0) { toast("주사위가 없어요 · 1시간마다 🎲 10개씩 충전돼요"); return; }
     var tw = document.getElementById("town"); if (tw && tw.scrollTop > 60) tw.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
-    busy = true; building = false; trading = false; if (!opening) spendRoll(); G.pending = null; G.lastSum = null;
+    busy = true; building = false; trading = false; if (!opening) { spendRoll(); G.myRolls = (G.myRolls || 0) + 1; } G.pending = null; G.lastSum = null;
     var snap0 = G.pl.map(function (x, k) { return { c: x.cash, l: Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }).length, h: Object.keys(G.own).filter(function (i) { return G.own[i].by === k && G.own[i].lv; }).length, out: x.out }; }); if (!buildable(0).length) G.autoBuildSeen = false; draw();
     try {
       var M = me();
@@ -1781,7 +1781,7 @@
       marketTick();
       await subscriptionDraw();
       await propertyTax();
-      if (G.dep) { G.dep.left--; if (G.dep.left <= 0) { var back = Math.round(G.dep.amt * 1.12 / 100) * 100; M.cash += back; notify(back, "정기예금 만기"); log("🏦", "정기예금 만기! 원금 " + won(G.dep.amt) + " + 이자 " + won(back - G.dep.amt)); toast("🏦 정기예금 만기 · " + won(back) + " 입금"); sfx("coin"); G.dep = null; } }
+      if (G.tdep && typeof G.tdep === "object") { G.tdep.left--; if (G.tdep.left <= 0) { var back = Math.round(G.tdep.amt * 1.12 / 100) * 100; M.cash += back; notify(back, "정기예금 만기"); log("🏦", "정기예금 만기! 원금 " + won(G.tdep.amt) + " + 이자 " + won(back - G.tdep.amt)); toast("🏦 정기예금 만기 · " + won(back) + " 입금"); sfx("coin"); G.tdep = null; } }
       if (G.buff && G.buff.left > 0) { G.buff.left--; if (!G.buff.left) log("🍀", "연패 위로 버프가 끝났어요 · 이제 실력으로!"); }
       if (G.angel && G.angel.left > 0) { G.angel.left--; if (!G.angel.left) log("😇", "엔젤 투자 계약 종료 · 지분 정산 총 " + won(G.angel.paid || 0)); }
       await angelOffer();
@@ -2255,9 +2255,9 @@
   // 🏗️ 청약 추첨: 12번 굴릴 때마다(6번째부터) 빈 땅 하나를 70% 가격에 분양해요. 청약금 5천 원, 당첨은 추첨!
   var SUB_FEE = 5000;
   async function subscriptionDraw() {
-    var n = (G.played || 0) - ((G.base || {}).played || 0);
-    if (n < 6 || (n - 6) % 12 !== 0 || G.subAt === n || G.over) return;
-    G.subAt = n;
+    // 📌 규칙: 청약은 한 판에 딱 한 번 (이번 판 내 굴림 10번째 이후 첫 차례)
+    if (G.subDone || G.over || (G.myRolls || 0) < 10) return;
+    G.subDone = 1;
     var free = TILES.map(function (t, i) { return i; }).filter(function (i) { return TILES[i].t === "p" && !G.own[i] && !(G.sale && G.sale[i]) && !claimOf(i); });
     if (!free.length) return;
     var i = free.sort(function (a, b) { return TILES[b].p - TILES[a].p; })[Math.floor(Math.random() * Math.min(4, free.length))], t = TILES[i];
@@ -2314,7 +2314,7 @@
   }
   // 📮 재산세: 10번 굴릴 때마다 땅값의 2%를 내요 (땅 부자일수록 많이 · 악마도 똑같이)
   async function propertyTax() {
-    var n = (G.played || 0) - ((G.base || {}).played || 0);
+    var n = G.myRolls || 0;
     if (n < 10 || n % 10 !== 0 || G.taxAt === n || G.over) return;
     G.taxAt = n;
     G.pl.forEach(function (P, k) {
@@ -2410,7 +2410,7 @@
         (G.loan ? '<div class="loanbar' + (G.loan.left <= 3 ? " urgent" : "") + '">' + (G.loan.left <= 3 ? "⏰ 만기 " + G.loan.left + "턴! 원금 " + short(G.loan.p) + "원" + (me().cash < G.loan.p ? " · " + short(G.loan.p - me().cash) + "원 부족" : " · 준비 완료") : "🦈 대출 " + short(G.loan.p) + "원 · 이자 매 턴 " + short(G.loan.p * (G.loan.r || LOAN_RATE)) + "원 · " + G.loan.left + "턴 남음") + ' <button data-town="loanpay">갚기</button></div>' : "") +
         '<div class="tw-more2"><button data-town="more">🎲 주사위 더 받기' + (G.att !== TODAY ? ' <i class="dot"></i>' : "") + "</button><span>🔋 " + chargeTick().n + "/" + CHARGE_MAX + (chargeTick().n < CHARGE_MAX ? " · " + chargeLeftMin() + "분 뒤 +" + CHARGE_PER : "") + "</span></div>";
     }
-    h += missionHTML() + (G.dep && !G.over ? '<div class="depbar">🏦 정기예금 ' + short(G.dep.amt) + "원 · 만기까지 " + G.dep.left + "라운드 · 만기 " + short(Math.round(G.dep.amt * 1.12)) + "원</div>" : "") + zeroBuffHTML() + itemsHTML() + roundSumHTML();
+    h += missionHTML() + (G.tdep && G.tdep.amt && !G.over ? '<div class="depbar">🏦 정기예금 ' + short(G.tdep.amt) + "원 · 만기까지 " + G.tdep.left + "라운드 · 만기 " + short(Math.round(G.tdep.amt * 1.12)) + "원</div>" : "") + zeroBuffHTML() + itemsHTML() + roundSumHTML();
     h += '<div class="tw-log" role="log" aria-live="polite">' + G.log.slice(0, 5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</div>";
     return h;
   }
@@ -2560,7 +2560,7 @@
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
       "<li>📮 <b>재산세</b>: 10번 굴릴 때마다 모두 가진 땅값(시세 반영)의 2%를 세금으로 내요. 놀고 있는 땅이 많으면 부담돼요.</li>" +
       "<li>🏦 <b>정기예금</b>: 적금 은행 칸에 서면 현금의 20%나 40%를 6라운드 묶어 두고 12% 이자를 받을 수 있어요. 묶인 돈은 급해도 못 꺼내요.</li>" +
-      "<li>🏗️ <b>청약 추첨</b>: 6번째 굴림부터 12번마다 빈 땅 하나가 시세의 70%에 분양돼요. 청약금 5천 원을 내고 넣으면 청약자 중 한 명이 추첨으로 당첨돼요. 청약금은 🐷 티끌 저금통으로 가요.</li>" +
+      "<li>🏗️ <b>청약 추첨</b>: 한 판에 딱 한 번, 10번째 굴림 이후 빈 땅 하나가 시세의 70%에 분양돼요. 청약금 5천 원을 내고 넣으면 청약자 중 한 명이 추첨으로 당첨돼요. 청약금은 🐷 티끌 저금통으로 가요.</li>" +
       "<li>📋 <b>판별 미션</b>: 판마다 미션 3개가 주어져요(땅 4곳, 독점, 호텔 2채, 흥정, 맞교환 등). 하나 이룰 때마다 🎲 20개, 셋 다 이루면 20개 더!</li>" +
       "<li>🔥 <b>무지출 버프</b>: 진짜로 무지출을 2일 이상 이어 가면 게임에서 내가 받는 이용료가 하루당 5%씩(최대 25%) 올라가요.</li>" +
       "<li>🎲 <b>출발 순서</b>: 새 판을 시작하면 모두 주사위 1개를 굴려 높은 숫자부터 출발해요. 같은 숫자가 나오면 그 사람들만 다시 굴려 순위를 정해요.</li>" +
