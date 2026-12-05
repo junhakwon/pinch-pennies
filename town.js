@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v166"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v167"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1520,14 +1520,26 @@
     } catch (e) {}
   }
   // 👾 새 재미 3: 8비트 아케이드 배너 (월급날 · 더블 · 체포 · 낙찰 · 건설)
+  // 🎬 큰 글씨 연출은 겹치지 않게 순서대로 (밀리면 최대 3개까지만, 같은 글씨는 한 번만)
+  var ARC_Q = [], ARC_ON = false;
   function arcade(big, sub, color) {
     if (!open) return;
-    var root = document.getElementById("town"); if (!root) return;
+    if (ARC_Q.some(function (x) { return x[0] === big; })) return;
+    if (ARC_Q.length >= 3) ARC_Q.shift();
+    ARC_Q.push([big, sub, color]);
+    if (!ARC_ON) arcNext();
+  }
+  function arcNext() {
+    var it = ARC_Q.shift(); if (!it || !open) { ARC_ON = false; return; }
+    ARC_ON = true;
+    var root = document.getElementById("town"); if (!root) { ARC_ON = false; ARC_Q = []; return; }
     var old = document.getElementById("twarc"); if (old) old.remove();
-    var d = document.createElement("div"); d.id = "twarc"; d.setAttribute("aria-hidden", "true"); d.style.setProperty("--ac", color || "#ffd45c");
-    d.innerHTML = "<b>" + big + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "");
-    root.appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 1150);
+    var d = document.createElement("div"); d.id = "twarc"; d.setAttribute("aria-hidden", "true"); d.style.setProperty("--ac", it[2] || "#ffd45c");
+    d.innerHTML = "<b>" + it[0] + "</b>" + (it[1] ? "<small>" + esc(it[1]) + "</small>" : "");
+    root.appendChild(d);
     if (SND) { tone(523, 0.08, "square", 0.05); tone(659, 0.08, "square", 0.05, 0.08); tone(784, 0.14, "square", 0.05, 0.16); }
+    var dur = ARC_Q.length ? 850 : 1150;   // 줄 서 있으면 조금 빨리 넘겨요
+    setTimeout(function () { if (d.parentNode) d.remove(); arcNext(); }, dur);
   }
   async function jumpTo(p, idx) {
     if (idx < p.pos) { p.cash += payday(p); if (p === me()) notify(payday(p), "월급날"); log("💵", nm(p) + " 월급날 +" + short(payday(p)) + "원"); }
@@ -2619,6 +2631,8 @@
   function nwMilestone(now) {
     if (G.setup || G.over) return;
     if (G.nwMs == null) { var c0 = 0; while (c0 < NW_MS.length && now >= NW_MS[c0]) c0++; G.nwMs = c0; return; }   // 이미 넘은 건 조용히 (진행 중이던 판)
+    var top = G.nwMs; while (top < NW_MS.length && now >= NW_MS[top]) top++;
+    if (top > G.nwMs + 1) G.nwMs = top - 1;   // 한꺼번에 여러 단계를 넘으면 가장 높은 것만 축하해요
     while (G.nwMs < NW_MS.length && now >= NW_MS[G.nwMs]) {
       var m = NW_MS[G.nwMs]; G.nwMs++;
       log("🎉", "순자산 " + short(m) + "원 돌파!");
