@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v159"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v160"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -2581,13 +2581,27 @@
     var mx = Math.max.apply(null, pts.concat([1])), mn = Math.min.apply(null, pts), W = 90, H = 24;
     var line = pts.length > 1 ? pts.map(function (v, k) { return (k / (pts.length - 1) * W).toFixed(1) + "," + (H - 2 - (v - mn) / Math.max(1, mx - mn) * (H - 4)).toFixed(1); }).join(" ") : "";
     var up = pts.length > 1 && pts[pts.length - 1] >= pts[0];
-    return '<div class="nwhud"><div><small>💎 내 순자산</small><b>' + short(now) + '원</b></div>' +
+    var power = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0 && !mortOf(i); }).reduce(function (a, i) { return a + rent(+i); }, 0);
+    setTimeout(function () { nwMilestone(now); }, 50);
+    return '<div class="nwhud"><div><small>💎 내 순자산</small><b>' + short(now) + '원</b>' + (power ? '<small class="pw">⚡ 임대 파워 ' + short(power) + "원</small>" : "") + "</div>" +
       (d ? '<em class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "▲ +" : "▼ −") + short(Math.abs(d)) + "</em>" : "<em>지난 라운드 그대로</em>") +
       (line ? '<svg viewBox="0 0 ' + W + " " + H + '" class="spark" preserveAspectRatio="none"><polyline points="' + line + '" fill="none" stroke="' + (up ? "#12a150" : "#e0453a") + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>' : "") + "</div>";
   }
   function paydayFx() {
     setTimeout(function () { flyCoins(document.querySelector('[data-town-tile="0"]'), chipOf(0), 6, "💵"); }, 150);
     if (SND && !reduced()) { tone(1568, 0.06, "square", 0.07, 0.1); tone(2093, 0.25, "triangle", 0.12, 0.17); tone(150, 0.08, "square", 0.05, 0.1); }   // 금전등록기 "철컥-띵!"
+  }
+  // 🎉 순자산 돌파: 50만·100만·200만·500만 원을 처음 넘길 때마다 (판마다 한 번씩)
+  var NW_MS = [500000, 1000000, 2000000, 5000000];
+  function nwMilestone(now) {
+    if (G.setup || G.over) return;
+    if (G.nwMs == null) { var c0 = 0; while (c0 < NW_MS.length && now >= NW_MS[c0]) c0++; G.nwMs = c0; return; }   // 이미 넘은 건 조용히 (진행 중이던 판)
+    while (G.nwMs < NW_MS.length && now >= NW_MS[G.nwMs]) {
+      var m = NW_MS[G.nwMs]; G.nwMs++;
+      log("🎉", "순자산 " + short(m) + "원 돌파!");
+      (function (m) { setTimeout(function () { arcade(short(m) + " 돌파!", "💎 순자산 " + short(m) + "원을 넘었어요", "#5cf09a"); burst(["💎", "💰", "🎉", "✨"]); if (SND && !reduced()) [523, 659, 784, 1047, 1319].forEach(function (f, k) { tone(f, 0.14, "triangle", 0.11, k * 0.07); }); buzz([20, 30, 20, 30, 40]); }, 400); })(m);
+      save();
+    }
   }
   function chipOf(k) { return document.querySelectorAll(".tw-pl .pl")[k]; }
   function flyCoins(fromEl, toEl, n, emoji) {
@@ -2611,6 +2625,7 @@
     var n = Math.min(8, 2 + Math.round(r / 15000));
     flyCoins(document.querySelector('[data-town-tile="' + tileI + '"]') || chipOf(payerK), chipOf(0), n, r >= 50000 ? "💰" : "🪙");
     if (SND && !reduced()) for (var j = 0; j < Math.min(COMBO, 5); j++) tone(880 * Math.pow(1.122, COMBO + j), 0.09, "triangle", 0.1, j * 0.06);
+    if (r >= 100000 && !reduced()) { var fl = document.createElement("div"); fl.className = "jflash"; document.body.appendChild(fl); setTimeout(function () { fl.remove(); }, 900); burst(["💰", "💎", "🪙", "✨"]); }
     if (COMBO >= 2) { arcade("COMBO x" + COMBO + "!", "이번 라운드 수입 연속 " + COMBO + "번", "#ffd54a"); buzz([15, 30, 15]); }
   }
   function rentOut(r, ownerK) {
@@ -3717,6 +3732,8 @@
     ".flycoin{position:fixed;z-index:97;font-style:normal;font-size:20px;line-height:1;pointer-events:none;margin:-10px 0 0 -10px;transition:transform .75s cubic-bezier(.3,.1,.3,1),opacity .75s ease-in;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}",
     ".nwhud{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#1f2a44,#2c3a63);color:#fff;border-radius:12px;padding:6px 12px;margin:0 0 6px}.nwhud small{display:block;font-size:10.5px;opacity:.75}.nwhud b{font-size:17px;font-variant-numeric:tabular-nums}",
     ".nwhud em{font-style:normal;font-size:12px;font-weight:800;white-space:nowrap;opacity:.8}.nwhud em.up{color:#5cf09a;opacity:1}.nwhud em.dn{color:#ff8a80;opacity:1}.nwhud .spark{flex:1;height:26px;min-width:60px}",
+    ".nwhud .pw{display:block;font-size:10.5px;color:#ffe08a;opacity:1;margin-top:1px}",
+    ".jflash{position:fixed;inset:0;z-index:94;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(255,215,64,.55),rgba(255,180,0,.15) 60%,transparent 80%);animation:jfl .9s ease-out forwards}@keyframes jfl{0%{opacity:0}15%{opacity:1}100%{opacity:0}}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:20px}",
     "#twres.on{display:grid}",
     ".rcard{width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
