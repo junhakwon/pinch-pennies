@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v205"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v206"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -4137,10 +4137,10 @@
     var b = ev.target.closest && ev.target.closest("[data-town]");
     if (!b) return;
     var a = b.getAttribute("data-town");
-    if (a === "wdtap") { ev.stopPropagation(); if (WD.dodge > 0) { wdDodge(); return; } wdAsk(); return; }
+    if (a === "wdtap") { ev.stopPropagation(); if (WD.el) wdArm(WD.el, WD.who); if (WD.dodge > 0) { wdDodge(); return; } wdAsk(); return; }
     if (a === "wdfight") { ev.stopPropagation(); wdFight(); return; }
     if (a === "wdignore") { ev.stopPropagation(); wdIgnore(); return; }
-    if (a === "wdctap") { ev.stopPropagation(); wdcAsk(b); return; }
+    if (a === "wdctap") { ev.stopPropagation(); (function () { var cc = WDC.filter(function (x) { return x.el === b; })[0]; if (cc) wdArm(cc.el, cc.who); })(); wdcAsk(b); return; }
     if (a === "wdcfight") { ev.stopPropagation(); wdcFight(); return; }
     if (a === "wdcignore") { ev.stopPropagation(); wdcIgnore(); return; }
     ev.stopPropagation();
@@ -4687,6 +4687,7 @@
     ".pp-rank{border-top:1px solid #8a8170;padding:8px 0 4px}.pp-rank>b{display:block;font-family:'Noto Serif KR',serif;font-size:14px;margin-bottom:4px}.pp-rank>b small{font-weight:500;font-size:11.5px;color:#5a5244}",
     ".pp-rank div{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dotted #c8bfa8}.pp-rank div span{font-weight:700}.pp-rank div em{font-style:normal;color:#5a5244;font-size:12px}.pp-rank div.me{background:rgba(24,160,88,.1)}",
     ".lastpaperbtn{display:block;width:100%;margin:8px 0 2px;min-height:40px;border:1.5px solid #1d2a22;border-radius:12px;background:#f6f0e1;color:#1d1a14;font-weight:800;font-size:13.5px;font-family:'Nanum Myeongjo','AppleMyungjo',serif}",
+    ".wander.wdflash span{animation:wdflash .14s steps(2) infinite!important}@keyframes wdflash{0%{filter:brightness(1)}50%{filter:brightness(2.6) drop-shadow(0 0 12px #fff) drop-shadow(0 0 4px #ff3d00);opacity:.55;scale:1.15}}",
     ".wander.clone{animation:wdclone .6s cubic-bezier(.2,1.6,.4,1)}@keyframes wdclone{0%{transform:scale(.2) rotate(-30deg);opacity:.2}100%{transform:scale(1);opacity:1}}",
     ".wander{position:fixed;z-index:25;width:var(--wz,46px);height:var(--wz,46px);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}",
     ".wander span{display:block;font-size:calc(var(--wz,46px) * .85);line-height:1;animation:wdbob .6s ease-in-out infinite alternate}.wander.flip span{transform:scaleX(-1)}@keyframes wdbob{to{translate:0 -6px}}",
@@ -4981,7 +4982,7 @@
     el.setAttribute("aria-label", "텅장을 서성이는 악마 " + who.n);
     el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + "</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
     var x0 = Math.random() < 0.5 ? -60 : innerWidth + 10; el.style.left = x0 + "px"; el.style.top = (90 + Math.random() * (innerHeight - 260)) + "px";
-    document.body.appendChild(el); WD.el = el; wdWalk(); WD.tk = setTimeout(wdTalk, 4200 + Math.random() * 2500);
+    document.body.appendChild(el); WD.el = el; wdWalk(); wdArm(el, who); WD.tk = setTimeout(wdTalk, 4200 + Math.random() * 2500);
     var cn = Math.min(WD_MAX, S.count || 1) - 1 - WDC.length;   // 🧬 지난번에 안 무찌른 만큼 복제본을 데리고 와요
     for (var ci = 0; ci < cn; ci++) (function (ci) { setTimeout(function () { if (WD.el === el) wdcNew(ci % 2 ? -60 : innerWidth + 10, 90 + Math.random() * (innerHeight - 260), who); }, 500 + ci * 450); })(ci);
     if (cn > 0) setTimeout(function () { if (WD.el === el && !WD.who.mm) wdBubble("지난번에 안 무찔렀지? 우리 " + wdTotal() + "마리로 불어났어~ 🧬", "happy", 3200); }, 900 + cn * 450);
@@ -5125,7 +5126,7 @@
     el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + " 🧬</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
     el.style.left = x + "px"; el.style.top = y + "px";
     document.body.appendChild(el);
-    var c = { el: el, who: who, mv: 0, tk: 0 }; WDC.push(c);
+    var c = { el: el, who: who, mv: 0, tk: 0 }; WDC.push(c); wdArm(el, who);
     setTimeout(function () { el.classList.remove("clone"); }, 700);
     c.mv = setTimeout(function () { wdcWalk(c); }, 650);
     c.tk = setTimeout(function () { wdcTalk(c); }, 3000 + Math.random() * 5000);
@@ -5148,6 +5149,24 @@
       wdcBubble(c, pool[Math.floor(Math.random() * pool.length)], "happy", 3000);
     }
     c.tk = setTimeout(function () { wdcTalk(c); }, 8000 + wdTotal() * 1500 + Math.random() * 4000);
+  }
+  // ⏱️ 4~10초 안에 무찌르거나 눌러 보지 않으면: 번쩍번쩍하다가 그 자리에서 복제돼요 (악마마다 따로 · 계속 반복)
+  function wdArm(el, who) {
+    clearTimeout(el._dup);
+    el._dup = setTimeout(function () {
+      if (!el.isConnected || el.classList.contains("die")) return;
+      if (el.classList.contains("hold") || wdBusy() || el.style.display === "none") { wdArm(el, who); return; }
+      if (wdTotal() >= WD_MAX) { wdArm(el, who); return; }
+      el.classList.add("wdflash"); buzz([10, 40, 10]);
+      if (SND) [880, 1320, 880, 1320].forEach(function (f, k) { tone(f, 0.05, "square", 0.04, k * 0.11); });
+      setTimeout(function () {
+        el.classList.remove("wdflash");
+        if (!el.isConnected || el.classList.contains("die") || el.classList.contains("hold")) { if (el.isConnected) wdArm(el, who); return; }
+        var made = wdSplit(el, who), msg = made ? "🧬 안 잡았지? 복제 완료! 이제 " + wdTotal() + "마리~" : "";
+        if (made) { if (el === WD.el) wdBubble(msg, "happy", 2200); else { var c = WDC.filter(function (x) { return x.el === el; })[0]; if (c) wdcBubble(c, msg, "happy", 2200); } }
+        wdArm(el, who);
+      }, 950);
+    }, 4000 + Math.random() * 6000);
   }
   // 외면한 악마 옆에서 1~2마리가 튀어나와요 (본체 포함 2~3마리)
   function wdSplit(el, who) {
