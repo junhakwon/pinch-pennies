@@ -3006,24 +3006,26 @@
   }
   function feeHTML(big) {
     var tot = feeTotal();
-    return '<div class="feebox' + (big ? " big" : "") + '"><div class="fee-e">🐷</div><div><b>게임비 ' + won(FEE) + '을 내 저금통에 입금하기</b>' +
-      "<small>실제로 내 저축 통장(또는 저금통)에 " + won(FEE) + "을 넣고 눌러 주세요" + "</small></div>" +
-      '<button class="primary" data-town="feepaid">입금했어요</button></div>' + (tot ? feeJar(tot) : "");
+    var fld = typeof amtFieldHTML === "function" ? amtFieldHTML("feeamt", FEE, "실제로 넣은 금액 (기본 " + won(FEE) + ")", [FEE, 5000, 10000]) : "";
+    return '<div class="feebox' + (big ? " big" : "") + '"><div class="fee-e">🐷</div><div><b>게임비를 내 저금통에 입금하기</b>' +
+      "<small>실제로 내 저축 통장(또는 저금통)에 넣은 금액을 적고 눌러 주세요 · 더 넣어도 돼요</small></div></div>" + fld +
+      '<button class="primary feepaybtn" data-town="feepaid">입금했어요</button>' + (tot ? feeJar(tot) : "");
   }
-  function payFee() {
+  function payFee(amt) {
+    amt = Math.max(0, Math.round(+amt || FEE));
     // 같은 판(입장권)으로는 한 번만, 입장권 없이 더보기에서 낼 때는 1.5초 안 두 번 누름을 막아요
     var gid = FEE_GID || ("x" + Date.now().toString(36)), L0 = ledgerLoad(), last = L0.entries.filter(function (e) { return e.src === "town"; }).pop();
     if (!FEE_GID && last && Date.now() - last.ts < 1500) return;
-    var added = ledgerAdd({ src: "town", amt: FEE, gid: gid, desc: "티끌 타운 게임비 (새 판 입장료)", key: "town-" + gid });
+    var added = ledgerAdd({ src: "town", amt: amt, gid: gid, desc: "티끌 타운 게임비 (새 판 입장료)", key: "town-" + gid });
     if (!added) return;
     var tot = feeTotal();
     LS.set("pp-town-feeask", TODAY);
-    log("🐷", "게임비 " + won(FEE) + " 저금 완료 (게임비 저금 합계 " + won(tot) + ")");
-    if (Math.floor(tot / FEE_GOAL) > Math.floor((tot - FEE) / FEE_GOAL)) {
+    log("🐷", "게임비 " + won(amt) + " 저금 완료 (게임비 저금 합계 " + won(tot) + ")");
+    if (Math.floor(tot / FEE_GOAL) > Math.floor((tot - amt) / FEE_GOAL)) {
       log("🏅", "게임비 저금통 " + won(tot) + " 달성!");
       setTimeout(function () { toast("🏅 게임비 저금 " + won(tot) + " 달성! 진짜 저축이에요"); burst(["🏅", "🐷", "💰", "🎉"]); }, 1600);
     }
-    toast("🐷 " + won(FEE) + " 저금 고마워요! 지금까지 " + won(tot));
+    toast("🐷 " + won(amt) + " 저금 고마워요! 지금까지 " + won(tot));
     sfx("coin"); burst(["🐷", "💰"]); save(); draw();
   }
   function moreHTML() {
@@ -3507,7 +3509,7 @@
   function feeGate(nd) {
     var sh = document.getElementById("sheet"); if (!sh) { startGame(nd); return; }
     FEE_NEXT = nd; FEE_GID = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); sh.onclick = null;
-    sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">🎟️ 새 판 입장료</div><p class="sub" style="margin:0 0 10px;line-height:1.5">판을 시작하려면 <b>나 자신에게 ' + won(FEE) + '</b>을 보내요. 실제 저축 통장(또는 저금통)에 넣고 누르면 바로 ' + (nd + 1) + "인전이 열려요.</p>" + feeHTML(true) +
+    sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">🎟️ 새 판 입장료</div><p class="sub" style="margin:0 0 10px;line-height:1.5">판을 시작하려면 <b>나 자신에게 저금</b>해요 (기본 ' + won(FEE) + ', 더 넣어도 돼요). 넣은 금액을 적고 누르면 바로 ' + (nd + 1) + "인전이 열려요.</p>" + feeHTML(true) +
       '<button class="ghost" data-town="feecancel" style="width:100%;margin-top:8px">아직 안 보냈어요 · 나중에</button>';
     document.body.classList.add("sheet-open");
   }
@@ -3648,8 +3650,9 @@
     if (a === "swp") { var sc2 = parseInt(String((document.getElementById("swcash") || {}).value || "0").replace(/[^0-9]/g, ""), 10) || 0; if (SWAP_SEL == null) { toast("바꿔 줄 내 땅을 골라 주세요"); return; } proposeSwap(sc2); return; }
     if (a === "more") { openMore(); return; }
     if (a === "feepaid") {
-      if (!confirm("실제로 저축 통장(또는 저금통)에 " + won(FEE) + "을 입금했나요?\n\n스스로와의 약속이에요 🐷")) return;
-      payFee();
+      var fa = typeof amtRead === "function" ? amtRead("feeamt", FEE) : FEE;
+      if (fa < 1000) { toast("🐷 1,000원 이상 적어 주세요"); return; }
+      payFee(fa);
       if (FEE_NEXT) { var nn = FEE_NEXT; FEE_NEXT = 0; document.body.classList.remove("sheet-open"); startGame(nn); return; }
       if (document.body.classList.contains("sheet-open")) { var sh0 = document.getElementById("sheet"); if (sh0 && sh0.querySelector(".mr")) openMore(); else document.body.classList.remove("sheet-open"); }
       return;
@@ -4226,6 +4229,7 @@
     ".tw-stage.on .tw-center{transform:translateZ(2px);box-shadow:0 3px 0 rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.04)!important}",
     ".v3db{font-size:12px!important;font-weight:900;letter-spacing:-.5px}.v3db.on{background:rgba(255,212,92,.25)!important;color:#ffd45c}",
     "@media (prefers-reduced-motion: reduce){.bld3{animation:none}}",
+    ".feepaybtn{width:100%;height:52px;border-radius:14px;margin-top:10px;font-size:16px}.wd-card .amtf{text-align:left}",
     // v127 QA 수정
     ".aucq button:disabled,.aucin button:disabled,.aucin input:disabled{opacity:.4;box-shadow:none}.aucpoor{margin-top:8px;text-align:center;font-size:14px;font-weight:700;color:#ffb4a8}",
     ".hogask .hogbtns{display:flex;gap:8px;margin-top:10px}.hogask .hogbtns button{flex:1;height:46px;border-radius:12px;font-weight:800}.hogask .hogbtns button:disabled{opacity:.4}",
@@ -4379,18 +4383,21 @@
     el.classList.add("hold"); var S = wdState(), face = el.querySelector("span").textContent;
     sh.onclick = null;
     sh.innerHTML = '<div class="grab"></div><div class="wd-card"><div class="wd-face">' + face + "</div>" +
-      '<p class="wd-msg">텅장을 서성이는 악마를 만났습니다.<br>이 악마를 무찌르려면 <b>2,000원</b> 저축해야 합니다.<br>무찌르시겠습니까?</p>' +
+      '<p class="wd-msg">텅장을 서성이는 악마를 만났습니다.<br>무찌르려면 <b>저축</b>해야 합니다. (기본 2,000원)<br>얼마로 무찌를까요?</p>' +
+      (typeof amtFieldHTML === "function" ? amtFieldHTML("wdamt", 2000, "실제로 넣을 금액", [2000, 5000, 10000]) : "") +
       ((S.anger || 0) ? '<p class="wd-sub">🔥 외면할수록 악마가 더 날뛰어요 (지금 ' + S.anger + "단계)</p>" : "") +
-      ((S.kills || 0) ? '<p class="wd-sub">지금까지 무찌른 악마 ' + S.kills + "마리 · " + (S.kills * 2000).toLocaleString("ko-KR") + "원 저축</p>" : "") +
+      ((S.kills || 0) ? '<p class="wd-sub">지금까지 무찌른 악마 ' + S.kills + "마리 · " + ((typeof ledgerTotal === "function" ? ledgerTotal("devil") : S.kills * 2000)).toLocaleString("ko-KR") + "원 저축</p>" : "") +
       '<div class="tw-btns"><button class="primary" data-town="wdfight">⚔️ 무찌르기</button><button class="ghost" data-town="wdignore">외면하기</button></div>' +
-      '<p class="wd-sub">무찌르기를 누르면 실제로 저축 통장(또는 저금통)에 2,000원을 넣어 주세요 · 진짜 저축 장부에 기록돼요</p></div>';
+      '<p class="wd-sub">무찌르기를 누르면 적은 금액을 실제로 저축 통장(또는 저금통)에 넣어 주세요 · 진짜 저축 장부에 기록돼요</p></div>';
     document.body.classList.add("sheet-open");
   }
   function wdFight() {
+    var wamt = typeof amtRead === "function" ? amtRead("wdamt", 2000) : 2000;
+    if (wamt < 500) { toast("⚔️ 500원 이상 적어야 무찌를 수 있어요"); return; }
     document.body.classList.remove("sheet-open");
     var el = WD.el, S = wdState(); S.kills = (S.kills || 0) + 1; S.anger = Math.max(0, (S.anger || 0) - 1); wdSave(S);
-    try { if (typeof ledgerAdd === "function" && !BOOT.demo) ledgerAdd({ src: "devil", amt: 2000, desc: "텅장 악마 퇴치 저축", key: "devil-" + Date.now() }); } catch (e) {}
-    if (typeof toast === "function") toast("⚔️ 악마 퇴치! 2,000원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : " · 진짜 저축에 기록했어요"));
+    try { if (typeof ledgerAdd === "function" && !BOOT.demo) ledgerAdd({ src: "devil", amt: wamt, desc: "텅장 악마 퇴치 저축", key: "devil-" + Date.now() }); } catch (e) {}
+    if (typeof toast === "function") toast("⚔️ 악마 퇴치! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : " · 진짜 저축에 기록했어요"));
     if (!el) return; clearTimeout(WD.mv); clearTimeout(WD.life); clearTimeout(WD.tk);
     wdBubble(["안 돼애애애!!", "으아악 내 텅장이…!", "저축이라니… 끄아악!"][Math.floor(Math.random() * 3)], "scream");
     el.classList.add("die"); buzz([30, 40, 60]);

@@ -1149,6 +1149,15 @@ body.has-msn #app{padding-bottom:80px}
 .lg-rows{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.lg-row{display:flex;justify-content:space-between;font-size:15px}.lg-row span{color:var(--text2)}
 .lg-list{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:8px}.lg-it{display:flex;gap:10px;align-items:baseline;padding:6px 0;font-size:14px}
 .lg-d{color:var(--text3);min-width:38px;font-variant-numeric:tabular-nums}.lg-t{flex:1;min-width:0}.lg-it b{color:var(--good,#18a058);font-variant-numeric:tabular-nums}.lg-fl{color:#c77700;font-weight:700}
+.amtf{margin:12px 0 4px}.amtf label{display:block;font-size:14px;font-weight:600;color:var(--text2);margin-bottom:8px}
+.amtrow{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:16px;padding:6px}
+.amtrow button{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:var(--card);color:var(--text);font-size:22px;font-weight:700}
+.amtrow input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:24px;font-weight:800;text-align:right;color:var(--text);outline:none}
+.amtrow span{font-size:16px;font-weight:700;color:var(--text2)}
+.amtchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.amtchips button{border:0;border-radius:99px;background:var(--fill);color:var(--text);font-size:13px;font-weight:700;padding:8px 12px}
+.ledmemo{width:100%;box-sizing:border-box;height:48px;border:0;border-radius:14px;background:var(--fill);padding:0 14px;font:inherit;font-size:15px;color:var(--text)}
+.lsrc{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}.lsrc .chip{font-size:13px}
+.lg-add{width:100%;height:46px;border:0;border-radius:14px;background:var(--accent-soft,#e8f3ff);color:var(--accent,#3182f6);font:inherit;font-size:15px;font-weight:800;margin:6px 0 10px}
 </style>
 </head>
 <body>
@@ -2263,7 +2272,7 @@ function cdArt(p) {
 var CD_SCOLD = ["아직이라고요? 금고가 훌쩍이고 있어요 🥲", "카드는 기다려 줘요. 근데 오래는 못 기다려요 🤨", "변명은 압수입니다. 지금 하세요 🚨", "좋아요, 딜 🤝 금액 반만이라도 지금 해요", "1,000원부터 시작해도 쳐줄게요. 시작이 반이에요", "솔직히 30초면 끝나잖아요 ⏱️ 지금 이체 앱 열어요", "오늘 안 되면 내일 아침 첫 일로 해요. 약속?"];
 // 💰 통합 저축 장부: 진짜로 넣은 돈만 모아요 (카드 미션 · 티끌 타운 게임비 · 월말 결산 저금). 게임 속 돈과는 절대 섞지 않아요.
 //   항목: id · 시각 · 출처 · 종류 · 금액 · 설명 · 상태(confirmed / flagged) · 게임 id · 중복 방지 키
-var LEDGER_SRC = { card: "🃏 카드 미션", town: "🎲 티끌 타운 게임비", wrap: "🏆 월말 결산 저금" };
+var LEDGER_SRC = { card: "🃏 카드 미션", town: "🎲 티끌 타운 게임비", devil: "⚔️ 텅장 악마 퇴치", wrap: "🏆 월말 결산 저금", etc: "✍️ 직접 기록" };
 var LEDGER_CACHE = null;
 function ledgerLoad() {
   if (LEDGER_CACHE) return LEDGER_CACHE;
@@ -2280,6 +2289,53 @@ function ledgerPush(L, e) {
   var r = { id: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ts: e.ts || Date.now(), src: e.src, type: e.type || "deposit", amt: amt,
     desc: e.desc || "", status: e.status || "confirmed", gid: e.gid || null, key: e.key || null };
   L.entries.push(r); return r;
+}
+function amtFieldHTML(id, def, label, chips) {
+  def = Math.max(0, Math.round(+def || 0));
+  var cs = (chips || [def, def * 2, def * 5]).filter(function (v, k, a) { return v > 0 && a.indexOf(v) === k; });
+  return '<div class="amtf"><label for="' + id + '">' + (label || "실제로 넣은 금액") + '</label><div class="amtrow"><button type="button" data-amtstep="' + id + '|-1000" aria-label="1,000원 빼기">−</button>' +
+    '<input id="' + id + '" inputmode="numeric" autocomplete="off" value="' + (def ? num(def) : "") + '" placeholder="0"><span>원</span><button type="button" data-amtstep="' + id + '|1000" aria-label="1,000원 더하기">＋</button></div>' +
+    (cs.length ? '<div class="amtchips">' + cs.map(function (v) { return '<button type="button" data-amtset="' + id + "|" + v + '">' + num(v) + "원</button>"; }).join("") + "</div>" : "") + "</div>";
+}
+function amtRead(id, def) { var el = document.getElementById(id); if (!el) return def || 0; var n = parseInt(String(el.value).replace(/[^0-9]/g, ""), 10); return isNaN(n) ? 0 : Math.min(n, 10000000); }
+document.addEventListener("click", function (ev) {
+  var b = ev.target.closest && ev.target.closest("[data-amtstep],[data-amtset]"); if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  var st = b.getAttribute("data-amtstep"), se = b.getAttribute("data-amtset"), p = (st || se).split("|"), el = document.getElementById(p[0]); if (!el) return;
+  var v = se ? +p[1] : Math.max(0, amtRead(p[0]) + (+p[1])); el.value = v ? num(v) : ""; try { navigator.vibrate && navigator.vibrate(6); } catch (e) {}
+}, true);
+document.addEventListener("input", function (ev) {
+  var t = ev.target; if (!t || !t.closest || !t.closest(".amtrow")) return;
+  var n = parseInt(String(t.value).replace(/[^0-9]/g, ""), 10); t.value = isNaN(n) ? "" : num(Math.min(n, 10000000));
+});
+function ledgerRemove(id) { var L = ledgerLoad(); L.entries = L.entries.filter(function (e) { return e.id !== id; }); ledgerSave(L); }
+// ✍️ 직접 기록: 출처를 고르고 금액·메모를 적어요 (결산 저금도 이 창에서 금액을 고쳐 적어요)
+function openLedgerAdd(o) {
+  o = o || {}; var sh = document.getElementById("sheet"); if (!sh) return;
+  var src = o.src || "etc", opts = ["etc", "devil", "town", "card", "wrap"];
+  function render() {
+    sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">' + (o.title || "✍️ 진짜 저축 직접 기록") + "</div>" +
+      (o.lock ? "" : '<div class="lsrc">' + opts.map(function (k) { return '<button type="button" class="chip' + (k === src ? " on" : "") + '" data-lsrc="' + k + '">' + LEDGER_SRC[k] + "</button>"; }).join("") + "</div>") +
+      amtFieldHTML("ledamt", o.def || 0, "실제로 통장·저금통에 넣은 금액", o.chips || [1000, 3000, 5000, 10000]) +
+      '<div class="amtf"><label for="ledmemo">메모 (선택)</label><input id="ledmemo" class="ledmemo" maxlength="40" placeholder="예: 커피 대신 저금" value="' + esc(o.memo || "") + '"></div>' +
+      '<div class="btnrow"><button class="ghost" data-ledx="1">취소</button><button class="primary" data-ledok="1">기록하기</button></div>';
+  }
+  render(); sh.onclick = function (ev) {
+    var c = ev.target.closest("[data-lsrc]"); if (c) { src = c.getAttribute("data-lsrc"); var keep = amtRead("ledamt"), mm = (document.getElementById("ledmemo") || {}).value || ""; o.def = keep; o.memo = mm; render(); return; }
+    if (ev.target.closest("[data-ledx]")) { closeSheet(); return; }
+    if (!ev.target.closest("[data-ledok]")) return;
+    var amt = amtRead("ledamt"); if (amt < 100) { toast("금액을 적어 주세요"); return; }
+    var memo = ((document.getElementById("ledmemo") || {}).value || "").trim();
+    if (BOOT.demo) { closeSheet(); toast("둘러보기라 기록은 안 돼요"); return; }
+    var r = ledgerAdd({ src: src, amt: amt, desc: memo || o.desc || (LEDGER_SRC[src] || "직접 기록"), key: o.key || "manual-" + Date.now() });
+    if (!r) { closeSheet(); toast("이미 기록된 저금이에요"); return; }
+    if (o.after) o.after(amt);
+    closeSheet(); renderApp();
+    if (typeof wishBurst === "function") wishBurst(["💰", "🐷", "✨"]);
+    toastAction("💰 " + won(amt) + " 진짜 저축에 기록했어요", "취소", function () { ledgerRemove(r.id); if (o.undo) o.undo(); renderApp(); toast("기록을 취소했어요"); }, 5000);
+  };
+  SHEET_AT = Date.now(); document.body.classList.add("sheet-open");
+  setTimeout(function () { var i = document.getElementById("ledamt"); if (i && !o.def) i.focus(); }, 250);
 }
 function ledgerAdd(e) { var L = ledgerLoad(), r = ledgerPush(L, e); if (r) ledgerSave(L); return r; }
 // 이전 기록 옮기기 (한 번만, 키로 중복 방지, 애매한 건 flagged로 표시하고 추측하지 않아요)
@@ -2304,11 +2360,11 @@ function ledgerMigrate(L) {
 }
 function ledgerTotal(src) { return ledgerLoad().entries.reduce(function (a, e) { return a + (e.type === "deposit" && (!src || e.src === src) ? e.amt : 0); }, 0); }
 function ledgerCard() {
-  var L = ledgerLoad(), es = L.entries.filter(function (e) { return e.type === "deposit"; }); if (!es.length) return "";
+  var L = ledgerLoad(), es = L.entries.filter(function (e) { return e.type === "deposit"; });
   var tot = ledgerTotal(), fl = es.filter(function (e) { return e.status === "flagged"; }).length;
-  if (!OPEN.ledger) return '<div class="card fold">' + foldHead("ledger", "💰 진짜 저축", "", short(tot) + "원 모았어요") + "</div>";
+  if (!OPEN.ledger) return '<div class="card fold">' + foldHead("ledger", "💰 진짜 저축", "", tot ? short(tot) + "원 모았어요" : "직접 기록하기") + "</div>";
   var h = '<div class="card fold open ledger">' + foldHead("ledger", "💰 진짜 저축", "", "접기") +
-    '<div class="lg-big">' + won(tot) + '</div><div class="sub" style="margin:0 0 10px">실제로 통장·저금통에 넣은 돈만 세요 · 게임 속 돈과는 따로예요</div><div class="lg-rows">';
+    '<button class="lg-add" data-act="ledgeradd">✍️ 저금 직접 기록하기</button><div class="lg-big">' + won(tot) + '</div><div class="sub" style="margin:0 0 10px">실제로 통장·저금통에 넣은 돈만 세요 · 게임 속 돈과는 따로예요</div><div class="lg-rows">';
   Object.keys(LEDGER_SRC).forEach(function (k) { var v = ledgerTotal(k); if (v) h += '<div class="lg-row"><span>' + LEDGER_SRC[k] + "</span><b>" + won(v) + "</b></div>"; });
   h += '</div><div class="lg-list">' + es.slice().sort(function (a, b) { return b.ts - a.ts; }).slice(0, 8).map(function (e) {
     var d = new Date(e.ts);
@@ -4202,7 +4258,11 @@ document.addEventListener("click", function (ev) {
     if (act === "fxsync") { fxSync(); return; }
     if (act === "carddraw") { openCardDraw(); return; }
     if (act === "wrapgrade") { toast(a.getAttribute("data-g") + "등급 · " + WRAP_QUIP[a.getAttribute("data-g")] + " (생활비 한도 대비 남긴 비율로 매겨요)"); return; }
-    if (act === "wrapsave") { if (BOOT.demo) { WRAP_DEMO[a.getAttribute("data-k")] = a.getAttribute("data-v"); renderApp(); toast("🎉 (둘러보기라 저장은 안 돼요)"); return; } LS.set("pp-wrap-" + a.getAttribute("data-k"), a.getAttribute("data-v")); ledgerAdd({ src: "wrap", amt: +a.getAttribute("data-v"), desc: +a.getAttribute("data-k").slice(5, 7) + "월 결산 저금", key: "wrap-" + a.getAttribute("data-k") }); if (typeof wishBurst === "function") wishBurst(["💰", "🎉", "🐷"]); renderApp(); toast("🎉 이번 달 승리! 결산 저금 누적 " + won(wrapTotal())); return; }
+    if (act === "ledgeradd") { openLedgerAdd(); return; }
+    if (act === "wrapsave") { var wk = a.getAttribute("data-k"), wv = +a.getAttribute("data-v") || 0;
+      if (!BOOT.demo) { openLedgerAdd({ src: "wrap", lock: true, def: wv, chips: [wv, Math.round(wv / 2 / 1000) * 1000], title: "🏆 " + +wk.slice(5, 7) + "월 결산 저금", desc: +wk.slice(5, 7) + "월 결산 저금", key: "wrap-" + wk,
+        after: function (amt) { LS.set("pp-wrap-" + wk, String(amt)); }, undo: function () { LS.del("pp-wrap-" + wk); } }); return; }
+      if (BOOT.demo) { WRAP_DEMO[a.getAttribute("data-k")] = a.getAttribute("data-v"); renderApp(); toast("🎉 (둘러보기라 저장은 안 돼요)"); return; } LS.set("pp-wrap-" + a.getAttribute("data-k"), a.getAttribute("data-v")); ledgerAdd({ src: "wrap", amt: +a.getAttribute("data-v"), desc: +a.getAttribute("data-k").slice(5, 7) + "월 결산 저금", key: "wrap-" + a.getAttribute("data-k") }); if (typeof wishBurst === "function") wishBurst(["💰", "🎉", "🐷"]); renderApp(); toast("🎉 이번 달 승리! 결산 저금 누적 " + won(wrapTotal())); return; }
     if (act === "cardshow") { showCardAgain(); return; }
     if (act === "coinuse") { useCoin(); return; }
     if (act === "profile") { openProfile(); return; }
