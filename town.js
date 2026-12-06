@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v201"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v202"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1341,15 +1341,20 @@
   var STOCK_C = ["#1565c0", "#e53935", "#f59f00", "#8e24aa"];
   function stockSVG() {
     var h = G.hist || []; if (h.length < 3) return "";
-    var Wd = 300, Ht = 110, mx = 1;
-    h.forEach(function (r) { r.forEach(function (v) { if (v > mx) mx = v; }); });
-    var lines = G.pl.map(function (p, k) {
-      var pts = h.map(function (r, j) { return (j / (h.length - 1) * Wd).toFixed(1) + "," + (Ht - (r[k] || 0) / mx * (Ht - 6) - 3).toFixed(1); }).join(" ");
-      return '<polyline points="' + pts + '" fill="none" stroke="' + STOCK_C[k % STOCK_C.length] + '" stroke-width="' + (k ? 2 : 3.2) + '" stroke-linejoin="round" stroke-linecap="round"' + (k === 2 ? ' stroke-dasharray="6 3"' : k === 3 ? ' stroke-dasharray="2 3"' : "") + ' vector-effect="non-scaling-stroke"/>';
+    var Wd = 300, Ht = 160, mx = 1, mn = Infinity;
+    h.forEach(function (r) { r.forEach(function (v) { if (v > mx) mx = v; if (v > 0 && v < mn) mn = v; }); });
+    if (!isFinite(mn)) mn = 0; var pad = (mx - mn) * 0.08 || mx * 0.1; mn = Math.max(0, mn - pad); mx += pad;   // 0부터가 아니라 실제 범위로 · 오르내림이 크게 보여요
+    function Y(v) { return (Ht - 4 - (Math.max(v, mn) - mn) / Math.max(1, mx - mn) * (Ht - 8)).toFixed(1); }
+    function X(j) { return (j / (h.length - 1) * Wd).toFixed(1); }
+    var grid = [0.25, 0.5, 0.75].map(function (f) { var v = mn + (mx - mn) * f; return '<line x1="0" y1="' + Y(v) + '" x2="' + Wd + '" y2="' + Y(v) + '" stroke="#8a8170" stroke-width=".5" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>'; }).join("");
+    var lines = grid + G.pl.map(function (p, k) {
+      var pts = h.map(function (r, j) { return X(j) + "," + Y(r[k] || 0); }).join(" "), col = STOCK_C[k % STOCK_C.length];
+      var dots = h.length <= 80 ? h.map(function (r, j) { return '<line x1="' + X(j) + '" y1="' + Y(r[k] || 0) + '" x2="' + X(j) + '" y2="' + Y(r[k] || 0) + '" stroke="' + col + '" stroke-width="' + (k ? 3.5 : 5) + '" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'; }).join("") : "";
+      return '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="' + (k ? 1.8 : 2.8) + '" stroke-linejoin="miter" stroke-miterlimit="10"' + (k === 2 ? ' stroke-dasharray="6 3"' : k === 3 ? ' stroke-dasharray="2 3"' : "") + ' vector-effect="non-scaling-stroke"/>' + dots;
     }).join("");
     var lg = G.pl.map(function (p, k) { var last = h[h.length - 1][k] || 0; return '<span' + (k ? "" : ' class="me"') + '><i style="background:' + STOCK_C[k % STOCK_C.length] + '"></i>' + (k ? p.e + " " + p.n : "나") + " " + (p.out ? "💀" : short(last) + "원") + "</span>"; }).join("");
     return '<div class="pp-stock"><b>📈 티끌 증시 · 판 동안 순자산 흐름</b><small class="pp-nwnote">순자산 = 현금 + 땅값 + 호텔 − 빚</small><svg viewBox="0 0 ' + Wd + " " + Ht + '" preserveAspectRatio="none" role="img" aria-label="플레이어별 돈의 흐름">' +
-      '<line x1="0" y1="' + (Ht - 3) + '" x2="' + Wd + '" y2="' + (Ht - 3) + '" stroke="#8a8170" stroke-width=".6"/>' + lines + '</svg><div class="pp-lg">' + lg + "</div></div>";
+      '<line x1="0" y1="' + (Ht - 3) + '" x2="' + Wd + '" y2="' + (Ht - 3) + '" stroke="#8a8170" stroke-width=".6"/>' + lines + '</svg><div class="pp-ax"><span>▼ ' + short(Math.round(mn)) + '원</span><span>▲ ' + short(Math.round(mx)) + '원</span></div><div class="pp-lg">' + lg + "</div></div>";
   }
   // 신문 글꼴: 처음 신문을 펼칠 때만 불러와요
   function paperFonts() {
@@ -4249,7 +4254,7 @@
     ".sy.roast b{position:relative;max-width:260px;text-align:left;font-size:17px;font-weight:800;letter-spacing:-.3px;line-height:1.45;color:#1d2433;background:#fff;border-radius:16px 16px 16px 4px;padding:10px 14px;text-shadow:none;box-shadow:0 10px 30px rgba(0,0,0,.45)}",
     "@keyframes roastin{0%{opacity:0;transform:translateY(16px) scale(.9)}8%{opacity:1;transform:none}88%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}",
     ".fwk{position:fixed;inset:0;width:100%;height:100%;z-index:96;pointer-events:none}",
-    ".pp-stock{border-top:1px solid #8a8170;padding:8px 0 4px}.pp-stock>b{display:block;font-size:14px;margin-bottom:6px}.pp-stock svg{width:100%;height:110px;display:block;background:repeating-linear-gradient(0deg,transparent 0 21px,rgba(138,129,112,.18) 21px 22px)}",
+    ".pp-stock{border-top:1px solid #8a8170;padding:8px 0 4px}.pp-stock>b{display:block;font-size:14px;margin-bottom:6px}.pp-stock svg{width:100%;height:160px;display:block}.pp-ax{display:flex;justify-content:space-between;font-size:10px;color:#8a8170;margin-top:2px}",
     ".pp-lg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:#3a352b;margin-top:5px}.pp-lg i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}.pp-lg .me{font-weight:900}",
     ".tw-acts .a-mort{background:#3c5a8a;box-shadow:0 3px 0 #233a60}",
     ".mortbar{font-size:11px;font-weight:700;color:#1b2a44;background:#e6ecf7;border-radius:10px;padding:5px 8px;display:flex;align-items:center;gap:6px;margin-top:4px}.mortbar span{flex:1;min-width:0}.mortbar button{border:0;border-radius:8px;background:#3c5a8a;color:#fff;font-size:11px;font-weight:800;padding:4px 8px}.mortbar button:disabled{opacity:.4}",
