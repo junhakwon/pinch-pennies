@@ -1462,6 +1462,8 @@ function monthStats(entries, y, m, today, settings, cards) {
   s.outNow = s.total + s.transferPaid - s.reserved;
   s.fixed.forEach(function (f) { f.sav = !!(f.transfer && /적금|저축|저금|투자|청약/.test(f.name) && !/국민연금|보험/.test(f.name)); });
   s.savFx = s.fixed.reduce(function (a, f) { return a + (f.sav ? f.amount : 0); }, 0);
+  s.fixedNS = s.fixed.filter(function (f) { return !f.sav; }); s.fixedPaidNS = s.fixedNS.filter(function (f) { return f.ok; }).length;
+  s.fixedPaidSav = s.fixed.reduce(function (a, f) { return a + (f.sav ? f.paid || 0 : 0); }, 0);
   s.savPaid = s.fixed.reduce(function (a, f) { return a + (f.sav && (monthOver || dkey(y, m, Math.min(f.day || 1, days)) <= today) ? f.amount : 0); }, 0);
 
   // 누적(고정비 포함): 날짜를 정한 고정비는 그날, 메모로 낸 건 낸 날, 나머지는 1일에 깔고 시작
@@ -2729,7 +2731,7 @@ function viewHome() {
       '<i class="vv' + (s.left < 0 ? " over" : "") + '" style="width:' + pw(V) + '" data-tip="생활비 ' + won(V) + '"></i></div>' +
       (s.isCurrent && s.avail > 0 ? '<b style="left:calc(' + ((F + s.avail * s.pace) / scale * 100) + '% - 1px)" data-tip="오늘까지 적정 사용선"></b>' : "") + "</div>";
     h += '<div class="lrows">' +
-      (F ? lrow("var(--fixed)", "고정비", won(F), s.fixed.length ? (s.isFuture ? s.fixed.length + "개 예정" : s.fixedPaidN + "/" + s.fixed.length + " 납부") : "") : "") +
+      (F ? lrow("var(--fixed)", "고정비", won(F), s.fixed.length ? (s.isFuture ? s.fixed.length + "개 예정" : (s.fixedNS && s.fixedNS.length ? s.fixedPaidNS + "/" + s.fixedNS.length : s.fixedPaidN + "/" + s.fixed.length) + " 납부") : "") : "") +
       lrow(s.left < 0 ? "var(--bad)" : "var(--accent)", "생활비", won(V)) +
       lrow("var(--line2)", s.left < 0 ? "초과" : "남은 돈", won(Math.abs(s.left))) + "</div>";
     var iw = incWarn(s), iwH = iw.h;
@@ -2768,7 +2770,7 @@ function viewHome() {
     if (s.fxOver && !s.isFuture) fxBs.push('<em class="fxb bad">⛽+' + short(s.fxOver) + '<span class="sr">원 주유 계획 초과</span></em>');
     if (s.fixedSyncN && !s.isFuture) fxBs.push('<em class="fxb">📝' + s.fixedSyncN + '<span class="sr">개 반영 필요</span></em>');
     var fxB = OPEN.fixed ? "" : fxBs.slice(0, 2).join("");
-    h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", s.locked ? "고정비 🔒" : "고정비", s.fixed.map(fxIcon).join(""), (fxB ? short(s.fixedPlan) + "원" : (s.isFuture ? s.fixed.length + "개 예정" : s.fixedPaidN + "/" + s.fixed.length + " 납부") + " · " + short(s.fixedPlan) + "원"), fxB);
+    h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", s.locked ? "고정비 🔒" : "고정비", s.fixed.map(fxIcon).join(""), (fxB ? short(s.fixedPlan - (s.savFx || 0)) + "원" + (s.savFx ? " + 적금 " + short(s.savFx) : "") : (s.isFuture ? s.fixed.length + "개 예정" : (s.fixedNS && s.fixedNS.length ? s.fixedPaidNS + "/" + s.fixedNS.length : s.fixedPaidN + "/" + s.fixed.length) + " 납부") + " · " + short(s.fixedPlan - (s.savFx || 0)) + "원" + (s.savFx ? " + 적금 " + short(s.savFx) : "")), fxB);
     if (OPEN.fixed) {
     if (s.budget && (s.fixedPlan - s.savFx) / s.budget >= 0.6) h += '<div class="fxwarn">⚠️ 고정비가 예산의 <b>' + Math.round((s.fixedPlan - s.savFx) / s.budget * 100) + '%</b>예요. 60%를 넘으면 생활비가 늘 빠듯해요' + (function () {
       var big = s.fixed.filter(function (x) { return !x.transfer && x.amount > 0; }).sort(function (a, b) { return b.amount - a.amount; })[0];
@@ -3265,8 +3267,8 @@ function openProfile() {
 // ── 분석 ──
 function viewAnalysis() {
   var s = stats(), h = header("분석", true);
-  h += '<div class="card"><div class="label">' + s.m + "월 지출</div>" + '<div class="big num">' + num(s.outNow) + '<span class="u">원</span></div>' +
-    (function () { var dA = Math.max(0, s.variable) - Math.max(0, s.prevVar || 0); return s.prevKnown && Math.round(dA) ? '<div class="cmp">생활비 ' + (s.isCurrent ? "지난달 같은 기간" : "지난달") + '보다 <b class="' + (dA > 0 ? "up" : "down") + '">' + short(Math.abs(dA)) + "원 " + (dA > 0 ? "더" : "덜") + "</b> 썼어요</div>" : ""; })() + '<div class="sub">생활비 하루 평균 ' + won(s.tracked ? Math.max(0, s.variable) / s.tracked : 0) + " · 무지출 " + s.noSpend + "일" + (s.fixedPaid ? " · 고정비 " + won(s.fixedPaid) + " 포함" : "") + (s.isFuture && s.fixedPlan ? " · 고정비 " + won(s.fixedPlan) + " 예정" : "") + "</div></div>";
+  h += '<div class="card"><div class="label">' + s.m + "월 지출</div>" + '<div class="big num">' + num(s.outNow - (s.isFuture ? 0 : s.fixedPaidSav || 0)) + '<span class="u">원</span></div>' +
+    (function () { var dA = Math.max(0, s.variable) - Math.max(0, s.prevVar || 0); return s.prevKnown && Math.round(dA) ? '<div class="cmp">생활비 ' + (s.isCurrent ? "지난달 같은 기간" : "지난달") + '보다 <b class="' + (dA > 0 ? "up" : "down") + '">' + short(Math.abs(dA)) + "원 " + (dA > 0 ? "더" : "덜") + "</b> 썼어요</div>" : ""; })() + '<div class="sub">생활비 하루 평균 ' + won(s.tracked ? Math.max(0, s.variable) / s.tracked : 0) + " · 무지출 " + s.noSpend + "일" + (s.fixedPaid - (s.fixedPaidSav || 0) > 0 ? " · 고정비 " + won(s.fixedPaid - (s.fixedPaidSav || 0)) + " 포함" : "") + (s.fixedPaidSav ? " · 적금 " + won(s.fixedPaidSav) + " 별도" : "") + (s.isFuture && s.fixedPlan ? " · 고정비 " + won(s.fixedPlan) + " 예정" : "") + "</div></div>";
 
   // 인사이트
   var ins = [];
