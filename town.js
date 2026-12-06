@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v203"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v204"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1355,8 +1355,7 @@
     var grid = [0.25, 0.5, 0.75].map(function (f) { var v = mn + (mx - mn) * f; return '<line x1="0" y1="' + Y(v) + '" x2="' + Wd + '" y2="' + Y(v) + '" stroke="#8a8170" stroke-width=".5" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>'; }).join("");
     var lines = grid + G.pl.map(function (p, k) {
       var pts = h.map(function (r, j) { return X(j) + "," + Y(r[k] || 0); }).join(" "), col = STOCK_C[k % STOCK_C.length];
-      var dots = h.length <= 80 ? h.map(function (r, j) { return '<line x1="' + X(j) + '" y1="' + Y(r[k] || 0) + '" x2="' + X(j) + '" y2="' + Y(r[k] || 0) + '" stroke="' + col + '" stroke-width="' + (k ? 3.5 : 5) + '" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'; }).join("") : "";
-      return '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="' + (k ? 1.8 : 2.8) + '" stroke-linejoin="miter" stroke-miterlimit="10"' + (k === 2 ? ' stroke-dasharray="6 3"' : k === 3 ? ' stroke-dasharray="2 3"' : "") + ' vector-effect="non-scaling-stroke"/>' + dots;
+      return '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="' + (k ? 1.8 : 2.8) + '" stroke-linejoin="miter" stroke-miterlimit="10"' + (k === 2 ? ' stroke-dasharray="6 3"' : k === 3 ? ' stroke-dasharray="2 3"' : "") + ' vector-effect="non-scaling-stroke"/>';
     }).join("");
     var lg = G.pl.map(function (p, k) { var last = h[h.length - 1][k] || 0; return '<span' + (k ? "" : ' class="me"') + '><i style="background:' + STOCK_C[k % STOCK_C.length] + '"></i>' + (k ? p.e + " " + p.n : "나") + " " + (p.out ? "💀" : short(last) + "원") + "</span>"; }).join("");
     return '<div class="pp-stock"><b>📈 티끌 증시 · 판 동안 순자산 흐름</b><small class="pp-nwnote">순자산 = 현금 + 땅값 + 호텔 − 빚</small><svg viewBox="0 0 ' + Wd + " " + Ht + '" preserveAspectRatio="none" role="img" aria-label="플레이어별 돈의 흐름">' +
