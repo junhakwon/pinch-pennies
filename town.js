@@ -4101,6 +4101,16 @@
     ".wander span{display:block;font-size:calc(var(--wz,46px) * .85);line-height:1;animation:wdbob .6s ease-in-out infinite alternate}.wander.flip span{transform:scaleX(-1)}@keyframes wdbob{to{translate:0 -6px}}",
     ".wander .wd-name{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;white-space:nowrap;font-size:10px;font-weight:800;color:#fff;background:rgba(25,31,40,.78);padding:1px 6px;border-radius:8px;pointer-events:none}",
     ".wander.dodge span{animation:wddodge .45s ease-out}@keyframes wddodge{0%{rotate:0deg;scale:1}30%{rotate:-25deg;scale:1.25}60%{rotate:15deg}100%{rotate:0deg;scale:1}}",
+    ".wander[data-mv=hop] span{animation:wdhop .32s ease-in-out infinite alternate}@keyframes wdhop{from{translate:0 0;scale:1.05 .92}to{translate:0 -16px;scale:.95 1.06}}",
+    ".wander[data-mv=dash] span{animation:wddash .16s linear infinite alternate;rotate:-14deg}.wander[data-mv=dash]::after{content:'';position:absolute;top:40%;right:100%;width:28px;height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(120,130,150,.6));pointer-events:none}.wander.flip[data-mv=dash]::after{right:auto;left:100%;background:linear-gradient(270deg,transparent,rgba(120,130,150,.6))}@keyframes wddash{to{translate:0 -3px}}",
+    ".wander[data-mv=sneak] span{scale:1 .78;transform-origin:50% 100%;animation:wdsneak .5s steps(2) infinite}@keyframes wdsneak{50%{translate:2px 1px}}",
+    ".wander[data-mv=float] span{animation:wdfloat 1.3s ease-in-out infinite alternate;opacity:.92}@keyframes wdfloat{from{translate:0 0;rotate:-8deg}to{translate:0 -12px;rotate:8deg}}",
+    ".wander[data-mv=spin] span{animation:wdspin .5s linear infinite}@keyframes wdspin{to{rotate:360deg}}",
+    ".wander[data-mv=moon] span{animation:wdmoon .4s ease-in-out infinite alternate}@keyframes wdmoon{from{rotate:-6deg;translate:0 0}to{rotate:6deg;translate:0 -3px}}",
+    ".wander[data-mv=zig] span{animation:wdbob .2s ease-in-out infinite alternate}",
+    ".wander[data-mv=look] span{animation:none}",
+    ".wander.peeking span{rotate:18deg}",
+    "@media (prefers-reduced-motion: reduce){.wander span{animation:none!important}}",
     ".wander.happy span{animation:wdjoy .25s ease-in-out infinite alternate}@keyframes wdjoy{from{rotate:-12deg;translate:0 0}to{rotate:12deg;translate:0 -10px}}",
     ".wander.die{transition:none!important;animation:wddie 1.4s ease-in forwards}@keyframes wddie{0%{transform:none}20%{transform:translateX(-6px) rotate(-10deg)}40%{transform:translateX(6px) rotate(10deg)}100%{transform:scale(.1) rotate(720deg);opacity:0}}",
     ".wd-ang{position:absolute;right:-10px;top:-12px;font-style:normal;font-size:12px}",
@@ -4383,17 +4393,52 @@
     setTimeout(function () { if (WD.el === el && !wdBusy()) { var pl0 = WD_INTRO[who.ctx] || WD_INTRO.stray; wdBubble("나 " + who.n + "! " + pl0[Math.floor(Math.random() * pl0.length)], "", 3400); } }, 1400);
     WD.life = setTimeout(function () { if (WD.el === el && !el.classList.contains("hold")) wdLeave(); }, 45000);
   }
+  // 🎭 움직임 10가지: 걷기·통통·질주·살금·둥둥·지그재그·빼꼼·빙글·문워크·두리번 (성격마다 버릇이 달라요)
+  var WD_MOVES = { walk: 3, hop: 2, dash: 1, sneak: 1, float: 1, zig: 1, peek: 1, spin: 1, moon: 1, look: 1 };
+  var WD_HABIT = { fomo: { dash: 4 }, yolo: { dash: 3, spin: 2 }, cheap: { sneak: 4 }, flex: { moon: 3, spin: 2 }, sub: { float: 3 }, bae: { hop: 3, dash: 2 }, jir: { zig: 3, hop: 2 }, hal: { peek: 3, sneak: 2 }, mm: { float: 3, look: 3, walk: 2 } };
+  function wdPickMove() {
+    var w = Object.assign({}, WD_MOVES), h = WD_HABIT[(WD.who || {}).mm ? "mm" : (WD.who || {}).id] || {};
+    Object.keys(h).forEach(function (k) { w[k] = (w[k] || 0) + h[k]; });
+    if (WD.lastMv && w[WD.lastMv] > 1) w[WD.lastMv] = Math.max(1, w[WD.lastMv] - 2);   // 같은 동작 연속은 덜 나오게
+    var tot = 0, k; for (k in w) tot += w[k]; var r = Math.random() * tot;
+    for (k in w) { r -= w[k]; if (r <= 0) return k; } return "walk";
+  }
+  function wdGo(el, x, y, dur, ease, moon) {
+    var W = innerWidth, H = innerHeight, cx = parseFloat(el.style.left) || 0;
+    x = Math.max(-30, Math.min(W - 40, x)); y = Math.max(70, Math.min(H - 170, y));
+    el.style.transition = "left " + dur + "ms " + ease + ", top " + dur + "ms " + ease + ", transform .3s";
+    var right = x > cx; el.classList.toggle("flip", moon ? !right : right);   // 가는 쪽을 봐요 (문워크는 반대)
+    el.style.left = x + "px"; el.style.top = y + "px";
+  }
   function wdWalk() {
     var el = WD.el; if (!el) return;
     if (document.body.classList.contains("town-open")) { el.style.display = "none"; } else el.style.display = "";
-    if (!el.classList.contains("hold")) {
-      var ang = Math.min(5, wdState().anger || 0), dur = Math.max(700, 2200 - ang * 300);
-      el.style.transition = "left " + dur + "ms ease-in-out, top " + dur + "ms ease-in-out, transform .3s";
-      el.style.left = (16 + Math.random() * (innerWidth - 80)) + "px";
-      el.style.top = (80 + Math.random() * (innerHeight - 240)) + "px";
-      el.classList.toggle("flip", Math.random() < 0.5);
-      WD.mv = setTimeout(wdWalk, dur + 200 + Math.random() * 900);
-    } else WD.mv = setTimeout(wdWalk, 500);
+    if (el.classList.contains("hold")) { WD.mv = setTimeout(wdWalk, 500); return; }
+    var ang = Math.min(5, wdState().anger || 0), sp = Math.max(0.45, 1 - ang * 0.11);   // 화날수록 빨라요
+    var W = innerWidth, H = innerHeight, cx = parseFloat(el.style.left) || 0, cy = parseFloat(el.style.top) || 200;
+    var rx = function () { return 16 + Math.random() * (W - 80); }, ry = function () { return 80 + Math.random() * (H - 250); };
+    var mv = wdPickMove(), dur = 1600, rest = 200 + Math.random() * 700;
+    WD.lastMv = mv; el.dataset.mv = mv;
+    if (mv === "walk") { dur = 1700 * sp; wdGo(el, rx(), ry(), dur, "ease-in-out"); }
+    else if (mv === "hop") { dur = 1500 * sp; wdGo(el, rx(), ry(), dur, "linear"); }
+    else if (mv === "dash") { dur = 480 * sp; wdGo(el, cx < W / 2 ? W - 70 : 14, cy + (Math.random() - 0.5) * 120, dur, "cubic-bezier(.6,0,.2,1)"); rest += 500; }
+    else if (mv === "sneak") { dur = 3200 * sp; wdGo(el, rx(), H - 200 - Math.random() * 60, dur, "linear"); }
+    else if (mv === "float") { dur = 2800 * sp; wdGo(el, rx(), ry(), dur, "ease-in-out"); }
+    else if (mv === "spin") { dur = 1000 * sp; wdGo(el, rx(), ry(), dur, "ease-out"); }
+    else if (mv === "moon") { dur = 2200 * sp; wdGo(el, cx < W / 2 ? cx + 120 + Math.random() * 100 : cx - 120 - Math.random() * 100, cy, dur, "linear", true); }
+    else if (mv === "look") { dur = 1600; var n = 0; (function lk() { if (WD.el !== el || el.classList.contains("hold")) return; el.classList.toggle("flip"); if (++n < 4) setTimeout(lk, 380); })(); }
+    else if (mv === "zig") {   // 세 번 꺾어 가요
+      dur = 0; var hops = 3, dir = cx < W / 2 ? 1 : -1;
+      for (var z = 0; z < hops; z++) (function (z) { setTimeout(function () { if (WD.el !== el || el.classList.contains("hold")) return; var x0 = parseFloat(el.style.left) || 0; wdGo(el, x0 + dir * (70 + Math.random() * 40), (z % 2 ? cy - 60 : cy + 60), 420 * sp, "ease-out"); }, z * 450 * sp); })(z);
+      dur = hops * 450 * sp;
+    }
+    else if (mv === "peek") {   // 가장자리에 숨었다가 빼꼼
+      var left = cx < W / 2; dur = 900 * sp; wdGo(el, left ? -34 : W - 26, cy, dur, "ease-in");
+      setTimeout(function () { if (WD.el !== el || el.classList.contains("hold")) return; el.classList.add("peeking"); wdGo(el, left ? -12 : W - 52, cy, 300, "ease-out"); el.classList.toggle("flip", left); }, dur + 700);
+      setTimeout(function () { if (WD.el !== el) return; el.classList.remove("peeking"); }, dur + 1900);
+      dur += 1700;
+    }
+    WD.mv = setTimeout(wdWalk, dur + rest);
   }
   function wdLeave() { var el = WD.el; if (!el) return; clearTimeout(WD.tk); wdBubble(["친구 데리고 다시 올게~ 👋", "떡볶이 사 먹으러 간다~ 🍢", "다음엔 더 많이 쓸 거야! 히히"][Math.floor(Math.random() * 3)], "happy", 2400); clearTimeout(WD.mv); clearTimeout(WD.life); el.classList.add("hold"); WD.el = null; setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); wdSchedule(40000 + Math.random() * 50000); }
   function wdBubble(text, cls, ms) { var el = WD.el; if (!el) return; var o = el.querySelector(".wd-say"); if (o) o.remove(); var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b); var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px"; setTimeout(function () { b.remove(); }, ms || 1800); }
