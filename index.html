@@ -1161,6 +1161,14 @@ body.has-msn #app{padding-bottom:80px}
 button.lg-it{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:10px;padding:8px 4px;margin:0 -4px;width:calc(100% + 8px)}
 button.lg-it:active{background:var(--fill)}.lg-pen{font-style:normal;font-size:12px;opacity:.45}.lg-ed{color:var(--text3);font-weight:600}
 .lg-del{color:#e0453a!important}
+.deep .dp-sec{font-size:13px;font-weight:700;color:var(--text2);margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.dp-wk{display:flex;gap:8px;align-items:flex-end;height:112px}
+.dp-w{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0}
+.dp-w i{display:block;width:70%;max-width:38px;border-radius:8px 8px 4px 4px;background:var(--accent-soft,#d6e6ff)}
+.dp-w.now i{background:var(--accent,#3182f6)}.dp-w.fut i{background:var(--fill)}
+.dp-w b{font-size:11px;font-weight:700;color:var(--text2);white-space:nowrap}.dp-w span{font-size:12px;color:var(--text3)}
+.dp-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--fill)}.dp-bar i{display:block;height:100%}
+.dp-lg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12.5px;color:var(--text2)}.dp-lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:0}
 </style>
 </head>
 <body>
@@ -3161,6 +3169,53 @@ function moneyFacts(p, age) {
     '<div class="hint">2025 가계금융복지조사(2025.3 기준, 가구주 나이) · 국가데이터처 「2025 통계로 보는 1인가구」 · 자산은 집·전월세 보증금·예금·투자를 모두 더한 값이에요</div>');
   return h + '</div><div class="hint" style="margin-top:8px">눌러서 자세히 보기 · 다른 사람 평균일 뿐이니 재미로 참고해요</div>';
 }
+function deepCard(s, vlist) {
+  var L = vlist.map(function (e) { return { e: e, a: e.fx >= 0 ? (e.varAmt || 0) : e.amount }; }).filter(function (x) { return x.a > 0; });
+  if (!L.length) return "";
+  var tot = L.reduce(function (a, x) { return a + x.a; }, 0), rows = [], cur = s.isCurrent && !s.isFuture;
+  function row(e, tg, t) { rows.push('<div class="insight ai"><div class="e">' + e + '</div><div class="t"><span class="tg">' + tg + "</span>" + t + "</div></div>"); }
+  // 🏪 단골
+  var shop = {}; L.forEach(function (x) { var n = dispName(x.e); shop[n] = shop[n] || { n: n, c: 0, a: 0 }; shop[n].c++; shop[n].a += x.a; });
+  var fav = Object.keys(shop).map(function (k) { return shop[k]; }).sort(function (a, b) { return b.c - a.c || b.a - a.a; })[0];
+  if (fav && fav.c >= 2) row("🏪", "단골", "<b>" + esc(fav.n) + "</b>에 " + fav.c + "번 · " + won(fav.a) + (cur && s.elapsed < s.days ? " — 이대로면 한 달에 약 " + Math.round(fav.c / Math.max(1, s.elapsed) * s.days) + "번" : ""));
+  // 💥 가장 큰 날
+  var byD = {}; L.forEach(function (x) { var d = x.e.d; byD[d] = byD[d] || { d: d, a: 0, n: [] }; byD[d].a += x.a; byD[d].n.push(dispName(x.e)); });
+  var big = Object.keys(byD).map(function (k) { return byD[k]; }).sort(function (a, b) { return b.a - a.a; })[0];
+  if (big) row("💥", "가장 큰 날", s.m + "월 " + big.d + "일 <b>" + won(big.a) + "</b> · " + esc(big.n.slice(0, 3).join(", ")) + (big.n.length > 3 ? " 외 " + (big.n.length - 3) + "건" : "") + " (생활비의 " + Math.round(big.a / tot * 100) + "%)");
+  // 📆 요일
+  var dw = [0, 0, 0, 0, 0, 0, 0], dn = [0, 0, 0, 0, 0, 0, 0], NM = "일월화수목금토";
+  (s.cal || []).forEach(function (c) { if (c.state !== "zero" && c.state !== "spend") return; dw[c.dow] += byD[c.d] ? byD[c.d].a : 0; dn[c.dow]++; });
+  var bi = -1, bv = 0; for (var i = 0; i < 7; i++) if (dn[i] && dw[i] / dn[i] > bv) { bv = dw[i] / dn[i]; bi = i; }
+  if (bi >= 0 && bv > 0) row("📆", "요일", "<b>" + NM[bi] + "요일</b>에 가장 많이 써요 · 하루 평균 " + won(Math.round(bv / 100) * 100));
+  // 💳 신용카드
+  var cr = L.filter(function (x) { return /신용/.test((cardOf(x.e.card, CARDS) || {}).type || ""); }).reduce(function (a, x) { return a + x.a; }, 0);
+  if (cr) row("💳", "신용카드", "신용카드로 <b>" + won(cr) + "</b> (" + Math.round(cr / tot * 100) + "%) · " + (cur ? "다음 달 카드값으로 나가요" : "그다음 달 카드값으로 나갔어요"));
+  // ⏰ 한도 소진 예측
+  if (cur && s.avail > 0 && s.elapsed >= 3) {
+    var pace = tot / s.elapsed, dayOut = Math.ceil(s.avail / Math.max(1, pace)), leftD = Math.max(1, s.days - s.elapsed);
+    if (dayOut <= s.days) row("⏰", "소진 예측", "이 속도면 <b class=\"bad\">" + s.m + "월 " + dayOut + "일</b>에 생활비 한도를 다 써요 · 남은 날 하루 <b>" + won(Math.max(0, Math.round((s.avail - tot) / leftD / 100) * 100)) + "</b>로 줄이면 버텨요");
+    else row("✅", "소진 예측", "이 속도면 한도 안에서 달을 마쳐요 · 약 <b class=\"good\">" + won(Math.round((s.avail - pace * s.days) / 1000) * 1000) + "</b> 남아요");
+  }
+  // 🧊 연속 무지출
+  var run = 0, best = 0; (s.cal || []).forEach(function (c) { if (c.state === "zero") { run++; if (run > best) best = run; } else if (c.state === "spend") run = 0; });
+  if (best >= 2) row("🔗", "연속", "최장 <b>" + best + "일</b> 연속 무지출" + (best >= 3 ? " · 그 감각, 다음 주에도 한 번 더" : ""));
+  // ☕ 환산
+  var eq = (typeof EQUIV !== "undefined" && EQUIV[0]) || ["🧊", "아이스 아메리카노", 2000, "잔"];
+  row(eq[0], "환산", "생활비 " + won(tot) + " = " + eq[1] + " <b>" + num(Math.round(tot / eq[2])) + eq[3] + "</b>");
+  // 📊 주차별 막대
+  var nW = Math.ceil(s.days / 7), wk = []; for (var w = 0; w < nW; w++) wk.push(0);
+  L.forEach(function (x) { wk[Math.min(nW - 1, Math.floor((x.e.d - 1) / 7))] += x.a; });
+  var mxW = Math.max.apply(null, wk.concat([1])), nowW = cur ? Math.floor((s.elapsed - 1) / 7) : -1;
+  var wkH = '<div class="dp-sec">주차별 생활비</div><div class="dp-wk">' + wk.map(function (v, k) { return '<div class="dp-w' + (k === nowW ? " now" : "") + (cur && k > nowW ? " fut" : "") + '"><b>' + (v ? short(v) : "-") + '</b><i style="height:' + Math.max(3, Math.round(v / mxW * 64)) + 'px"></i><span>' + (k + 1) + "주</span></div>"; }).join("") + "</div>";
+  // 🍩 카테고리 띠
+  var cat = {}; L.forEach(function (x) { cat[x.e.cat] = (cat[x.e.cat] || 0) + x.a; });
+  var cats = Object.keys(cat).map(function (k) { return [k, cat[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), top = cats.slice(0, 5), rest = cats.slice(5).reduce(function (a, c) { return a + c[1]; }, 0);
+  if (rest) top.push(["기타", rest]);
+  var COL = ["#3182f6", "#ff8a3d", "#18a058", "#d9609e", "#7b5cf5", "#9aa5b1"];
+  var catH = '<div class="dp-sec">카테고리 비중</div><div class="dp-bar">' + top.map(function (c, k) { return '<i style="width:' + (c[1] / tot * 100).toFixed(1) + "%;background:" + COL[k] + '"></i>'; }).join("") + '</div><div class="dp-lg">' +
+    top.map(function (c, k) { return '<span><i style="background:' + COL[k] + '"></i>' + esc(c[0]) + " " + Math.round(c[1] / tot * 100) + "%</span>"; }).join("") + "</div>";
+  return '<div class="card deep"><div class="title">' + (cur ? "이번 달" : s.m + "월") + " 더 깊이 보기<small>생활비 " + won(tot) + "</small></div>" + rows.join("") + wkH + catH + "</div>";
+}
 function peerCard(s, vlist) {
   var p = SET.profile;
   if (!p || !p.by) return '<div class="card peercard"><div class="title">또래와 비교</div><div class="sub" style="margin:0 0 14px">태어난 해·월과 성별을 알려주면 같은 나이대 평균 지출과 항목별로 비교해 드려요.</div><button class="primary" data-act="profile">👤 내 정보 입력하기</button></div>';
@@ -3305,8 +3360,9 @@ function viewAnalysis() {
   // ⑥ 가장 많이 쓴 곳
   if (vcats.length) { var tc = vcats[0]; ins.push(["비중@" + tc.name, ICONS[tc.name] || "📌", "<b>" + esc(tc.name) + "</b>이 생활비의 <b>" + Math.round(tc.amount / Math.max(1, vtot) * 100) + "%</b> · " + won(tc.amount)]); }
   if (s.tracked && s.isCurrent) ins.push(["예측", "🗓️", "이 페이스면 이번 달 무지출은 약 <b>" + Math.round(s.noSpend / s.tracked * s.days) + "일</b>" + (SET.goal ? " · 목표 " + SET.goal + "일" : "")]);
-  if (ins.length) h += '<div class="card"><div class="title">이번 달 분석<small>생활비 기준</small></div>' + ins.map(function (t) { var tg = t[0].split("@"); return tg[1] ? '<button class="insight ai tap" data-cat="' + esc(tg[1]) + '"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + '</div><i class="chev">›</i></button>' : '<div class="insight ai"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + "</div></div>"; }).join("") + "</div>";
+  if (ins.length) h += '<div class="card"><div class="title">' + (s.isCurrent ? "이번 달" : s.m + "월") + ' 분석<small>생활비 기준</small></div>' + ins.map(function (t) { var tg = t[0].split("@"); return tg[1] ? '<button class="insight ai tap" data-cat="' + esc(tg[1]) + '"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + '</div><i class="chev">›</i></button>' : '<div class="insight ai"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + "</div></div>"; }).join("") + "</div>";
 
+  h += deepCard(s, vlist);
   h += peerCard(s, vlist) + saveCard(s);
   h += '<div class="card"><div class="title">누적 지출' + (s.budget ? "<small>예산 페이스와 비교</small>" : "<small>터치해서 날짜별 확인</small>") + '</div><div id="cum"></div>' +
     (s.budget || s.fixedPlan ? '<div class="legend"><span><i class="sw" style="background:var(--s1);height:3px;width:14px;border-radius:2px"></i>누적 지출</span>' + (s.fixedPlan ? '<span><i class="sw" style="background:var(--fixed);opacity:.6;width:12px;height:10px;border-radius:3px"></i>고정비</span>' : "") +
