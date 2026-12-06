@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v189"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v199"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -806,7 +806,7 @@
       R(12, 14, 10, 1, "#5a1717");                                                                            // 삐죽 입
     return '<svg class="shark' + (cry ? " cry" : "") + '" viewBox="0 0 32 34" shape-rendering="crispEdges" aria-hidden="true">' + g + "</svg>";
   }
-  var LOAN_RATE = 0.1, LOAN_TERM = 8;
+  var LOAN_RATE = 0.1, LOAN_TERM = 8, LATE_FEE = 0.3;   // 🦈 한 판에 한 번만 · 못 갚으면 전 재산 강제 매각 + 연체료 30%
   // 🦈 거절할수록 상어가 경쟁 업체(🐙 문어캐피탈)를 의식해서 이자를 깎아 와요 (최저 4%)
   function sharkRate() { return Math.max(0.04, LOAN_RATE - 0.015 * (G.sharkNo || 0)); }
   var RIVAL_LINES = ["옆 동네 🐙 문어캐피탈이 더 싸게 부른다고요? 저희가 맞춰 드리죠.", "지난번엔 서운했어요. 이번엔 특가로 모십니다.", "🐙 문어 놈들보다 무조건 싸게! 최저 금리 보장!", "사장님이 직접 결재했어요. 이건 진짜 마지막 특가!"];
@@ -817,8 +817,8 @@
       '<h2>"고객님, ' + esc(why) + ' 저희가 도와드리죠."</h2>' +
       (n ? '<p class="fs-p rival">' + RIVAL_LINES[Math.min(n, RIVAL_LINES.length) - 1] + "</p>" : "") +
       '<div class="loan-card"><div><span>대출 금액</span><b>' + won(amt) + '</b></div><div><span>이자</span><b class="dn">' + (n ? "<s>" + Math.round(LOAN_RATE * 100) + "%</s> " : "") + "매 턴 원금의 " + +(r * 100).toFixed(1) + '%</b></div>' +
-      '<div><span>상환</span><b>' + LOAN_TERM + '턴 뒤 원금 한 번에</b></div><div><span>잘 갚으면</span><b class="up">🎁 빈 땅 권리증 선물</b></div></div>' +
-      '<p class="fs-warn">못 갚으면 가장 비싼 땅부터 압류해요. 이자만 ' + LOAN_TERM + '턴에 ' + won(amt * r * LOAN_TERM) + '!</p>' +
+      '<div><span>상환</span><b>' + LOAN_TERM + '턴 뒤 원금 한 번에</b></div><div><span>기회</span><b class="dn">이 판에서 딱 한 번 · 돌려막기 불가</b></div></div>' +
+      '<p class="fs-warn">⚠️ 만기에 원금을 못 갚으면 <b>내 땅과 호텔을 전부</b> 반값에 강제 매각하고, 연체료 ' + Math.round(LATE_FEE * 100) + '%까지 떼어 가요. 그래도 모자라면 <b>파산</b>. 이자만 ' + LOAN_TERM + '턴에 ' + won(amt * r * LOAN_TERM) + '!</p>' +
       '<div class="fs-btns"><button class="primary" data-town="pk_loan">🦈 빌릴게요</button><button class="ghost" data-town="pk_no">괜찮아요</button></div>' +
       '<p class="fs-tip">상어가 꼴 보기 싫으면 상어를 눌러 보세요</p></div>';
   }
@@ -848,7 +848,7 @@
   }
   function takeLoan(amt) {
     var M = me(), r = sharkRate();
-    G.loan = { p: amt, left: LOAN_TERM, r: r }; G.sharkNo = 0;
+    G.loan = { p: amt, left: LOAN_TERM, r: r }; G.sharkNo = 0; G.sharkUsed = 1;   // 🚫 돌려막기 금지: 이 판에서 상어 대출은 이번이 마지막
     M.cash += amt; notify(amt, "샤크캐피탈 - 대출 입금");
     log("🦈", "샤크캐피탈에서 " + won(amt) + "을 빌렸어요 · 매 턴 이자 " + won(amt * r) + " · " + LOAN_TERM + "턴 뒤 상환");
     gs("loans", 1);
@@ -858,17 +858,9 @@
     M.cash -= L.p; notify(-L.p, "샤크캐피탈 - 원금 상환");
     G.loan = null;
     log("🦈", "대출 " + won(L.p) + "을 " + (auto ? "만기에 " : "미리 ") + "다 갚았어요");
-    // 🎁 축하 선물: 아무도 갖지 않은 가장 싼 땅의 권리증
-    var free = TILES.map(function (t, i) { return i; }).filter(function (i) { return TILES[i].t === "p" && !G.own[i] && !(G.sale && G.sale[i]); })
-      .sort(function (a, b) { return price(a) - price(b); })[0];
-    if (free != null) {
-      G.own[free] = { by: 0, lv: 0 };
-      log("🎁", "샤크캐피탈의 상환 축하 선물 · " + TILES[free].n + " 권리증!");
-      fsShow("shark", '<div class="fs-top shark-top"><b>🦈 샤크캐피탈</b><span>VIP 고객님께</span></div><div class="fs-body">' + sharkSVG() +
-        '<h2>"상환을 축하드립니다, 고객님 🦈🎉"</h2><p class="fs-p">약속대로 선물 드립니다. 다음에도 저희를 찾아 주세요.</p>' +
-        '<div class="trade-deed">' + deedHTML(free) + '</div><div class="fs-btns"><button class="primary" data-town="pk_ok">받을게요</button></div></div>');
-      if (groupFull(TILES[free].g, 0)) unlock("mono");
-    }
+    fsShow("shark", '<div class="fs-top shark-top"><b>🦈 샤크캐피탈</b><span>상환 완료</span></div><div class="fs-body">' + sharkSVG() +
+      '<h2>"쳇… 다 갚으셨네요 🦈"</h2><p class="fs-p">원금 ' + won(L.p) + ' 상환 완료. 이 판에서 샤크캐피탈은 더 이상 빌려주지 않아요.</p>' +
+      '<div class="fs-btns"><button class="primary" data-town="pk_ok">빚 끝!</button></div></div>');
     unlock("loan");
   }
   async function loanTick() {
@@ -886,17 +878,38 @@
     if (L.left <= 0) {
       if (me().cash >= L.p) { repayLoan(true); await waitPick(); fsHide(); }
       else {
-        // 압류: 가장 비싼 땅부터 원금만큼
-        var need = L.p, M = me(), mine = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0; }).sort(function (a, b) { return TILES[b].p - TILES[a].p; });
-        var take = Math.min(M.cash, need); M.cash -= take; need -= take;
-        while (need > 0 && mine.length) { var i = mine.shift(), v = Math.round(TILES[i].p * (1 + (G.own[i].lv ? HOTEL_COST : 0)) * 0.6); delete G.own[i]; need -= v; log("🦈", "샤크캐피탈이 " + TILES[i].n + "을 압류했어요"); notify(-v, TILES[i].n + " - 압류"); }
-        G.loan = null;
-        if (need > 0) M.cash -= need;
-        sayText({ e: "🦈" }, "약속은 약속입니다, 고객님");
+        await sharkForeclose(L);
       }
     }
   }
 
+  // 🦈 연체: 원금 + 연체료 30%를 받으려고 내 땅·호텔을 "전부" 반값에 강제 매각해요. 남는 돈은 돌려주고, 모자라면 파산
+  async function sharkForeclose(L) {
+    var M = me(), owe = Math.round(L.p * (1 + LATE_FEE) / 100) * 100, w0 = AUTO; AUTO = false;
+    var mine = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0; }).map(Number).sort(function (a, b) { return TILES[b].p - TILES[a].p; });
+    var rows = [], got = 0;
+    mine.forEach(function (i) {
+      var o = G.own[i], v = Math.round(TILES[i].p * (1 + (o.lv ? HOTEL_COST : 0)) * 0.5 / 100) * 100;
+      if (typeof mortOf === "function" && mortOf(i)) { var mo = mortOf(i); if (G.mort) delete G.mort[i]; }
+      delete G.own[i]; got += v; rows.push([i, v, o.lv]);
+      log("🦈", "샤크캐피탈 강제 매각 · " + TILES[i].n + (o.lv ? " 호텔" : "") + " " + won(v));
+    });
+    var have = M.cash + got, left = have - owe;
+    M.cash = left; notify(-(owe), "샤크캐피탈 - 연체 회수 (원금+연체료)");
+    G.loan = null; gs("foreclosed", 1);
+    log("🦈", "만기 연체! 원금 " + won(L.p) + " + 연체료 " + won(owe - L.p) + " · 땅 " + rows.length + "곳 전부 강제 매각" + (left < 0 ? " · 그래도 " + won(-left) + " 부족" : " · 남은 돈 " + won(left)));
+    sfx("pay"); buzz([60, 40, 60]);
+    fsShow("shark", '<div class="fs-top shark-top"><b>🦈 샤크캐피탈 · 강제 집행</b><span>만기 연체</span></div><div class="fs-body">' + sharkSVG() +
+      '<h2>"약속은 약속입니다, 고객님. 전부 정리하겠습니다."</h2>' +
+      '<div class="loan-card"><div><span>갚을 돈 (원금 + 연체료 ' + Math.round(LATE_FEE * 100) + '%)</span><b class="dn">' + won(owe) + '</b></div><div><span>내 현금</span><b>' + won(have - got) + "</b></div>" +
+      rows.map(function (r) { return "<div><span>🏚️ " + TILES[r[0]].n + (r[2] ? " 🏨" : "") + " 강제 매각 (반값)</span><b>" + won(r[1]) + "</b></div>"; }).join("") +
+      '<div><span>' + (left >= 0 ? "남은 돈" : "모자란 돈") + '</span><b class="' + (left >= 0 ? "up" : "dn") + '">' + won(Math.abs(left)) + "</b></div></div>" +
+      '<p class="fs-warn">' + (rows.length ? "땅 " + rows.length + "곳이 모두 넘어갔어요. 빈 땅이 됐으니 누구든 다시 살 수 있어요." : "압류할 땅도 없어요.") + (left < 0 ? " 빚을 다 못 갚아 파산이에요." : "") + "</p>" +
+      '<div class="fs-btns"><button class="primary" data-town="pk_ok">' + (left < 0 ? "파산…" : "알겠어요…") + "</button></div></div>");
+    await waitPick(); fsHide(); AUTO = w0;
+    if (left < 0) bankrupt(M, null);
+    save(); draw();
+  }
   // 😈 악마도 돈이 바닥나면 상어한테 빌려요. 빚이 있으면 쫓기듯 절박해지지만, 침착한 악마는 덜 흔들려요
   function devilLoanCheck(P) {
     if (P.out || P.loan || P.cash >= 30000 || G.over || P.mm) return;
@@ -1168,7 +1181,9 @@
       fsShow("debt", '<div class="fs-top debt-top"><b>💸 돈이 부족해요</b><span>' + won(need) + ' 모자라요</span></div><div class="fs-body">' +
         '<div class="debt-big">−' + won(need) + "</div><p class=\"fs-p\">어떻게 해결할까요?</p>" +
         (!G.loan && G.sharkBan ? '<div class="opt off"><span>🦈</span><b>샤크캐피탈</b><small>뿅망치 맞고 울면서 떠났어요</small></div>' : "") +
-        (!G.loan && !G.sharkBan ? '<button class="opt" data-town="pk_loanask"><span>🦈</span><b>샤크캐피탈 대출</b><small>' + won(amt) + " · 매 턴 이자 " + +(sharkRate() * 100).toFixed(1) + "%</small></button>" : "") +
+        (!G.loan && !G.sharkBan && G.sharkUsed ? '<div class="opt off"><span>🦈</span><b>샤크캐피탈</b><small>🚫 이 판에선 더 못 빌려요 · 돌려막기 불가</small></div>' : "") +
+        (G.loan ? '<div class="opt off"><span>🦈</span><b>샤크캐피탈</b><small>🚫 이미 빚이 있어요 · 추가 대출 불가</small></div>' : "") +
+        (!G.loan && !G.sharkBan && !G.sharkUsed ? '<button class="opt" data-town="pk_loanask"><span>🦈</span><b>샤크캐피탈 대출</b><small>' + won(amt) + " · 매 턴 이자 " + +(sharkRate() * 100).toFixed(1) + "%</small></button>" : "") +
         (mine.length ? '<button class="opt" data-town="pk_auc"><span>🔨</span><b>내 땅 경매에 붙이기</b><small>가장 큰 금액을 부른 사람에게 팔아요</small></button>' : "") +
         '<button class="opt" data-town="pk_dump"><span>🏚️</span><b>헐값에 정리</b><small>호텔·땅을 반값에 팔고, 그래도 모자라면 파산</small></button></div>');
       var pick = await waitPick();
@@ -2002,7 +2017,7 @@
       await settleMe();
       if (G.over) return;
       // 🦈 돈이 바닥이면 상어가 먼저 찾아와요
-      if (!G.loan && !G.sharkBan && M.cash < 40000 && (G.myRolls || 0) >= (G.sharkNext || 0) && Math.random() < 0.45) {
+      if (!G.loan && !G.sharkBan && !G.sharkUsed && M.cash < 40000 && (G.myRolls || 0) >= (G.sharkNext || 0) && Math.random() < 0.45) {
         var amt0 = 300000, w0 = AUTO; AUTO = false;
         fsShow("shark", loanOfferHTML(amt0, (G.sharkNo ? "또 왔습니다! " : "") + "요즘 지갑이 가벼우시죠?"));
         await sharkAnswer(amt0);
@@ -2959,7 +2974,7 @@
       "<li>🐐 <b>레어 악마 마스터마인드 회장</b>: 가끔(약 8%) 돈관리계의 GOAT가 나타나요. 시작 자금이 1.5배이고, 매 턴 복리 이자를 받고, 빚을 지지 않고, 독점이 보이면 과감하게 사요. 파산시키면 업적 🐐 GOAT 격파!</li>" +
       "<li>🧠 <b>판매 심리</b>: 피해 지역·현금 바닥이면 팔고 싶어하고, 호재·독점·대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
       "<li>🔨 <b>경매 (비공개 봉투 입찰)</b>: 빈 땅에 서서 안 사면 경매가 열려요. 봉투를 내려면 참가비 3,000원(돌려받지 못하고 🐷 티끌 저금통으로)을 내요. 모두 봉투에 금액을 한 번만 적어 내고, 남이 얼마를 냈는지는 끝까지 몰라요. 마감 뒤 봉투를 작은 금액부터 한 장씩 열고, 가장 높게 쓴 사람이 자기 금액을 내고 가져가요. 내 땅도 🔨 버튼으로 경매에 붙일 수 있어요.</li>" +
-      "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. 잘 갚으면 빈 땅 권리증을 선물로 줘요. 못 갚으면 땅을 압류해요. 거절할수록 🐙 경쟁 업체를 의식해 이자를 깎아 오고(최저 4%), 상어를 누르면 🔨 뿅망치로 때려서 이번 판엔 다시 안 와요. 악마도 돈이 바닥나면 빌리는데, 빚이 있으면 쫓기듯 급매를 내놔요(🛵 티끌 새는 형은 침착해요).</li>" +
+      "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. <b>한 판에 딱 한 번</b>만 빌릴 수 있어서 돌려막기는 안 돼요. 만기에 못 갚으면 <b>내 땅과 호텔을 전부</b> 반값에 강제 매각하고 연체료 30%까지 떼어 가요. 그래도 모자라면 파산!</li>" +
       "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
       "<li>🏦 <b>저당 대출</b>: 내 땅을 담보로 악마에게 취득가의 50%를 빌릴 수 있어요(🏦 저당). 돈이 궁한 악마도 땅을 맡기고 나에게 빌리러 와요. 저당 잡힌 땅엔 누가 서도 이용료가 없고, 호텔·거래·경매도 안 돼요. 빌린 쪽이 파산하면 빌려준 쪽이 인수 수수료(취득가의 25%)를 내고 땅을 가져가요. 돈이 없으면 ⏳ 인수 대기로 두고 나중에 가져가도 돼요.</li>" +
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
@@ -3591,6 +3606,9 @@
     if (a === "wdtap") { ev.stopPropagation(); if (WD.dodge > 0) { wdDodge(); return; } wdAsk(); return; }
     if (a === "wdfight") { ev.stopPropagation(); wdFight(); return; }
     if (a === "wdignore") { ev.stopPropagation(); wdIgnore(); return; }
+    if (a === "wdctap") { ev.stopPropagation(); wdcAsk(b); return; }
+    if (a === "wdcfight") { ev.stopPropagation(); wdcFight(); return; }
+    if (a === "wdcignore") { ev.stopPropagation(); wdcIgnore(); return; }
     ev.stopPropagation();
     if (a === "open") { openTown(); return; }
     if (a === "close") { closeTown(); return; }
@@ -3638,7 +3656,7 @@
     if (a === "mort") { (async function () { if (busy) return; busy = true; try { await myMortgage(); } finally { busy = false; save(); draw(); } })(); return; }
     if (/^mrep\d+$/.test(a)) { if (busy) return; if (repayMort(+a.slice(4))) { save(); draw(); } else toast("갚을 돈이 부족해요"); return; }
     if (/^mclm\d+$/.test(a)) { if (busy) return; if (payClaim(+a.slice(4))) { save(); draw(); } else toast("인수 수수료가 부족해요"); return; }
-    if (a === "loanpay") { if (G.loan && me().cash >= G.loan.p) { repayLoan(false); save(); draw(); } else toast("원금을 갚을 돈이 부족해요"); return; }
+    if (a === "loanpay") { if (G.loan && me().cash >= G.loan.p) { (async function () { repayLoan(false); save(); draw(); await waitPick(); fsHide(); draw(); })(); } else toast("원금을 갚을 돈이 부족해요"); return; }
     if (a === "newsok") { if (breaking._done) breaking._done(); return; }
     if (a === "qclose") { var qd = document.getElementById("twq"); if (qd) qd.remove(); if (G.needOrder) setTimeout(function () { orderCeremony(); }, 250); return; }
     if (a === "qmole") { var qd2 = document.getElementById("twq"); if (qd2) qd2.remove(); molePick(); return; }
@@ -4098,6 +4116,7 @@
     ".pp-rank{border-top:1px solid #8a8170;padding:8px 0 4px}.pp-rank>b{display:block;font-family:'Noto Serif KR',serif;font-size:14px;margin-bottom:4px}.pp-rank>b small{font-weight:500;font-size:11.5px;color:#5a5244}",
     ".pp-rank div{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dotted #c8bfa8}.pp-rank div span{font-weight:700}.pp-rank div em{font-style:normal;color:#5a5244;font-size:12px}.pp-rank div.me{background:rgba(24,160,88,.1)}",
     ".lastpaperbtn{display:block;width:100%;margin:8px 0 2px;min-height:40px;border:1.5px solid #1d2a22;border-radius:12px;background:#f6f0e1;color:#1d1a14;font-weight:800;font-size:13.5px;font-family:'Nanum Myeongjo','AppleMyungjo',serif}",
+    ".wander.clone{animation:wdclone .6s cubic-bezier(.2,1.6,.4,1)}@keyframes wdclone{0%{transform:scale(.2) rotate(-30deg);opacity:.2}100%{transform:scale(1);opacity:1}}",
     ".wander{position:fixed;z-index:25;width:var(--wz,46px);height:var(--wz,46px);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}",
     ".wander span{display:block;font-size:calc(var(--wz,46px) * .85);line-height:1;animation:wdbob .6s ease-in-out infinite alternate}.wander.flip span{transform:scaleX(-1)}@keyframes wdbob{to{translate:0 -6px}}",
     ".wd-say.sage{max-width:min(260px,78vw);font-weight:700;font-size:12.5px;line-height:1.45;background:#fff8e1!important;color:#5b4300!important;box-shadow:0 0 0 2px #d4a017,0 4px 12px rgba(0,0,0,.2)!important;word-break:keep-all}",
@@ -4392,6 +4411,9 @@
     el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + "</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
     var x0 = Math.random() < 0.5 ? -60 : innerWidth + 10; el.style.left = x0 + "px"; el.style.top = (90 + Math.random() * (innerHeight - 260)) + "px";
     document.body.appendChild(el); WD.el = el; wdWalk(); WD.tk = setTimeout(wdTalk, 4200 + Math.random() * 2500);
+    var cn = Math.min(WD_MAX, S.count || 1) - 1 - WDC.length;   // 🧬 지난번에 안 무찌른 만큼 복제본을 데리고 와요
+    for (var ci = 0; ci < cn; ci++) (function (ci) { setTimeout(function () { if (WD.el === el) wdcNew(ci % 2 ? -60 : innerWidth + 10, 90 + Math.random() * (innerHeight - 260), who); }, 500 + ci * 450); })(ci);
+    if (cn > 0) setTimeout(function () { if (WD.el === el && !WD.who.mm) wdBubble("지난번에 안 무찔렀지? 우리 " + wdTotal() + "마리로 불어났어~ 🧬", "happy", 3200); }, 900 + cn * 450);
     setTimeout(function () { if (WD.el === el && !wdBusy()) { if (who.mm) { wdBubble("🐐 " + who.n + "다. 자네 통장, 내가 좀 살펴보지. 오늘의 가르침부터 듣게.", "sage", 3800); return; } var pl0 = WD_INTRO[who.ctx] || WD_INTRO.stray; wdBubble("나 " + who.n + "! " + pl0[Math.floor(Math.random() * pl0.length)], "", 3400); } }, 1400);
     WD.life = setTimeout(function () { if (WD.el === el && !el.classList.contains("hold")) wdLeave(); }, 45000);
   }
@@ -4442,7 +4464,7 @@
     }
     WD.mv = setTimeout(wdWalk, dur + rest);
   }
-  function wdLeave() { var el = WD.el; if (!el) return; clearTimeout(WD.tk); wdBubble(["친구 데리고 다시 올게~ 👋", "떡볶이 사 먹으러 간다~ 🍢", "다음엔 더 많이 쓸 거야! 히히"][Math.floor(Math.random() * 3)], "happy", 2400); clearTimeout(WD.mv); clearTimeout(WD.life); el.classList.add("hold"); WD.el = null; setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); wdSchedule(40000 + Math.random() * 50000); }
+  function wdLeave() { var el = WD.el; if (!el) return; clearTimeout(WD.tk); var S0 = wdState(), mul = 2 + (Math.random() < 0.5 ? 1 : 0), n0 = wdTotal(); S0.count = Math.min(WD_MAX, n0 * mul); wdSave(S0); wdcLeaveAll(); wdBubble(["친구 " + (S0.count - 1) + "명 데리고 다시 올게~ 👋", "다음엔 " + S0.count + "마리로 불어나서 온다! 😈", "안 무찔렀지? 복제돼서 돌아올게~ 🧬"][Math.floor(Math.random() * 3)], "happy", 2400); clearTimeout(WD.mv); clearTimeout(WD.life); el.classList.add("hold"); WD.el = null; setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); wdSchedule(40000 + Math.random() * 50000); }
   function wdBubble(text, cls, ms) { var el = WD.el; if (!el) return; var o = el.querySelector(".wd-say"); if (o) o.remove(); var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b); var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px"; setTimeout(function () { b.remove(); }, ms || 1800); }
   var WD_TALK = ["이 돈으로 떡볶이 시켜 먹어야지~ 🍢", "친구 데리고 와야겠다! 같이 털자 👯", "오~ 통장에 돈 있네? 치킨 각 🍗", "배달비 따위 상관없지! 주문 완료~", "이번 달 카드값? 몰라몰라~ 💳", "마라탕에 꿔바로우 추가요! 🌶️", "택시 타자 택시! 걷긴 무슨~ 🚕", "새벽 쇼핑은 못 참지 🛒", "구독 하나 더 해야겠다~ 📺", "편의점 털러 간다~ 🏪", "커피 두 잔 시켜야지, 한 잔은 심심하니까 ☕", "통장이 날 부른다… 쓰라고! 💸", "할부면 공짜나 마찬가지지? 히히", "다들 모여~ 오늘 이 통장으로 회식이다! 🍻"];
   var WD_TALK_MAD = ["친구들아 다 모여! 여기 통장 열려 있다!! 😈😈", "떡볶이로는 부족해, 오마카세 가자! 🍣", "어차피 안 막을 거잖아? 전부 다 쓴다~ 🔥", "월급날까지 버틸 수 있을까? 크크크"];
@@ -4478,6 +4500,7 @@
     sh.innerHTML = '<div class="grab"></div><div class="wd-card"><div class="wd-face">' + face + "</div>" +
       '<p class="wd-msg">텅장을 서성이는 악마를 만났습니다.<br><b>' + esc((WD.who || {}).n || "악마") + "</b>" + ((WD.who || {}).tag ? " <small>(" + esc(WD.who.tag) + ")</small>" : "") + '<br>무찌르려면 <b>저축</b>해야 합니다. (기본 2,000원)<br>얼마로 무찌를까요?</p>' +
       (typeof amtFieldHTML === "function" ? amtFieldHTML("wdamt", 2000, "실제로 넣을 금액", [2000, 5000, 10000]) : "") +
+      '<p class="wd-sub">🧬 외면하거나 그냥 두면 <b>2~3마리로 복제</b>돼요' + (WDC.length ? " · 지금 복제본 " + WDC.length + "마리" : "") + "</p>" +
       ((S.anger || 0) ? '<p class="wd-sub">🔥 외면할수록 악마가 더 날뛰어요 (지금 ' + S.anger + "단계)</p>" : "") +
       ((S.kills || 0) ? '<p class="wd-sub">지금까지 무찌른 악마 ' + S.kills + "마리 · " + ((typeof ledgerTotal === "function" ? ledgerTotal("devil") : S.kills * 2000)).toLocaleString("ko-KR") + "원 저축</p>" : "") +
       '<div class="tw-btns"><button class="primary" data-town="wdfight">⚔️ 무찌르기</button><button class="ghost" data-town="wdignore">외면하기</button></div>' +
@@ -4488,14 +4511,16 @@
     var wamt = typeof amtRead === "function" ? amtRead("wdamt", 2000) : 2000;
     if (wamt < 500) { toast("⚔️ 500원 이상 적어야 무찌를 수 있어요"); return; }
     document.body.classList.remove("sheet-open");
-    var el = WD.el, S = wdState(); S.kills = (S.kills || 0) + 1; S.anger = Math.max(0, (S.anger || 0) - 1); wdSave(S);
+    var el = WD.el, S = wdState(); S.kills = (S.kills || 0) + 1; S.anger = Math.max(0, (S.anger || 0) - 1); S.count = Math.max(1, (S.count || 1) - 1); wdSave(S);
     try { if (typeof ledgerAdd === "function" && !BOOT.demo) ledgerAdd({ src: "devil", amt: wamt, desc: "텅장 악마 퇴치 저축", key: "devil-" + Date.now() }); } catch (e) {}
-    if (typeof toast === "function") toast("⚔️ " + ((WD.who || {}).n || "악마") + " 퇴치! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : " · 진짜 저축에 기록했어요"));
+    if (typeof toast === "function") toast("⚔️ " + ((WD.who || {}).n || "악마") + " 퇴치! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : " · 진짜 저축에 기록했어요") + (WDC.length ? " · 복제 악마 " + WDC.length + "마리 남았어요" : ""));
     if (!el) return; clearTimeout(WD.mv); clearTimeout(WD.life); clearTimeout(WD.tk);
     wdBubble(["안 돼애애애!!", "으아악 내 텅장이…!", "저축이라니… 끄아악!"][Math.floor(Math.random() * 3)], "scream");
     el.classList.add("die"); buzz([30, 40, 60]);
     if (SND) { tone(880, 0.3, "sawtooth", 0.06, 0, 110); tone(1400, 0.1, "square", 0.05, 0.25); }
     setTimeout(function () { el.remove(); }, 1500); WD.el = null; wdSchedule(60000 + Math.random() * 60000);
+    // 본체는 무찔렀어도 복제본을 그냥 두면 떠나면서 또 불어나요
+    if (WDC.length) { clearTimeout(WD.cl); WD.cl = setTimeout(function clGo() { if (!WDC.length || WD.el) return; if (document.body.classList.contains("sheet-open")) { WD.cl = setTimeout(clGo, 5000); return; } var S2 = wdState(); S2.count = Math.min(WD_MAX, WDC.length * (2 + (Math.random() < 0.5 ? 1 : 0))); wdSave(S2); wdcBubble(WDC[0], "본체 복수는 다음에! " + S2.count + "마리로 돌아올게~ 🧬", "happy", 2400); wdcLeaveAll(); }, 40000); }
   }
   function wdIgnore() {
     document.body.classList.remove("sheet-open");
@@ -4503,10 +4528,103 @@
     if (!el) return; el.classList.remove("hold"); el.classList.add("happy");
     el.style.setProperty("--wz", (46 + S.anger * 9) + "px");
     var a = el.querySelector(".wd-ang"); if (!a) { a = document.createElement("i"); a.className = "wd-ang"; el.appendChild(a); } a.textContent = "🔥".repeat(Math.min(3, S.anger));
-    wdBubble(["꺄하하! 고마워~ 🎶", "역시 날 못 이기지? 히히", "오늘도 텅장 파티다~!"][Math.floor(Math.random() * 3)], "happy");
+    var made = wdSplit(el, WD.who);
+    wdBubble(made ? ["🧬 복제 완료! 우리 " + wdTotal() + "마리야~", "꺄하하! 친구 생겼다 👯", "외면해 줘서 고마워~ 늘어나 버렸지롱 😈"][Math.floor(Math.random() * 3)] : ["꺄하하! 고마워~ 🎶", "역시 날 못 이기지? 히히", "오늘도 텅장 파티다~!"][Math.floor(Math.random() * 3)], "happy", 2600);
     if (SND) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, 0.08, "triangle", 0.06, k * 0.06); });
     setTimeout(function () { if (el) el.classList.remove("happy"); }, 1600);
     clearTimeout(WD.mv); wdWalk();
+  }
+
+  // 🧬 복제 악마: 외면하거나 그냥 두면 2~3마리로 불어나요 (화면에 최대 WD_MAX마리) · 한 마리씩 무찔러야 해요
+  var WDC = [], WD_MAX = 9, WDC_CUR = null;
+  function wdTotal() { return (WD.el ? 1 : 0) + WDC.length; }
+  function wdcBubble(c, text, cls, ms) {
+    var el = c && c.el; if (!el || !el.isConnected) return; var o = el.querySelector(".wd-say"); if (o) o.remove();
+    var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b);
+    var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px";
+    setTimeout(function () { b.remove(); }, ms || 1800);
+  }
+  function wdcNew(x, y, who) {
+    if (wdTotal() >= WD_MAX) return null;
+    var ang = Math.min(5, wdState().anger || 0), el = document.createElement("button");
+    who = who || WD.who || wdWho();
+    el.className = "wander clone"; el.dataset.town = "wdctap"; el.setAttribute("aria-label", "복제된 악마 " + who.n);
+    el.style.setProperty("--wz", (40 + ang * 7) + "px");
+    el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + " 🧬</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
+    el.style.left = x + "px"; el.style.top = y + "px";
+    document.body.appendChild(el);
+    var c = { el: el, who: who, mv: 0, tk: 0 }; WDC.push(c);
+    setTimeout(function () { el.classList.remove("clone"); }, 700);
+    c.mv = setTimeout(function () { wdcWalk(c); }, 650);
+    c.tk = setTimeout(function () { wdcTalk(c); }, 3000 + Math.random() * 5000);
+    return c;
+  }
+  function wdcDrop(c) { clearTimeout(c.mv); clearTimeout(c.tk); var k = WDC.indexOf(c); if (k >= 0) WDC.splice(k, 1); }
+  function wdcWalk(c) {
+    var el = c.el; if (!el.isConnected) return;
+    el.style.display = document.body.classList.contains("town-open") ? "none" : "";
+    if (el.classList.contains("hold")) { c.mv = setTimeout(function () { wdcWalk(c); }, 500); return; }
+    var ang = Math.min(5, wdState().anger || 0), dur = Math.max(700, 2000 - ang * 260);
+    el.dataset.mv = ["walk", "hop", "walk", "float", "zig"][Math.floor(Math.random() * 5)];
+    wdGo(el, 16 + Math.random() * (innerWidth - 80), 80 + Math.random() * (innerHeight - 250), dur, "ease-in-out");
+    c.mv = setTimeout(function () { wdcWalk(c); }, dur + 200 + Math.random() * 900);
+  }
+  function wdcTalk(c) {
+    clearTimeout(c.tk); var el = c.el; if (!el.isConnected) return;
+    if (!el.classList.contains("hold") && !wdBusy() && !document.querySelector(".wander .wd-say")) {   // 한 번에 한 마리만 말해요
+      var pool = Math.random() < 0.5 ? WD_TALK_MAD.concat(["복제된 나도 통장 쓸 줄 알아~ 🧬", "우리 " + wdTotal() + "마리면 월급 하루 컷이지 ㅋㅋ", "본체보다 내가 더 잘 써!"]) : WD_TALK;
+      wdcBubble(c, pool[Math.floor(Math.random() * pool.length)], "happy", 3000);
+    }
+    c.tk = setTimeout(function () { wdcTalk(c); }, 8000 + wdTotal() * 1500 + Math.random() * 4000);
+  }
+  // 외면한 악마 옆에서 1~2마리가 튀어나와요 (본체 포함 2~3마리)
+  function wdSplit(el, who) {
+    var r = el.getBoundingClientRect(), add = 1 + (Math.random() < 0.5 ? 1 : 0), made = 0;
+    for (var k = 0; k < add; k++) if (wdcNew(r.left + (k ? 30 : -30), r.top + (k ? -20 : 20), who)) made++;
+    var S = wdState(); S.count = Math.max(S.count || 1, wdTotal()); wdSave(S);
+    if (made) { buzz([20, 30, 20]); if (SND) [392, 523, 659].forEach(function (f, k) { tone(f, 0.07, "square", 0.05, k * 0.07); }); }
+    return made;
+  }
+  function wdcAsk(btn) {
+    var c = WDC.filter(function (x) { return x.el === btn; })[0], sh = document.getElementById("sheet"); if (!c || !sh) return;
+    WDC_CUR = c; c.el.classList.add("hold"); var S = wdState();
+    sh.onclick = null;
+    sh.innerHTML = '<div class="grab"></div><div class="wd-card"><div class="wd-face">' + c.who.e + "</div>" +
+      '<p class="wd-msg">🧬 복제된 악마를 만났습니다.<br><b>' + esc(c.who.n) + "</b> (복제본)<br>무찌르려면 <b>저축</b>해야 합니다. 무찌르시겠습니까?</p>" +
+      (typeof amtFieldHTML === "function" ? amtFieldHTML("wdamt", 2000, "실제로 넣을 금액", [2000, 5000, 10000]) : "") +
+      '<p class="wd-sub">👹 지금 화면에 악마 <b>' + wdTotal() + "마리</b> · 외면하면 또 2~3마리로 복제돼요</p>" +
+      '<div class="tw-btns"><button class="primary" data-town="wdcfight">⚔️ 무찌르기</button><button class="ghost" data-town="wdcignore">외면하기</button></div>' +
+      '<p class="wd-sub">무찌르기를 누르면 적은 금액을 실제로 저축 통장(또는 저금통)에 넣어 주세요 · 진짜 저축 장부에 기록돼요</p></div>';
+    document.body.classList.add("sheet-open");
+  }
+  function wdcFight() {
+    var wamt = typeof amtRead === "function" ? amtRead("wdamt", 2000) : 2000;
+    if (wamt < 500) { toast("⚔️ 500원 이상 적어야 무찌를 수 있어요"); return; }
+    document.body.classList.remove("sheet-open");
+    var c = WDC_CUR; WDC_CUR = null; if (!c) return;
+    var S = wdState(); S.kills = (S.kills || 0) + 1; S.count = Math.max(1, (S.count || 1) - 1); wdSave(S);
+    try { if (typeof ledgerAdd === "function" && !BOOT.demo) ledgerAdd({ src: "devil", amt: wamt, desc: "텅장 악마(복제) 퇴치 저축", key: "devil-" + Date.now() }); } catch (e) {}
+    wdcDrop(c); var el = c.el, rest = wdTotal();
+    toast("⚔️ 복제 악마 퇴치! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : "") + (rest ? " · 남은 악마 " + rest + "마리" : " · 악마를 모두 물리쳤어요! 🎉"));
+    wdcBubble(c, ["안 돼애애!!", "복제본도 아프다고오!", "끄아악 내 통장…!"][Math.floor(Math.random() * 3)], "scream");
+    el.classList.add("die"); buzz([30, 40, 60]); if (SND) tone(880, 0.3, "sawtooth", 0.06, 0, 110);
+    setTimeout(function () { el.remove(); }, 1500);
+  }
+  function wdcIgnore() {
+    document.body.classList.remove("sheet-open");
+    var c = WDC_CUR; WDC_CUR = null; if (!c) return;
+    var S = wdState(); S.anger = Math.min(5, (S.anger || 0) + 1); wdSave(S);
+    c.el.classList.remove("hold"); c.el.classList.add("happy");
+    var made = wdSplit(c.el, c.who);
+    wdcBubble(c, made ? "🧬 또 복제됐지롱~ 이제 " + wdTotal() + "마리!" : "꺄하하! 고마워~ 🎶", "happy", 2600);
+    setTimeout(function () { c.el.classList.remove("happy"); }, 1600);
+  }
+  // 아무도 안 무찌르고 떠나면: 다음엔 2~3배로 불어나서 와요
+  function wdcLeaveAll(mul) {
+    WDC.slice().forEach(function (c, k) {
+      var el = c.el; wdcDrop(c); el.classList.add("hold");
+      setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800 + k * 150);
+    });
   }
   try { if (typeof LEDGER_SRC !== "undefined") LEDGER_SRC.devil = "👹 악마 퇴치"; } catch (e) {}
   wdSchedule(9000 + Math.random() * 12000);
