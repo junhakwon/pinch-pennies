@@ -4099,6 +4099,7 @@
     ".lastpaperbtn{display:block;width:100%;margin:8px 0 2px;min-height:40px;border:1.5px solid #1d2a22;border-radius:12px;background:#f6f0e1;color:#1d1a14;font-weight:800;font-size:13.5px;font-family:'Nanum Myeongjo','AppleMyungjo',serif}",
     ".wander{position:fixed;z-index:25;width:var(--wz,46px);height:var(--wz,46px);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}",
     ".wander span{display:block;font-size:calc(var(--wz,46px) * .85);line-height:1;animation:wdbob .6s ease-in-out infinite alternate}.wander.flip span{transform:scaleX(-1)}@keyframes wdbob{to{translate:0 -6px}}",
+    ".wd-say.sage{max-width:min(260px,78vw);font-weight:700;font-size:12.5px;line-height:1.45;background:#fff8e1!important;color:#5b4300!important;box-shadow:0 0 0 2px #d4a017,0 4px 12px rgba(0,0,0,.2)!important;word-break:keep-all}",
     ".wander .wd-name{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;white-space:nowrap;font-size:10px;font-weight:800;color:#fff;background:rgba(25,31,40,.78);padding:1px 6px;border-radius:8px;pointer-events:none}",
     ".wander.dodge span{animation:wddodge .45s ease-out}@keyframes wddodge{0%{rotate:0deg;scale:1}30%{rotate:-25deg;scale:1.25}60%{rotate:15deg}100%{rotate:0deg;scale:1}}",
     ".wander[data-mv=hop] span{animation:wdhop .32s ease-in-out infinite alternate}@keyframes wdhop{from{translate:0 0;scale:1.05 .92}to{translate:0 -16px;scale:.95 1.06}}",
@@ -4390,7 +4391,7 @@
     el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + "</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
     var x0 = Math.random() < 0.5 ? -60 : innerWidth + 10; el.style.left = x0 + "px"; el.style.top = (90 + Math.random() * (innerHeight - 260)) + "px";
     document.body.appendChild(el); WD.el = el; wdWalk(); WD.tk = setTimeout(wdTalk, 4200 + Math.random() * 2500);
-    setTimeout(function () { if (WD.el === el && !wdBusy()) { var pl0 = WD_INTRO[who.ctx] || WD_INTRO.stray; wdBubble("나 " + who.n + "! " + pl0[Math.floor(Math.random() * pl0.length)], "", 3400); } }, 1400);
+    setTimeout(function () { if (WD.el === el && !wdBusy()) { if (who.mm) { wdBubble("🐐 " + who.n + "다. 자네 통장, 내가 좀 살펴보지. 오늘의 가르침부터 듣게.", "sage", 3800); return; } var pl0 = WD_INTRO[who.ctx] || WD_INTRO.stray; wdBubble("나 " + who.n + "! " + pl0[Math.floor(Math.random() * pl0.length)], "", 3400); } }, 1400);
     WD.life = setTimeout(function () { if (WD.el === el && !el.classList.contains("hold")) wdLeave(); }, 45000);
   }
   // 🎭 움직임 10가지: 걷기·통통·질주·살금·둥둥·지그재그·빼꼼·빙글·문워크·두리번 (성격마다 버릇이 달라요)
@@ -4448,6 +4449,11 @@
     clearTimeout(WD.tk); var el = WD.el; if (!el) return;
     var ang = Math.min(5, wdState().anger || 0);
     if (!el.classList.contains("hold") && !el.classList.contains("die") && !wdBusy()) {
+      if (WD.who && WD.who.mm) {
+        var Q = Math.random() < 0.6 ? RICH_Q : LOSE_Q, qq = pickQ(Q);
+        wdBubble("“" + qq[0] + "” — " + qq[1], "sage", 5600);
+        WD.tk = setTimeout(wdTalk, 8500 + Math.random() * 3000); return;
+      }
       var pool = ang >= 2 && Math.random() < 0.5 ? WD_TALK_MAD : WD.who && WD.who.talk && WD.who.talk.length && Math.random() < 0.5 ? WD.who.talk : WD_TALK;
       wdBubble(pool[Math.floor(Math.random() * pool.length)], ang >= 2 ? "happy" : "", 3200);
     }
