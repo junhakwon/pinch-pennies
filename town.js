@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v181"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v182"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -578,11 +578,11 @@
   function netWorth(P) {
     if (P.out) return 0;
     var k = pi(P), w = P.cash;
-    Object.keys(G.own).forEach(function (i) { var o = G.own[i]; if (o.by !== k) return; var t = TILES[i]; w += t.p + (o.lv ? t.p * HOTEL_COST : 0); });
+    Object.keys(G.own).forEach(function (i) { var o = G.own[i]; if (o.by !== k) return; var t = TILES[i]; if (!t || !t.p) return; w += t.p + (o.lv ? t.p * HOTEL_COST : 0); });
     Object.keys(G.mort || {}).forEach(function (i) { var m = G.mort[i]; if (!m) return; if (m.l === k) w += m.rep || 0; if (m.b === k) w -= m.rep || 0; });
     var L = P === me() ? G.loan : P.loan; if (L && L.p) w -= L.p;
     if (P === me() && G.tdep && G.tdep.amt) w += G.tdep.amt;
-    return Math.round(w);
+    return Math.round(w) || 0;
   }
   // 🧾 유지비: 호텔 한 채마다 라운드에 한 번 (라운드 번호로 중복 방지)
   async function maintRound() {
@@ -1374,14 +1374,28 @@
       '<h1 class="pp-h1">' + esc(top[0]) + '</h1><p class="pp-dek">' + esc(top[1]) + "</p>" +
       '<div class="pp-photo"><div class="pp-pic">' + (d.win ? d.tok + " 🏆" : devs + " 🎉") + '</div><small>' + (d.win ? "▲ 시상대에 선 " + esc(d.tname) + ". 악마들은 끝내 모습을 드러내지 않았다." : "▲ 축배를 드는 악마들. " + esc(d.tname) + "은 조용히 도시락을 쌌다.") + " (사진 = 티끌 일보 8비트 사진부)</small></div>" +
       '<div class="pp-cols">' + subs.map(function (x) { return '<div class="pp-art"><b>' + esc(x[0]) + "</b><p>" + esc(x[1]) + "</p></div>"; }).join("") + "</div>" +
+      standingsHTML() +
       stockSVG() +
       (real.length || d.fee ? '<div class="pp-real"><b>✉️ 독자 투고</b> 게임만 한 게 아니었다. ' + (real.length ? "이번 판 동안 진짜로 " + real.join(" · ") + ". " : "") + (d.fee ? "게임비로 저금한 돈은 지금까지 " + won(d.fee) + ". " : "") + "진짜 티끌이 쌓이고 있다.</div>" : "") +
       '<div class="pp-ad"><b>🦈 샤크캐피탈</b> 당일 입금 · 심사 없음 ' + (G.sharkBan ? "<s>방문 상담</s> (뿅망치 사절)" : "· 지금 전화 주세요!") + '</div>' +
       '<div class="pp-btns"><button class="primary" data-town="papershare">📤 친구에게 신문 보내기</button><button class="ghost" data-town="paperclose">닫기</button></div></div>';
   }
+  function standingsHTML() {
+    var rows = G.pl.map(function (P, k) { return { P: P, k: k, nw: P.out ? -1 : netWorth(P) }; }).sort(function (a, b) { return b.nw - a.nw; });
+    var R = G.rule ? RULES.filter(function (r) { return r.id === G.rule; })[0] : null;
+    return '<div class="pp-rank"><b>🏁 최종 순위' + (R ? ' <small>· 이번 판 규칙 ' + R.e + " " + R.n + "</small>" : "") + "</b>" + rows.map(function (r, n) {
+      return '<div class="' + (r.k === 0 ? "me" : "") + '"><span>' + (r.P.out ? "💀" : ["🥇", "🥈", "🥉", "4️⃣"][n] || "") + " " + r.P.e + " " + esc(r.k ? r.P.n : "나") + "</span><em>" + (r.P.out ? "파산" : "순자산 " + won(r.nw)) + "</em></div>";
+    }).join("") + "</div>";
+  }
+  function showLastPaper() {
+    var h = LS.get("pp-town-lastpaper"); if (!h) { toast("아직 지난 신문이 없어요"); return; }
+    paperFonts(); fsShow("paper", '<div class="pp-wrap">' + h + "</div>"); sfx("say");
+  }
   function showPaper() {
     paperFonts();
-    var b = fsShow("paper", '<div class="pp-wrap">' + paperHTML() + "</div>"); if (!b) return;
+    var html = paperHTML();
+    var b = fsShow("paper", '<div class="pp-wrap">' + html + "</div>"); if (!b) return;
+    try { LS.set("pp-town-lastpaper", html.replace(/<button class="primary" data-town="papershare">[^<]*<\/button>/, "")); } catch (e) {}
     sfx("say"); buzz(20); G.paperSeen = 1; save();
   }
   function sharePaper() {
@@ -1458,7 +1472,7 @@
       (function f(now) { var k = Math.min(1, (now - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = num(v) + "원";
         if (SND && !reduced() && k < 1 && ++tk % 4 === 0) tone(700 + 900 * k, 0.03, "square", 0.04);
         if (k < 1) requestAnimationFrame(f); else { el.classList.add("done"); if (SND && !reduced()) { tone(1568, 0.08, "triangle", 0.12); tone(2093, 0.25, "triangle", 0.12, 0.08); } } })(t0); })();
-    if (!G.paperSeen) setTimeout(function () { if (open && G.over && !G.paperSeen) showPaper(); }, reduced() ? 300 : 2200);
+    if (!G.paperSeen) setTimeout(function () { if (open && G.over && !G.paperSeen) showPaper(); }, reduced() ? 100 : 450);   // 📰 판이 끝나면 신문이 먼저 (닫으면 결과 화면)
   }
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, reduced() ? Math.min(ms, 40) : FAST ? Math.max(15, ms * 0.3) : ms); }); }
@@ -2590,6 +2604,7 @@
       return '<div class="tw-setup"><b>1. 내 말 고르기</b><small>' + cur + " " + tname + '</small><div class="tok-grid">' +
         TOKENS.concat(XTOK).map(function (x) { var lk = tokLocked(x); if (lk) return '<button class="tokb lock" data-town="toklock' + XTOK.indexOf(x) + '" aria-label="잠김: ' + x[1] + '"><span>' + x[0] + "</span><i>🔒</i></button>"; return '<button class="tokb' + (x[0] === cur ? " on" : "") + '" data-town="tok' + x[0] + '" aria-label="' + x[1] + '" aria-pressed="' + (x[0] === cur) + '">' + x[0] + "</button>"; }).join("") +
         '</div><b style="margin-top:6px">2. 판 길이</b><div class="seg2"><button class="' + (G.mode !== "quick" ? "on" : "") + '" data-town="mnormal">🗓️ 보통<small>느긋하게 · 하루 이틀</small></button><button class="' + (G.mode === "quick" ? "on" : "") + '" data-town="mquick">⚡ 빠른 판<small>한나절 · 임대료 1.5배</small></button></div>' +
+        (LS.get("pp-town-lastpaper") ? '<button class="lastpaperbtn" data-town="lastpaper">📰 지난 판 티끌 일보 다시 보기</button>' : "") +
         '<b style="margin-top:6px">3. 몇 명이서 할까요?</b>' +
         '<div class="tw-btns"><button class="primary" data-town="n2">3인전<br><small>' + cur + ' vs ❓ ❓</small></button><button class="primary" data-town="n3">4인전<br><small>' + cur + " vs ❓ ❓ ❓</small></button></div></div>";
     }
@@ -3554,6 +3569,7 @@
     if (a === "v3d") { V3D = !V3D; LS.set("pp-town-3d", V3D ? "1" : "0"); draw(); toast(V3D ? "🧊 3D 보기를 켰어요" : "평면 보기로 바꿨어요"); return; }
     if (a === "paper") { showPaper(); return; }
     if (a === "paperclose") { fsHide(); return; }
+    if (a === "lastpaper") { showLastPaper(); return; }
     if (a === "papershare") { sharePaper(); return; }
     if (a === "aucp5" || a === "aucall") {
       var ai = document.getElementById("aucv"); if (!ai) return;
@@ -4042,6 +4058,9 @@
     ".rclose{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:50%;background:#eef2f8;color:#1d2433;font-size:16px;font-weight:800}",
     ".glide{position:fixed;z-index:60;width:0;height:0;pointer-events:none;will-change:transform}.glide i{position:absolute;left:-17px;top:-22px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:20px;background:#fff;box-shadow:0 0 0 2.5px var(--pc),0 6px 12px rgba(0,0,0,.3)}",
     ".glide.me i{left:-22px;top:-30px;width:44px;height:44px;font-size:26px;box-shadow:0 0 0 3px #18a058,0 8px 16px rgba(0,0,0,.35)}.glide i.hop{animation:ghop 240ms ease-in-out}@keyframes ghop{50%{transform:translateY(-12px) scale(1.06)}}",
+    ".pp-rank{border-top:1px solid #8a8170;padding:8px 0 4px}.pp-rank>b{display:block;font-family:'Noto Serif KR',serif;font-size:14px;margin-bottom:4px}.pp-rank>b small{font-weight:500;font-size:11.5px;color:#5a5244}",
+    ".pp-rank div{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dotted #c8bfa8}.pp-rank div span{font-weight:700}.pp-rank div em{font-style:normal;color:#5a5244;font-size:12px}.pp-rank div.me{background:rgba(24,160,88,.1)}",
+    ".lastpaperbtn{display:block;width:100%;margin:8px 0 2px;min-height:40px;border:1.5px solid #1d2a22;border-radius:12px;background:#f6f0e1;color:#1d1a14;font-weight:800;font-size:13.5px;font-family:'Nanum Myeongjo','AppleMyungjo',serif}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:start center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
     "#twres.on{display:grid}",
     ".rcard{position:relative;margin:auto 0;width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
