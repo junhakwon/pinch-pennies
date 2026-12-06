@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v182"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v183"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -3555,6 +3555,9 @@
     var b = ev.target.closest && ev.target.closest("[data-town]");
     if (!b) return;
     var a = b.getAttribute("data-town");
+    if (a === "wdtap") { ev.stopPropagation(); wdAsk(); return; }
+    if (a === "wdfight") { ev.stopPropagation(); wdFight(); return; }
+    if (a === "wdignore") { ev.stopPropagation(); wdIgnore(); return; }
     ev.stopPropagation();
     if (a === "open") { openTown(); return; }
     if (a === "close") { closeTown(); return; }
@@ -3809,7 +3812,7 @@
     ".sh{background:var(--fill);border-radius:10px;padding:8px 2px;text-align:center}.sh span{font-size:20px;filter:grayscale(1);opacity:.35}.sh small{display:block;font-size:10.5px;color:var(--text3);margin-top:2px;line-height:1.25}",
     ".sh.on span{filter:none;opacity:1}.sh.on small{color:var(--text);font-weight:600}",
     ".tw-more summary{font-weight:600;color:var(--text2)}.tw-more div{display:flex;gap:6px;padding:4px 0;border-top:1px solid var(--line)}",
-    "@media (prefers-reduced-motion: reduce){.wheelbtn,.potb.big,.pl.boss,.tw-t.nearme,.mole-wrap,.bill,.sig path,.impact,#town.shake,.paper,.loanbar.urgent,.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
+    "@media (prefers-reduced-motion: reduce){.wander span,.wd-face,.wheelbtn,.potb.big,.pl.boss,.tw-t.nearme,.mole-wrap,.bill,.sig path,.impact,#town.shake,.paper,.loanbar.urgent,.tok,.tw-card,.die.spin,.die.pop,.tw-t.canbuild{animation:none}.tw-fx{display:none}.tw-t.canbuild{background:#ffe680}}",
     // ── v72 밤의 도시 테마 ──
     "#town{background:radial-gradient(130% 70% at 50% 0%,#2a3a78 0%,#141c3d 55%,#0b1026 100%);color:#eef1f8;--card:#1c2549;--text:#eef1f8;--text2:#aab3c9;--text3:#7f89a3;--line:rgba(255,255,255,.08);--fill:rgba(255,255,255,.07);--press:rgba(255,255,255,.12)}",
     "#town .iconbtn{color:#cfd6e8}.tw-top b{font-size:20px;letter-spacing:-.5px}.tw-top small{color:#aab3c9}",
@@ -4061,6 +4064,13 @@
     ".pp-rank{border-top:1px solid #8a8170;padding:8px 0 4px}.pp-rank>b{display:block;font-family:'Noto Serif KR',serif;font-size:14px;margin-bottom:4px}.pp-rank>b small{font-weight:500;font-size:11.5px;color:#5a5244}",
     ".pp-rank div{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px dotted #c8bfa8}.pp-rank div span{font-weight:700}.pp-rank div em{font-style:normal;color:#5a5244;font-size:12px}.pp-rank div.me{background:rgba(24,160,88,.1)}",
     ".lastpaperbtn{display:block;width:100%;margin:8px 0 2px;min-height:40px;border:1.5px solid #1d2a22;border-radius:12px;background:#f6f0e1;color:#1d1a14;font-weight:800;font-size:13.5px;font-family:'Nanum Myeongjo','AppleMyungjo',serif}",
+    ".wander{position:fixed;z-index:25;width:var(--wz,46px);height:var(--wz,46px);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}",
+    ".wander span{display:block;font-size:calc(var(--wz,46px) * .85);line-height:1;animation:wdbob .6s ease-in-out infinite alternate}.wander.flip span{transform:scaleX(-1)}@keyframes wdbob{to{translate:0 -6px}}",
+    ".wander.happy span{animation:wdjoy .25s ease-in-out infinite alternate}@keyframes wdjoy{from{rotate:-12deg;translate:0 0}to{rotate:12deg;translate:0 -10px}}",
+    ".wander.die{transition:none!important;animation:wddie 1.4s ease-in forwards}@keyframes wddie{0%{transform:none}20%{transform:translateX(-6px) rotate(-10deg)}40%{transform:translateX(6px) rotate(10deg)}100%{transform:scale(.1) rotate(720deg);opacity:0}}",
+    ".wd-ang{position:absolute;right:-10px;top:-12px;font-style:normal;font-size:12px}",
+    ".wd-say{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:13px;font-weight:900;background:#fff;color:#1d2433;border-radius:12px;padding:5px 10px;box-shadow:0 4px 12px rgba(0,0,0,.25);animation:envb .4s}.wd-say.scream{background:#e0453a;color:#fff}.wd-say.happy{background:#ffd54a}",
+    ".wd-card{text-align:center;padding:4px 4px 8px}.wd-face{font-size:64px;animation:wdbob .6s ease-in-out infinite alternate}.wd-msg{font-size:16px;line-height:1.6;margin:8px 0 6px;word-break:keep-all}.wd-sub{font-size:12px;color:var(--text2);margin:4px 0;word-break:keep-all}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:start center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
     "#twres.on{display:grid}",
     ".rcard{position:relative;margin:auto 0;width:min(100%,380px);background:#fff;color:#151b2b;border-radius:24px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:deedin2 .5s cubic-bezier(.2,.9,.3,1.3)}",
@@ -4281,6 +4291,74 @@
     "@media (prefers-reduced-motion: reduce){.nt,.nt.bye{animation:none}.sy{animation:syfade 2s linear forwards}@keyframes syfade{0%,75%{opacity:1}100%{opacity:0}}}"
   ].join("\n");
   document.head.appendChild(css);
+
+  // 👹 텅장을 서성이는 악마: 앱 어느 화면에서나 가끔 돌아다녀요. 누르면 2,000원 저축으로 무찌를지 골라요
+  var WD = { el: null, t: 0, mv: 0 }, WD_FACES = ["👹", "😈", "👺", "👿", "🤡", "🧛", "🦹", "🐍", "🦂", "🦇"];
+  function wdState() { try { return JSON.parse(LS.get("pp-wander") || "{}") || {}; } catch (e) { return {}; } }
+  function wdSave(o) { try { LS.set("pp-wander", JSON.stringify(o)); } catch (e) {} }
+  function wdBusy() { var c = document.body.classList; return c.contains("town-open") || c.contains("sheet-open") || document.hidden || !document.getElementById("app"); }
+  function wdSchedule(ms) { clearTimeout(WD.t); WD.t = setTimeout(wdSpawn, ms); }
+  function wdSpawn() {
+    if (WD.el) return;
+    if (wdBusy()) { wdSchedule(8000); return; }
+    var S = wdState(), ang = Math.min(5, S.anger || 0), el = document.createElement("button");
+    el.className = "wander"; el.setAttribute("aria-label", "텅장을 서성이는 악마"); el.dataset.town = "wdtap";
+    el.style.setProperty("--wz", (46 + ang * 9) + "px");
+    el.innerHTML = "<span>" + WD_FACES[Math.floor(Math.random() * WD_FACES.length)] + "</span>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
+    var x0 = Math.random() < 0.5 ? -60 : innerWidth + 10; el.style.left = x0 + "px"; el.style.top = (90 + Math.random() * (innerHeight - 260)) + "px";
+    document.body.appendChild(el); WD.el = el; wdWalk();
+    WD.life = setTimeout(function () { if (WD.el === el && !el.classList.contains("hold")) wdLeave(); }, 45000);
+  }
+  function wdWalk() {
+    var el = WD.el; if (!el) return;
+    if (document.body.classList.contains("town-open")) { el.style.display = "none"; } else el.style.display = "";
+    if (!el.classList.contains("hold")) {
+      var ang = Math.min(5, wdState().anger || 0), dur = Math.max(700, 2200 - ang * 300);
+      el.style.transition = "left " + dur + "ms ease-in-out, top " + dur + "ms ease-in-out, transform .3s";
+      el.style.left = (16 + Math.random() * (innerWidth - 80)) + "px";
+      el.style.top = (80 + Math.random() * (innerHeight - 240)) + "px";
+      el.classList.toggle("flip", Math.random() < 0.5);
+      WD.mv = setTimeout(wdWalk, dur + 200 + Math.random() * 900);
+    } else WD.mv = setTimeout(wdWalk, 500);
+  }
+  function wdLeave() { var el = WD.el; if (!el) return; clearTimeout(WD.mv); clearTimeout(WD.life); el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); WD.el = null; wdSchedule(40000 + Math.random() * 50000); }
+  function wdBubble(text, cls) { var el = WD.el; if (!el) return; var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b); setTimeout(function () { b.remove(); }, 1800); }
+  function wdAsk() {
+    var el = WD.el, sh = document.getElementById("sheet"); if (!el || !sh) return;
+    el.classList.add("hold"); var S = wdState(), face = el.querySelector("span").textContent;
+    sh.onclick = null;
+    sh.innerHTML = '<div class="grab"></div><div class="wd-card"><div class="wd-face">' + face + "</div>" +
+      '<p class="wd-msg">텅장을 서성이는 악마를 만났습니다.<br>이 악마를 무찌르려면 <b>2,000원</b> 저축해야 합니다.<br>무찌르시겠습니까?</p>' +
+      ((S.anger || 0) ? '<p class="wd-sub">🔥 외면할수록 악마가 더 날뛰어요 (지금 ' + S.anger + "단계)</p>" : "") +
+      ((S.kills || 0) ? '<p class="wd-sub">지금까지 무찌른 악마 ' + S.kills + "마리 · " + (S.kills * 2000).toLocaleString("ko-KR") + "원 저축</p>" : "") +
+      '<div class="tw-btns"><button class="primary" data-town="wdfight">⚔️ 무찌르기</button><button class="ghost" data-town="wdignore">외면하기</button></div>' +
+      '<p class="wd-sub">무찌르기를 누르면 실제로 저축 통장(또는 저금통)에 2,000원을 넣어 주세요 · 진짜 저축 장부에 기록돼요</p></div>';
+    document.body.classList.add("sheet-open");
+  }
+  function wdFight() {
+    document.body.classList.remove("sheet-open");
+    var el = WD.el, S = wdState(); S.kills = (S.kills || 0) + 1; S.anger = Math.max(0, (S.anger || 0) - 1); wdSave(S);
+    try { if (typeof ledgerAdd === "function" && !BOOT.demo) ledgerAdd({ src: "devil", amt: 2000, desc: "텅장 악마 퇴치 저축", key: "devil-" + Date.now() }); } catch (e) {}
+    if (typeof toast === "function") toast("⚔️ 악마 퇴치! 2,000원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : " · 진짜 저축에 기록했어요"));
+    if (!el) return; clearTimeout(WD.mv); clearTimeout(WD.life);
+    wdBubble(["안 돼애애애!!", "으아악 내 텅장이…!", "저축이라니… 끄아악!"][Math.floor(Math.random() * 3)], "scream");
+    el.classList.add("die"); buzz([30, 40, 60]);
+    if (SND) { tone(880, 0.3, "sawtooth", 0.06, 0, 110); tone(1400, 0.1, "square", 0.05, 0.25); }
+    setTimeout(function () { el.remove(); }, 1500); WD.el = null; wdSchedule(60000 + Math.random() * 60000);
+  }
+  function wdIgnore() {
+    document.body.classList.remove("sheet-open");
+    var el = WD.el, S = wdState(); S.anger = Math.min(5, (S.anger || 0) + 1); wdSave(S);
+    if (!el) return; el.classList.remove("hold"); el.classList.add("happy");
+    el.style.setProperty("--wz", (46 + S.anger * 9) + "px");
+    var a = el.querySelector(".wd-ang"); if (!a) { a = document.createElement("i"); a.className = "wd-ang"; el.appendChild(a); } a.textContent = "🔥".repeat(Math.min(3, S.anger));
+    wdBubble(["꺄하하! 고마워~ 🎶", "역시 날 못 이기지? 히히", "오늘도 텅장 파티다~!"][Math.floor(Math.random() * 3)], "happy");
+    if (SND) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, 0.08, "triangle", 0.06, k * 0.06); });
+    setTimeout(function () { if (el) el.classList.remove("happy"); }, 1600);
+    clearTimeout(WD.mv); wdWalk();
+  }
+  try { if (typeof LEDGER_SRC !== "undefined") LEDGER_SRC.devil = "👹 악마 퇴치"; } catch (e) {}
+  wdSchedule(9000 + Math.random() * 12000);
 
   try { if (typeof st !== "undefined" && (st.tab === "challenge" || st.tab === "home") && typeof PARSED !== "undefined" && PARSED && typeof renderApp === "function") renderApp(); } catch (e) {}
 })();
