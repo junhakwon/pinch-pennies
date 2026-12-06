@@ -2413,7 +2413,7 @@ function ledgerTotal(src) { return ledgerLoad().entries.reduce(function (a, e) {
 function ledgerCard() {
   var L = ledgerLoad(), es = L.entries.filter(function (e) { return e.type === "deposit"; });
   var tot = ledgerTotal(), fl = es.filter(function (e) { return e.status === "flagged"; }).length;
-  if (!OPEN.ledger) return '<div class="card fold">' + foldHead("ledger", "💰 진짜 저축", "", tot ? short(tot) + "원 모았어요" : "직접 기록하기") + "</div>";
+  if (!OPEN.ledger) return '<div class="card fold">' + foldHead("ledger", "💰 진짜 저축", "", tot ? short(tot) + "원 모았어요" + (function () { var n0 = new Date(), mt = es.filter(function (e) { var d = new Date(e.ts); return d.getFullYear() === n0.getFullYear() && d.getMonth() === n0.getMonth(); }).reduce(function (a, e) { return a + e.amt; }, 0); return mt ? " · 이번 달 +" + short(mt) : ""; })() : "직접 기록하기") + "</div>";
   var h = '<div class="card fold open ledger">' + foldHead("ledger", "💰 진짜 저축", "", "접기") +
     '<button class="lg-add" data-act="ledgeradd">✍️ 저금 직접 기록하기</button><div class="lg-big">' + won(tot) + '</div><div class="sub" style="margin:0 0 10px">실제로 통장·저금통에 넣은 돈만 세요 · 게임 속 돈과는 따로예요</div><div class="lg-rows">';
   Object.keys(LEDGER_SRC).forEach(function (k) { var v = ledgerTotal(k); if (v) h += '<div class="lg-row"><span>' + LEDGER_SRC[k] + "</span><b>" + won(v) + "</b></div>"; });
@@ -3329,8 +3329,9 @@ function viewAnalysis() {
   var ins = [];
   // 요약은 생활비 기준 (고정비는 미리 정한 돈이라 빼요)
   var vlist = s.entries.filter(function (e) { return !(e.fx >= 0 && !e.varAmt); }), vcat = {};
-  vlist.forEach(function (e) { vcat[e.cat] = (vcat[e.cat] || 0) + e.amount; });
-  var vtot = vlist.reduce(function (a, e) { return a + e.amount; }, 0);
+  function vAmt(e) { return e.fx >= 0 ? (e.varAmt || 0) : e.amount; }
+  vlist.forEach(function (e) { vcat[e.cat] = (vcat[e.cat] || 0) + vAmt(e); });
+  var vtot = vlist.reduce(function (a, e) { return a + vAmt(e); }, 0);
   var vcats = Object.keys(vcat).map(function (k) { return { name: k, amount: vcat[k] }; }).sort(function (a, b) { return b.amount - a.amount; });
   var vsorted = vlist.slice().sort(function (a, b) { return b.amount - a.amount; });
   // ① 예측: 이 속도면 월말 생활비

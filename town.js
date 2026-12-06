@@ -303,17 +303,18 @@
   var TIERS = [
     { n: "🌱 새싹", r: 0, d: "악마가 덜 영리하고, 연합을 늦게 해요" },
     { n: "🐣 견습", r: 2, d: "악마 판단력이 조금씩 올라가요" },
-    { n: "🔨 숙련", r: 4, d: "악마가 경매·흥정에서 깐깐해져요 · 🐐 등장률 12%" },
-    { n: "⚔️ 고수", r: 7, d: "악마가 처음부터 땅 1곳씩 갖고 시작해요 · 🐐 16%" },
-    { n: "👑 달인", r: 10, d: "악마 땅 이용료 +10% · 🐐 22%" },
-    { n: "🐉 전설", r: 14, d: "🐐 마스터마인드가 반드시 등장해요" },
-    { n: "🌋 신화", r: 18, d: "악마 땅 이용료 +15% · 악마마다 땅 2곳 · 처음부터 악마 연합 · 🐐 반드시" },
-    { n: "🌌 초월", r: 24, d: "악마 땅 이용료 +20% · 악마마다 땅 2곳 · 처음부터 연합 · 🐐 반드시" }
+    { n: "🔨 숙련", r: 4, d: "악마 실력 60%↑ · 악마 땅 이용료 +5% · 악마마다 땅 1곳 · 🐐 25%" },
+    { n: "⚔️ 고수", r: 7, d: "악마 실력 75%↑ · 이용료 +10% · 땅 1곳 · 🐐 35%" },
+    { n: "👑 달인", r: 10, d: "악마 실력 100% · 이용료 +15% · 땅 2곳 · 처음부터 악마 연합 · 🐐 50%" },
+    { n: "🐉 전설", r: 14, d: "이용료 +20% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
+    { n: "🌋 신화", r: 18, d: "이용료 +25% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
+    { n: "🌌 초월", r: 24, d: "이용료 +30% · 땅 3곳 · 처음부터 연합 · 🐐 반드시" }
   ];
   function ratingOf(o) { return Math.max(0, (o && o.wins || 0) - 0.5 * (o && o.losses || 0)); }
   function tierOf(o) { var r = ratingOf(o), t = 0; TIERS.forEach(function (x, k) { if (r >= x.r) t = k; }); return t; }
   function skillFor(wins, losses) { return Math.min(1, Math.max(0, ratingOf({ wins: wins, losses: losses }) / 8)); }   // 8점이면 악마 실력 100%
-  function skill() { return G && G.skill != null ? G.skill : skillFor(G && G.wins); }
+  var TIER_SKILL_MIN = [0, 0, 0.6, 0.75, 1, 1, 1, 1];   // 🔨 숙련부터 악마 실력 하한선
+  function skill() { var b = G && G.skill != null ? G.skill : skillFor(G && G.wins); return Math.max(b, TIER_SKILL_MIN[Math.min(7, (G && G.tier) || 0)] || 0); }
   var LV_TITLES = ["텅장 수습생", "할부 인턴", "리볼빙 마스터", "영끌 대마왕", "무이자의 노예", "포인트 거지", "월급 로그아웃", "적금 깨기 장인", "카드 한도 탐험가", "현금서비스 VIP",
     "마이너스 통장 귀족", "존버 실패러", "떡상 망상가", "택배 상자 수집가", "배달비 기부천사", "스벅 도장깨기", "구독료 수집가", "통장 스쳐 가는 자", "물타기 장인", "신용점수 파괴자", "한정판 노예", "코인 물린 자"];
   function lvTitle() { return G && G.lvT ? G.lvT : ""; }
@@ -325,7 +326,7 @@
     var lvT = LV_TITLES[Math.floor(Math.random() * LV_TITLES.length)];
     var face = DEVIL_FACES.slice().sort(function () { return Math.random() - 0.5; });
     var usedN = [], picks = DEVILS.filter(function (d) { return !d.rare; }).sort(function () { return Math.random() - 0.5; }).slice(0, nd);
-    var mmP = [MM_CHANCE, MM_CHANCE, 0.12, 0.16, 0.22, 1, 1, 1][Math.min(7, tier)];
+    var mmP = [MM_CHANCE, MM_CHANCE, 0.25, 0.35, 0.5, 1, 1, 1][Math.min(7, tier)];
     if (Math.random() < mmP) picks[picks.length - 1] = DEVILS.filter(function (d) { return d.id === "mm"; })[0];
     picks.forEach(function (d, k) {
       var n = d.rare ? d.n : devilName(d.id, usedN); usedN.push(n);
@@ -528,7 +529,7 @@
     var r = (o.lv ? t.p * HOTEL_RENT : t.p * 0.15 * (groupFull(t.g, o.by) ? MONO_MUL : 1)) * infl();
     r *= ((todayEvent().rentMul || {})[t.g] || 1) * (G.mode === "quick" ? 1.5 : 1) * mkt(t.g);
     if (o.lv && tod() === "night") r *= 1.1;
-    if (o.by > 0 && (G.tier || 0) >= 4) r *= [1, 1, 1, 1, 1.1, 1.1, 1.15, 1.2][Math.min(7, G.tier || 0)];
+    if (o.by > 0 && (G.tier || 0) >= 2) r *= [1, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3][Math.min(7, G.tier || 0)];
     if (rule("rent15")) r *= 1.5; if (rule("myrent") && o.by === 0) r *= 1.3;   // 👑 달인부터: 악마 땅 이용료 +10%   // 🌙 밤엔 호텔 야간 할증 10%
     return Math.round(r / 100) * 100;
   }
@@ -3543,12 +3544,12 @@
   function startGame(nd) {
     var prev = G;
     G = fresh(prev, nd, prev && prev.mode);
-    if ((G.tier || 0) >= 3) {   // ⚔️ 고수부터: 악마마다 빈 땅 1곳씩 들고 시작
+    if ((G.tier || 0) >= 2) {   // 🔨 숙련부터: 악마마다 빈 땅을 들고 시작
       var freeT = TILES.map(function (t, i) { return i; }).filter(function (i) { return TILES[i].t === "p"; }).sort(function () { return Math.random() - 0.5; });
-      var per = (G.tier || 0) >= 6 ? 2 : 1;   // 🌋 신화부터: 2곳씩
+      var per = (G.tier || 0) >= 7 ? 3 : (G.tier || 0) >= 4 ? 2 : 1;   // 👑 달인부터 2곳, 🌌 초월은 3곳
       for (var rep2 = 0; rep2 < per; rep2++) G.pl.forEach(function (P, k) { if (!k) return; var i = freeT.filter(function (x) { return !G.own[x]; })[0]; if (i != null) G.own[i] = { by: k, lv: 0, pay: TILES[i].p }; });
     }
-    if ((G.tier || 0) >= 6 && devilsAlive().length >= 2) { formAlliance(true); }   // 🌋 신화부터: 처음부터 악마 연합
+    if ((G.tier || 0) >= 4 && devilsAlive().length >= 2) { formAlliance(true); }   // 👑 달인부터: 처음부터 악마 연합
     G.setup = false; if (FEE_GID) { G.gid = FEE_GID; FEE_GID = ""; }
     if (prev && prev.games === 0) G.games = 1;
     G.needOrder = true;
