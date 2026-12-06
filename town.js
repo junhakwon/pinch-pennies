@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v186"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v187"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -2762,7 +2762,14 @@
         return '<div class="sh' + (a[x[0]] ? " on" : "") + '" data-tip="' + esc(x[2] + " · " + x[3] + (a[x[0]] ? " · 달성 " + a[x[0]] : "")) + '"><span>' + x[1] + "</span><small>" + x[2] + "</small></div>";
       }).join("") + '</div><button class="dexbtn" data-town="dex">📰 뉴스 도감 · ' + Object.keys(dexGet()).length + " / " + (DISASTERS.length + BOOMS.length) + " 모음</button>" + '<button class="dexbtn hallb" data-town="hall">🏛️ 명예의 전당 · ' + hallGet().length + "판 기록</button></div>";
   }
+  // 🎯 보드 가운데 내용이 넘쳐도 굴리기 버튼은 항상 보이게 살짝 스크롤해요
+  function keepRollVisible() {
+    var c = document.querySelector(".tw-center"), b = c && c.querySelector('[data-town="roll"],[data-town="autooff"]'); if (!b) return;
+    var cr = c.getBoundingClientRect(), br = b.getBoundingClientRect();
+    if (br.bottom > cr.bottom - 4 || br.top < cr.top) c.scrollTop += br.bottom - cr.bottom + 8;
+  }
   function draw() {
+    requestAnimationFrame(keepRollVisible);
     var root = document.getElementById("twbody");
     if (!root || !open) return;
     var tw0 = document.getElementById("town"); if (tw0 && tw0.dataset.tod !== tod()) tw0.dataset.tod = tod();
@@ -2806,11 +2813,13 @@
     var up = pts.length > 1 && pts[pts.length - 1] >= pts[0];
     var power = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0 && !mortOf(i); }).reduce(function (a, i) { return a + rent(+i); }, 0);
     setTimeout(function () { nwMilestone(now); }, 50);
-    return '<div class="nwhud"><div><small>💎 내 순자산</small><b>' + short(now) + '원</b>' + ((G.inStreak || 0) >= 2 ? '<small class="pw strk">🔥 수입 ' + G.inStreak + "라운드 연속" + (STREAK_BONUS[G.inStreak + 1] ? " · 다음 라운드 보너스 +" + short(STREAK_BONUS[G.inStreak + 1]) : "") + "</small>" : "") +
-      (SIMPLE() ? "" : potHint()) +
-      (!SIMPLE() && (power || (G.gs || {}).rin) ? '<small class="pw">' + (power ? "⚡ 임대 파워 " + short(power) + "원" : "") + ((G.gs || {}).rin ? (power ? " · " : "") + "🪙 누적 수입 " + short(G.gs.rin) + "원" : "") + "</small>" : "") + "</div>" +
-      (d ? '<em class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "▲ +" : "▼ −") + short(Math.abs(d)) + "</em>" : "<em>지난 라운드 그대로</em>") +
-      (line ? '<svg viewBox="0 0 ' + W + " " + H + '" class="spark" preserveAspectRatio="none"><polyline points="' + line + '" fill="none" stroke="' + (up ? "#12a150" : "#e0453a") + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>' : "") + "</div>";
+    // 한 줄만: 🔥 연속 수입 > 🐷 저금통 > ⚡ 임대 파워 (보드 가운데가 넘쳐서 굴리기 버튼이 가려지지 않게)
+    var extra = (G.inStreak || 0) >= 2 ? '<small class="pw strk nwx">🔥 수입 ' + G.inStreak + "라운드 연속" + (STREAK_BONUS[G.inStreak + 1] ? " · 다음 +" + short(STREAK_BONUS[G.inStreak + 1]) : "") + "</small>"
+      : !SIMPLE() && potHint() ? potHint()
+      : !SIMPLE() && power ? '<small class="pw nwx">⚡ 임대 파워 ' + short(power) + "원" + ((G.gs || {}).rin ? " · 🪙 누적 " + short(G.gs.rin) + "원" : "") + "</small>" : "";
+    return '<div class="nwhud"><div class="nwm"><small>💎 내 순자산</small><b>' + short(now) + '원</b></div><div class="nwr">' +
+      (d ? '<em class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "▲ +" : "▼ −") + short(Math.abs(d)) + "</em>" : "") +
+      (line ? '<svg viewBox="0 0 ' + W + " " + H + '" class="spark" preserveAspectRatio="none"><polyline points="' + line + '" fill="none" stroke="' + (up ? "#12a150" : "#e0453a") + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>' : "") + "</div>" + extra + "</div>";
   }
   function paydayFx() {
     setTimeout(function () { flyCoins(document.querySelector('[data-town-tile="0"]'), chipOf(0), 6, "💵"); }, 150);
@@ -2835,7 +2844,7 @@
     var pot = G.pot || 0; if (pot < 10000) return "";
     var rest = TILES.map(function (t, i) { return t.t === "rest" ? i : -1; }).filter(function (i) { return i >= 0; })[0];
     var dist = (rest - me().pos + N) % N, ways = [0, 0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1][dist] || 0;
-    return '<small class="pw pot">🐷 저금통 ' + short(pot) + "원 · 한강공원까지 " + dist + "칸" + (ways ? " · 다음에 걸릴 확률 <b>" + Math.round(ways / 36 * 100) + "%</b>" : "") + "</small>";
+    return '<small class="pw pot nwx">🐷 저금통 ' + short(pot) + "원 · 한강공원 " + dist + "칸" + (ways ? " · 확률 <b>" + Math.round(ways / 36 * 100) + "%</b>" : "") + "</small>";
   }
   function chipOf(k) { return document.querySelectorAll(".tw-pl .pl")[k]; }
   function flyCoins(fromEl, toEl, n, emoji) {
@@ -4068,6 +4077,8 @@
     ".aucfee{background:#fff6d6;color:#6b4e00;border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:700;text-align:center;margin:6px 0}",
     "#town .tw-board{max-width:min(100%,max(480px,calc((100dvh - 150px) * .7)));width:100%}",
     "#town{padding-left:4px;padding-right:4px}",
+    ".nwhud{flex-wrap:wrap;column-gap:8px;row-gap:1px;padding:6px 10px}.nwhud .nwm{flex:1;min-width:0}.nwhud .nwm b{display:block;line-height:1.15}.nwhud .nwr{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;width:82px;flex:none}.nwhud .nwr .spark{width:82px;height:20px;flex:none;min-width:0}.nwhud .nwx{flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:0}",
+    ".tw-center{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tw-center::-webkit-scrollbar{display:none}",
     ".wd-say{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:normal;width:max-content;max-width:min(210px,70vw);text-align:center;line-height:1.35;font-style:normal;font-size:13px;font-weight:900;background:#fff;color:#1d2433;border-radius:12px;padding:5px 10px;box-shadow:0 4px 12px rgba(0,0,0,.25);animation:envb .4s}.wd-say.scream{background:#e0453a;color:#fff}.wd-say.happy{background:#ffd54a}",
     ".wd-card{text-align:center;padding:4px 4px 8px}.wd-face{font-size:64px;animation:wdbob .6s ease-in-out infinite alternate}.wd-msg{font-size:16px;line-height:1.6;margin:8px 0 6px;word-break:keep-all}.wd-sub{font-size:12px;color:var(--text2);margin:4px 0;word-break:keep-all}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:start center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
