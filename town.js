@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v187"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v188"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1538,7 +1538,7 @@
     el.className = "nt " + (n[0] > 0 ? "in" : "out");
     el.innerHTML = '<span class="ni">' + (n[0] > 0 ? "💰" : "💸") + '</span><span class="nb2"><b>' + (n[0] > 0 ? "+ " : "- ") + num(Math.abs(n[0])) + "원</b><small>" + esc(n[1]) + "</small></span>";
     box.appendChild(el);
-    while (box.children.length > 2) box.removeChild(box.firstChild);   // 최대 2장만
+    while (box.children.length > 1) box.removeChild(box.firstChild);   // 한 장만 (위쪽 정보를 가리지 않게)
     LAST_NT = { el: el, v: n[0], n: 1, first: n[1], t: Date.now() };
     LAST_NT.k = setTimeout(function () { ntBye(el); }, 2400);
     setTimeout(function () { NOTI.shift(); showNoti(); }, reduced() ? 400 : 600);
@@ -1963,7 +1963,7 @@
 
   async function turn() {
     if (busy || G.over || G.setup) return;
-    if (G.needOrder) { await orderCeremony(); return; }
+    if (G.needOrder) { await orderCeremony(); autoNext(); return; }
     var opening = !!G.openSeq;
     if (!opening && rollsLeft() <= 0) { toast("주사위가 없어요 · 1시간마다 🎲 10개씩 충전돼요"); return; }
     var tw = document.getElementById("town"); if (tw && tw.scrollTop > 60) tw.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
@@ -2074,6 +2074,14 @@
     setTimeout(function () { if (AUTO && !busy) turn(); }, FAST ? 150 : 450);
   }
   function setAuto(on) { AUTO = on; draw(); }
+  // 🐕 자동 굴리기 감시견: 자동이 켜져 있는데 아무 창도 없이 멈춰 있으면 다시 굴려요 (어떤 경로로 멈춰도 복구)
+  var AUTO_IDLE = 0;
+  setInterval(function () {
+    if (!open || !AUTO || busy || !G || G.over || G.setup || document.hidden) { AUTO_IDLE = 0; return; }
+    var fsx = (document.getElementById("twfs") || {}).className, blocked = fsx || document.body.classList.contains("sheet-open") || document.getElementById("twq") || document.querySelector("#twnews.on") || waitPick._r;
+    if (blocked) { AUTO_IDLE = 0; return; }
+    if (++AUTO_IDLE >= 3) { AUTO_IDLE = 0; turn(); }
+  }, 1000);
 
   async function rollAnim() {
     var F = "⚀⚁⚂⚃⚄⚅", v = rollTwo(), el;
@@ -2177,14 +2185,14 @@
     // 🎯 독점 임박: 이 땅만 있으면 누군가 독점이 돼요 (내 기회면 초록, 악마 위협이면 빨강)
     var near = t.t === "p" && !G.setup ? nearMono(i) : null;
     if (near) { cls += near.k === 0 ? " nearme" : " neardv"; style += ";--nc:" + G.pl[near.k].c; }
-    var nearBadge = near ? '<i class="nearb">' + (near.k === 0 ? "🎯 독점!" : "⚠️ " + G.pl[near.k].e) + "</i>" : "";
+    // 🏷️ 칸 하나엔 배지 하나만 (겹쳐서 이름·금액을 가리지 않게): 저당 > 인수 대기 > 재해/호재 > 독점 임박 > 부도 매물
+    var dz = t.g && disOn(t.g);
+    var badge = t.t !== "p" ? "" : mg ? '<i class="tbg mort">🔒</i>' : cl ? '<i class="tbg cl">⏳</i>' : dz ? '<i class="tbg' + (dz.kind === "good" ? " gd" : " bad") + '">' + dz.e + "</i>"
+      : near ? '<i class="tbg' + (near.k === 0 ? " me" : " dv") + '">' + (near.k === 0 ? "🎯" : "⚠️") + "</i>" : !o && G.sale && G.sale[i] ? '<i class="tbg sale">🏷️</i>' : "";
     var body = t.t === "p"
-      ? '<div class="th">' + (full ? "★" : "") + t.n + (mkt(t.g) >= 1.05 ? '<i class="mk up">▲</i>' : mkt(t.g) <= 0.95 ? '<i class="mk dn">▼</i>' : "") + '</div><div class="tbd">' + (owner ? '<span class="ol">' + owner.e + (o.by === 0 ? "내 땅" : owner.n) + "</span>" : "") +
+      ? '<div class="th">' + (full ? "★" : "") + t.n + (mkt(t.g) >= 1.05 ? '<i class="mk up">▲</i>' : mkt(t.g) <= 0.95 ? '<i class="mk dn">▼</i>' : "") + '</div><div class="tbd">' + (owner ? '<span class="ol">' + (o.by === 0 ? "🐷 내 땅" : owner.e) + "</span>" : "") +
         '<span class="tp">' + (o && o.lv ? '<i class="lvc htl" aria-label="' + bldName(t.g) + '">' + hotelSVG(t.g) + "</i>" : "") + (o ? short(rent(i)) : G.sale && G.sale[i] ? short(G.sale[i].price) : short(price(i))) + "</span></div>" +
-        nearBadge +
-        (!o && G.sale && G.sale[i] ? '<i class="salebadge">🏷️' + (G.sale[i].lv ? "🏨" : "") + "</i>" : "") +
-        (mg ? '<i class="mortb" title="저당">🔒' + G.pl[mg.l].e + "</i>" : cl ? '<i class="mortb cl" title="인수 대기">⏳' + G.pl[cl.by].e + "</i>" : "") +
-        (disOn(t.g) ? '<i class="dmg' + (disOn(t.g).kind === "good" ? " gd" : "") + '">' + disOn(t.g).e + "<b>" + disOn(t.g).left + "</b></i>" : "")
+        badge
       : '<span class="te">' + t.e + '</span><span class="tn">' + (t.s || t.n) + "</span>" + (t.t === "rest" && G.pot ? '<i class="potb' + (G.pot >= 50000 ? " big" : "") + '">🐷' + short(G.pot) + "</i>" : "");
     var here = G.setup ? [] : G.pl.filter(function (x, k) { return k > 0 && !x.out && x.pos === i; });
     var toks = here.length ? '<div class="tks">' + here.map(function (x) { return '<span class="tok" style="--pc:' + x.c + '">' + x.e + "</span>"; }).join("") + "</div>" : "";
@@ -4079,6 +4087,12 @@
     "#town{padding-left:4px;padding-right:4px}",
     ".nwhud{flex-wrap:wrap;column-gap:8px;row-gap:1px;padding:6px 10px}.nwhud .nwm{flex:1;min-width:0}.nwhud .nwm b{display:block;line-height:1.15}.nwhud .nwr{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;width:82px;flex:none}.nwhud .nwr .spark{width:82px;height:20px;flex:none;min-width:0}.nwhud .nwx{flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:0}",
     ".tw-center{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tw-center::-webkit-scrollbar{display:none}",
+    ".tw-t .tbg{position:absolute;top:-5px;right:-4px;z-index:6;font-style:normal;font-size:10px;line-height:1;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #c9cfdc,0 1px 3px rgba(0,0,0,.3);pointer-events:none}",
+    ".tw-t .tbg.me{box-shadow:0 0 0 2px #18a058,0 1px 3px rgba(0,0,0,.3)}.tw-t .tbg.dv,.tw-t .tbg.bad{box-shadow:0 0 0 2px #e0453a,0 1px 3px rgba(0,0,0,.3)}.tw-t .tbg.gd{box-shadow:0 0 0 2px #12a150,0 1px 3px rgba(0,0,0,.3)}.tw-t .tbg.mort{box-shadow:0 0 0 2px #3c5a8a}.tw-t .tbg.cl,.tw-t .tbg.sale{box-shadow:0 0 0 2px #ff8a00}",
+    ".tw-t.owned .ol{font-size:clamp(9px,2.6vw,12px)}",
+    ".tw-t.owned.theirs .ol{font-size:clamp(10px,3vw,14px);background:rgba(255,255,255,.92);border-radius:50%;width:1.55em;height:1.55em;display:grid;place-items:center;opacity:1;flex:none;box-shadow:0 1px 2px rgba(0,0,0,.3)}",
+    "#twnoti .nt{padding:5px 12px;border-radius:999px}#twnoti .nt .ni{font-size:16px}#twnoti .nt b{font-size:15px}#twnoti .nt .nb2{display:flex;align-items:baseline;gap:8px}#twnoti .nt small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".tw-t:has(.tbg){overflow:visible;z-index:3}.tw-t:has(.tbg) .th{border-radius:8px 8px 0 0;overflow:hidden}.tw-t:has(.tbg) .tbd{border-radius:0 0 6px 6px}",
     ".wd-say{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:normal;width:max-content;max-width:min(210px,70vw);text-align:center;line-height:1.35;font-style:normal;font-size:13px;font-weight:900;background:#fff;color:#1d2433;border-radius:12px;padding:5px 10px;box-shadow:0 4px 12px rgba(0,0,0,.25);animation:envb .4s}.wd-say.scream{background:#e0453a;color:#fff}.wd-say.happy{background:#ffd54a}",
     ".wd-card{text-align:center;padding:4px 4px 8px}.wd-face{font-size:64px;animation:wdbob .6s ease-in-out infinite alternate}.wd-msg{font-size:16px;line-height:1.6;margin:8px 0 6px;word-break:keep-all}.wd-sub{font-size:12px;color:var(--text2);margin:4px 0;word-break:keep-all}",
     "#twres{position:fixed;inset:0;z-index:66;display:none;place-items:start center;background:rgba(5,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
