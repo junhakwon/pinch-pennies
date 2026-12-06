@@ -306,11 +306,13 @@
     { n: "🔨 숙련", r: 4, d: "악마가 경매·흥정에서 깐깐해져요 · 🐐 등장률 12%" },
     { n: "⚔️ 고수", r: 7, d: "악마가 처음부터 땅 1곳씩 갖고 시작해요 · 🐐 16%" },
     { n: "👑 달인", r: 10, d: "악마 땅 이용료 +10% · 🐐 22%" },
-    { n: "🐉 전설", r: 14, d: "🐐 마스터마인드가 반드시 등장해요" }
+    { n: "🐉 전설", r: 14, d: "🐐 마스터마인드가 반드시 등장해요" },
+    { n: "🌋 신화", r: 18, d: "악마 땅 이용료 +15% · 악마마다 땅 2곳 · 처음부터 악마 연합 · 🐐 반드시" },
+    { n: "🌌 초월", r: 24, d: "악마 땅 이용료 +20% · 악마마다 땅 2곳 · 처음부터 연합 · 🐐 반드시" }
   ];
   function ratingOf(o) { return Math.max(0, (o && o.wins || 0) - 0.5 * (o && o.losses || 0)); }
   function tierOf(o) { var r = ratingOf(o), t = 0; TIERS.forEach(function (x, k) { if (r >= x.r) t = k; }); return t; }
-  function skillFor(wins, losses) { return Math.min(1, Math.max(0, ratingOf({ wins: wins, losses: losses }) / 12)); }
+  function skillFor(wins, losses) { return Math.min(1, Math.max(0, ratingOf({ wins: wins, losses: losses }) / 8)); }   // 8점이면 악마 실력 100%
   function skill() { return G && G.skill != null ? G.skill : skillFor(G && G.wins); }
   var LV_TITLES = ["텅장 수습생", "할부 인턴", "리볼빙 마스터", "영끌 대마왕", "무이자의 노예", "포인트 거지", "월급 로그아웃", "적금 깨기 장인", "카드 한도 탐험가", "현금서비스 VIP",
     "마이너스 통장 귀족", "존버 실패러", "떡상 망상가", "택배 상자 수집가", "배달비 기부천사", "스벅 도장깨기", "구독료 수집가", "통장 스쳐 가는 자", "물타기 장인", "신용점수 파괴자", "한정판 노예", "코인 물린 자"];
@@ -323,7 +325,7 @@
     var lvT = LV_TITLES[Math.floor(Math.random() * LV_TITLES.length)];
     var face = DEVIL_FACES.slice().sort(function () { return Math.random() - 0.5; });
     var usedN = [], picks = DEVILS.filter(function (d) { return !d.rare; }).sort(function () { return Math.random() - 0.5; }).slice(0, nd);
-    var mmP = [MM_CHANCE, MM_CHANCE, 0.12, 0.16, 0.22, 1][tier];
+    var mmP = [MM_CHANCE, MM_CHANCE, 0.12, 0.16, 0.22, 1, 1, 1][Math.min(7, tier)];
     if (Math.random() < mmP) picks[picks.length - 1] = DEVILS.filter(function (d) { return d.id === "mm"; })[0];
     picks.forEach(function (d, k) {
       var n = d.rare ? d.n : devilName(d.id, usedN); usedN.push(n);
@@ -526,7 +528,7 @@
     var r = (o.lv ? t.p * HOTEL_RENT : t.p * 0.15 * (groupFull(t.g, o.by) ? MONO_MUL : 1)) * infl();
     r *= ((todayEvent().rentMul || {})[t.g] || 1) * (G.mode === "quick" ? 1.5 : 1) * mkt(t.g);
     if (o.lv && tod() === "night") r *= 1.1;
-    if (o.by > 0 && (G.tier || 0) >= 4) r *= 1.1;
+    if (o.by > 0 && (G.tier || 0) >= 4) r *= [1, 1, 1, 1, 1.1, 1.1, 1.15, 1.2][Math.min(7, G.tier || 0)];
     if (rule("rent15")) r *= 1.5; if (rule("myrent") && o.by === 0) r *= 1.3;   // 👑 달인부터: 악마 땅 이용료 +10%   // 🌙 밤엔 호텔 야간 할증 10%
     return Math.round(r / 100) * 100;
   }
@@ -3543,8 +3545,11 @@
     G = fresh(prev, nd, prev && prev.mode);
     if ((G.tier || 0) >= 3) {   // ⚔️ 고수부터: 악마마다 빈 땅 1곳씩 들고 시작
       var freeT = TILES.map(function (t, i) { return i; }).filter(function (i) { return TILES[i].t === "p"; }).sort(function () { return Math.random() - 0.5; });
-      G.pl.forEach(function (P, k) { if (!k) return; var i = freeT.filter(function (x) { return !G.own[x]; })[0]; if (i != null) G.own[i] = { by: k, lv: 0, pay: TILES[i].p }; });
-    } G.setup = false; if (FEE_GID) { G.gid = FEE_GID; FEE_GID = ""; }
+      var per = (G.tier || 0) >= 6 ? 2 : 1;   // 🌋 신화부터: 2곳씩
+      for (var rep2 = 0; rep2 < per; rep2++) G.pl.forEach(function (P, k) { if (!k) return; var i = freeT.filter(function (x) { return !G.own[x]; })[0]; if (i != null) G.own[i] = { by: k, lv: 0, pay: TILES[i].p }; });
+    }
+    if ((G.tier || 0) >= 6 && devilsAlive().length >= 2) { formAlliance(true); }   // 🌋 신화부터: 처음부터 악마 연합
+    G.setup = false; if (FEE_GID) { G.gid = FEE_GID; FEE_GID = ""; }
     if (prev && prev.games === 0) G.games = 1;
     G.needOrder = true;
     applyRival();
@@ -3582,7 +3587,7 @@
     var b = ev.target.closest && ev.target.closest("[data-town]");
     if (!b) return;
     var a = b.getAttribute("data-town");
-    if (a === "wdtap") { ev.stopPropagation(); wdAsk(); return; }
+    if (a === "wdtap") { ev.stopPropagation(); if (WD.dodge > 0) { wdDodge(); return; } wdAsk(); return; }
     if (a === "wdfight") { ev.stopPropagation(); wdFight(); return; }
     if (a === "wdignore") { ev.stopPropagation(); wdIgnore(); return; }
     ev.stopPropagation();
@@ -4094,6 +4099,8 @@
     ".lastpaperbtn{display:block;width:100%;margin:8px 0 2px;min-height:40px;border:1.5px solid #1d2a22;border-radius:12px;background:#f6f0e1;color:#1d1a14;font-weight:800;font-size:13.5px;font-family:'Nanum Myeongjo','AppleMyungjo',serif}",
     ".wander{position:fixed;z-index:25;width:var(--wz,46px);height:var(--wz,46px);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}",
     ".wander span{display:block;font-size:calc(var(--wz,46px) * .85);line-height:1;animation:wdbob .6s ease-in-out infinite alternate}.wander.flip span{transform:scaleX(-1)}@keyframes wdbob{to{translate:0 -6px}}",
+    ".wander .wd-name{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;white-space:nowrap;font-size:10px;font-weight:800;color:#fff;background:rgba(25,31,40,.78);padding:1px 6px;border-radius:8px;pointer-events:none}",
+    ".wander.dodge span{animation:wddodge .45s ease-out}@keyframes wddodge{0%{rotate:0deg;scale:1}30%{rotate:-25deg;scale:1.25}60%{rotate:15deg}100%{rotate:0deg;scale:1}}",
     ".wander.happy span{animation:wdjoy .25s ease-in-out infinite alternate}@keyframes wdjoy{from{rotate:-12deg;translate:0 0}to{rotate:12deg;translate:0 -10px}}",
     ".wander.die{transition:none!important;animation:wddie 1.4s ease-in forwards}@keyframes wddie{0%{transform:none}20%{transform:translateX(-6px) rotate(-10deg)}40%{transform:translateX(6px) rotate(10deg)}100%{transform:scale(.1) rotate(720deg);opacity:0}}",
     ".wd-ang{position:absolute;right:-10px;top:-12px;font-style:normal;font-size:12px}",
@@ -4342,15 +4349,38 @@
   function wdSave(o) { try { LS.set("pp-wander", JSON.stringify(o)); } catch (e) {} }
   function wdBusy() { var c = document.body.classList; return c.contains("town-open") || c.contains("sheet-open") || document.hidden || !document.getElementById("app"); }
   function wdSchedule(ms) { clearTimeout(WD.t); WD.t = setTimeout(wdSpawn, ms); }
+  // 최근 티끌 타운 판의 악마를 데려와요. 판이 없으면 티끌 타운 악마 이름 중에서.
+  function wdWho() {
+    var g = null; try { g = load(); } catch (e) { g = null; }
+    var list = g && g.pl && !g.setup ? g.pl.slice(1).filter(function (p) { return p && p.n; }) : [];
+    if (list.length && Math.random() < 0.85) {
+      var p = list[Math.floor(Math.random() * list.length)], d = devilDef(p) || {};
+      var ctx = g.over ? (p.out ? "out" : "won") : p.out ? "out" : "live";
+      return { n: p.n, e: p.mm ? "🐐" : p.e || WD_FACES[0], id: p.id, tag: d.tag || "", talk: d.talk || [], ctx: ctx, mm: !!p.mm };
+    }
+    var pool = DEVILS.filter(function (d) { return !d.rare; }), d2 = pool[Math.floor(Math.random() * pool.length)];
+    return { n: devilName(d2.id, []), e: WD_FACES[Math.floor(Math.random() * WD_FACES.length)], id: d2.id, tag: d2.tag || "", talk: d2.talk || [], ctx: "stray", mm: false };
+  }
+  var WD_INTRO = {
+    live: ["판 몰래 빠져나왔지~ 여기 통장 열려 있네? 😈", "티끌 타운은 잠깐 쉬고, 네 통장 구경 왔어!", "게임 중인데 배고파서 나왔어. 떡볶이 사 줘~"],
+    out: ["지난 판엔 파산했지만… 네 통장으로 재기한다! 💸", "파산했다고 끝난 줄 알았지? 다시 왔다!", "복수하러 왔어. 이번엔 진짜 통장이다!"],
+    won: ["지난 판 이긴 기념으로 한턱 쏴~ 네 돈으로! 🏆", "챔피언 행차요~ 통장 좀 털어 볼까?", "이긴 사람은 쓸 권리가 있지! 크크"],
+    stray: ["티끌 타운에서 소문 듣고 왔어~ 통장이 두둑하다며?", "여기가 그 짠돌이 통장이야? 헤헤", "구경만 할게~ 진짜야~ (아님)"]
+  };
+  var WD_DODGE = ["에이씨!", "아 왜!!", "어딜 만져!", "놓쳤지롱~ 😝", "못 잡지?!", "아 깜짝이야!!", "건드리지 마!!", "쳇, 아슬아슬했다!"];
   function wdSpawn() {
     if (WD.el) return;
     if (wdBusy()) { wdSchedule(8000); return; }
     var S = wdState(), ang = Math.min(5, S.anger || 0), el = document.createElement("button");
     el.className = "wander"; el.setAttribute("aria-label", "텅장을 서성이는 악마"); el.dataset.town = "wdtap";
     el.style.setProperty("--wz", (46 + ang * 9) + "px");
-    el.innerHTML = "<span>" + WD_FACES[Math.floor(Math.random() * WD_FACES.length)] + "</span>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
+    var who = wdWho(); WD.who = who;
+    WD.dodge = who.mm ? 2 : Math.random() < 0.2 ? 2 : Math.random() < 0.5 ? 1 : 0;   // 🐐는 항상 두 번, 나머지는 20% 두 번 · 40% 한 번
+    el.setAttribute("aria-label", "텅장을 서성이는 악마 " + who.n);
+    el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + "</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
     var x0 = Math.random() < 0.5 ? -60 : innerWidth + 10; el.style.left = x0 + "px"; el.style.top = (90 + Math.random() * (innerHeight - 260)) + "px";
-    document.body.appendChild(el); WD.el = el; wdWalk(); WD.tk = setTimeout(wdTalk, 2500 + Math.random() * 2500);
+    document.body.appendChild(el); WD.el = el; wdWalk(); WD.tk = setTimeout(wdTalk, 4200 + Math.random() * 2500);
+    setTimeout(function () { if (WD.el === el && !wdBusy()) { var pl0 = WD_INTRO[who.ctx] || WD_INTRO.stray; wdBubble("나 " + who.n + "! " + pl0[Math.floor(Math.random() * pl0.length)], "", 3400); } }, 1400);
     WD.life = setTimeout(function () { if (WD.el === el && !el.classList.contains("hold")) wdLeave(); }, 45000);
   }
   function wdWalk() {
@@ -4373,17 +4403,28 @@
     clearTimeout(WD.tk); var el = WD.el; if (!el) return;
     var ang = Math.min(5, wdState().anger || 0);
     if (!el.classList.contains("hold") && !el.classList.contains("die") && !wdBusy()) {
-      var pool = ang >= 2 && Math.random() < 0.5 ? WD_TALK_MAD : WD_TALK;
+      var pool = ang >= 2 && Math.random() < 0.5 ? WD_TALK_MAD : WD.who && WD.who.talk && WD.who.talk.length && Math.random() < 0.5 ? WD.who.talk : WD_TALK;
       wdBubble(pool[Math.floor(Math.random() * pool.length)], ang >= 2 ? "happy" : "", 3200);
     }
     WD.tk = setTimeout(wdTalk, Math.max(4500, 9000 - ang * 900) + Math.random() * 3000);
+  }
+  function wdDodge() {
+    var el = WD.el; if (!el) return; WD.dodge--;
+    clearTimeout(WD.mv);
+    var w = innerWidth, x = parseFloat(el.style.left) || 0, nx = x < w / 2 ? w * (0.55 + Math.random() * 0.3) : w * (0.05 + Math.random() * 0.3);
+    el.style.transition = "left .28s cubic-bezier(.2,1.5,.4,1), top .28s cubic-bezier(.2,1.5,.4,1)";
+    el.style.left = Math.max(8, Math.min(w - 70, nx)) + "px"; el.style.top = (80 + Math.random() * (innerHeight - 240)) + "px";
+    el.classList.remove("dodge"); void el.offsetWidth; el.classList.add("dodge");
+    wdBubble(WD_DODGE[Math.floor(Math.random() * WD_DODGE.length)] + (WD.dodge ? "" : " …알았어 알았어"), "scream", 1500);
+    buzz([15, 30, 15]); if (SND) { tone(660, 0.08, "square", 0.05); tone(990, 0.1, "square", 0.05, 0.08); }
+    WD.mv = setTimeout(wdWalk, 1300);
   }
   function wdAsk() {
     var el = WD.el, sh = document.getElementById("sheet"); if (!el || !sh) return;
     el.classList.add("hold"); var S = wdState(), face = el.querySelector("span").textContent;
     sh.onclick = null;
     sh.innerHTML = '<div class="grab"></div><div class="wd-card"><div class="wd-face">' + face + "</div>" +
-      '<p class="wd-msg">텅장을 서성이는 악마를 만났습니다.<br>무찌르려면 <b>저축</b>해야 합니다. (기본 2,000원)<br>얼마로 무찌를까요?</p>' +
+      '<p class="wd-msg">텅장을 서성이는 악마를 만났습니다.<br><b>' + esc((WD.who || {}).n || "악마") + "</b>" + ((WD.who || {}).tag ? " <small>(" + esc(WD.who.tag) + ")</small>" : "") + '<br>무찌르려면 <b>저축</b>해야 합니다. (기본 2,000원)<br>얼마로 무찌를까요?</p>' +
       (typeof amtFieldHTML === "function" ? amtFieldHTML("wdamt", 2000, "실제로 넣을 금액", [2000, 5000, 10000]) : "") +
       ((S.anger || 0) ? '<p class="wd-sub">🔥 외면할수록 악마가 더 날뛰어요 (지금 ' + S.anger + "단계)</p>" : "") +
       ((S.kills || 0) ? '<p class="wd-sub">지금까지 무찌른 악마 ' + S.kills + "마리 · " + ((typeof ledgerTotal === "function" ? ledgerTotal("devil") : S.kills * 2000)).toLocaleString("ko-KR") + "원 저축</p>" : "") +
@@ -4397,7 +4438,7 @@
     document.body.classList.remove("sheet-open");
     var el = WD.el, S = wdState(); S.kills = (S.kills || 0) + 1; S.anger = Math.max(0, (S.anger || 0) - 1); wdSave(S);
     try { if (typeof ledgerAdd === "function" && !BOOT.demo) ledgerAdd({ src: "devil", amt: wamt, desc: "텅장 악마 퇴치 저축", key: "devil-" + Date.now() }); } catch (e) {}
-    if (typeof toast === "function") toast("⚔️ 악마 퇴치! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : " · 진짜 저축에 기록했어요"));
+    if (typeof toast === "function") toast("⚔️ " + ((WD.who || {}).n || "악마") + " 퇴치! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : " · 진짜 저축에 기록했어요"));
     if (!el) return; clearTimeout(WD.mv); clearTimeout(WD.life); clearTimeout(WD.tk);
     wdBubble(["안 돼애애애!!", "으아악 내 텅장이…!", "저축이라니… 끄아악!"][Math.floor(Math.random() * 3)], "scream");
     el.classList.add("die"); buzz([30, 40, 60]);
