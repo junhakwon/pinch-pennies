@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v244"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v245"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -446,6 +446,7 @@
   }
   function log(e, msg) {
     msg = josa(msg);
+    if (typeof isBusan === "function" && isBusan() && msg.indexOf("“") >= 0 && !/” —/.test(msg)) msg = msg.replace(/“([^”]*)”/g, function (m, a) { return "“" + bsn(a) + "”"; });   // 🌊 부산 보드: 악마 대사도 사투리로
     G.log.unshift([e, msg]); if (G.log.length > 50) G.log.length = 50; G.logN = (G.logN || 0) + 1;
     // 📰 신문감이 될 만한 사건은 따로 모아 둬요 (티끌 일보 호외)
     if (/파산|뿅망치|한 방|올인|헐값|낙찰|독점|완공|긴급 속보|호재 특보|빌렸어요|유산|흥정|압류|급매/.test(msg)) { G.hl = G.hl || []; G.hl.push([e, msg, G.played || 0]); if (G.hl.length > 60) G.hl.shift(); }
@@ -1444,10 +1445,17 @@
       }
     }
     // 😈 악마의 말: 수법을 안다고 비웃거나(🦅), 관심 없는 척 블러핑해요(실제론 높게 써냈어요)
+    // 📉 악마도 최저 낙찰가를 알아요: 미달 봉투는 안 내요 (참가비만 날리니까) · 값어치가 있으면 최저가에 맞춰 써요
+    bids = bids.filter(function (b) {
+      if (b.P === me() || b.v >= minP) return true;
+      var room = b.P.cash - AUC_FEE - (b.P.mm ? 15000 : 8000), smart = b.P.mm || skill() >= 0.5 || b.v >= minP * 0.75;
+      if (smart && room >= minP) { b.v = minP + (b.P.mm ? 0 : 1000 * Math.floor(Math.random() * 3)); return true; }
+      return false;
+    });
     var talk = "", bluffP = null;
     if (meIn && skill() >= 0.6 && bids.length) {
       var hiB = bids.slice().sort(function (a, b) { return b.v - a.v; })[0], dvs = ps.filter(function (P) { return P !== me(); });
-      var say1 = function (P, line) { if (P.mm) line = mmVoice(line); talk = P.e + " " + P.n + ": “" + line + "”"; sayText(P, line); };
+      var say1 = function (P, line) { if (P.mm) line = mmVoice(line); talk = P.e + " " + P.n + ": “" + bsn(line, P) + "”"; sayText(P, line); };
       if (hawk() > 0.3 && Math.random() < 0.6) say1(dvs[Math.floor(Math.random() * dvs.length)] || hiB.P, ["또 헐값 노리지? 이번엔 안 돼 😈", "돈 아껴 둔 거 다 알아 ㅋㅋ", "경매만 기다렸지? 우리도 기다렸어", "연승 행진은 오늘 끝이야"][Math.floor(Math.random() * 4)]);
       else if (hiB.v >= fairA * 0.9 && Math.random() < 0.6 && !hiB.P.mm && (bluffP = hiB.P)) say1(hiB.P, ["이 땅 별로 관심 없어~", "난 패스할까 봐", "이 동네는 별로더라"][Math.floor(Math.random() * 3)]);
     }
@@ -2094,8 +2102,35 @@
     var t = String(text || ""), k = /독점|마지막 한 칸|어림없/.test(t) ? "mono" : /헐값|경매|노리|다 알아|연승|기다렸|안 돼/.test(t) ? "taunt" : /산다|선매수|사 줄|득템|당첨|살게|내 거/.test(t) ? "acq" : /동료|연합|고마워|좋은 거래/.test(t) ? "ally" : "win";
     var L = MM_VOICE[k]; return L[Math.floor(Math.random() * L.length)];
   }
+  // 🌊 부산 보드에선 악마들이 부산 사투리를 써요 (회장님은 점잖은 부산 어르신 말투)
+  function isBusan() { return CUR_BOARD === "busan" || (G && G.board === "busan"); }
+  function bsn(text, P) {
+    var t = String(text == null ? "" : text); if (!t || !isBusan()) return t;
+    var E = "(?=[^가-힣]|$)", R = function (re, to) { t = t.replace(re, to); };
+    if (P && P.mm) {
+      R(new RegExp("일세" + E, "g"), "인기라"); R(new RegExp("이지" + E, "g"), "이제"); R(new RegExp("하지" + E, "g"), "하제");
+      R(new RegExp("보세" + E, "g"), "보재이"); R(new RegExp("가세" + E, "g"), "가재이"); R(new RegExp("두게" + E, "g"), "두거래이");
+      R(new RegExp("([가-힣])네" + E, "g"), "$1네이"); R(new RegExp("습니다" + E, "g"), "습니더"); R(new RegExp("입니다" + E, "g"), "입니더");
+      return t;
+    }
+    R(/진짜로?|정말로?/g, "참말로"); R(/(^|\s)(엄청|완전|되게|아주)(?=\s)/g, "$1억수로"); R(/빨리/g, "퍼뜩"); R(/제대로/g, "단디");
+    R(/어떡해|어떡하지/g, "우짜노"); R(/어떻게/g, "우째"); R(/(^|\s)뭐(?=[\s?!.~]|$)/g, "$1머"); R(/(^|\s)왜(?=[\s?!.~]|$)/g, "$1와");
+    R(/(^|\s)너(?=\s|는|도|를|가|한테)/g, "$1니"); R(/(^|\s)이거(?=[\s?!.~]|$|는|도)/g, "$1이기"); R(/(^|\s)그거(?=[\s?!.~]|$|는|도)/g, "$1그기");
+    R(/안 ?돼/g, "안 된다 카이"); R(/얼마야/g, "얼마고"); R(/몰라/g, "모르겠다");
+    R(new RegExp("니다" + E, "g"), "니더"); R(new RegExp("요" + E, "g"), "예"); R(new RegExp("(^|\\s)알아" + E, "g"), "$1안다");
+    R(new RegExp("잖아" + E, "g"), "다 아이가"); R(new RegExp(" 거야" + E, "g"), " 끼다"); R(new RegExp(" 거지\\?", "g"), " 끼제?");
+    R(/할게|할께/g, "할끼다"); R(/살게|살께/g, "살끼다"); R(/갈게|갈께/g, "갈끼다"); R(/줄게|줄께/g, "주꾸마"); R(/볼게|볼께/g, "볼끼다");
+    R(new RegExp("하자" + E, "g"), "하재이"); R(new RegExp("가자" + E, "g"), "가재이"); R(new RegExp("냐" + E, "g"), "나"); R(/지\?/g, "제?");
+    R(new RegExp("좋아" + E, "g"), "좋다"); R(new RegExp("싫어" + E, "g"), "싫다"); R(new RegExp("있어" + E, "g"), "있다"); R(new RegExp("없어" + E, "g"), "없다");
+    R(new RegExp("([가-힣])야" + E, "g"), "$1다");
+    var PX = ["마! ", "아이고~ ", "어이 ", "와 쎄리 ", "", "", ""], h = 0;
+    for (var q = 0; q < t.length; q++) h = (h * 31 + t.charCodeAt(q)) % 997;
+    var px = PX[h % PX.length]; if (px && !/^(마!|아이고|어이|와 쎄리)/.test(t)) t = px + t;
+    return t;
+  }
   function sayText(p, text) {
     if (p && p.mm && !Object.keys(MM_VOICE).some(function (k) { return MM_VOICE[k].indexOf(text) >= 0; })) text = mmVoice(text);
+    if (p && p.id !== "me" && isBusan()) text = bsn(text, p);
     if (SIMPLE() && Date.now() - SAY_AT < 2500) return;   // 간단 모드: 말풍선은 2.5초에 하나만
     SAY_AT = Date.now();
     sfx("say");
