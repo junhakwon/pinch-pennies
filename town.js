@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v227"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v228"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1420,7 +1420,7 @@
         '<div class="aucfee">🎟️ 참가비 <b>' + won(AUC_FEE) + '</b> · 봉투를 내면 낙찰 여부와 상관없이 내요 (🐷 티끌 저금통으로)</div>' +
         env(ps, "") + (talk ? '<div class="auc-msg">💬 ' + esc(talk) + "</div>" : "") +
         '<div class="aucfee">👀 표정 ' + faces + ' <span id="auctm" style="float:right;font-weight:700"></span></div>' +
-        '<div class="aucfee">📉 최저 낙찰가 <b>' + won(minP) + "</b> · 최고 봉투가 이보다 낮으면 유찰 · 🔒 경매 낙찰은 한 판에 " + AUC_CAP + "번까지 (나 " + (G.aucW[0] || 0) + "번)</div>" +
+        '<div class="aucfee">📉 최저 낙찰가 <button class="aucfloor" data-town="aucf' + (passed ? Math.ceil(minP * 1.2 / 1000) * 1000 : minP) + '">' + won(minP) + (passed ? " → 페널티 포함 " + won(Math.ceil(minP * 1.2 / 1000) * 1000) : "") + " 넣기</button> · 최고 봉투가 이보다 낮으면 유찰 · 🔒 경매 낙찰은 한 판에 " + AUC_CAP + "번까지 (나 " + (G.aucW[0] || 0) + "번)</div>" +
         (passed ? '<div class="aucpoor">⚠️ 살 수 있었는데 패스한 땅 · 내 봉투는 금액의 83%만 인정돼요 (고의 유찰 페널티)</div>' : "") +
         '<div class="aucin"><input id="aucv" inputmode="numeric" placeholder="입찰 금액 (1,000원 이상)"' + (poor ? " disabled" : "") + '><button class="primary" data-town="aucbid"' + (poor ? " disabled" : "") + '>봉투 내기</button></div>' +
         '<div class="aucq"><button data-town="aucp5"' + (poor ? " disabled" : "") + '>+5,000</button><button data-town="aucall" class="allin"' + (poor ? " disabled" : "") + ">💥 올인 " + short(Math.max(0, me().cash - AUC_FEE)) + "</button></div>" +
@@ -4602,6 +4602,12 @@
     if (a === "paperclose") { fsHide(); return; }
     if (a === "lastpaper") { showLastPaper(); return; }
     if (a === "papershare") { sharePaper(); return; }
+    if (/^aucf\d+$/.test(a)) {   // 📉 최저 낙찰가를 누르면 그 금액이 바로 들어가요
+      var fi = document.getElementById("aucv"); if (!fi || fi.disabled) return;
+      var fv = Math.min(+a.slice(4), Math.max(0, me().cash - AUC_FEE));
+      if (fv < +a.slice(4)) toast("💸 최저 낙찰가만큼 돈이 없어서 최대 " + won(fv) + "을 넣었어요");
+      fi.value = fv.toLocaleString("ko-KR"); sfx("tick"); buzz(8); return;
+    }
     if (a === "aucp5" || a === "aucall") {
       var ai = document.getElementById("aucv"); if (!ai) return;
       if (me().cash < AUC_MIN + AUC_FEE) { toast("💸 잔액 부족 · 참가비 포함 최소 " + won(AUC_MIN + AUC_FEE) + "이 필요해요"); return; }
@@ -5346,6 +5352,7 @@
     ".jail-top{background:#7a2f2a}.jail-art{font-size:72px;text-align:center;margin:18px 0 6px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}",
     ".jail-btns{display:flex;flex-direction:column;gap:10px}.jail-btns button{width:100%;height:54px;font-size:17px}",
     // v95 경매 버튼 · 봉투 순위 · 이동 · 8비트
+    ".aucfloor{border:0;border-radius:8px;background:#ffd45c;color:#1b2a44;font-weight:800;font-size:13px;padding:3px 8px;margin:0 2px;cursor:pointer}.aucfloor:active{transform:scale(.96)}",
     ".aucq{display:flex;gap:8px;margin:8px 0 0}.aucq button{flex:1;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:15px;font-weight:800}.aucq .allin{background:linear-gradient(180deg,#ff8a5c,#e0453a);box-shadow:0 3px 0 #9c2b22}.aucq button:active{transform:translateY(2px)}",
     ".envs-rank{flex-direction:column;align-items:stretch;gap:6px;max-width:340px;margin:10px auto}.envs-rank .env{flex-direction:row;justify-content:space-between;padding:10px 14px;animation:envpop .3s cubic-bezier(.2,1.4,.4,1) both}.envs-rank .env span{font-size:22px}.envs-rank .env small{flex:1;text-align:left;margin-left:10px;font-size:14px}.envs-rank .env b{font-size:16px;margin:0}",
     "@keyframes envpop{from{opacity:0;transform:translateY(-10px) scale(.9)}to{opacity:1;transform:none}}",
