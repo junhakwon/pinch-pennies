@@ -25,7 +25,7 @@
   function parseWon(v) { var s = String(v || "").replace(/[^\d.만천]/g, ""); if (!s) return 0; var m = s.match(/^([\d.]+)만([\d.]*)천?$/); if (m) return Math.round(+m[1] * 10000 + (+m[2] || 0) * (/천/.test(s) ? 1000 : 1)); if (/천$/.test(s)) return Math.round(parseFloat(s) * 1000); return Math.round(+s.replace(/[^\d]/g, "")) || 0; }
 
   // ───────── 1. 빠른 기록 ─────────
-  var PXQ = { cat: "", card: "", day: 0 };
+  var PXQ = { cat: "", card: "", day: 0, more: 0 };
   function recentCards() {
     var seen = {}, out = [];
     ENTRIES.slice().sort(function (a, b) { return a.key < b.key ? 1 : -1; }).forEach(function (e) { if (e.card && e.card !== "기타" && !seen[e.card] && out.length < 4) { seen[e.card] = 1; out.push(e.card); } });
@@ -39,12 +39,20 @@
     var Q = quickLoad();
     return '<div class="card px-quick"><div class="px-h"><b>⚡ 빠른 기록</b><span class="px-seg"><button class="' + (!PXQ.day ? "on" : "") + '" data-px="qday" data-v="0">오늘</button><button class="' + (PXQ.day ? "on" : "") + '" data-px="qday" data-v="1">어제</button></span></div>' +
       '<div class="px-qrow"><input id="pxAmt" inputmode="numeric" autocomplete="off" placeholder="얼마 썼어요?" aria-label="금액"><span class="px-won">원</span><button class="px-cam" data-px="qcam" aria-label="영수증 사진으로 읽기">📷</button></div>' +
-      '<div class="px-chips" id="pxCats">' + cats.map(function (c) { return '<button class="' + (c === PXQ.cat ? "on" : "") + '" data-px="qcat" data-v="' + esc(c) + '">' + icon(c) + " " + esc(c) + "</button>"; }).join("") + "</div>" +
+      '<div class="px-chips" id="pxCats">' + (cats.indexOf(PXQ.cat) < 0 ? [PXQ.cat].concat(cats.slice(0, 5)) : cats).map(function (c) { return '<button class="' + (c === PXQ.cat ? "on" : "") + '" data-px="qcat" data-v="' + esc(c) + '">' + icon(c) + " " + esc(c) + "</button>"; }).join("") +
+      '<button class="px-more" data-px="qmore">' + (PXQ.more ? "접기 ▴" : "📂 분야별 ▾") + "</button></div>" +
+      (PXQ.more ? '<div class="px-chips px-cg">' + catGroupsHTML(topCats(40, 12), PXQ.cat, function (k) { return 'data-px="qcat" data-v="' + esc(k) + '"'; }, " ") + "</div>" : "") +
       '<input id="pxItem" class="px-in" autocomplete="off" placeholder="내용 (선택) · 예: 아메리카노" aria-label="내용">' +
       (cards.length ? '<div class="px-chips sm" id="pxCards">' + cards.map(function (k) { var c = cardOf(k, CARDS); return '<button class="' + (k === PXQ.card ? "on" : "") + '" data-px="qcard" data-v="' + esc(k) + '">💳 ' + esc(c.label) + "</button>"; }).join("") + "</div>" : "") +
       '<button class="px-primary" data-px="qadd">기록하기</button>' +
       (appMode() ? '<div class="px-hint">📒 장부에 바로 저장돼요 · 메모는 <button class="px-link" data-px="export">📤 내보내기</button>로 보관해요</div>' : Q.length ? '<div class="px-hint">📱 <button class="px-link" data-px="qlist" style="padding:0;color:inherit;font-weight:500">아직 메모에 없는 기록 <b>' + Q.length + '건</b> ›</button> · ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요 · 메모에 같은 날·같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
       '<input type="file" id="pxCamIn" accept="image/*" capture="environment" hidden></div>';
+  }
+  // 빠른 기록 칸에 적던 내용을 지키면서 다시 그려요
+  function keepQuick() {
+    var a = (document.getElementById("pxAmt") || {}).value || "", it = (document.getElementById("pxItem") || {}).value || "", y = window.scrollY;
+    renderApp(); window.scrollTo(0, y);
+    var A = document.getElementById("pxAmt"), I2 = document.getElementById("pxItem"); if (A) A.value = a; if (I2) I2.value = it;
   }
   function quickAdd(force) {
     var el = document.getElementById("pxAmt"); if (!el) return;
@@ -449,10 +457,12 @@
     ev.stopPropagation();
     if (a === "close") { closeSheet(); return; }
     if (a === "qcat" || a === "qcard" || a === "qday") {
-      if (a === "qcat") PXQ.cat = v; else if (a === "qcard") PXQ.card = v; else PXQ.day = +v;
+      if (a === "qcat") { PXQ.cat = v; document.querySelectorAll('[data-px="qcat"]').forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); if (PXQ.more) { PXQ.more = 0; keepQuick(); } return; }
+      if (a === "qcard") PXQ.card = v; else PXQ.day = +v;
       Array.prototype.forEach.call(b.parentNode.children, function (x) { x.classList.toggle("on", x === b); }); return;
     }
     if (a === "qadd") { quickAdd(false); return; }
+    if (a === "qmore") { PXQ.more = PXQ.more ? 0 : 1; keepQuick(); return; }
     if (a === "qcopy") { quickCopy(); return; }
     if (a === "export") { openExport(); return; }
     if (a === "qlist") { quickListSheet(); return; }
@@ -506,6 +516,7 @@
     ".px-seg{display:flex;background:var(--bg);border-radius:10px;padding:2px}.px-seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font-weight:700;font-size:13px;color:var(--text2)}.px-seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}",
     ".px-qrow{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--accent);padding-bottom:4px;margin-bottom:10px}.px-qrow input{flex:1;min-width:0;border:0;background:none;font-size:28px;font-weight:800;color:var(--text);outline:none;font-variant-numeric:tabular-nums}.px-won{font-size:20px;font-weight:700;color:var(--text2)}.px-cam{border:0;background:var(--bg);border-radius:12px;width:44px;height:44px;font-size:20px}",
     ".px-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.px-chips button{border:1.5px solid var(--line, #e5e8eb);background:var(--card);color:var(--text);border-radius:999px;padding:7px 11px;font-size:13.5px;font-weight:600;min-height:36px}.px-chips button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:800}.px-chips.sm button{font-size:12.5px;padding:5px 10px;min-height:32px}",
+    ".px-more{border-style:dashed!important;color:var(--text2)!important}.px-cg{display:block;background:var(--bg);border-radius:14px;padding:10px 10px 4px;margin-bottom:8px}.px-cg .cgw{gap:8px}.px-cg .cgc{gap:5px}.px-cg .cgc button{border:1.5px solid var(--line, #e5e8eb);background:var(--card);color:var(--text);border-radius:999px;padding:6px 10px;font-size:13px;font-weight:600;min-height:34px}.px-cg .cgc button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:800}",
     ".px-in{width:100%;box-sizing:border-box;border:1.5px solid var(--line, #e5e8eb);background:var(--bg);color:var(--text);border-radius:12px;padding:10px 12px;font-size:15px;margin-bottom:8px}",
     ".px-primary{display:block;width:100%;border:0;border-radius:14px;background:var(--accent);color:#fff;font-weight:800;font-size:16px;min-height:50px;margin-top:6px}.px-ghost{display:block;width:100%;border:0;border-radius:14px;background:var(--bg);color:var(--text);font-weight:700;font-size:15px;min-height:46px;margin-top:8px}.px-ghost.sm{min-height:40px;font-size:13.5px}",
     ".px-hint{font-size:12px;color:var(--text2);margin-top:8px;line-height:1.5}.px-link{border:0;background:none;color:var(--accent);font-weight:700;font-size:12.5px;padding:2px 4px}.px-sub{font-size:13.5px;color:var(--text2);line-height:1.55;margin:0 0 12px}",

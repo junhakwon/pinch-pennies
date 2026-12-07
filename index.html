@@ -1173,6 +1173,7 @@ button.lg-it:active{background:var(--fill)}.lg-pen{font-style:normal;font-size:1
 .edin{width:100%;box-sizing:border-box;margin-top:8px;border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--bg);color:var(--text)}
 .seg2{display:flex;background:var(--bg);border-radius:12px;padding:3px;margin-bottom:10px}.seg2 button{flex:1;border:0;background:none;padding:8px;border-radius:9px;font-weight:700;color:var(--text2)}.seg2 button.sel{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .exprev{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.5;color:var(--text2);white-space:pre-wrap;max-height:150px;overflow:hidden;margin:0 0 10px}
+.cgc .chip{background:var(--fill);padding:7px 11px;font-size:13px}.cgw{display:flex;flex-direction:column;gap:10px}.cgl{font-size:12px;font-weight:700;color:var(--text2);margin:0 0 5px 2px}.cgc{display:flex;flex-wrap:wrap;gap:6px}
 </style>
 </head>
 <body>
@@ -1197,6 +1198,28 @@ var CAT_ICON_MAP = {
   "생활": "🧴", "의료": "💊", "운동": "⚽️", "구독": "📺", "통신": "📱", "선물": "🎁",
   "여행": "✈️", "이체": "🔁", "고정비": "🏠", "기타": "•",
 };
+
+// 카테고리 분야 (고르기 화면에서 묶어 보여줘요)
+var CAT_GROUPS = [
+  ["🍚 먹고 마시기", ["식사", "카페"]],
+  ["👥 사람·관계", ["데이트", "친목", "선물"]],
+  ["🚗 이동", ["교통", "이동", "자동차", "여행"]],
+  ["🛍️ 쇼핑·생활", ["쇼핑", "생활", "도서"]],
+  ["💪 건강·운동", ["운동", "수영", "의료"]],
+  ["🏠 고정·업무", ["고정비", "구독", "통신", "이체", "회사"]],
+  ["📦 기타", ["기타"]]
+];
+// cats: 보여줄 카테고리 (없으면 전부) · attr(k): 버튼 속성 · on: 고른 것
+function catGroups(extra) {
+  var seen = {}, G = CAT_GROUPS.map(function (g) { g[1].forEach(function (k) { seen[k] = 1; }); return [g[0], g[1].slice()]; });
+  (extra || []).forEach(function (k) { if (k && k !== "커피" && !seen[k]) { seen[k] = 1; G[G.length - 1][1].unshift(k); } });
+  return G;
+}
+function catGroupsHTML(extra, on, attr, cls) {
+  return '<div class="cgw">' + catGroups(extra).map(function (g) {
+    return '<div class="cgr"><div class="cgl">' + g[0] + '</div><div class="cgc">' + g[1].map(function (k) { return '<button class="' + (cls || "chip") + (k === on ? " on" : "") + '" ' + attr(k) + ">" + icon(k) + " " + esc(k) + "</button>"; }).join("") + "</div></div>";
+  }).join("") + "</div>";
+}
 
 // ───────── 공용 엔진 ─────────
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
@@ -3862,8 +3885,8 @@ function openDetail(id) {
   if (fxName) h += '<div class="kv"><span>고정비</span><b>' + esc(fxName) + (e.varAmt > 0 ? " · " + won(e.varAmt) + " 초과분은 생활비" : "") + "</b></div>";
   if (same.length > 1) h += '<div class="kv"><span>이번 달 같은 곳</span><b>' + same.length + "번 · " + won(same.reduce(function (a, x) { return a + x.amount; }, 0)) + "</b></div>";
   h += '<div class="kv col"><span>메모 원문</span><span class="code" style="color:var(--text)">' + esc(e.raw) + "</span></div>";
-  h += '<div class="field" style="margin-top:8px"><label>카테고리' + (e.catSet ? ' · 앱에서 바꿈<button class="linkbtn" data-c-reset="1">원래대로 (' + esc(e.catOrig) + ")</button>" : e.auto ? " · 자동 분류" : "") + '</label><div class="catgrid">' +
-    cats.map(function (k) { return '<button class="chip' + (k === e.cat ? " on" : "") + '" data-c="' + esc(k) + '">' + icon(k) + " " + esc(k) + "</button>"; }).join("") +
+  h += '<div class="field" style="margin-top:8px"><label>카테고리' + (e.catSet ? ' · 앱에서 바꿈<button class="linkbtn" data-c-reset="1">원래대로 (' + esc(e.catOrig) + ")</button>" : e.auto ? " · 자동 분류" : "") + '</label><div>' +
+    catGroupsHTML(cats, e.cat, function (k) { return 'data-c="' + esc(k) + '"'; }) +
     '</div><div class="hint">앱에서만 바뀌어요. 메모의 그 줄을 고치면 메모 내용이 우선이에요.</div></div>';
   if (appMode()) {
     h = h.replace('<span>메모 원문</span>', '<span>장부 원문</span>').replace("앱에서만 바뀌어요. 메모의 그 줄을 고치면 메모 내용이 우선이에요.", "누르면 장부에 바로 반영돼요.");
