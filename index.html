@@ -2016,11 +2016,11 @@ function helpAndHTML() {
 }
 function helpAppHTML() {
   return '<div class="grab"></div><div class="title" style="font-size:20px">기록하는 방법</div>' +
-    '<div class="sub" style="margin:0 0 6px;line-height:1.6">이 앱이 <b>원본 장부</b>예요. 내역은 이 기기에만 저장되고, 메모 앱에는 내보내기로 보관해요.</div>' +
+    '<div class="sub" style="margin:0 0 6px;line-height:1.6">이 앱이 <b>장부</b>예요. 내역은 이 폰에만 저장돼요.</div>' +
     '<ol class="steps">' +
     "<li>홈의 <b>⚡ 빠른 기록</b>에 금액·카테고리를 골라 적어요<br><small>앱 아이콘을 길게 누르면 ‘빠른 기록’ 바로가기도 있어요</small></li>" +
     "<li>고치거나 지우려면 내역을 눌러요<br><small>금액·날짜·내용·카테고리를 고칠 수 있어요 · 길게 누르면 삭제</small></li>" +
-    "<li>위 <b>📤</b> 버튼으로 메모에 내보내요 (백업 겸 보관)<br><small>기기를 바꿀 땐 설정 → 💾 백업 파일</small></li>" +
+    "<li>가끔 위 <b>💾</b> 버튼으로 백업 파일을 만들어 둬요<br><small>폰을 바꾸거나 앱을 지워도 그 파일로 되살릴 수 있어요</small></li>" +
     "</ol>";
 }
 function helpHTML() {
@@ -2207,9 +2207,9 @@ function ago(t) {
 }
 function freshLine() {
   if (appMode()) {
-    var ex = +LS.get("pp-export-at") || 0, dd = ex ? Math.floor((Date.now() - ex) / 864e5) : -1;
+    var ex = Math.max(+LS.get("pp-backup-at") || 0, +LS.get("pp-export-at") || 0), dd = ex ? Math.floor((Date.now() - ex) / 864e5) : -1;
     if (dd >= 0 && dd < 7) return "";
-    return '<button class="fresh stale" data-act="sync">📤 ' + (dd < 0 ? "아직 메모로 내보낸 적이 없어요" : "메모로 내보낸 지 " + dd + "일") + " · 백업 겸 내보내기</button>";
+    return '<button class="fresh stale" data-px="backup">💾 ' + (dd < 0 ? "아직 백업한 적이 없어요 · 기록은 이 폰에만 있어요" : "백업한 지 " + dd + "일 · 새 백업 파일 만들기") + "</button>";
   }
   if (BOOT.demo || !DATA.synced) return "";
   var stale = Date.now() - DATA.synced > 6 * 3600 * 1000;
@@ -2322,7 +2322,7 @@ function planCard(s, plans) {
 }
 function header(title, withMonth) {
   var ym = curYM();
-  var right = (appMode() ? '<button class="iconbtn" data-act="sync" aria-label="메모로 내보내기">' + I.export + "</button>" : '<button class="iconbtn" data-act="sync" aria-label="최신 메모 받기">' + I.sync + "</button>") + '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button>";
+  var right = (appMode() ? '<button class="iconbtn" data-px="backup" aria-label="백업 · 복원">' + I.export + "</button>" : '<button class="iconbtn" data-act="sync" aria-label="최신 메모 받기">' + I.sync + "</button>") + '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button>";
   var mid = withMonth ? '<button class="mbtn" data-act="month" aria-label="달 고르기">' + (ym.y !== NOW.getFullYear() ? ym.y + "년 " : "") + ym.m + "월" + I.down + "</button>" : "";
   return '<div class="top"><h1>' + title + "</h1>" + '<div style="display:flex;align-items:center;gap:4px">' + mid + right + "</div></div>";
 }
@@ -2936,7 +2936,7 @@ function viewHome() {
     })() + '</div>';
     h += s.locked
       ? '<div class="lockrow on slim"><span><b>🔒 ' + s.m + '월 고정비 고정됨</b></span><button class="pill" data-act="fxunlock">고정 풀기</button></div>'
-      : '<div class="lockrow slim"><span><b>🔓 메모가 바뀌어도 ' + s.m + '월은 그대로</b></span><button class="pill blue" data-act="fxlock">고정하기</button></div>';
+      : '<div class="lockrow slim"><span><b>🔓 ' + (appMode() ? "기록이" : "메모가") + ' 바뀌어도 ' + s.m + '월은 그대로</b></span><button class="pill blue" data-act="fxlock">고정하기</button></div>';
     if (s.fixedSyncN && !s.isFuture) h += '<div class="lockrow slim fxsync"><span><b>📝 메모와 금액·날짜가 다른 고정비 ' + s.fixedSyncN + '개</b><small>목록에 반영하면 다음 달부터 이 금액·날짜로 잡혀요</small></span><button class="pill blue" data-act="fxsync">반영하기</button></div>';
       h += '<div class="list">';
       s.fixed.forEach(function (f, fi) {
@@ -3722,7 +3722,7 @@ function openSettings() {
           (k === nowMK ? " <small>이번 달</small>" : k > nowMK ? " <small>예정</small>" : "") + (memo ? " <small>메모 우선</small>" : "") + "</span>" +
           '<span class="inp"><input data-bm="' + key + '" inputmode="numeric" aria-label="' + y + "년 " + m + '월 예산" placeholder="기본 ' + (baseB ? num(baseB) : "없음") + '" value="' + (own ? num(bmDraft[key]) : "") + '"><b>원</b></span></label>';
       }).join("") + "</div>" +
-      '<div class="hint">달마다 다른 예산을 적어 두면 그 달에만 써요. 비워 둔 달은 아래 <b>기본 예산</b>을 써요. 메모에 <b>1월 예산: 750,000</b>처럼 적어도 돼요.</div></div>' +
+      '<div class="hint">달마다 다른 예산을 적어 두면 그 달에만 써요. 비워 둔 달은 아래 <b>기본 예산</b>을 써요.' + (appMode() ? "" : ' 메모에 <b>1월 예산: 750,000</b>처럼 적어도 돼요.') + '</div></div>' +
       '<div class="field"><label>기본 예산 <small style="font-weight:500;opacity:.7">따로 안 정한 달</small></label><div class="inp"><input id="budb" inputmode="numeric" placeholder="0" value="' + (baseB ? num(baseB) : "") + '"><span style="font-weight:700">원</span></div>' +
       '<div class="hint">달별 예산을 비워 둔 달에 쓰여요' + (NOTE_CFG.budget && !appMode() ? " · 지금 기본 예산은 메모의 ‘예산:’ 줄을 따라요" : "") + "</div></div>";
     var FT = draft.fixed.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
@@ -3736,10 +3736,10 @@ function openSettings() {
         '<div class="lockrow on"><span><b>🔒 ' + FM + '월 고정비 고정됨</b><small>바꾸려면 먼저 풀어 주세요</small></span><button class="pill" id="fxunlockS">고정 풀기</button></div></div>';
     } else {
     h += '<div class="field"><label>' + FM + '월 고정비 · 예산에서 먼저 빼둬요</label><div class="hint" style="margin:-4px 0 10px">' + stLine + "</div>" +
-      (draft.fixed.length ? '<div class="lockrow" style="margin:0 0 12px"><span><b>🔓 ' + FM + '월 고정비 고정하기</b><small>메모가 바뀌어도 ' + FM + '월은 그대로예요</small></span><button class="pill blue" id="fxlockS">고정하기</button></div>' : "") +
+      (draft.fixed.length ? '<div class="lockrow" style="margin:0 0 12px"><span><b>🔓 ' + FM + '월 고정비 고정하기</b><small>' + (appMode() ? "기록" : "메모") + '이 바뀌어도 ' + FM + '월은 그대로예요</small></span><button class="pill blue" id="fxlockS">고정하기</button></div>' : "") +
       '<button class="fxprev" id="fxprev"' + (prevL.length ? "" : " disabled") + '><span>📋 지난달 고정비 가져오기</span><small>' + (prevL.length ? PM + "월 " + (PF.memo && !PF.base ? "메모 " : "") + prevL.length + "개 · " + won(prevSum) : PM + "월 고정비가 없어요") + "</small></button>" +
-      draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 이체" : "메모 확인") + '</button></span><select class="fxday" data-fxd="' + i + '" aria-label="' + esc(f.name) + ' 나가는 날"><option value="">날짜</option>' + (function () { var o = ""; for (var dd = 1; dd <= 31; dd++) o += '<option value="' + dd + '"' + (+f.day === dd ? " selected" : "") + ">" + dd + "일</option>"; return o; })() + '</select><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
-      '<div class="hint">나가는 날을 고르면 분석의 누적 그래프가 그날 올라가요 · 메모에는 <b>고정비: 넷플릭스 17,000 25일</b>처럼 적어도 돼요</div>' + (NOTE_CFG.fixed ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" placeholder="이름 (예: 넷플릭스)"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
+      draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 이체" : appMode() ? "📝 기록 확인" : "메모 확인") + '</button></span><select class="fxday" data-fxd="' + i + '" aria-label="' + esc(f.name) + ' 나가는 날"><option value="">날짜</option>' + (function () { var o = ""; for (var dd = 1; dd <= 31; dd++) o += '<option value="' + dd + '"' + (+f.day === dd ? " selected" : "") + ">" + dd + "일</option>"; return o; })() + '</select><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
+      '<div class="hint">나가는 날을 고르면 분석의 누적 그래프가 그날 올라가요' + (appMode() ? "" : ' · 메모에는 <b>고정비: 넷플릭스 17,000 25일</b>처럼 적어도 돼요') + '</div>' + (NOTE_CFG.fixed && !appMode() ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" placeholder="이름 (예: 넷플릭스)"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
       (draft.fixed.length ? '<div class="hint">합계 ' + won(FT) + (draft.budget ? " · 생활비 한도 = 예산 " + won(draft.budget) + " − 고정비 = <b>" + won(draft.budget - FT) + "</b>" : "") + "</div>" : "") + "</div>";
     }
     var crd = (CARDS || []).filter(function (c) { return c.type === "신용"; }), pcf = draft.perf || {};
@@ -3757,8 +3757,8 @@ function openSettings() {
     h += '<button class="primary" id="save">저장</button>';
     h += '<div class="field" style="margin-top:28px"><label>데이터</label><div class="list">' +
       '<button class="rowbtn" data-sh="profile">👤 내 정보 (또래 비교) · ' + (SET.profile && SET.profile.by ? SET.profile.by + "년 " + SET.profile.bm + "월생" : "입력 전") + "</button>" +
-      '<button class="rowbtn" data-sh="clip">' + (appMode() ? "📋 복사한 메모 가져와서 합치기" : "📋 복사한 메모로 업데이트") + "</button>" +
-      (IS_AND ? '<button class="rowbtn" data-sh="help">📝 갤럭시에서 기록하는 방법</button>' : '<button class="rowbtn" data-sh="help">⚡️ 단축어로 자동 연결하기</button>') +
+      (appMode() ? "" : '<button class="rowbtn" data-sh="clip">📋 복사한 메모로 업데이트</button>') +
+      (appMode() ? '<button class="rowbtn" data-sh="help">📝 기록하는 방법</button>' : IS_AND ? '<button class="rowbtn" data-sh="help">📝 갤럭시에서 기록하는 방법</button>' : '<button class="rowbtn" data-sh="help">⚡️ 단축어로 자동 연결하기</button>') +
       (typeof ppxSettingsRows === "function" ? ppxSettingsRows() : "") +
       (Object.keys(HIDDEN).length ? '<button class="rowbtn" data-sh="unhide">↩️ 앱에서 지운 내역 다시 보기 (' + Object.keys(HIDDEN).reduce(function (a, k) { return a + HIDDEN[k].h; }, 0) + "개)</button>" : "") +
       '<button class="rowbtn danger" data-sh="clear">이 기기에서 데이터 지우기</button></div>' +
@@ -3981,13 +3981,12 @@ function exportText() {
 function openExport() {
   var sh = document.getElementById("sheet"), n = ENTRIES.length, ex = +LS.get("pp-export-at") || 0;
   sh.onclick = null;
-  sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">📤 메모로 내보내기</div>' +
-    '<div class="sub" style="margin:0 0 12px;line-height:1.55">이제 <b>이 앱이 원본 장부</b>예요. 메모에는 보관·백업용으로 내보내요. <b>공유하기</b> → <b>메모</b>를 고르면 새 메모로 저장돼요.' + (ex ? "<br>마지막 내보내기: " + new Date(ex).toLocaleDateString("ko-KR") : "") + "</div>" +
+  sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">📤 텍스트로 내보내기</div>' +
+    '<div class="sub" style="margin:0 0 12px;line-height:1.55">장부를 글로 내보내요 (공유·보관용). 폰을 바꿀 땐 설정 → <b>💾 백업 파일</b>이 가장 확실해요.' + (ex ? "<br>마지막 내보내기: " + new Date(ex).toLocaleDateString("ko-KR") : "") + "</div>" +
     '<div class="seg2"><button class="' + (EXP.all ? "" : "sel") + '" data-exp="0">이번 달</button><button class="' + (EXP.all ? "sel" : "") + '" data-exp="1">전체 ' + n + "건</button></div>" +
     '<pre class="exprev">' + esc(exportText().split("\n").slice(0, 12).join("\n")) + "\n…</pre>" +
-    '<button class="primary" id="exshare">📤 공유하기 (메모에 저장)</button><button class="ghost" id="excopy">📋 복사하기</button>' +
-    '<div class="hint" style="margin-top:14px">📥 예전 메모에서 빠진 기록을 가져오려면 <button class="linkbtn" id="eximp">메모에서 가져오기</button> · 기기를 바꿀 땐 설정 → 💾 백업 파일도 함께 챙겨요</div>' +
-    '<div class="hint"><button class="linkbtn" id="exmemo" style="opacity:.7">예전처럼 메모를 원본으로 쓰기</button></div>';
+    '<button class="primary" id="exshare">📤 공유하기</button><button class="ghost" id="excopy">📋 복사하기</button>' +
+    '<div class="hint" style="margin-top:14px">📥 예전 메모에 있던 기록을 장부에 합치려면 <button class="linkbtn" id="eximp">텍스트 가져오기</button></div>';
   sh.onclick = function (ev) {
     var b = ev.target.closest("[data-exp]"); if (b) { EXP.all = b.getAttribute("data-exp") === "1"; openExport(); return; }
     if (ev.target.closest("#exshare")) {
@@ -4006,7 +4005,7 @@ function openExport() {
   document.body.classList.add("sheet-open");
 }
 function expCopy(tx) {
-  function done() { LS.set("pp-export-at", String(Date.now())); toast("📋 복사했어요 · 메모 앱에 붙여 넣어요"); }
+  function done() { LS.set("pp-export-at", String(Date.now())); toast("📋 복사했어요"); }
   try { navigator.clipboard.writeText(tx).then(done, function () { prompt("복사해 가요", tx); }); } catch (e) { prompt("복사해 가요", tx); }
 }
 // 📥 메모에서 가져오기 (장부 모드): 없는 줄만 골라 합쳐요
