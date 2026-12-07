@@ -1473,8 +1473,8 @@ function monthStats(entries, y, m, today, settings, cards) {
       o.amount += e.amount; o.count++;
     }
   });
-  s.check = 0; s.credit = 0;
-  s.cards.forEach(function (c) { if (c.type === "체크") s.check += c.amount; else if (c.type === "신용") s.credit += c.amount; });
+  s.check = 0; s.credit = 0; s.other = 0; s.otherName = "";
+  s.cards.forEach(function (c) { if (c.type === "체크") s.check += c.amount; else if (c.type === "신용") s.credit += c.amount; else if (c.amount) { s.other += c.amount; s.otherName = !s.otherName || s.otherName === c.label ? c.label : "기타"; } });
 
   // 지난달 같은 기간 비교
   var pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y, pdays = new Date(py, pm, 0).getDate();
@@ -2984,9 +2984,9 @@ function viewHome() {
 
   mark("cards");
   // 3. 결제수단 — 체크 vs 신용 (기본은 접힘: 막대 + 한 줄)
-  var tot = Math.max(1, s.check + s.credit);
+  var tot = Math.max(1, s.check + s.credit + s.other);
   if (s.count) {
-    h += '<div class="card fold' + (OPEN.cards ? " open" : "") + '">' + foldHead("cards", "결제수단", "", "체크 " + Math.round(s.check / tot * 100) + "% · 신용 " + Math.round(s.credit / tot * 100) + "%");
+    h += '<div class="card fold' + (OPEN.cards ? " open" : "") + '">' + foldHead("cards", "결제수단", "", "체크 " + Math.round(s.check / tot * 100) + "% · 신용 " + Math.round(s.credit / tot * 100) + "%" + (s.other ? " · " + esc(s.otherName || "기타") + " " + Math.round(s.other / tot * 100) + "%" : ""));
     h += '<div class="seg" style="margin:12px 0 0">' + s.cards.filter(function (c) { return c.amount; }).map(function (c) {
       return '<i style="width:' + (c.amount / tot * 100) + "%;background:" + cardColor(c.key) + '" data-tip="' + esc(c.label + " " + c.type + " · " + won(c.amount)) + '"></i>';
     }).join("") + "</div>";
