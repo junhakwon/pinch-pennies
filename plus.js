@@ -28,7 +28,7 @@
   var PXQ = { cat: "", card: "", day: 0 };
   function recentCards() {
     var seen = {}, out = [];
-    ENTRIES.slice().sort(function (a, b) { return a.key < b.key ? 1 : -1; }).forEach(function (e) { if (e.card && !seen[e.card] && out.length < 4) { seen[e.card] = 1; out.push(e.card); } });
+    ENTRIES.slice().sort(function (a, b) { return a.key < b.key ? 1 : -1; }).forEach(function (e) { if (e.card && e.card !== "기타" && !seen[e.card] && out.length < 4) { seen[e.card] = 1; out.push(e.card); } });
     return out;
   }
   function quickHTML() {
@@ -43,7 +43,7 @@
       '<input id="pxItem" class="px-in" autocomplete="off" placeholder="내용 (선택) · 예: 아메리카노" aria-label="내용">' +
       (cards.length ? '<div class="px-chips sm" id="pxCards">' + cards.map(function (k) { var c = cardOf(k, CARDS); return '<button class="' + (k === PXQ.card ? "on" : "") + '" data-px="qcard" data-v="' + esc(k) + '">💳 ' + esc(c.label) + "</button>"; }).join("") + "</div>" : "") +
       '<button class="px-primary" data-px="qadd">기록하기</button>' +
-      (Q.length ? '<div class="px-hint">📱 <button class="px-link" data-px="qlist" style="padding:0;color:inherit;font-weight:500">아직 메모에 없는 기록 <b>' + Q.length + '건</b> ›</button> · ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요 · 메모에 같은 날·같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
+      (appMode() ? '<div class="px-hint">📒 장부에 바로 저장돼요 · 메모는 <button class="px-link" data-px="export">📤 내보내기</button>로 보관해요</div>' : Q.length ? '<div class="px-hint">📱 <button class="px-link" data-px="qlist" style="padding:0;color:inherit;font-weight:500">아직 메모에 없는 기록 <b>' + Q.length + '건</b> ›</button> · ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요 · 메모에 같은 날·같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
       '<input type="file" id="pxCamIn" accept="image/*" capture="environment" hidden></div>';
   }
   function quickAdd(force) {
@@ -51,7 +51,14 @@
     var amt = parseWon(el.value); if (!(amt > 0)) { toast("금액을 적어 주세요"); el.focus(); return; }
     var item = (document.getElementById("pxItem") || {}).value || "";
     if (amt >= 50000 && !force) { coolAsk(amt, item); return; }
-    var k = PXQ.day ? addDays(TODAY, -1) : TODAY, Q = quickLoad(), q = { id: "q" + Date.now().toString(36), k: k, cat: PXQ.cat || "기타", item: item.trim(), amt: amt, card: PXQ.card ? cardOf(PXQ.card, CARDS).label : "", t: Date.now() };
+    var k = PXQ.day ? addDays(TODAY, -1) : TODAY;
+    if (appMode()) {
+      var cat0 = PXQ.cat || "기타", cd0 = PXQ.card ? cardOf(PXQ.card, CARDS).label : "", ln0 = bookAdd(k, cat0, item.trim(), amt, cd0);
+      renderApp(); if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
+      toastAction("✍️ " + cat0 + " " + won(amt) + " 장부에 적었어요", "되돌리기", function () { bookSetLine(k, ln0, null, null); renderApp(); toast("기록을 지웠어요"); }, 5000);
+      catWarnCheck(cat0); return;
+    }
+    var Q = quickLoad(), q = { id: "q" + Date.now().toString(36), k: k, cat: PXQ.cat || "기타", item: item.trim(), amt: amt, card: PXQ.card ? cardOf(PXQ.card, CARDS).label : "", t: Date.now() };
     Q.push(q); quickSave(Q); rebuildNote(); renderApp();
     if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
     if (scOn()) toast("✍️ " + q.cat + " " + won(amt) + " 기록 · 메모에도 적는 중…"); else toastAction("✍️ " + q.cat + " " + won(amt) + " 기록했어요", "되돌리기", function () { var Q2 = quickLoad().filter(function (x) { return x.id !== q.id; }); quickSave(Q2); rebuildNote(); renderApp(); toast("기록을 지웠어요"); }, 5000);
@@ -60,7 +67,7 @@
   }
   // ── 메모 자동 저장 (iOS 단축어: 메모 끝에 붙이고 앱으로 돌아오기)
   function scCfg() { return ls("pp-qsc", { on: 0, name: "Pinch Pennies 기록" }); }
-  function scOn() { return !IS_AND && !BOOT.demo && scCfg().on; }
+  function scOn() { return !IS_AND && !BOOT.demo && !appMode() && scCfg().on; }
   function scText(list) {
     var by = {}; list.forEach(function (q) { (by[q.k] = by[q.k] || []).push(q); });
     return Object.keys(by).sort().map(function (k) { var p = keyParts(k); return p.y + "." + pad2(p.m) + "." + pad2(p.d) + "\n" + by[k].map(quickLine).join("\n"); }).join("\n");
@@ -236,7 +243,8 @@
     lsSet("pp-cool", L.filter(function (x) { return x.id !== id; }));
     if (how === "no") { LS.set("pp-cool-saved", String(+(LS.get("pp-cool-saved") || 0) + c.a)); toast("🎉 " + won(c.a) + " 지켰어요! 참은 돈은 진짜 저축으로 옮겨도 좋아요"); if (typeof wishBurst === "function") wishBurst(["💪", "🐷", "✨"]); }
     if (how === "wish") { WISH.push({ id: Date.now(), name: c.n, price: c.a, purpose: "", reasons: [], date: TODAY, status: "wait", img: "" }); saveWish(); toast("🌱 위시에 심었어요 · 값에 맞는 기간만큼 더 익혀 봐요"); }
-    if (how === "buy") { var Q = quickLoad(); Q.push({ id: "q" + Date.now().toString(36), k: TODAY, cat: c.cat || "기타", item: c.n, amt: c.a, card: "", t: Date.now() }); quickSave(Q); rebuildNote(); toast("✍️ " + won(c.a) + " 기록했어요"); }
+    if (how === "buy" && appMode()) { bookAdd(TODAY, c.cat || "기타", c.n, c.a, ""); toast("✍️ " + won(c.a) + " 장부에 적었어요"); }
+    else if (how === "buy") { var Q = quickLoad(); Q.push({ id: "q" + Date.now().toString(36), k: TODAY, cat: c.cat || "기타", item: c.n, amt: c.a, card: "", t: Date.now() }); quickSave(Q); rebuildNote(); toast("✍️ " + won(c.a) + " 기록했어요"); }
     renderApp();
   }
 
@@ -432,7 +440,7 @@
   window.ppxWish = function () { return wishGoalHTML(); };
   window.ppxAnalysis = function (s) { return '<button class="px-retrobtn" data-px="retro">🧠 주간 돈 회고 보기</button>' + badgesHTML(s) + convHTML(s) + riskHTML(); };
   window.ppxSettingsRows = function () {
-    return '' + (IS_AND ? "" : '<button class="rowbtn" data-px="scset">🔗 빠른 기록 → 메모 자동 저장</button>') + '<button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서·숨기기</button><button class="rowbtn" data-px="backup">💾 백업 · 복원</button>';
+    return '' + (appMode() ? '<button class="rowbtn" data-px="export">📤 메모로 내보내기 · 가져오기</button>' : IS_AND ? "" : '<button class="rowbtn" data-px="scset">🔗 빠른 기록 → 메모 자동 저장</button>') + '<button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서·숨기기</button><button class="rowbtn" data-px="backup">💾 백업 · 복원</button>';
   };
 
   document.addEventListener("click", function (ev) {
@@ -446,6 +454,7 @@
     }
     if (a === "qadd") { quickAdd(false); return; }
     if (a === "qcopy") { quickCopy(); return; }
+    if (a === "export") { openExport(); return; }
     if (a === "qlist") { quickListSheet(); return; }
     if (a === "qdel") { quickDel(id); return; }
     if (a === "qclear") { if (!confirm("메모에 없는 기록 " + quickLoad().length + "건을 모두 지울까요?")) return; quickSave([]); rebuildNote(); closeSheet(); renderApp(); toast("🗑 모두 지웠어요"); return; }

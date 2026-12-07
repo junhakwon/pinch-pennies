@@ -1169,6 +1169,10 @@ button.lg-it:active{background:var(--fill)}.lg-pen{font-style:normal;font-size:1
 .dp-w b{font-size:11px;font-weight:700;color:var(--text2);white-space:nowrap}.dp-w span{font-size:12px;color:var(--text3)}
 .dp-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--fill)}.dp-bar i{display:block;height:100%}
 .dp-lg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12.5px;color:var(--text2)}.dp-lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:0}
+.edrow{display:flex;align-items:center;gap:8px}.edrow input{flex:1;min-width:0;border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--bg);color:var(--text)}.edrow input#edAmt{text-align:right;font-weight:700}.edrow span{font-weight:700;color:var(--text2)}
+.edin{width:100%;box-sizing:border-box;margin-top:8px;border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--bg);color:var(--text)}
+.seg2{display:flex;background:var(--bg);border-radius:12px;padding:3px;margin-bottom:10px}.seg2 button{flex:1;border:0;background:none;padding:8px;border-radius:9px;font-weight:700;color:var(--text2)}.seg2 button.sel{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.exprev{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.5;color:var(--text2);white-space:pre-wrap;max-height:150px;overflow:hidden;margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -1569,9 +1573,56 @@ function withQuick(text) {
   var by = {}; keep.forEach(function (q) { (by[q.k] = by[q.k] || []).push(q); });
   return text + "\n\n" + Object.keys(by).sort().map(function (k) { var p = keyParts(k); return p.y + "." + pad2(p.m) + "." + pad2(p.d) + "\n" + by[k].map(quickLine).join("\n"); }).join("\n\n");
 }
-function rebuildNote() { if (!NOTE_RAW || BOOT.demo) return; NOTE = withQuick(withArchive(NOTE_RAW)); reparse(); }
+function rebuildNote() { if (!NOTE_RAW || BOOT.demo) return; NOTE = appMode() ? NOTE_RAW : withQuick(withArchive(NOTE_RAW)); reparse(); }
 
+
+// 📒 장부 모드: 메모 없이 앱이 원본 장부예요 (pp-note에 메모 형식 그대로 저장) · 메모로는 내보내기만
+var BOOK_HEAD = "📒 Pinch Pennies 장부";
+var BOOK_DATE_RE = /^(\d{4})\s*[.\-\/년]+\s*(\d{1,2})\s*[.\-\/월]+\s*(\d{1,2})\s*[.일]?\s*(\(.*\))?\s*$/;
+function appMode() { return LS.get("pp-mode") === "app" && !(BOOT && BOOT.demo); }
+function bookDate(k) { var p = keyParts(k); return p.y + "." + pad2(p.m) + "." + pad2(p.d); }
+function bookLines(t) { return String(t || "").split(/\r?\n/); }
+function bookKeyOf(line) { var m = String(line).replace(/\u00a0/g, " ").trim().match(BOOK_DATE_RE); return m ? dkey(+m[1], +m[2], +m[3]) : null; }
+function bookInsert(text, k, line) {
+  var L = bookLines(text), heads = [];
+  L.forEach(function (x, i) { var kk = bookKeyOf(x); if (kk) heads.push([kk, i]); });
+  var own = heads.filter(function (h) { return h[0] === k; }).pop();
+  if (own) {
+    var nx = heads.filter(function (h) { return h[1] > own[1]; })[0], end = nx ? nx[1] : L.length, at = own[1];
+    for (var i = own[1] + 1; i < end; i++) if (L[i].trim()) at = i;
+    L.splice(at + 1, 0, line); return L.join("\n");
+  }
+  var desc = heads.length > 1 && heads[0][0] > heads[heads.length - 1][0];
+  var nb = heads.filter(function (h) { return desc ? h[0] < k : h[0] > k; })[0];
+  if (nb) { L.splice(nb[1], 0, bookDate(k), line, ""); return L.join("\n"); }
+  while (L.length && !L[L.length - 1].trim()) L.pop();
+  return L.concat(["", bookDate(k), line]).join("\n");
+}
+function bookCommit(text) { LS.set("pp-note", text); LS.set("pp-synced", String(Date.now())); NOTE_RAW = text; NOTE = text; reparse(); }
+function bookAdd(k, cat, item, amt, card) { var line = quickLine({ cat: cat, item: item, amt: amt, card: card }); bookCommit(bookInsert(NOTE_RAW || BOOK_HEAD, k, line)); return line; }
+function bookFind(k, raw, ln) {
+  var L = bookLines(NOTE_RAW), cur = null, hit = -1;
+  if (ln != null && L[ln] != null && L[ln].trim() === raw) return ln;
+  for (var i = 0; i < L.length; i++) { var kk = bookKeyOf(L[i]); if (kk) { cur = kk; continue; } if (cur === k && L[i].trim() === raw) hit = i; }
+  return hit;
+}
+function bookSetLine(k, raw, ln, line) {
+  var L = bookLines(NOTE_RAW), i = bookFind(k, raw, ln); if (i < 0) return false;
+  if (line == null) L.splice(i, 1); else L[i] = line;
+  bookCommit(L.join("\n")); return true;
+}
+function bookLineOf(e, o) {
+  o = o || {}; var c = cardOf(e.card, CARDS);
+  return quickLine({ cat: o.cat != null ? o.cat : e.cat, item: o.item != null ? o.item : e.item, amt: o.amt != null ? o.amt : e.amount, card: o.card != null ? o.card : (e.card && e.card !== "기타" ? c.label : "") });
+}
+function enterAppMode(text) {
+  var base = text ? withQuick(withArchive(text)) : BOOK_HEAD + "\n";
+  if (text) LS.set("pp-note-memo-backup", text);
+  LS.set("pp-quick", "[]"); LS.set("pp-mode", "app"); LS.set("pp-note", base); LS.set("pp-synced", String(Date.now()));
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+}
 function ingest(text) {
+  if (appMode()) { LS.set("pp-import-pending", text); return; }
   archiveFrom(LS.get("pp-note") || ""); archiveFrom(text);
   LS.set("pp-note", text);
   LS.set("pp-synced", String(Date.now()));
@@ -1612,7 +1663,8 @@ function parseConfig(text) {
 var BOOT = { imported: false, importError: false, demo: false };
 (function () {
   var h = location.hash;
-  var m = h.match(/[#&]d=([^&]+)/), t = h.match(/[#&]t=([^&]+)/), cf = h.match(/[#&]cfg=([^&]+)/);
+  var m = h.match(/[#&]d=([^&]+)/), t = h.match(/[#&]t=([^&]+)/), cf = h.match(/[#&]cfg=([^&]+)/), ad = h.match(/[#&]add=([^&]+)/);
+  if (ad) { try { BOOT.add = decodeURIComponent(ad[1].replace(/\+/g, " ")); } catch (x) { BOOT.add = ""; } history.replaceState(null, "", location.pathname + location.search); return; }
   if (cf) {
     try {
       var c = JSON.parse(b64decode(cf[1])), cur = {};
@@ -1794,9 +1846,10 @@ function annotateFixed(entries, set) {
   return entries;
 }
 
+if (!/[?&]demo/.test(location.search) && LS.get("pp-note") && !LS.get("pp-mode")) { archiveFrom(LS.get("pp-note")); enterAppMode(LS.get("pp-note")); BOOT.migrated = true; }
 var NOTE_RAW = LS.get("pp-note"), NOTE = NOTE_RAW;
 if (!NOTE && /[?&]demo/.test(location.search)) { NOTE = demoNote(); BOOT.demo = true; }
-if (NOTE_RAW && !BOOT.demo) { archiveFrom(NOTE_RAW); NOTE = withArchive(NOTE_RAW); NOTE = withQuick(NOTE); }
+if (NOTE_RAW && !BOOT.demo) { if (appMode()) NOTE = NOTE_RAW; else { archiveFrom(NOTE_RAW); NOTE = withArchive(NOTE_RAW); NOTE = withQuick(NOTE); } }
 var PARSED = NOTE ? parseNote(NOTE, CARD_LIST) : null;
 var NOTE_CFG = NOTE ? parseConfig(NOTE) : {};
 if (NOTE_CFG.fixed && !BOOT.demo) {
@@ -1845,6 +1898,7 @@ function barHidden(k) { return Date.now() < (+LS.get("pp-hide-" + k) || 0); }
 function hideBar(k) { LS.set("pp-hide-" + k, String(Date.now() + BAR_HIDE_MS)); }
 try { history.scrollRestoration = "manual"; } catch (e) {}
 function autoClipboard() {
+  if (appMode()) return;
   if (BOOT.imported || BOOT.demo || !PARSED) return;
   if (!navigator.clipboard || !navigator.clipboard.readText) { CLIP.show = true; renderApp(); return; }
   navigator.clipboard.readText().then(function (t) {
@@ -1904,7 +1958,18 @@ function helpAndHTML() {
     "</ol>" +
     '<div class="hint" style="text-align:center">아이폰의 단축어·Apple Pay 자동 기록은 갤럭시에서는 쓸 수 없어요.</div>';
 }
+function helpAppHTML() {
+  return '<div class="grab"></div><div class="title" style="font-size:20px">기록하는 방법</div>' +
+    '<div class="sub" style="margin:0 0 6px;line-height:1.6">이 앱이 <b>원본 장부</b>예요. 내역은 이 기기에만 저장되고, 메모 앱에는 내보내기로 보관해요.</div>' +
+    '<ol class="steps">' +
+    "<li>홈의 <b>⚡ 빠른 기록</b>에 금액·카테고리를 골라 적어요<br><small>앱 아이콘을 길게 누르면 ‘빠른 기록’ 바로가기도 있어요</small></li>" +
+    "<li>고치거나 지우려면 내역을 눌러요<br><small>금액·날짜·내용·카테고리를 고칠 수 있어요 · 길게 누르면 삭제</small></li>" +
+    (IS_AND ? "" : "<li>Apple Pay 자동 기록: 단축어의 마지막 동작을 <b>URL 열기</b> <span class=\"code\">https://junhakwon.github.io/pinch-pennies/#add=</span> + <b>URL 인코딩된</b> 줄(<b>카테고리 / 내용 / 금액 / 카드</b>)로 바꿔요<br><small>예전 단축어가 메모를 통째로 보내도 괜찮아요 · 장부에 없는 줄만 골라 가져와요</small></li>") +
+    "<li>위 <b>📤</b> 버튼으로 메모에 내보내요 (백업 겸 보관)<br><small>기기를 바꿀 땐 설정 → 💾 백업 파일</small></li>" +
+    "</ol>";
+}
 function helpHTML() {
+  if (appMode()) return helpAppHTML();
   if (IS_AND) return helpAndHTML();
   return '<div class="grab"></div><div class="title" style="font-size:20px">자동 기록 설정</div>' +
     '<div class="sub" style="margin:0 0 6px;line-height:1.6">지출은 메모 앱의 <b>Pinch Pennies</b> 메모에 쌓이고, 이 앱은 그 메모를 읽어서 보여줘요. 내역은 이 기기에만 저장돼요.</div>' +
@@ -1927,7 +1992,9 @@ function onboardingHTML() {
   return '<div class="onb fade">' +
     '<img class="logo" src="icon-192.png" alt="" width="72" height="72">' +
     "<h1>Pinch Pennies</h1>" +
-    '<p class="lead">메모에 쌓이는 지출로<br>예산과 무지출 챌린지를 한눈에</p>' +
+    '<p class="lead">지출을 바로 적고<br>예산과 무지출 챌린지를 한눈에</p>' +
+    '<div class="card"><div class="title">📒 바로 시작하기</div><div class="sub" style="margin:0 0 14px;line-height:1.55">이 앱에 지출을 바로 적어요. 메모 앱은 필요할 때 내보내기만 하면 돼요.</div>' +
+    '<button class="primary" data-boot="appstart" style="margin-top:0">시작하기</button></div>' +
     (IS_AND ? '<div class="card"><div class="title">갤럭시에서 시작하기</div>' +
     '<div class="sub" style="margin:0 0 14px;line-height:1.55">메모 앱(삼성 노트, Google Keep)에 <b>Pinch Pennies</b> 메모를 만들어 지출을 한 줄씩 적어요. 양식을 복사해서 붙여 넣으면 바로 시작할 수 있어요.</div>' +
     '<button class="primary" data-boot="tpl" style="margin-top:0">📝 메모 양식 복사하기</button>' +
@@ -1935,7 +2002,7 @@ function onboardingHTML() {
     (IS_AND ? "" : '<div class="card"><div class="title">단축어로 시작하기</div>' +
     '<div class="sub" style="margin:0 0 14px;line-height:1.55"><b>Pinch Pennies v5</b> 단축어를 한 번 실행하면 메모와 함께 이 앱이 열려요. Apple Pay 자동화와 뒷면 탭을 켜 두면 결제할 때마다 저절로 기록돼요.</div>' +
     '<button class="primary" data-boot="help" style="margin-top:0">설정 방법 보기</button></div>') +
-    '<div class="card"><div class="title">메모 직접 불러오기</div>' +
+    '<div class="card"><div class="title">예전 메모에서 가져오기</div>' +
     '<div class="sub" style="margin:0 0 14px;line-height:1.55">메모 앱에서 <b>Pinch Pennies</b> 메모 전체를 복사한 뒤 아래 버튼을 눌러 주세요.</div>' +
     '<button class="primary" data-boot="clip">📋 복사한 메모 붙여넣기</button>' +
     '<button class="ghost" data-boot="paste">직접 붙여넣기 창 열기</button></div>' +
@@ -1988,6 +2055,7 @@ function heat(a, max) { return a ? Math.min(6, 1 + Math.floor(Math.sqrt(a / Math
 
 // 아이콘 (SVG)
 var I = {
+  export: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
   flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4 0 7-2.7 7-6.8 0-4.4-3.6-6.6-4.6-10.2-2.3 1.6-3.2 3.8-3 6-1.3-.6-2.2-1.9-2.3-3.4C6.8 9.4 5 12 5 15.2 5 19.3 8 22 12 22z"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
@@ -2086,6 +2154,11 @@ function ago(t) {
   return Math.round(hh / 24) + "일 전";
 }
 function freshLine() {
+  if (appMode()) {
+    var ex = +LS.get("pp-export-at") || 0, dd = ex ? Math.floor((Date.now() - ex) / 864e5) : -1;
+    if (dd >= 0 && dd < 7) return "";
+    return '<button class="fresh stale" data-act="sync">📤 ' + (dd < 0 ? "아직 메모로 내보낸 적이 없어요" : "메모로 내보낸 지 " + dd + "일") + " · 백업 겸 내보내기</button>";
+  }
   if (BOOT.demo || !DATA.synced) return "";
   var stale = Date.now() - DATA.synced > 6 * 3600 * 1000;
   return '<button class="fresh' + (stale ? " stale" : "") + '" data-act="sync">' + I.sync.replace('width="21" height="21"', 'width="15" height="15"') +
@@ -2099,6 +2172,7 @@ function runShortcutSync() {
   }, 300);
 }
 function runSync() {
+  if (appMode()) { openExport(); return; }
   if (BOOT.demo) { toast("예시 데이터에서는 새로고침할 메모가 없어요"); return; }
   if (!navigator.clipboard || !navigator.clipboard.readText) { runShortcutSync(); return; }
   navigator.clipboard.readText().then(function (t) {
@@ -2196,7 +2270,7 @@ function planCard(s, plans) {
 }
 function header(title, withMonth) {
   var ym = curYM();
-  var right = '<button class="iconbtn" data-act="sync" aria-label="최신 메모 받기">' + I.sync + "</button>" + '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button>";
+  var right = (appMode() ? '<button class="iconbtn" data-act="sync" aria-label="메모로 내보내기">' + I.export + "</button>" : '<button class="iconbtn" data-act="sync" aria-label="최신 메모 받기">' + I.sync + "</button>") + '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button>";
   var mid = withMonth ? '<button class="mbtn" data-act="month" aria-label="달 고르기">' + (ym.y !== NOW.getFullYear() ? ym.y + "년 " : "") + ym.m + "월" + I.down + "</button>" : "";
   return '<div class="top"><h1>' + title + "</h1>" + '<div style="display:flex;align-items:center;gap:4px">' + mid + right + "</div></div>";
 }
@@ -2739,7 +2813,7 @@ function viewHome() {
   if (s.isCurrent && lastKey && lastKey < addDays(TODAY, -4)) {
     var lp = keyParts(lastKey);
     h += '<div class="card tight" style="display:flex;gap:12px;align-items:flex-start"><div style="font-size:22px">📝</div><div class="sub" style="margin:0;line-height:1.5"><b style="color:var(--text)">' +
-      lp.m + "월 " + lp.d + "일 이후 기록이 없어요</b><br>정말 계속 무지출이었다면 대단해요! 기록이 빠졌다면 " + (IS_AND ? "메모를 복사해서 다시 불러와" : "단축어로 한 번 동기화해") + " 주세요.</div></div>";
+      lp.m + "월 " + lp.d + "일 이후 기록이 없어요</b><br>정말 계속 무지출이었다면 대단해요! 기록이 빠졌다면 " + (appMode() ? "⚡ 빠른 기록으로 적어" : IS_AND ? "메모를 복사해서 다시 불러와" : "단축어로 한 번 동기화해") + " 주세요.</div></div>";
   }
 
   var SEG = []; function mark(n) { SEG.push([n, h.length]); }
@@ -3747,6 +3821,13 @@ function reparse() {
 }
 var NOTES_T = null;
 function deleteEntry(e) {
+  if (appMode()) {
+    var k0 = e.key, raw0 = e.raw;
+    if (!bookSetLine(e.key, e.raw, e.ln, null)) { toast("장부에서 그 줄을 못 찾았어요"); return; }
+    closeSheet(); renderApp();
+    toastAction("🗑 장부에서 지웠어요", "되돌리기", function () { bookCommit(bookInsert(NOTE_RAW, k0, raw0)); renderApp(); toast("되돌렸어요"); }, 4500);
+    return;
+  }
   var k = sigOf(e), all = PARSED.entries.filter(function (x) { return sigOf(x) === k; }).length;
   var r = HIDDEN[k] || { h: 0, c: all };
   r.h = Math.min(all, r.h + 1); r.c = all; HIDDEN[k] = r; saveHidden();
@@ -3784,6 +3865,11 @@ function openDetail(id) {
   h += '<div class="field" style="margin-top:8px"><label>카테고리' + (e.catSet ? ' · 앱에서 바꿈<button class="linkbtn" data-c-reset="1">원래대로 (' + esc(e.catOrig) + ")</button>" : e.auto ? " · 자동 분류" : "") + '</label><div class="catgrid">' +
     cats.map(function (k) { return '<button class="chip' + (k === e.cat ? " on" : "") + '" data-c="' + esc(k) + '">' + icon(k) + " " + esc(k) + "</button>"; }).join("") +
     '</div><div class="hint">앱에서만 바뀌어요. 메모의 그 줄을 고치면 메모 내용이 우선이에요.</div></div>';
+  if (appMode()) {
+    h = h.replace('<span>메모 원문</span>', '<span>장부 원문</span>').replace("앱에서만 바뀌어요. 메모의 그 줄을 고치면 메모 내용이 우선이에요.", "누르면 장부에 바로 반영돼요.");
+    h += '<div class="field"><label>고치기</label><div class="edrow"><input id="edAmt" inputmode="numeric" value="' + num(e.amount) + '" aria-label="금액"><span>원</span><input id="edDate" type="date" value="' + e.key + '" aria-label="날짜"></div>' +
+      '<input id="edItem" class="edin" value="' + esc(e.item || "") + '" placeholder="내용" aria-label="내용"><button class="primary" id="dsave" style="margin-top:8px">저장</button></div>';
+  }
   h += '<button class="ghost danger" id="ddel" style="margin-top:18px">이 내역 삭제</button>';
   sh.innerHTML = h;
   sh.onclick = function (ev) {
@@ -3791,17 +3877,102 @@ function openDetail(id) {
     if (b) { setCat(e, b.getAttribute("data-c")); return; }
     if (ev.target.closest("[data-c-reset]")) { setCat(e, null); return; }
     if (ev.target.closest("#ddel")) openDelete(e.id);
+    if (ev.target.closest("#dsave")) saveEdit(e);
   };
   SHEET_AT = Date.now();
   document.body.classList.add("sheet-open");
 }
 function setCat(e, cat) {
+  if (appMode() && cat != null) {
+    var nl = bookLineOf(e, { cat: cat });
+    if (bookSetLine(e.key, e.raw, e.ln, nl)) { renderApp(); var n0 = ENTRIES.filter(function (x) { return x.key === e.key && x.raw === nl; })[0]; if (n0) openDetail(n0.id); toast("카테고리를 ‘" + cat + "’(으)로 바꿨어요"); }
+    return;
+  }
   var k = sigOf(e), orig = e.catSet ? e.catOrig : e.cat;
   if (cat == null || cat === orig) delete CATFIX[k]; else CATFIX[k] = cat;
   saveCatfix(); reparse(); renderApp();
   var n = ENTRIES.filter(function (x) { return sigOf(x) === k; })[0];
   if (n) openDetail(n.id);
   toast(cat == null || cat === orig ? "메모의 카테고리로 되돌렸어요" : "카테고리를 ‘" + cat + "’(으)로 바꿨어요");
+}
+function saveEdit(e) {
+  var amt = parseInt(String((document.getElementById("edAmt") || {}).value || "").replace(/[^\d]/g, ""), 10) || 0;
+  var item = String((document.getElementById("edItem") || {}).value || "").trim(), k = (document.getElementById("edDate") || {}).value || e.key;
+  if (!(amt > 0)) { toast("금액을 적어 주세요"); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) k = e.key;
+  var nl = bookLineOf(e, { amt: amt, item: item });
+  if (k === e.key) { if (!bookSetLine(e.key, e.raw, e.ln, nl)) { toast("장부에서 그 줄을 못 찾았어요"); return; } }
+  else { if (!bookSetLine(e.key, e.raw, e.ln, null)) { toast("장부에서 그 줄을 못 찾았어요"); return; } bookCommit(bookInsert(NOTE_RAW, k, nl)); }
+  closeSheet(); renderApp(); toast("✏️ 고쳤어요");
+}
+// 📤 메모로 내보내기 (앱이 원본 · 메모는 보관용)
+var EXP = { all: false };
+function exportText() {
+  var t = NOTE_RAW || "";
+  if (EXP.all) return t;
+  var ym = TODAY.slice(0, 7), L = bookLines(t), out = [], cur = null;
+  L.forEach(function (x) { var kk = bookKeyOf(x); if (kk) cur = kk.slice(0, 7); if (cur === ym) out.push(x); });
+  while (out.length && !out[out.length - 1].trim()) out.pop();
+  return BOOK_HEAD + " · " + (+ym.slice(5, 7)) + "월\n\n" + out.join("\n");
+}
+function openExport() {
+  var sh = document.getElementById("sheet"), n = ENTRIES.length, ex = +LS.get("pp-export-at") || 0;
+  sh.onclick = null;
+  sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">📤 메모로 내보내기</div>' +
+    '<div class="sub" style="margin:0 0 12px;line-height:1.55">이제 <b>이 앱이 원본 장부</b>예요. 메모에는 보관·백업용으로 내보내요. <b>공유하기</b> → <b>메모</b>를 고르면 새 메모로 저장돼요.' + (ex ? "<br>마지막 내보내기: " + new Date(ex).toLocaleDateString("ko-KR") : "") + "</div>" +
+    '<div class="seg2"><button class="' + (EXP.all ? "" : "sel") + '" data-exp="0">이번 달</button><button class="' + (EXP.all ? "sel" : "") + '" data-exp="1">전체 ' + n + "건</button></div>" +
+    '<pre class="exprev">' + esc(exportText().split("\n").slice(0, 12).join("\n")) + "\n…</pre>" +
+    '<button class="primary" id="exshare">📤 공유하기 (메모에 저장)</button><button class="ghost" id="excopy">📋 복사하기</button>' +
+    '<div class="hint" style="margin-top:14px">📥 예전 메모에서 빠진 기록을 가져오려면 <button class="linkbtn" id="eximp">메모에서 가져오기</button> · 기기를 바꿀 땐 설정 → 💾 백업 파일도 함께 챙겨요</div>' +
+    '<div class="hint"><button class="linkbtn" id="exmemo" style="opacity:.7">예전처럼 메모를 원본으로 쓰기</button></div>';
+  sh.onclick = function (ev) {
+    var b = ev.target.closest("[data-exp]"); if (b) { EXP.all = b.getAttribute("data-exp") === "1"; openExport(); return; }
+    if (ev.target.closest("#exshare")) {
+      var tx = exportText();
+      if (navigator.share) navigator.share({ text: tx }).then(function () { LS.set("pp-export-at", String(Date.now())); closeSheet(); renderApp(); toast("📤 내보냈어요"); }).catch(function () {});
+      else expCopy(tx);
+      return;
+    }
+    if (ev.target.closest("#excopy")) { expCopy(exportText()); return; }
+    if (ev.target.closest("#eximp")) { openPaste(); return; }
+    if (ev.target.closest("#exmemo")) {
+      if (!confirm("메모를 원본으로 쓰는 예전 방식으로 돌아갈까요?\n지금 장부를 복사해 둘 테니 메모에 붙여 넣은 뒤 단축어로 불러와 주세요.")) return;
+      expCopy(NOTE_RAW || ""); LS.set("pp-mode", "memo"); setTimeout(function () { location.replace(location.pathname); }, 800); return;
+    }
+  };
+  document.body.classList.add("sheet-open");
+}
+function expCopy(tx) {
+  function done() { LS.set("pp-export-at", String(Date.now())); toast("📋 복사했어요 · 메모 앱에 붙여 넣어요"); }
+  try { navigator.clipboard.writeText(tx).then(done, function () { prompt("복사해 가요", tx); }); } catch (e) { prompt("복사해 가요", tx); }
+}
+// 📥 메모에서 가져오기 (장부 모드): 없는 줄만 골라 합쳐요
+function importPending() {
+  var t = LS.get("pp-import-pending"); if (!t) return; LS.set("pp-import-pending", "");
+  var inc = parseNote(t, CARD_LIST).entries, base = parseNote(NOTE_RAW, CARD_LIST).entries, used = {};
+  var fresh = inc.filter(function (x) { for (var i = 0; i < base.length; i++) { var b = base[i]; if (!used[i] && b.key === x.key && b.amount === x.amount) { used[i] = 1; return false; } } return true; });
+  if (!fresh.length) { toast("✓ 메모에 장부에 없는 기록이 없어요"); return; }
+  var sh = document.getElementById("sheet"); sh.onclick = null;
+  sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">📥 메모에서 ' + fresh.length + "건 가져올까요?</div>" +
+    '<div class="sub" style="margin:0 0 10px">장부에 없는 기록만 골랐어요 (같은 날·같은 금액은 이미 있는 걸로 봐요).</div><div class="list">' +
+    fresh.slice(0, 40).map(function (x) { return '<div class="it"><div class="av">' + icon(x.cat) + '</div><div class="main"><div class="n">' + esc(dispName(x)) + '</div><div class="m">' + x.m + "." + x.d + " · " + esc(x.cat) + '</div></div><div class="a">-' + num(x.amount) + "원</div></div>"; }).join("") + "</div>" +
+    (fresh.length > 40 ? '<div class="hint">외 ' + (fresh.length - 40) + "건</div>" : "") +
+    '<div class="btnrow"><button class="ghost" id="impno">취소</button><button class="primary" id="impgo">가져오기</button></div>';
+  sh.onclick = function (ev) {
+    if (ev.target.closest("#impno")) { closeSheet(); return; }
+    if (ev.target.closest("#impgo")) { var tx = NOTE_RAW; fresh.forEach(function (x) { tx = bookInsert(tx, x.key, x.raw); }); bookCommit(tx); closeSheet(); renderApp(); toast("📥 " + fresh.length + "건을 장부에 합쳤어요"); }
+  };
+  document.body.classList.add("sheet-open");
+}
+// 💳 단축어(Apple Pay 자동화 등)가 연 주소: #add=<메모 형식 줄, URL 인코딩> · 날짜 줄이 없으면 오늘
+function addFromUrl(text) {
+  text = String(text || "").trim(); if (!text) return;
+  if (!bookKeyOf(text.split(/\r?\n/)[0])) text = bookDate(TODAY) + "\n" + text;
+  var es = parseNote(text, CARD_LIST).entries; if (!es.length) { toast("기록할 내용을 못 찾았어요 · 형식: 카테고리 / 내용 / 금액 / 카드"); return; }
+  if (!appMode()) { var Q = quickLoad(); es.forEach(function (x) { Q.push({ id: "q" + Date.now().toString(36) + x.id, k: x.key, cat: x.cat, item: x.item, amt: x.amount, card: x.card ? cardOf(x.card, CARDS).label : "" }); }); quickSave(Q); rebuildNote(); renderApp(); toast("✍️ " + es.length + "건 기록했어요"); return; }
+  var tx = NOTE_RAW || BOOK_HEAD; es.forEach(function (x) { tx = bookInsert(tx, x.key, x.raw); }); bookCommit(tx); renderApp();
+  var last = es[es.length - 1];
+  toastAction("💳 " + (dispName(last) || last.cat) + " " + won(last.amount) + " 기록했어요", "고치기", function () { var n = ENTRIES.filter(function (y) { return y.key === last.key && y.raw === last.raw; }).pop(); if (n) openDetail(n.id); }, 6000);
 }
 function restoreHidden() { HIDDEN = {}; saveHidden(); reparse(); closeSheet(); renderApp(); toast("지운 내역을 다시 보여줘요"); }
 function openDelete(id) {
@@ -3810,7 +3981,7 @@ function openDelete(id) {
   var c = cardOf(e.card, CARDS), sh = document.getElementById("sheet");
   sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">이 내역을 삭제할까요?</div>' +
     '<div class="delprev list">' + entryRow(e, true).replace(/ data-id="\d+"/, "") + "</div>" +
-    '<div class="hint" style="margin-bottom:14px">' + e.y + "." + e.m + "." + e.d + " · 앱에서 바로 사라지고 메모 앱이 열려요. 메모의 이 줄은 직접 지워 주세요.<br><span class=\"code\">" + esc(e.raw) + "</span></div>" +
+    '<div class="hint" style="margin-bottom:14px">' + e.y + "." + e.m + "." + e.d + (appMode() ? " · 장부에서 지워요 (바로 되돌릴 수 있어요)" : " · 앱에서 바로 사라지고 메모 앱이 열려요. 메모의 이 줄은 직접 지워 주세요.") + "<br><span class=\"code\">" + esc(e.raw) + "</span></div>" +
     '<div class="btnrow"><button class="ghost" id="delno">취소</button><button class="primary dangerbtn" id="delgo">삭제</button></div>';
   sh.onclick = function (ev) {
     if (ev.target.closest("#delgo")) deleteEntry(e);
@@ -4354,6 +4525,7 @@ document.addEventListener("click", function (ev) {
   var bt = ev.target.closest("[data-boot]");
   if (bt) {
     var k = bt.getAttribute("data-boot");
+    if (k === "appstart") { enterAppMode(""); location.replace(location.pathname + "?quick=1"); return; }
     if (k === "clip") importFromClipboard();
     if (k === "paste") openPaste();
     if (k === "tpl") copyTemplate();
@@ -4440,10 +4612,14 @@ if (/[?&]shared=1/.test(location.search)) {
     });
   } catch (e) {}
 }
-if (BOOT.imported || /[?&]ok=1/.test(location.search)) {
+if (appMode() && LS.get("pp-import-pending")) setTimeout(importPending, 400);
+else if (BOOT.migrated) setTimeout(function () { toastAction("📒 이제 앱이 장부예요 · 메모는 내보내기만 해요", "자세히", openExport, 7000); }, 600);
+else if (BOOT.add) setTimeout(function () { addFromUrl(BOOT.add); }, 300);
+else if (BOOT.imported || /[?&]ok=1/.test(location.search)) {
   toast("메모를 불러왔어요 · " + DATA.entries.length + "건");
   if (/[?&]ok=1/.test(location.search)) history.replaceState(null, "", location.pathname);
 }
+if (/[?&]ok=1/.test(location.search)) history.replaceState(null, "", location.pathname);
 autoClipboard();
 setTimeout(function () {
   if (BOOT.demo || !PARSED || (SET.profile && SET.profile.by) || LS.get("pp-profile-asked")) return;
@@ -4473,7 +4649,7 @@ if (BOOT.cfg) toast("예산과 고정비를 설정했어요 · ⚙︎에서 고�
 if (BOOT.cfgError) toast("설정 링크를 읽지 못했어요");
 if (BOOT.importError) toast("주소에 담긴 메모를 읽지 못했어요. 단축어의 Base64 ‘줄 바꿈: 없음’을 확인해 주세요.");
 // 이미 열린 탭에서 단축어가 새 주소(#d=…)를 열면 다시 읽기
-window.addEventListener("hashchange", function () { if (/[#&][dt]=/.test(location.hash)) location.reload(); });
+window.addEventListener("hashchange", function () { if (/[#&]([dt]|add)=/.test(location.hash)) location.reload(); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
 </script>
 <script src="town.js"></script>
