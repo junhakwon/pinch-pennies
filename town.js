@@ -886,6 +886,7 @@
   function fsShow(cls, html) {
     html = josa(html);
     holdView(); try { if (typeof hideTip === "function") hideTip(); } catch (e) {}
+    try { if (document.body.classList.contains("sheet-open") && !(offerSheet && offerSheet._done) && !FEE_NEXT) document.body.classList.remove("sheet-open"); } catch (e) {}
     var b = document.getElementById("twfs"); if (!b) return null;
     clearTimeout(FS_T);
     var was = b.classList.contains("on"), same = was && b.classList.contains("fs-" + cls);

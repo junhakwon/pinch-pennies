@@ -19,8 +19,9 @@
   function cur() { return stats(); }
   function catSum(list) { var g = {}; list.forEach(function (e) { var v = vAmt(e); if (v > 0) g[e.cat] = (g[e.cat] || 0) + v; }); return g; }
   function topCats(n, months) {
-    var from = addDays(TODAY, -(months || 3) * 30), g = catSum(nowE().filter(function (e) { return e.key >= from; }));
-    return Object.keys(g).sort(function (a, b) { return g[b] - g[a]; }).slice(0, n);
+    var from = addDays(TODAY, -(months || 3) * 30), list = nowE().filter(function (e) { return e.key >= from && vAmt(e) > 0 && !/고정|보험|적금|저축|월세|관리비/.test(e.cat); }), g = catSum(list), c = {};
+    list.forEach(function (e) { c[e.cat] = (c[e.cat] || 0) + 1; });
+    return Object.keys(g).sort(function (a, b) { return (c[b] || 0) - (c[a] || 0) || g[b] - g[a]; }).slice(0, n);
   }
   function parseWon(v) { var s = String(v || "").replace(/[^\d.만천]/g, ""); if (!s) return 0; var m = s.match(/^([\d.]+)만([\d.]*)천?$/); if (m) return Math.round(+m[1] * 10000 + (+m[2] || 0) * (/천/.test(s) ? 1000 : 1)); if (/천$/.test(s)) return Math.round(parseFloat(s) * 1000); return Math.round(+s.replace(/[^\d]/g, "")) || 0; }
 
@@ -56,7 +57,7 @@
     var el = document.getElementById("pxAmt"); if (!el) return;
     var amt = parseWon(el.value); if (!(amt > 0)) { toast("금액을 적어 주세요"); el.focus(); return; }
     var item = (document.getElementById("pxItem") || {}).value || "";
-    if (amt >= 50000 && !force) { coolAsk(amt, item); return; }
+    if (amt >= 30000 && !force) { coolAsk(amt, item); return; }
     var k = PXQ.day ? addDays(TODAY, -1) : TODAY;
     if (appMode()) {
       var cat0 = PXQ.cat || "기타", cd0 = PXQ.card ? cardOf(PXQ.card, CARDS).label : "", ln0 = bookAdd(k, cat0, item.trim(), amt, cd0);
@@ -226,7 +227,7 @@
   var COOL_H = 24;
   function coolList() { return ls("pp-cool", []); }
   function coolAsk(amt, item) {
-    sheet('<div class="title" style="font-size:20px">⏳ ' + won(amt) + ', 잠깐만요</div><p class="px-sub">5만 원이 넘는 지출이에요. 아직 안 샀다면 <b>24시간만 참아 보고</b> 그래도 사고 싶으면 사요. 대부분은 하루 지나면 마음이 바뀌어요.</p>' +
+    sheet('<div class="title" style="font-size:20px">⏳ ' + won(amt) + ', 잠깐만요</div><p class="px-sub">3만 원이 넘는 지출이에요 (위시의 ⏳ 큰 결심 금액). 아직 안 샀다면 <b>24시간만 참아 보고</b> 그래도 사고 싶으면 사요. 대부분은 하루 지나면 마음이 바뀌어요.</p>' +
       '<button class="px-primary" data-px="coolstart" data-a="' + amt + '" data-n="' + esc(item || PXQ.cat || "물건") + '">⏳ 24시간 참아 보기</button>' +
       '<button class="px-ghost" data-px="coolbought">이미 샀어요 · 지금 기록</button>');
   }

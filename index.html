@@ -1616,7 +1616,7 @@ function withArchive(text) {
 var QUICK_SYNCED = 0;
 function quickLoad() { try { var a = JSON.parse(LS.get("pp-quick") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function quickSave(a) { if (!BOOT.demo) LS.set("pp-quick", JSON.stringify(a)); }
-function quickLine(q) { return (q.cat || "기타").replace(/\//g, " ") + " / " + String(q.item || "").replace(/\//g, " ") + " / " + Math.round(q.amt) + "원 / " + (q.card || ""); }
+function quickLine(q) { return (q.cat || "기타").replace(/\//g, " ") + " / " + String(q.item || "").replace(/\//g, " ") + " / " + Math.round(q.amt).toLocaleString("ko-KR") + "원 / " + (q.card || ""); }
 function withQuick(text) {
   var Q = quickLoad(); if (!Q.length) return text;
   var base = parseNote(text, CARD_LIST).entries, used = {};
@@ -3340,7 +3340,7 @@ function deepCard(s, vlist) {
   var dw = [0, 0, 0, 0, 0, 0, 0], dn = [0, 0, 0, 0, 0, 0, 0], NM = "일월화수목금토";
   (s.cal || []).forEach(function (c) { if (c.state !== "zero" && c.state !== "spend") return; dw[c.dow] += byD[c.d] ? byD[c.d].a : 0; dn[c.dow]++; });
   var bi = -1, bv = 0; for (var i = 0; i < 7; i++) if (dn[i] && dw[i] / dn[i] > bv) { bv = dw[i] / dn[i]; bi = i; }
-  if (bi >= 0 && bv > 0) row("📆", "요일", "<b>" + NM[bi] + "요일</b>에 가장 많이 써요 · 하루 평균 " + won(Math.round(bv / 100) * 100));
+  if (bi >= 0 && bv > 0 && dn[bi] >= 2) row("📆", "요일", "<b>" + NM[bi] + "요일</b>에 가장 많이 써요 · 하루 평균 " + won(Math.round(bv / 100) * 100));
   // 💳 신용카드
   var cr = L.filter(function (x) { return /신용/.test((cardOf(x.e.card, CARDS) || {}).type || ""); }).reduce(function (a, x) { return a + x.a; }, 0);
   if (cr) row("💳", "신용카드", "신용카드로 <b>" + won(cr) + "</b> (" + Math.round(cr / tot * 100) + "%) · " + (cur ? "다음 달 카드값으로 나가요" : "그다음 달 카드값으로 나갔어요"));
@@ -4022,6 +4022,12 @@ function addFromUrl(text) {
   if (!bookKeyOf(text.split(/\r?\n/)[0])) text = bookDate(TODAY) + "\n" + text;
   var es = parseNote(text, CARD_LIST).entries; if (!es.length) { toast("기록할 내용을 못 찾았어요 · 형식: 카테고리 / 내용 / 금액 / 카드"); return; }
   if (!appMode()) { var Q = quickLoad(); es.forEach(function (x) { Q.push({ id: "q" + Date.now().toString(36) + x.id, k: x.key, cat: x.cat, item: x.item, amt: x.amount, card: x.card ? cardOf(x.card, CARDS).label : "" }); }); quickSave(Q); rebuildNote(); renderApp(); toast("✍️ " + es.length + "건 기록했어요"); return; }
+  var rec = []; try { rec = JSON.parse(LS.get("pp-add-recent") || "[]") || []; } catch (e0) { rec = []; }
+  var nowT = Date.now(); rec = rec.filter(function (r) { return nowT - r.t < 180000; });
+  var dup = es.filter(function (x) { return rec.some(function (r) { return r.s === x.key + "|" + x.raw; }); });
+  es = es.filter(function (x) { return dup.indexOf(x) < 0; });
+  if (!es.length) { toast("🔁 방금 같은 결제가 이미 기록됐어요 · 한 번만 적었어요"); return; }
+  es.forEach(function (x) { rec.push({ s: x.key + "|" + x.raw, t: nowT }); }); try { LS.set("pp-add-recent", JSON.stringify(rec.slice(-20))); } catch (e1) {}
   var tx = NOTE_RAW || BOOK_HEAD; es.forEach(function (x) { tx = bookInsert(tx, x.key, x.raw); }); bookCommit(tx); renderApp();
   var last = es[es.length - 1];
   toastAction("💳 " + (dispName(last) || last.cat) + " " + won(last.amount) + " 기록했어요", "고치기", function () { var n = ENTRIES.filter(function (y) { return y.key === last.key && y.raw === last.raw; }).pop(); if (n) openDetail(n.id); }, 6000);
