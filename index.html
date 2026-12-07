@@ -2107,6 +2107,7 @@ function heat(a, max) { return a ? Math.min(6, 1 + Math.floor(Math.sqrt(a / Math
 
 // 아이콘 (SVG)
 var I = {
+  save: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>',
   export: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
   flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4 0 7-2.7 7-6.8 0-4.4-3.6-6.6-4.6-10.2-2.3 1.6-3.2 3.8-3 6-1.3-.6-2.2-1.9-2.3-3.4C6.8 9.4 5 12 5 15.2 5 19.3 8 22 12 22z"/></svg>',
@@ -2207,9 +2208,7 @@ function ago(t) {
 }
 function freshLine() {
   if (appMode()) {
-    var ex = Math.max(+LS.get("pp-backup-at") || 0, +LS.get("pp-export-at") || 0), dd = ex ? Math.floor((Date.now() - ex) / 864e5) : -1;
-    if (dd >= 0 && dd < 7) return "";
-    return '<button class="fresh stale" data-px="backup">💾 ' + (dd < 0 ? "아직 백업한 적이 없어요 · 기록은 이 폰에만 있어요" : "백업한 지 " + dd + "일 · 새 백업 파일 만들기") + "</button>";
+    return "";
   }
   if (BOOT.demo || !DATA.synced) return "";
   var stale = Date.now() - DATA.synced > 6 * 3600 * 1000;
@@ -2322,7 +2321,7 @@ function planCard(s, plans) {
 }
 function header(title, withMonth) {
   var ym = curYM();
-  var right = (appMode() ? '<button class="iconbtn" data-px="backup" aria-label="백업 · 복원">' + I.export + "</button>" : '<button class="iconbtn" data-act="sync" aria-label="최신 메모 받기">' + I.sync + "</button>") + '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button>";
+  var right = (appMode() ? '<button class="iconbtn" data-px="backup" aria-label="백업 · 복원">' + I.save + "</button>" : '<button class="iconbtn" data-act="sync" aria-label="최신 메모 받기">' + I.sync + "</button>") + '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button>";
   var mid = withMonth ? '<button class="mbtn" data-act="month" aria-label="달 고르기">' + (ym.y !== NOW.getFullYear() ? ym.y + "년 " : "") + ym.m + "월" + I.down + "</button>" : "";
   return '<div class="top"><h1>' + title + "</h1>" + '<div style="display:flex;align-items:center;gap:4px">' + mid + right + "</div></div>";
 }
@@ -3821,6 +3820,11 @@ function openSettings() {
       if (k === "help") openHelp();
       if (k === "profile") { openProfile(); return; }
       if (k === "unhide") restoreHidden();
+      if (k === "clear" && appMode()) {
+        if (!confirm("⚠️ 장부의 모든 기록과 설정을 지울까요?\n기록은 이 폰에만 있어서 지우면 되돌릴 수 없어요.\n(취소하고 💾 백업부터 만들어 두는 걸 추천해요)")) { if (window.ppxBackup) window.ppxBackup(); return; }
+        if (!confirm("정말 지울까요? 마지막 확인이에요.")) return;
+        LS.set("pp-note", BOOK_HEAD + "\n"); LS.del("pp-archive"); LS.del("pp-hidden"); LS.del("pp-settings"); LS.set("pp-synced", String(Date.now())); location.replace(location.pathname); return;
+      }
       if (k === "clear" && confirm("이 기기에 저장된 메모와 설정을 지울까요? 메모 앱의 원본은 그대로예요.")) { LS.del("pp-note"); LS.del("pp-archive"); LS.del("pp-hidden"); LS.del("pp-settings"); LS.del("pp-synced"); location.replace(location.pathname); }
       return;
     }
@@ -4697,6 +4701,17 @@ setTimeout(function () {
 cdMission(false);
 function cdAuto() { if (BOOT.demo) return; if (!PARSED || !ENTRIES || !ENTRIES.length) return; if (document.body.classList.contains("sheet-open") || document.body.classList.contains("town-open") || document.getElementById("cdov")) return; if (cdReady(cdLoad())) openCardDraw(); }
 setTimeout(cdAuto, 1500);
+// 장부 모드 백업 알림: 7일 넘게 백업이 없으면 하루 한 번 토스트로
+function backupNag(tries) {
+  if (!appMode() || BOOT.demo || !ENTRIES || !ENTRIES.length || LS.get("pp-backup-nag") === TODAY) return;
+  var ex = Math.max(+LS.get("pp-backup-at") || 0, +LS.get("pp-export-at") || 0), dd = ex ? Math.floor((Date.now() - ex) / 864e5) : -1;
+  if (dd >= 0 && dd < 7) return;
+  var busy = document.body.classList.contains("sheet-open") || document.body.classList.contains("cd-open") || document.getElementById("cdov") || document.getElementById("toast").classList.contains("on") || (document.getElementById("town") && document.body.classList.contains("town-open"));
+  if (busy) { if ((tries || 0) < 20) setTimeout(function () { backupNag((tries || 0) + 1); }, 3000); return; }
+  LS.set("pp-backup-nag", TODAY);
+  toastAction(dd < 0 ? "💾 기록이 이 폰에만 있어요 · 백업해 둘까요?" : "💾 백업한 지 " + dd + "일 됐어요", "백업", function () { if (window.ppxBackup) window.ppxBackup(); }, 7000);
+}
+setTimeout(backupNag, 4000);
 function dayRoll() {
   var n = new Date(), k = dkey(n.getFullYear(), n.getMonth() + 1, n.getDate());
   if (k === TODAY) return false;

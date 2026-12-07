@@ -356,7 +356,7 @@
     var data = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^pp-/.test(k)) data[k] = localStorage.getItem(k); }
     var o = { app: "pinch-pennies", v: 1, at: new Date().toISOString(), keys: Object.keys(data).length, data: data };
     var blob = new Blob([JSON.stringify(o)], { type: "application/json" }), name = "pinch-pennies-backup-" + TODAY.replace(/-/g, "") + ".json";
-    try { var f = new File([blob], name, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: "Pinch Pennies 백업" }).catch(function () {}); LS.set("pp-backup-at", String(Date.now())); return; } } catch (e) {}
+    try { var f = new File([blob], name, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: "Pinch Pennies 백업" }).then(function () { LS.set("pp-backup-at", String(Date.now())); LS.set("pp-backup-nag", TODAY); toast("💾 백업했어요 · 파일 앱이나 클라우드에 보관해요"); }).catch(function () { toast("백업을 취소했어요"); }); return; } } catch (e) {}
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     LS.set("pp-backup-at", String(Date.now())); toast("💾 백업 파일을 저장했어요 · 파일 앱이나 클라우드에 보관해요");
   }
@@ -447,7 +447,7 @@
   window.ppxChallenge = function () { return heatHTML(); };
   window.ppxWish = function () { return wishGoalHTML(); };
   window.ppxAnalysis = function (s) { return '<button class="px-retrobtn" data-px="retro">🧠 주간 돈 회고 보기</button>' + badgesHTML(s) + convHTML(s) + riskHTML(); };
-  window.ppxSettingsRows = function () {
+  window.ppxBackup = backupSheet; window.ppxSettingsRows = function () {
     return '' + (appMode() ? '<button class="rowbtn" data-px="export">📤 텍스트로 내보내기 · 가져오기</button>' : IS_AND ? "" : '<button class="rowbtn" data-px="scset">🔗 빠른 기록 → 메모 자동 저장</button>') + '<button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서·숨기기</button><button class="rowbtn" data-px="backup">💾 백업 · 복원</button>';
   };
 
