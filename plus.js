@@ -43,7 +43,7 @@
       '<input id="pxItem" class="px-in" autocomplete="off" placeholder="내용 (선택) · 예: 아메리카노" aria-label="내용">' +
       (cards.length ? '<div class="px-chips sm" id="pxCards">' + cards.map(function (k) { var c = cardOf(k, CARDS); return '<button class="' + (k === PXQ.card ? "on" : "") + '" data-px="qcard" data-v="' + esc(k) + '">💳 ' + esc(c.label) + "</button>"; }).join("") + "</div>" : "") +
       '<button class="px-primary" data-px="qadd">기록하기</button>' +
-      (Q.length ? '<div class="px-hint">📱 아직 메모에 없는 기록 <b>' + Q.length + '건</b> · ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요 · 메모에 같은 날·같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
+      (Q.length ? '<div class="px-hint">📱 <button class="px-link" data-px="qlist" style="padding:0;color:inherit;font-weight:500">아직 메모에 없는 기록 <b>' + Q.length + '건</b> ›</button> · ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요 · 메모에 같은 날·같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
       '<input type="file" id="pxCamIn" accept="image/*" capture="environment" hidden></div>';
   }
   function quickAdd(force) {
@@ -83,6 +83,18 @@
       '<label class="px-tg"><span>단축어 이름</span><input id="pxScN" class="px-in" style="width:55%;margin:0" value="' + esc(C.name) + '"></label>' +
       '<label class="px-tg"><span>기록할 때 메모에 자동 저장</span><input type="checkbox" id="pxScOn"' + (C.on ? " checked" : "") + "></label>" +
       '<button class="px-primary" data-px="scsave">저장</button>') + closeBtn());
+  }
+  function quickListSheet() {
+    var Q = quickLoad();
+    if (!Q.length) { closeSheet(); renderApp(); return; }
+    sheet('<div class="title" style="font-size:20px">📱 메모에 아직 없는 기록 ' + Q.length + '건</div><p class="px-sub">앱에서 적었지만 메모에서 아직 못 찾은 기록이에요. 메모에 같은 날·같은 금액 줄이 생기면 저절로 사라져요. 테스트였거나 메모에서 지운 기록이면 여기서 지워 주세요.</p>' +
+      Q.slice().sort(function (a, b) { return a.k < b.k ? 1 : -1; }).map(function (q) { var p = keyParts(q.k); return '<div class="px-row"><span>' + icon(q.cat) + " " + esc(q.item || q.cat) + "<small>" + p.m + "/" + p.d + " · " + esc(q.cat) + (q.card ? " · " + esc(q.card) : "") + '</small></span><b>' + won(q.amt) + ' <button class="px-mini" data-px="qdel" data-id="' + esc(q.id || q.k + q.amt) + '" aria-label="지우기">🗑</button></b></div>'; }).join("") +
+      (scOn() ? '<button class="px-primary" data-px="qsend">🔗 모두 메모에 보내기</button>' : "") +
+      '<button class="px-ghost" data-px="qclear">🗑 모두 지우기</button>' + closeBtn());
+  }
+  function quickDel(id) {
+    var Q = quickLoad().filter(function (q) { return (q.id || q.k + q.amt) !== id; });
+    quickSave(Q); rebuildNote(); renderApp(); quickListSheet(); toast("🗑 지웠어요");
   }
   function quickCopy() {
     var Q = quickLoad(); if (!Q.length) return;
@@ -434,6 +446,9 @@
     }
     if (a === "qadd") { quickAdd(false); return; }
     if (a === "qcopy") { quickCopy(); return; }
+    if (a === "qlist") { quickListSheet(); return; }
+    if (a === "qdel") { quickDel(id); return; }
+    if (a === "qclear") { if (!confirm("메모에 없는 기록 " + quickLoad().length + "건을 모두 지울까요?")) return; quickSave([]); rebuildNote(); closeSheet(); renderApp(); toast("🗑 모두 지웠어요"); return; }
     if (a === "qsend") { scSend(quickLoad()); return; }
     if (a === "scset") { scSheet(); return; }
     if (a === "scsave") { var nm = ((document.getElementById("pxScN") || {}).value || "").trim() || "Pinch Pennies 기록", on = (document.getElementById("pxScOn") || {}).checked; lsSet("pp-qsc", { on: on ? 1 : 0, name: nm }); closeSheet(); renderApp(); toast(on ? "🔗 이제 기록하면 메모에도 자동으로 적어요" : "메모 자동 저장을 껐어요"); return; }
