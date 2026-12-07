@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v232"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v233"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1410,7 +1410,12 @@
       if (bluffP === P) f = "😰"; else if (Math.random() < skill() * 0.3) f = ["😏", "😐", "😰"][Math.floor(Math.random() * 3)];
       return P.e + f;
     }).join(" ");
-    if (meIn && aucCapped(me())) { log("🔒", "이번 판 경매 낙찰 " + AUC_CAP + "번을 채워서 " + t.n + " 경매엔 봉투를 낼 수 없어요"); meIn = false; }
+    if (meIn && aucCapped(me())) {   // 🔒 조용히 빠지지 않고, 왜 못 들어가는지 화면으로 알려 줘요
+      log("🔒", "이번 판 경매 낙찰 " + AUC_CAP + "번을 채워서 " + t.n + " 경매엔 봉투를 낼 수 없어요"); meIn = false;
+      await dfWait();
+      screen('<div class="aucpoor">🔒 이번 판에 경매로 땅을 ' + AUC_CAP + '번 낙찰받아서 이번 경매엔 봉투를 낼 수 없어요 (경매 사냥 방지 · 모든 플레이어 동일)</div>' + env(ps.filter(function (P) { return P !== me(); }), "악마들끼리 봉투를 내요…"));
+      await sleepReal(2200);
+    }
     if (meIn) {
       AUC_MIN = 1000;
       var hogCost = 501 + Math.floor(Math.random() * 4501), hogInfo = "", hogAsk = false;
@@ -1443,9 +1448,10 @@
           '<div class="hogt">자기 돈보다 많이 쓸 수는 없어요. 그 아래에서 눌러 보세요 😏</div></div>';
         bidScreen();
       };
+      await dfWait();   // 권리증 연출이 끝난 뒤에 경매 화면을 띄워요 (가려진 채로 시간이 흐르지 않게)
       bidScreen();
-      // ⏳ 시간 압박: 실력 있는 악마들 앞에선 5초, 아니면 10초 안에 봉투를 내야 해요 (적어 둔 금액이 있으면 그대로 내요)
-      var aucEnd = Date.now() + (skill() >= 0.6 ? 5000 : 10000);
+      // ⏳ 시간 압박: 실력 있는 악마들 앞에선 12초, 아니면 18초 안에 봉투를 내야 해요 (적어 둔 금액이 있으면 그대로 내요)
+      var aucEnd = Date.now() + (skill() >= 0.6 ? 12000 : 18000);
       var aucIv = setInterval(function () {
         var left = Math.ceil((aucEnd - Date.now()) / 1000), te = document.getElementById("auctm");
         if (te) { te.textContent = "⏳ " + Math.max(0, left) + "초"; te.style.color = left <= 2 ? "#e0453a" : ""; }
@@ -3722,15 +3728,33 @@
     if (!open || !TILES[i]) return;
     var A = G.pl[from], B = G.pl[to]; if (!A || !B) return;
     var el = document.createElement("div"); el.className = "dfly";
-    el.innerHTML = '<div class="dfly-c"><div class="dfly-who"><span>' + A.e + " " + esc(A.id === "me" ? "나" : A.n) + '</span><i>➜</i><span>' + B.e + " " + esc(B.id === "me" ? "나" : B.n) + "</span></div>" + deedHTML(i, true) + '<b class="dfly-t">📜 권리증 이전</b></div>';
-    document.body.appendChild(el); void el.offsetWidth;
-    sfx("buy"); el.classList.add("in");
-    await sleepReal(reduced() ? 60 : 620);
-    el.classList.add("hold");
+    el.innerHTML = '<div class="dfly-c"><div class="dfly-f"><div class="dfly-who"><span>' + A.e + " " + esc(A.id === "me" ? "나" : A.n) + '</span><i>➜</i><span>' + B.e + " " + esc(B.id === "me" ? "나" : B.n) + '</span></div><div class="dfly-d">' + deedHTML(i, true) + '<i class="dfly-sh"></i></div><b class="dfly-t">📜 권리증 이전</b></div></div>';
+    document.body.appendChild(el);
+    var c = el.querySelector(".dfly-c"), f = el.querySelector(".dfly-f"), sh = el.querySelector(".dfly-sh");
+    var R = reduced(), anim = function (node, kf, o) { try { return node.animate(kf, Object.assign({ fill: "forwards" }, o)).finished.catch(function () {}); } catch (e) { return sleepReal(o.duration || 0); } };
+    el.classList.add("in"); sfx("buy");
+    // ① 왼쪽 아래에서 작게 → 포물선을 그리며 떠올라 가운데에서 살짝 크게 튀었다가 자리 잡아요
+    await anim(c, R ? [{ opacity: 0 }, { opacity: 1 }] : [
+      { transform: "translate(-58vw,14vh) scale(.24) rotate(-16deg)", opacity: 0, filter: "blur(2px)" },
+      { transform: "translate(-30vw,-6vh) scale(.62) rotate(-8deg)", opacity: 1, filter: "blur(0)", offset: .45 },
+      { transform: "translate(0,-3vh) scale(1.14) rotate(1.5deg)", opacity: 1, offset: .82 },
+      { transform: "translate(0,-2vh) scale(1.08) rotate(0deg)", opacity: 1 }
+    ], { duration: R ? 120 : 900, easing: "cubic-bezier(.22,.61,.36,1)" });
+    // ② 가운데 1.8초: 둥실둥실 떠 있고 반짝임이 한 번 지나가요
+    var fl = null; if (!R) { try { fl = f.animate([{ transform: "translateY(0) rotate(0)" }, { transform: "translateY(-7px) rotate(-1deg)" }, { transform: "translateY(0) rotate(.8deg)" }, { transform: "translateY(-4px) rotate(0)" }, { transform: "translateY(0) rotate(0)" }], { duration: 1800, easing: "ease-in-out" }); } catch (e) {} }
+    if (!R) anim(sh, [{ transform: "translateX(-140%) skewX(-20deg)", opacity: 0 }, { opacity: .9, offset: .3 }, { transform: "translateX(240%) skewX(-20deg)", opacity: 0 }], { duration: 900, delay: 250, easing: "ease-in-out" });
     await sleepReal(1800);
-    el.classList.remove("hold"); el.classList.add("out");
-    await sleepReal(reduced() ? 60 : 560);
+    if (fl) try { fl.cancel(); } catch (e) {}
+    // ③ 오른쪽 위로 살짝 떴다가 작아지며 포물선으로 날아가요
+    el.classList.remove("in");
+    await anim(c, R ? [{ opacity: 1 }, { opacity: 0 }] : [
+      { transform: "translate(0,-2vh) scale(1.08) rotate(0deg)", opacity: 1 },
+      { transform: "translate(4vw,-6vh) scale(1.02) rotate(3deg)", opacity: 1, offset: .18 },
+      { transform: "translate(32vw,-4vh) scale(.6) rotate(9deg)", opacity: 1, offset: .58 },
+      { transform: "translate(60vw,12vh) scale(.22) rotate(16deg)", opacity: 0, filter: "blur(2px)" }
+    ], { duration: R ? 120 : 820, easing: "cubic-bezier(.55,.06,.68,.19)" });
     el.remove();
+    if (DF_N <= 1) await sleepReal(120);
   }
   function deedPop(i) {
     if (DF_N > 0) return;   // 거래 권리증이 날아가는 중이면 획득 팝업은 생략
@@ -4988,13 +5012,11 @@
     ".deed .stamp{font-style:normal;font-weight:900;font-size:10px;color:#d0362b;border:2px solid #d0362b;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;transform:rotate(-14deg);opacity:.85}",
     ".deed .hstamp{position:absolute;top:58px;left:50%;transform:translateX(-50%) rotate(-10deg);font-style:normal;font-weight:900;font-size:13px;color:#d0362b;border:2.5px solid #d0362b;border-radius:8px;padding:2px 8px;background:rgba(255,253,244,.8);white-space:nowrap;opacity:.9}",
     ".deed.big{width:200px;font-size:13px}.deed.big .dh b{font-size:22px}",
-    ".dfly{position:fixed;inset:0;z-index:10060;display:grid;place-items:center;pointer-events:none;background:rgba(10,14,30,0);transition:background .5s}.dfly.in{background:rgba(10,14,30,.35)}.dfly.out{background:rgba(10,14,30,0)}",
-    ".dfly-c{display:flex;flex-direction:column;align-items:center;gap:10px;transform:translate(-62vw,8vh) scale(.28);opacity:0;transition:transform .62s cubic-bezier(.32,.72,0,1),opacity .45s ease}",
-    ".dfly.in .dfly-c{transform:translate(0,-2vh) scale(1.18);opacity:1}.dfly.hold .dfly-c{animation:dfbob 1.8s ease-in-out}",
-    ".dfly.out .dfly-c{transform:translate(64vw,8vh) scale(.26);opacity:0;transition:transform .56s cubic-bezier(.55,0,.8,.3),opacity .5s ease}",
-    "@keyframes dfbob{0%,100%{translate:0 0}50%{translate:0 -8px}}",
+    ".dfly{position:fixed;inset:0;z-index:10060;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(255,212,92,.18),rgba(10,14,30,0) 60%),rgba(10,14,30,0);transition:background-color .6s ease}.dfly.in{background-color:rgba(10,14,30,.5)}.dfly .deed{background-color:#fffaf0}",
+    ".dfly-c{opacity:0;will-change:transform,opacity}.dfly-f{display:flex;flex-direction:column;align-items:center;gap:10px}",
+    ".dfly-d{position:relative;overflow:hidden;border-radius:12px;background:#fffaf0;box-shadow:0 22px 44px rgba(0,0,0,.42),0 0 0 2px rgba(255,212,92,.35)}.dfly-sh{position:absolute;top:-10%;bottom:-10%;left:0;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);opacity:0;pointer-events:none}",
     ".dfly-who{display:flex;align-items:center;gap:8px;background:#1b2a44;color:#fff;font-weight:800;font-size:14px;border-radius:999px;padding:6px 12px;box-shadow:0 6px 18px rgba(0,0,0,.3)}.dfly-who i{font-style:normal;color:#ffd45c}",
-    ".dfly-t{color:#fff;font-size:15px;text-shadow:0 2px 6px rgba(0,0,0,.5)}.dfly .deed{box-shadow:0 18px 40px rgba(0,0,0,.45)}",
+    ".dfly-t{color:#fff;font-size:15px;text-shadow:0 2px 6px rgba(0,0,0,.5)}",
     ".deedpop{display:flex;flex-direction:column;align-items:center;gap:12px;animation:deedin 1.9s cubic-bezier(.2,.8,.2,1) forwards}",
     ".deedpop>b{font-size:22px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)}",
     "@keyframes deedin{0%{opacity:0;transform:translateY(40px) rotate(-12deg) scale(.6)}18%{opacity:1;transform:rotate(3deg) scale(1.04)}28%{transform:rotate(-1deg) scale(1)}78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(160px) scale(.5)}}",
