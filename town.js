@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v241"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v242"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1235,8 +1235,8 @@
     var wr = hl.length >= 5 ? hl.filter(function (x) { return x.w; }).length / hl.length : 0;   // 📊 최근 10판 승률 70% 넘으면 경계 최대
     return (wr >= 0.7 ? 1 : Math.min(1, h / 4 + st / 8 + (G.hawkG || 0) * 0.3 + (G.spy === "auc" ? 0.3 : 0))) * Math.min(1, skill() + 0.15);
   }
-  var AUC_FLOOR = 0.6, AUC_CAP = 3, AUC_NEED = 0;   // 📉 최저 낙찰가: 가치의 60% · 🔒 한 판에 경매 낙찰은 누구나 최대 3번
-  function aucCapped(P) { return ((G.aucW || {})[pi(P)] || 0) >= AUC_CAP; }
+  var AUC_FLOOR = 0.6, AUC_CAP = 3, AUC_NEED = 0;   // 📉 최저 낙찰가: 가치의 60% · (AUC_CAP은 옛 규칙, 지금은 안 써요)
+  function aucCapped(P) { return false; }   // 🔓 경매 낙찰 횟수 제한 없음 (누구나 언제든 참여)
   function bankHeld(i) { return G.bankHold && G.bankHold[i] != null && G.bankHold[i] > (G.played || 0); }
   // 🧱 악마 최소 현금선: 땅값 평균의 1.5배
   function cashFloor() { var ps = TILES.filter(function (t) { return t.t === "p" && t.p; }); var a = ps.reduce(function (x, t) { return x + t.p; }, 0) / (ps.length || 1); return Math.round(a * 1.5 / 1000) * 1000; }
@@ -1472,7 +1472,7 @@
         '<div class="aucfee">🎟️ 참가비 <b>' + won(AUC_FEE) + '</b> · 봉투를 내면 낙찰 여부와 상관없이 내요 (🐷 티끌 저금통으로)</div>' +
         env(ps, "") + (talk ? '<div class="auc-msg">💬 ' + esc(talk) + "</div>" : "") +
         '<div class="aucfee">👀 표정 ' + faces + ' <span id="auctm" style="float:right;font-weight:700"></span></div>' +
-        '<div class="aucfee">📉 최저 낙찰가 <button class="aucfloor" data-town="aucf' + (passed ? Math.ceil(minP * 1.2 / 1000) * 1000 : minP) + '">' + won(minP) + (passed ? " → 페널티 포함 " + won(Math.ceil(minP * 1.2 / 1000) * 1000) : "") + " 넣기</button> · 최고 봉투가 이보다 낮으면 유찰 · 🔒 경매 낙찰은 한 판에 " + AUC_CAP + "번까지 (나 " + (G.aucW[0] || 0) + "번)</div>" +
+        '<div class="aucfee">📉 최저 낙찰가 <button class="aucfloor" data-town="aucf' + (passed ? Math.ceil(minP * 1.2 / 1000) * 1000 : minP) + '">' + won(minP) + (passed ? " → 페널티 포함 " + won(Math.ceil(minP * 1.2 / 1000) * 1000) : "") + " 넣기</button> · 최고 봉투가 이보다 낮으면 유찰</div>" +
         (passed ? '<div class="aucpoor">⚠️ 살 수 있었는데 패스한 땅 · 내 봉투는 금액의 83%만 인정돼요 (고의 유찰 페널티)</div>' : "") +
         '<div class="aucin"><input id="aucv" inputmode="numeric" placeholder="입찰 금액 (최저 ' + won(Math.max(AUC_MIN, AUC_NEED)) + ')"' + (poor ? " disabled" : "") + '><button class="primary" data-town="aucbid"' + (poor ? " disabled" : "") + '>봉투 내기</button></div>' +
         '<div class="aucq"><button data-town="aucm5"' + (poor ? " disabled" : "") + '>−5,000</button><button data-town="aucp5"' + (poor ? " disabled" : "") + '>+5,000</button><button data-town="aucall" class="allin"' + (poor ? " disabled" : "") + ">💥 올인 " + short(Math.max(0, me().cash - AUC_FEE)) + "</button></div>" +
@@ -4960,7 +4960,7 @@
     ".tok.t0{bottom:0;left:0}.tok.t1{bottom:0;right:0}.tok.t2{top:6px;left:0}.tok.t3{top:6px;right:0}",
     "@keyframes hop{0%{transform:translateY(-8px) scale(1.15)}100%{transform:none}}",
     ".tw-center{grid-row:2/10;grid-column:2/7;background:#fbf7ec;border-radius:10px;padding:7px;display:flex;flex-direction:column;gap:5px;color:#1d2b22;overflow:hidden}",
-    ".tw-pl{display:grid;grid-template-columns:1fr 1fr;gap:4px}",
+    ".tw-pl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.tw-pl>.pl{min-width:0}",
     ".pl{border-radius:8px;padding:3px 6px;font-size:10.5px;font-weight:600;background:#fff;box-shadow:inset 3px 0 0 var(--pc);display:grid;grid-template-columns:1fr auto;column-gap:4px;line-height:1.3;transition:background .2s}",
     ".pl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl span small{color:#8a8f98;font-size:9px}",
     ".pl b{font-size:11.5px;font-variant-numeric:tabular-nums;text-align:right}.pl>small{grid-column:1/3;color:#6b7684;font-size:9.5px}",
@@ -5063,7 +5063,7 @@
     ".tw-pl{gap:5px}",
     ".pl{display:flex;align-items:center;gap:6px;background:#f3f5fa;border-radius:12px;padding:5px 6px;box-shadow:none;transition:box-shadow .2s,background .2s}",
     ".pl .av{font-style:normal;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:16px;flex:none;box-shadow:0 0 0 2px var(--pc)}",
-    ".pl .pm{min-width:0;flex:1;line-height:1.15}.pl .pm span{display:block;font-size:10.5px;color:#5b6475;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".pl .pm{min-width:0;flex:1;line-height:1.15}.pl .pm span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10.5px;color:#5b6475;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;overflow:hidden;line-height:1.2}",
     ".pl .pm b{display:block;font-size:14px;color:#151b2b;text-align:left;letter-spacing:-.3px}.pl .pm small{display:block;font-size:9.5px;color:#8a93a6}",
     ".pl.now{background:#fff;box-shadow:0 0 0 2px var(--pc),0 0 14px color-mix(in srgb,var(--pc) 45%,transparent)}",
     ".pl.out{opacity:.4}",
