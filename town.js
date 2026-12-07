@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v222"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v223"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -5294,6 +5294,10 @@
     if (wdTotal() >= WD_MAX) return null;
     var ang = Math.min(5, wdState().anger || 0), el = document.createElement("button");
     who = who || WD.who || wdWho();
+    if (who.mm) {   // 🐐 마스터마인드는 세상에 단 한 명 · 복제 대신 비서(평범한 악마)를 보내요
+      var pool0 = DEVILS.filter(function (d) { return !d.rare; }), d0 = pool0[Math.floor(Math.random() * pool0.length)];
+      who = { n: "회장님 비서", e: "🕴️", id: d0.id, tag: d0.tag || "", talk: d0.talk || [], ctx: who.ctx, mm: false };
+    }
     el.className = "wander clone"; el.dataset.town = "wdctap"; el.setAttribute("aria-label", "복제된 악마 " + who.n);
     el.style.setProperty("--wz", (40 + ang * 7) + "px");
     el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + " 🧬</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
