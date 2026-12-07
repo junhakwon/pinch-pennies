@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v225"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v226"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -127,9 +127,12 @@
   function rivalGet() { try { return JSON.parse(LS.get("pp-town-rival") || "null"); } catch (e) { return null; } }
   function applyRival() {
     var R = rivalGet(); if (!R || G.pl.length < 2) return;
-    var slot = G.pl.filter(function (p, k) { return k > 0 && !p.mm; })[0]; if (!slot) return;
     var d = DEVILS.filter(function (x) { return x.id === R.id; })[0]; if (!d) return;
+    var mm0 = G.pl.filter(function (p, k) { return k > 0 && p.mm; })[0], slot;
+    if (R.id === "mm" && mm0) slot = mm0;                                   // 🐐 회장님은 단 한 명: 이미 있으면 그 회장님이 챔피언
+    else { slot = G.pl.filter(function (p, k) { return k > 0 && !p.mm; }).pop(); if (!slot) return; }
     slot.id = R.id; slot.n = R.n; slot.e = R.e; slot.c = d.c; slot.rival = R.w || 1;
+    if (R.id === "mm") { slot.mm = 1; slot.e = d.e; slot.n = d.n; }   // 챔피언으로 돌아온 회장님은 진짜 회장님 (능력 그대로)
     setTimeout(function () { log("👑", "라이벌 등장! 지난 판 챔피언 " + R.e + " " + R.n + (R.w > 1 ? " (" + R.w + "연속 챔피언)" : "") + " · 쓰러뜨리면 복수 성공 보너스"); }, 300);
   }
   function rivalOut(P) {
@@ -350,11 +353,24 @@
       extra: prev ? prev.extra || 0 : 0, played: prev ? prev.played || 0 : 0, cg: prev && prev.cg ? prev.cg : null, att: prev ? prev.att : null, resist: prev ? prev.resist || {} : {}
     };
   }
+  // 🐐 저장된 판에 회장님이 둘 이상이면 하나만 남기고 나머지는 평범한 악마로 바꿔요 (챔피언 표시는 남은 회장님에게)
+  function mmDedupe() {
+    var mms = (G.pl || []).filter(function (p, k) { return k > 0 && (p.mm || p.id === "mm"); });
+    if (mms.length < 2) { if (mms[0] && !mms[0].mm) { mms[0].mm = 1; } return; }
+    var keep = mms.filter(function (p) { return p.mm; })[0] || mms[0], riv = mms.some(function (p) { return p.rival; }) ? Math.max.apply(null, mms.map(function (p) { return p.rival || 0; })) : 0;
+    keep.mm = 1; if (riv) keep.rival = riv;
+    var used = G.pl.map(function (p) { return p.id; }), pool = DEVILS.filter(function (d) { return !d.rare && used.indexOf(d.id) < 0; });
+    mms.forEach(function (p) {
+      if (p === keep) return;
+      var d = pool.shift() || DEVILS.filter(function (x) { return !x.rare; })[0];
+      p.id = d.id; p.n = devilName(d.id, G.pl.map(function (x) { return x.n; })); p.e = DEVIL_FACES[Math.floor(Math.random() * DEVIL_FACES.length)]; p.c = d.c; p.mm = 0; p.rival = 0;
+    });
+  }
   function load() {
     if (G) return G;
     var o = null;
     if (!BOOT.demo) { try { o = JSON.parse(LS.get(KEY) || "null"); } catch (e) { o = null; } }
-    if (o && o.v === VER) G = o;
+    if (o && o.v === VER) { G = o; mmDedupe(); }
     else {
       // 처음이거나 이전 버전(가게 게임)이면: 기록·업적·주사위 사용량은 이어받고 새 판을 준비해요
       G = fresh(o && o.v ? { wins: o.wins, losses: o.losses, games: 0, used: o.used, seen: o.seen, rec: o.rec, ach: o.ach, tok: o.tok, extra: o.extra, played: o.played, cg: o.cg, att: o.att, resist: o.resist } : null);
@@ -1561,7 +1577,7 @@
     var root = document.getElementById("town"); if (!root || !open) return;
     var q = pickQ(RICH_Q), old = document.getElementById("twq"); if (old) old.remove();
     var d = document.createElement("div"); d.id = "twq"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "이번 판의 한 줄");
-    d.innerHTML = '<div class="twq-in"><div class="twq-h">🍃 이번 판의 한 줄</div>' + quoteHTML(q) + '<div class="twq-vs">' + G.pl.slice(1).map(function (P) { return '<span' + (P.mm ? ' class="rare"' : P.rival ? ' class="rare rv"' : "") + ">" + (P.mm ? '<i class="rare-tag">⚠️ 레어 등장</i>' : P.rival ? '<i class="rare-tag riv">👑 지난 판 챔피언</i>' : "") + P.e + "<small>" + esc(P.n) + "</small><em>" + shownTag(P) + "</em></span>"; }).join("") + '</div><div class="twq-lv">' + TIERS[G.tier || 0].n + " · Lv." + devilLevel() + " 「" + esc(G.lvT || "") + "」 · 실력 " + Math.round(skill() * 100) + '%</div><div class="twq-s" style="margin:4px 0 8px">' + TIERS[G.tier || 0].d + '</div><div class="twq-s">이번 판의 악마들이에요. 하나도 남김없이 파산시켜요.</div><button class="primary" data-town="qclose">마음에 새기고 시작</button>' + (G.pl.some(function (p, k) { return k > 0 && !knownType(p); }) ? '<button class="ghost twq-mole" data-town="qmole">🐹 두더지한테 악마 성격 물어보기</button>' : "") + "</div>";
+    d.innerHTML = '<div class="twq-in"><div class="twq-h">🍃 이번 판의 한 줄</div>' + quoteHTML(q) + '<div class="twq-vs">' + G.pl.slice(1).map(function (P) { return '<span' + (P.mm ? ' class="rare"' : P.rival ? ' class="rare rv"' : "") + ">" + (P.mm && P.rival ? '<i class="rare-tag">👑 챔피언 회장 귀환</i>' : P.mm ? '<i class="rare-tag">⚠️ 레어 등장</i>' : P.rival ? '<i class="rare-tag riv">👑 지난 판 챔피언</i>' : "") + P.e + "<small>" + esc(P.n) + "</small><em>" + shownTag(P) + "</em></span>"; }).join("") + '</div><div class="twq-lv">' + TIERS[G.tier || 0].n + " · Lv." + devilLevel() + " 「" + esc(G.lvT || "") + "」 · 실력 " + Math.round(skill() * 100) + '%</div><div class="twq-s" style="margin:4px 0 8px">' + TIERS[G.tier || 0].d + '</div><div class="twq-s">이번 판의 악마들이에요. 하나도 남김없이 파산시켜요.</div><button class="primary" data-town="qclose">마음에 새기고 시작</button>' + (G.pl.some(function (p, k) { return k > 0 && !knownType(p); }) ? '<button class="ghost twq-mole" data-town="qmole">🐹 두더지한테 악마 성격 물어보기</button>' : "") + "</div>";
     root.appendChild(d); log("🍃", "“" + q[0] + "” — " + q[1]); draw();
   }
   var WIN_DICE = 30;
