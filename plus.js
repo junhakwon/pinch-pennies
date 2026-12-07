@@ -43,7 +43,7 @@
       '<input id="pxItem" class="px-in" autocomplete="off" placeholder="내용 (선택) · 예: 아메리카노" aria-label="내용">' +
       (cards.length ? '<div class="px-chips sm" id="pxCards">' + cards.map(function (k) { var c = cardOf(k, CARDS); return '<button class="' + (k === PXQ.card ? "on" : "") + '" data-px="qcard" data-v="' + esc(k) + '">💳 ' + esc(c.label) + "</button>"; }).join("") + "</div>" : "") +
       '<button class="px-primary" data-px="qadd">기록하기</button>' +
-      (Q.length ? '<div class="px-hint">📱 앱에서 적은 기록 <b>' + Q.length + '건</b> · 메모에도 옮겨 적으면 자동으로 정리돼요 <button class="px-link" data-px="qcopy">메모용 복사</button></div>' : '<div class="px-hint">메모를 열지 않아도 바로 반영돼요 · 나중에 메모에 같은 날·같은 금액이 생기면 자동 정리</div>') +
+      (Q.length ? '<div class="px-hint">📱 아직 메모에 없는 기록 <b>' + Q.length + '건</b> · ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요 · 메모에 같은 날·같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
       '<input type="file" id="pxCamIn" accept="image/*" capture="environment" hidden></div>';
   }
   function quickAdd(force) {
@@ -54,8 +54,35 @@
     var k = PXQ.day ? addDays(TODAY, -1) : TODAY, Q = quickLoad(), q = { id: "q" + Date.now().toString(36), k: k, cat: PXQ.cat || "기타", item: item.trim(), amt: amt, card: PXQ.card ? cardOf(PXQ.card, CARDS).label : "", t: Date.now() };
     Q.push(q); quickSave(Q); rebuildNote(); renderApp();
     if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
-    toastAction("✍️ " + q.cat + " " + won(amt) + " 기록했어요", "되돌리기", function () { var Q2 = quickLoad().filter(function (x) { return x.id !== q.id; }); quickSave(Q2); rebuildNote(); renderApp(); toast("기록을 지웠어요"); }, 5000);
+    if (scOn()) toast("✍️ " + q.cat + " " + won(amt) + " 기록 · 메모에도 적는 중…"); else toastAction("✍️ " + q.cat + " " + won(amt) + " 기록했어요", "되돌리기", function () { var Q2 = quickLoad().filter(function (x) { return x.id !== q.id; }); quickSave(Q2); rebuildNote(); renderApp(); toast("기록을 지웠어요"); }, 5000);
     catWarnCheck(q.cat);
+    if (scOn()) setTimeout(function () { scSend([q]); }, 900);
+  }
+  // ── 메모 자동 저장 (iOS 단축어: 메모 끝에 붙이고 앱으로 돌아오기)
+  function scCfg() { return ls("pp-qsc", { on: 0, name: "Pinch Pennies 기록" }); }
+  function scOn() { return !IS_AND && !BOOT.demo && scCfg().on; }
+  function scText(list) {
+    var by = {}; list.forEach(function (q) { (by[q.k] = by[q.k] || []).push(q); });
+    return Object.keys(by).sort().map(function (k) { var p = keyParts(k); return p.y + "." + pad2(p.m) + "." + pad2(p.d) + "\n" + by[k].map(quickLine).join("\n"); }).join("\n");
+  }
+  function scSend(list) {
+    if (!list || !list.length) return;
+    location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(scCfg().name || "Pinch Pennies 기록") + "&input=text&text=" + encodeURIComponent(scText(list));
+  }
+  function scSheet() {
+    var C = scCfg(), url = location.origin + location.pathname;
+    sheet('<div class="title" style="font-size:20px">🔗 메모에 자동 저장</div><p class="px-sub">웹앱은 메모 앱을 직접 고칠 수 없어서, <b>단축어</b>가 대신 적어줘요. 기록하기를 누르면 단축어가 잠깐 열려 메모 끝에 한 줄을 붙이고, 최신 메모를 들고 이 앱으로 돌아와요.</p>' +
+      (IS_AND ? '<p class="px-sub">⚠️ 안드로이드에는 단축어 앱이 없어서 이 기능을 쓸 수 없어요. <b>메모용 복사</b>로 옮겨 적어 주세요.</p>' :
+      '<div class="px-steps"><b>단축어 한 번만 만들기</b><ol>' +
+      '<li>단축어 앱 → <b>＋</b> → 이름 <code>' + esc(C.name) + '</code></li>' +
+      '<li><b>메모에 추가</b>: 메모 = 지출 적는 메모, 텍스트 = <b>단축어 입력</b></li>' +
+      '<li><b>메모 찾기</b>: 이름이 그 메모와 같음, 1개</li>' +
+      '<li><b>Base64 인코딩</b>: 입력 = 메모, 줄 바꿈 = <b>없음</b></li>' +
+      '<li><b>URL 열기</b>: <code>' + esc(url) + '#d=</code> 뒤에 <b>Base64 인코딩 결과</b></li></ol>' +
+      '<small>단축어 이름이 다르면 아래에 그 이름을 적어요.</small></div>' +
+      '<label class="px-tg"><span>단축어 이름</span><input id="pxScN" class="px-in" style="width:55%;margin:0" value="' + esc(C.name) + '"></label>' +
+      '<label class="px-tg"><span>기록할 때 메모에 자동 저장</span><input type="checkbox" id="pxScOn"' + (C.on ? " checked" : "") + "></label>" +
+      '<button class="px-primary" data-px="scsave">저장</button>') + closeBtn());
   }
   function quickCopy() {
     var Q = quickLoad(); if (!Q.length) return;
@@ -385,14 +412,15 @@
     parts.remind = isCur ? remindHTML() : ""; parts.quick = isCur ? quickHTML() : ""; parts.forecast = forecastHTML(s); parts.retro = isCur ? retroHTML() : "";
     parts.catbud = isCur ? catBudHTML() : ""; parts.cool = coolHTML(); parts.upcoming = isCur ? upcomingHTML() : "";
     var P = homePref();
-    if (QUICK_SYNCED) { var n0 = QUICK_SYNCED; QUICK_SYNCED = 0; setTimeout(function () { toast("✅ 앱에서 적은 기록 " + n0 + "건이 메모에 반영돼서 정리했어요"); }, 800); }
+    if (QUICK_SYNCED) { var n0 = QUICK_SYNCED; QUICK_SYNCED = 0; setTimeout(function () { toast(scOn() ? "✅ 메모에 저장됐어요 (" + n0 + "건)" : "✅ 앱에서 적은 기록 " + n0 + "건이 메모에 반영돼서 정리했어요"); }, 800); }
     return head + P.order.filter(function (k) { return !P.hide[k]; }).map(function (k) { return parts[k] || ""; }).join("") + '<button class="px-edit" data-px="home">🧩 홈 화면 편집</button>';
   };
+  window.ppxScText = scText;
   window.ppxChallenge = function () { return heatHTML(); };
   window.ppxWish = function () { return wishGoalHTML(); };
   window.ppxAnalysis = function (s) { return '<button class="px-retrobtn" data-px="retro">🧠 주간 돈 회고 보기</button>' + badgesHTML(s) + convHTML(s) + riskHTML(); };
   window.ppxSettingsRows = function () {
-    return '<button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서·숨기기</button><button class="rowbtn" data-px="backup">💾 백업 · 복원</button>';
+    return '' + (IS_AND ? "" : '<button class="rowbtn" data-px="scset">🔗 빠른 기록 → 메모 자동 저장</button>') + '<button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서·숨기기</button><button class="rowbtn" data-px="backup">💾 백업 · 복원</button>';
   };
 
   document.addEventListener("click", function (ev) {
@@ -406,6 +434,9 @@
     }
     if (a === "qadd") { quickAdd(false); return; }
     if (a === "qcopy") { quickCopy(); return; }
+    if (a === "qsend") { scSend(quickLoad()); return; }
+    if (a === "scset") { scSheet(); return; }
+    if (a === "scsave") { var nm = ((document.getElementById("pxScN") || {}).value || "").trim() || "Pinch Pennies 기록", on = (document.getElementById("pxScOn") || {}).checked; lsSet("pp-qsc", { on: on ? 1 : 0, name: nm }); closeSheet(); renderApp(); toast(on ? "🔗 이제 기록하면 메모에도 자동으로 적어요" : "메모 자동 저장을 껐어요"); return; }
     if (a === "qcam") { var ci = document.getElementById("pxCamIn"); if (ci) { ci.onchange = function () { receiptRun(ci.files && ci.files[0]); ci.value = ""; }; ci.click(); } return; }
     if (a === "coolstart") { coolStart(+b.getAttribute("data-a"), b.getAttribute("data-n")); return; }
     if (a === "coolbought") { closeSheet(); quickAdd(true); return; }
@@ -466,6 +497,7 @@
     ".px-rm{display:flex;flex-direction:column;gap:4px;background:var(--accent-soft)!important}.px-rm b{font-size:15.5px}.px-rm small{font-size:12.5px;color:var(--text2)}.px-rm .px-cbtn{justify-content:flex-start;margin-top:6px}",
     ".px-tg{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line, #f0f1f3);font-weight:700}.px-tg input[type=checkbox]{width:22px;height:22px}.px-tg select{font-size:15px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--line, #e5e8eb);background:var(--bg);color:var(--text)}",
     ".px-hs>div{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line, #f0f1f3)}.px-hs>div span{flex:1;font-weight:700;font-size:14px}.px-hs>div.off span{opacity:.4}.px-hs button{border:0;background:var(--bg);color:var(--text);border-radius:8px;min-width:36px;min-height:34px;font-size:12.5px;font-weight:700}.px-hs button[disabled]{opacity:.3}",
+    ".px-steps{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.55;margin-bottom:8px}.px-steps ol{margin:6px 0;padding-left:20px}.px-steps li{margin:3px 0}.px-steps code{background:var(--card);border-radius:6px;padding:1px 5px;font-size:12.5px;word-break:break-all}.px-steps small{color:var(--text2)}",
     ".px-edit{display:block;margin:4px auto 16px;border:0;background:none;color:var(--text2);font-size:13px;font-weight:700;padding:8px 12px}.px-retrobtn{display:block;width:100%;border:0;border-radius:16px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:15px;min-height:50px;margin-bottom:12px}"
   ].join("\n");
   document.head.appendChild(css);
