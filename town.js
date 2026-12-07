@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v220"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v221"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -306,20 +306,22 @@
   function levelBonus(wins) { return 0; }   // Major Patch 1.0: 시작 자금은 모두 같아요 (악마 레벨은 칭호만)
   function devilLevel() { return 1 + Math.min(10, G.wins || 0); }
   // 🪜 난이도 단계: 이기면 오르고 지면 조금 내려가요 (점수 = 승 − 패×0.5)
+  // v221 난이도 상향: 새싹부터 악마가 영리하고, 단계가 빨리 오르고, 악마 땅 이용료·시작 자금·땅·연합이 앞당겨졌어요
   var TIERS = [
-    { n: "🌱 새싹", r: 0, d: "악마가 덜 영리하고, 연합을 늦게 해요" },
-    { n: "🐣 견습", r: 2, d: "악마 판단력이 조금씩 올라가요" },
-    { n: "🔨 숙련", r: 4, d: "악마 실력 60%↑ · 악마 땅 이용료 +5% · 악마마다 땅 1곳 · 🐐 25%" },
-    { n: "⚔️ 고수", r: 7, d: "악마 실력 75%↑ · 이용료 +10% · 땅 1곳 · 🐐 35%" },
-    { n: "👑 달인", r: 10, d: "악마 실력 100% · 이용료 +15% · 땅 2곳 · 처음부터 악마 연합 · 🐐 50%" },
-    { n: "🐉 전설", r: 14, d: "이용료 +20% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
-    { n: "🌋 신화", r: 18, d: "이용료 +25% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
-    { n: "🌌 초월", r: 24, d: "이용료 +30% · 땅 3곳 · 처음부터 연합 · 🐐 반드시" }
+    { n: "🌱 새싹", r: 0, d: "악마 실력 55% · 악마 땅 이용료 +5% · 악마 자금 +10% · 악마마다 땅 1곳" },
+    { n: "🐣 견습", r: 1, d: "악마 실력 70% · 이용료 +10% · 악마 자금 +15% · 땅 1곳 · 🐐 20%" },
+    { n: "🔨 숙련", r: 3, d: "악마 실력 85% · 이용료 +15% · 악마 자금 +20% · 땅 1곳 · 🐐 35%" },
+    { n: "⚔️ 고수", r: 5, d: "악마 실력 100% · 이용료 +20% · 악마 자금 +25% · 땅 1곳 · 🐐 50%" },
+    { n: "👑 달인", r: 8, d: "이용료 +25% · 악마 자금 +30% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
+    { n: "🐉 전설", r: 11, d: "이용료 +30% · 악마 자금 +35% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
+    { n: "🌋 신화", r: 15, d: "이용료 +35% · 악마 자금 +40% · 땅 3곳 · 처음부터 연합 · 🐐 반드시" },
+    { n: "🌌 초월", r: 20, d: "이용료 +40% · 악마 자금 +50% · 땅 3곳 · 처음부터 연합 · 🐐 반드시" }
   ];
+  var DEVIL_CASH = [1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5], DEVIL_RENT = [1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4];
   function ratingOf(o) { return Math.max(0, (o && o.wins || 0) - 0.5 * (o && o.losses || 0)); }
   function tierOf(o) { var r = ratingOf(o), t = 0; TIERS.forEach(function (x, k) { if (r >= x.r) t = k; }); return t; }
-  function skillFor(wins, losses) { return Math.min(1, Math.max(0, ratingOf({ wins: wins, losses: losses }) / 8)); }   // 8점이면 악마 실력 100%
-  var TIER_SKILL_MIN = [0, 0, 0.6, 0.75, 1, 1, 1, 1];   // 🔨 숙련부터 악마 실력 하한선
+  function skillFor(wins, losses) { return Math.min(1, Math.max(0, ratingOf({ wins: wins, losses: losses }) / 5)); }   // 5점이면 악마 실력 100%
+  var TIER_SKILL_MIN = [0.55, 0.7, 0.85, 1, 1, 1, 1, 1];   // 단계별 악마 실력 하한선
   function skill() { var b = G && G.skill != null ? G.skill : skillFor(G && G.wins); return Math.max(b, TIER_SKILL_MIN[Math.min(7, (G && G.tier) || 0)] || 0); }
   var LV_TITLES = ["텅장 수습생", "할부 인턴", "리볼빙 마스터", "영끌 대마왕", "무이자의 노예", "포인트 거지", "월급 로그아웃", "적금 깨기 장인", "카드 한도 탐험가", "현금서비스 VIP",
     "마이너스 통장 귀족", "존버 실패러", "떡상 망상가", "택배 상자 수집가", "배달비 기부천사", "스벅 도장깨기", "구독료 수집가", "통장 스쳐 가는 자", "물타기 장인", "신용점수 파괴자", "한정판 노예", "코인 물린 자"];
@@ -332,11 +334,11 @@
     var lvT = LV_TITLES[Math.floor(Math.random() * LV_TITLES.length)];
     var face = DEVIL_FACES.slice().sort(function () { return Math.random() - 0.5; });
     var usedN = [], picks = DEVILS.filter(function (d) { return !d.rare; }).sort(function () { return Math.random() - 0.5; }).slice(0, nd);
-    var mmP = [MM_CHANCE, MM_CHANCE, 0.25, 0.35, 0.5, 1, 1, 1][Math.min(7, tier)];
+    var mmP = [MM_CHANCE, 0.2, 0.35, 0.5, 1, 1, 1, 1][Math.min(7, tier)];
     if (Math.random() < mmP) picks[picks.length - 1] = DEVILS.filter(function (d) { return d.id === "mm"; })[0];
     picks.forEach(function (d, k) {
       var n = d.rare ? d.n : devilName(d.id, usedN); usedN.push(n);
-      pl.push({ id: d.id, n: n, e: d.e || face[k], c: d.c, cash: sc, pos: 0, jail: 0, out: false, mm: d.rare ? 1 : 0 });
+      pl.push({ id: d.id, n: n, e: d.e || face[k], c: d.c, cash: Math.round(sc * DEVIL_CASH[Math.min(7, tier)] / 1000) * 1000, pos: 0, jail: 0, out: false, mm: d.rare ? 1 : 0 });
     });
     return {
       gid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tx: [], txk: {}, skill: skillFor(wins, prev ? prev.losses || 0 : 0), tier: tier,
@@ -535,7 +537,7 @@
     var r = (o.lv ? t.p * HOTEL_RENT : t.p * 0.15 * (groupFull(t.g, o.by) ? MONO_MUL : 1)) * infl();
     r *= ((todayEvent().rentMul || {})[t.g] || 1) * (G.mode === "quick" ? 1.5 : 1) * mkt(t.g);
     if (o.lv && tod() === "night") r *= 1.1;
-    if (o.by > 0 && (G.tier || 0) >= 2) r *= [1, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3][Math.min(7, G.tier || 0)];
+    if (o.by > 0) r *= DEVIL_RENT[Math.min(7, G.tier || 0)];
     if (rule("rent15")) r *= 1.5; if (rule("myrent") && o.by === 0) r *= 1.3;   // 👑 달인부터: 악마 땅 이용료 +10%   // 🌙 밤엔 호텔 야간 할증 10%
     return Math.round(r / 100) * 100;
   }
@@ -1092,18 +1094,47 @@
 
   var AUC_MIN = 1000, AUC_FEE = 3000;   // 🎟️ 경매 참가비: 봉투를 내는 사람마다 3,000원 (돌려받지 못해요 · 🐷 티끌 저금통으로)
   // 🔨 경매: 가장 큰 금액을 부른 사람이 권리증을 가져가요
+  // 🦅 경매 사냥꾼 경계: 사람이 돈을 아껴 두었다가 남들이 쪼들릴 때 경매에서 헐값에 낚아채는 수법을 악마들이 기억해요
+  //  · 판을 넘어 쌓이는 헐값 낙찰 기록(pp-town-hawk) + 연승 기록 + 이번 판 헐값 낙찰로 경계 수준(0~1)을 정해요
+  function hawk() {
+    var h = 0, st = 0;
+    try { h = Number(LS.get("pp-town-hawk") || 0); st = Number(LS.get("pp-town-streak") || 0); } catch (e) {}
+    return Math.min(1, h / 4 + st / 8 + (G.hawkG || 0) * 0.3) * Math.min(1, skill() + 0.15);
+  }
+  // 💰 사람이 땅은 안 사고 현금만 쌓고 있나요? (악마 평균보다 훨씬 많은 현금 · 땅은 적게)
+  function hoarding() {
+    var M = me(), ds = devilsAlive(); if (!M || M.out || !ds.length) return 0;
+    var avg = ds.reduce(function (a, p) { return a + Math.max(0, p.cash); }, 0) / ds.length || 1;
+    var lands = Object.keys(G.own).filter(function (i) { return G.own[i].by === 0; }).length;
+    var r = M.cash / avg; return r > 1.25 && lands <= 4 ? Math.min(1, (r - 1.25) / 1.25 + 0.35) : 0;
+  }
+  // ⚠️ 곧 경매가 터질 판인가요? (누군가 돈이 바닥이거나 빚에 쫓겨요)
+  function aucRisk() { return G.pl.filter(function (p) { return !p.out && (p.cash < 80000 || p.loan); }).length ? 1 : 0; }
+  // 🏦 경매용 비상금: 실력 있는 악마는 경매에서 밀리지 않으려고 일부러 현금을 남겨 둬요
+  function aucReserve(P) {
+    var s = skill(); if (s < 0.6 || P === me()) return 0;
+    var base = 25000 + 110000 * hawk() + 70000 * hoarding() + 50000 * aucRisk();
+    var rich = devilsAlive().slice().sort(function (a, b) { return b.cash - a.cash; })[0] === P;   // 👀 가장 부자인 악마가 '경매 담당'으로 더 많이 쥐고 있어요
+    return Math.round(base * s * (rich ? 1.3 : 1) / 1000) * 1000;
+  }
   function bidValue(P, i, lv) {
     var t = TILES[i], d = devilDef(P), v = t.p * (1 + (lv || 0) * HOTEL_COST);
     var gain = groupTiles(t.g).filter(function (x) { return G.own[x] && G.own[x].by === pi(P); }).length;
     var nw = disOn(t.g), f = (0.65 + Math.random() * 0.6) * (gain ? 1.35 : 1) * (nw ? (nw.kind === "good" ? 1.3 : 0.7) : 1) * ((d && d.auc) || 1) * (1 + 0.2 * skill() + (gain ? 0.25 * skill() : 0));
-    var wy = P.wary || 0;   // 😰 비싸게 산 기억: 단계마다 12% 낮게, 2단계부터는 땅값 위로 안 불러요
+    var hk = hawk(), hd = hoarding(), sk = skill(), meBid = !me().out && auction._seller !== me();
+    var wy = (P.wary || 0) * (meBid ? 1 - 0.7 * hk : 1);   // 😰 비싸게 산 기억: 단계마다 12% 낮게 · 사냥꾼이 노리는 경매에선 겁을 덜 내요
+    if (meBid && sk >= 0.6) {
+      // 🛡️ 헐값 낙찰 막기: 사람이 노리는 경매면 땅값 근처 아래로는 안 적어요 · 현금을 쌓아 둔 사람이면 더 높게
+      var floor = (0.8 + 0.25 * hk + 0.15 * hd) * sk;
+      if (f < floor) f = floor + Math.random() * 0.08;
+    }
     return Math.min(P.cash - 20000 - wy * 20000, wy >= 2 ? Math.round(v / 1000) * 1000 : Infinity, Math.round(v * f * (1 - 0.12 * wy) / 1000) * 1000);
   }
   async function auction(i, seller, why) {
     // ✉️ 비공개 봉투 입찰: 모두 한 번만 적어 내고, 남이 얼마를 썼는지는 끝까지 몰라요
     var t = TILES[i], lv = G.own[i] ? G.own[i].lv || 0 : 0;
     var ps = G.pl.filter(function (p) { return !p.out && p !== seller; }), wasAuto = AUTO, meIn = seller !== me() && !me().out, bids = [];   // 자동 굴리기 중엔 경매에 끼어들지 않아요
-    AUTO = false;
+    AUTO = false; auction._seller = seller;
     function env(list, msg, open2) {
       return '<div class="envs">' + list.map(function (P) { return '<div class="env' + (open2 ? " opened" : "") + '"><span>✉️</span><small>' + P.e + " " + P.n + "</small></div>"; }).join("") + "</div>" + (msg ? '<div class="auc-msg">' + msg + "</div>" : "");
     }
@@ -1114,6 +1145,24 @@
     sfx("buy");
     // 악마들은 몰래 봉투를 써요
     ps.forEach(function (P) { if (P === me()) return; var v = bidValue(P, i, lv); if (v >= 1000 && P.cash >= v + AUC_FEE) bids.push({ P: P, v: v }); });
+    // 🤝 악마 공동 입찰: 사람이 헐값을 노리는 경매면 악마들이 돈을 모아 대표 한 명에게 몰아줘요
+    var pool = null, hk0 = hawk(), hd0 = hoarding();
+    if (meIn && skill() >= 0.6 && hk0 + hd0 > 0.2) {
+      var dv = ps.filter(function (P) { return P !== me(); }).sort(function (a, b) { return b.cash - a.cash; });
+      if (dv.length) {
+        var lead = dv[0], fairV = t.p * (1 + lv * HOTEL_COST), target = Math.round(fairV * (0.85 + 0.25 * hk0 + 0.1 * hd0) * skill() / 1000) * 1000;
+        var give = dv.slice(1).map(function (P) { return { P: P, g: Math.max(0, Math.round((P.cash - 30000 - AUC_FEE) * 0.6 / 1000) * 1000) }; }).filter(function (x) { return x.g > 0; });
+        var room = lead.cash - 15000 - AUC_FEE + give.reduce(function (a, x) { return a + x.g; }, 0);
+        var cur = bids.filter(function (b) { return b.P === lead; })[0];
+        if (target >= 1000 && room >= target && (!cur || cur.v < target)) {
+          var need = Math.max(0, target + AUC_FEE + 15000 - lead.cash), moved = 0;
+          give.forEach(function (x) { if (moved >= need) return; var m = Math.min(x.g, need - moved); x.P.cash -= m; lead.cash += m; moved += m; x.m = m; });
+          if (cur) cur.v = target; else bids.push({ P: lead, v: target });
+          pool = { lead: lead, give: give.filter(function (x) { return x.m; }) };
+          if (pool.give.length) log("🤝", "악마들이 " + t.n + " 경매에 돈을 모아 " + nm(lead) + "에게 몰아줬어요 (" + pool.give.map(function (x) { return x.P.n + " " + short(x.m); }).join(", ") + ")");
+        }
+      }
+    }
     if (meIn) {
       AUC_MIN = 1000;
       var hogCost = 501 + Math.floor(Math.random() * 4501), hogInfo = "", hogAsk = false;
@@ -1148,6 +1197,9 @@
       if (/^v\d+$/.test(pick)) { bids.push({ P: me(), v: +pick.slice(1) }); me().cash -= AUC_FEE; notify(-AUC_FEE, "경매 참가비 · " + t.n); }
     }
     bids.forEach(function (b) { if (b.P !== me()) b.P.cash -= AUC_FEE; });
+    if (pool && pool.give.length) {   // 🤝 공동 입찰에서 지면 모은 돈은 돌려줘요 (이기면 공동 투자 · 땅은 대표가 가져요)
+      var aucLost = function () { pool.give.forEach(function (x) { var back = Math.min(x.m, Math.max(0, pool.lead.cash - 5000)); pool.lead.cash -= back; x.P.cash += back; }); };
+    }
     if (bids.length) { G.pot = (G.pot || 0) + AUC_FEE * bids.length; log("🎟️", t.n + " 경매 참가비 " + won(AUC_FEE) + " × " + bids.length + "명 → 🐷 티끌 저금통"); }
     screen('<p class="fs-p">봉투를 모으는 중…</p>' + env(ps, "📮 " + bids.length + "명이 봉투를 냈어요"));
     await sleep(FAST ? 300 : 650);
@@ -1158,6 +1210,7 @@
       var tops = bids.filter(function (b) { return b.v === top; });
       win = tops[Math.floor(Math.random() * tops.length)];
     }
+    if (pool && pool.give.length && (!win || win.P !== pool.lead)) aucLost();
     var order = bids.slice().sort(function (a, b) { return b.v - a.v || (a === win ? -1 : b === win ? 1 : 0); });
     function opened() {
       var rows = order.map(function (b, k) { return { P: b.P, v: b.v, top: k === 0 }; });
@@ -1179,6 +1232,14 @@
       W.cash -= price; if (seller) seller.cash += price; tx(W, -price, "auction", t.n + " 경매 낙찰", seller, i); if (seller) tx(seller, price, "auction-in", t.n + " 경매 매각", W, i);
       G.own[i] = { by: pi(W), lv: lv };
       if (G.sale) delete G.sale[i];
+      var fair0 = t.p * (1 + lv * HOTEL_COST);
+      if (W === me() && price < fair0 * 0.8) {   // 🦅 헐값 낙찰은 악마들이 기억해요 (다음 판까지)
+        G.hawkG = (G.hawkG || 0) + 1;
+        try { LS.set("pp-town-hawk", String(Math.min(8, Number(LS.get("pp-town-hawk") || 0) + 1))); } catch (e) {}
+        log("🦅", "악마들이 헐값 낙찰을 눈여겨봤어요 · 다음 경매부터 더 세게 불러요");
+      } else if (W !== me() && meIn && bids.some(function (b) { return b.P === me(); })) {
+        try { var hv = Number(LS.get("pp-town-hawk") || 0); if (hv > 0) LS.set("pp-town-hawk", String(Math.max(0, hv - 0.25))); } catch (e) {}
+      }
       if (W === me()) { arcade("SOLD!", t.n + " 낙찰", "#ffd45c"); notify(-price, t.n + " - 경매 낙찰"); unlock("first"); if (groupFull(t.g, 0)) unlock("mono"); }
       if (seller === me()) notify(price, t.n + " - 경매 매각");
       log("🔨", t.n + " 경매 낙찰 · " + nm(W) + " " + won(price));
@@ -1829,6 +1890,7 @@
           var sk = skill();
           if (resv === Infinity && Math.random() < sk * 0.7) resv = d.buyRes;               // 🧠 실력이 오르면 성격 고집이 줄어요
           if (resv !== Infinity) resv = Math.round(resv * (1 - 0.9 * sk) * (mineInG ? 1 - 0.3 * sk : 1));
+          if (resv !== Infinity && !gamble && !(d.smart && mineInG)) resv += aucReserve(p);   // 🏦 경매용 비상금은 따로 남겨요
           if (p.cash >= pr + resv && (gamble || !d.fav || fav || p.cash >= pr + 150000)) {
             p.cash -= pr; G.own[i] = { by: k, lv: 0, pay: pr };
             log(p.e, nm(p) + " " + t.n + " 땅을 샀어요 · “" + (gamble ? ["빚 갚으려면 한 방이야!", "이거 하나면 역전이다!!", "에라 모르겠다, 올인!"][Math.floor(Math.random() * 3)] : d.talk[Math.floor(Math.random() * d.talk.length)]) + "”");
@@ -1979,6 +2041,7 @@
       if (desperation(p) > 0.5) res = 0;                 // 🎰 빚에 쫓기면 호텔로 한 방 역전을 노려요
       else if (p.loan && d.calm > 0.6) res += 60000;     // 침착한 악마는 빚이 있으면 아껴요
       res = Math.round(res * (1 - 0.9 * skill()));
+      if (desperation(p) <= 0.5) res += Math.round(aucReserve(p) * 0.8);   // 🏦 호텔을 올려도 경매용 비상금은 남겨요
       var can = buildable(k).filter(function (i) { return p.cash - buildCost(i) >= res; });
       if (!can.length) break;
       var i = can[0]; p.cash -= buildCost(i); G.own[i].lv = 1; n++;
@@ -2571,7 +2634,7 @@
     var i = free.sort(function (a, b) { return TILES[b].p - TILES[a].p; })[Math.floor(Math.random() * Math.min(4, free.length))], t = TILES[i];
     var pr = Math.round(price(i) * 0.7 / 1000) * 1000, M = me(), w0 = AUTO; AUTO = false;
     // 악마들의 청약: 돈이 되고 동네에 관심이 있으면 넣어요
-    var apps = devilsAlive().filter(function (P) { var mine = groupTiles(t.g).some(function (x) { return G.own[x] && G.own[x].by === pi(P); }); return P.cash >= pr + SUB_FEE + 30000 && (mine || Math.random() < 0.55); });
+    var apps = devilsAlive().filter(function (P) { var mine = groupTiles(t.g).some(function (x) { return G.own[x] && G.own[x].by === pi(P); }); return P.cash >= pr + SUB_FEE + Math.round(30000 * (1 - skill())) && (mine || skill() >= 0.5 || Math.random() < 0.55); });   // 🧠 70% 분양은 무조건 이득: 실력 있는 악마는 돈만 되면 전원 청약
     var canMe = !M.out && M.cash >= pr + SUB_FEE;
     fsShow("sub", '<div class="fs-top sub-top"><b>🏗️ 신축 청약 공고</b><span>추첨으로 1명 당첨</span></div><div class="fs-body">' +
       '<div class="trade-deed">' + deedHTML(i) + "</div>" +
@@ -4113,9 +4176,9 @@
   function startGame(nd) {
     var prev = G;
     G = fresh(prev, nd, prev && prev.mode);
-    if ((G.tier || 0) >= 2) {   // 🔨 숙련부터: 악마마다 빈 땅을 들고 시작
+    {   // 새싹부터: 악마마다 빈 땅을 들고 시작
       var freeT = TILES.map(function (t, i) { return i; }).filter(function (i) { return TILES[i].t === "p"; }).sort(function () { return Math.random() - 0.5; });
-      var per = (G.tier || 0) >= 7 ? 3 : (G.tier || 0) >= 4 ? 2 : 1;   // 👑 달인부터 2곳, 🌌 초월은 3곳
+      var per = (G.tier || 0) >= 6 ? 3 : (G.tier || 0) >= 4 ? 2 : 1;   // 👑 달인부터 2곳, 🌋 신화부터 3곳
       for (var rep2 = 0; rep2 < per; rep2++) G.pl.forEach(function (P, k) { if (!k) return; var i = freeT.filter(function (x) { return !G.own[x]; })[0]; if (i != null) G.own[i] = { by: k, lv: 0, pay: TILES[i].p }; });
     }
     if ((G.tier || 0) >= 4 && devilsAlive().length >= 2) { formAlliance(true); }   // 👑 달인부터: 처음부터 악마 연합
