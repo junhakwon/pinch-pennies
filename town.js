@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v231"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v232"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -4013,7 +4013,7 @@
       "<li>🤏 <b>급매 흥정</b>: 급매 제안에 '조금 더 싸게 해주면 살지도?'를 누르면 악마의 짜증이 올라요. 돈이 급할수록 더 많이 깎아 주지만, 짜증이 가득 차면 제안을 거둬들여요. 짜증은 매 턴 조금씩 풀리지만, 남아 있는 동안엔 이름 옆에 😤·😡가 뜨고 땅 거래 호가를 최대 40% 올려요. 😡 상태면 급매 제안도 안 와요. 흥정 없이 바로 받아 주면 기분이 풀려요.</li>" +
       "<li>🤡 <b>직접 값 부르기</b>: 거래할 때 금액을 직접 부를 수 있어요. 호가의 절반도 안 되면 불쾌해서 5라운드 동안 거래를 끊고, 1.8배 넘게 부르면 호구로 봐서 앞으로 호가가 올라요.</li>" +
       "<li>🏷️ <b>부도 매물</b>: 누가 파산하면 그 땅과 호텔이 그대로 원래 가치의 40% 헐값으로 시장에 나와요. 그 칸에 착지하면 건물째 인수할 수 있어요!</li>" +
-      "<li>🏪 <b>악마 부동산 시장</b>: 급매로 나온 땅은 같은 지역을 가진 다른 악마가 먼저 채가기도 해요. 좋은 급매는 빨리 잡으세요!</li>" +
+      "<li>🏪 <b>악마 부동산 시장</b>: 급매로 나온 땅은 다른 악마가 먼저 채가기도 해요. 같은 지역 땅이 없어도 누구나 살 수 있고, 같은 지역이라고 우선권은 없어요. 좋은 급매는 빨리 잡으세요!</li>" +
       "<li>🤝 <b>땅 거래</b>: 호텔이 없는 악마의 땅은 웃돈(1.5·2·3배)을 주고 사들일 수 있어요. 같은 색을 완성시키는 땅은 악마가 1.6배 더 불러요. 😈 할부귀신은 싸게, 👺 배달마왕은 아끼는 지역을 비싸게 팔아요.</li>" +
       "<li>👿 <b>악마 연합</b>: 악마 하나가 파산하면 남은 악마들이 가장 부자인 악마를 👑 대장으로 뽑아 몰아줘요. 부하는 돈의 15%와 대장 지역의 땅을 바치고, 악마끼리는 이용료가 공짜예요. 대장을 먼저 노려요!</li>" +
       "<li>📈 <b>호재 특보</b>: 메가시티 발표, 기업 주가 폭등, 촬영지 열풍, 플래그십 오픈, 국제 행사, 새 지하철, 학원가 확장! 2~5라운드 동안 빈 땅 시세 +40%, 이용료 1.5배, 땅 주인은 매 라운드 개발 수익(땅값 5% · 호텔 12%)을 받아요.</li>" +
@@ -4156,7 +4156,7 @@
       offerSheet._done = function (yes) { offerSheet._done = null; OFFER_HTML = null; document.body.classList.remove("sheet-open"); AUTO = wasAuto; draw(); resolve(yes); };
     });
   }
-  // 🏪 악마끼리의 부동산 시장: 급매 땅을 같은 지역을 가진 다른 악마가 먼저 채가요
+  // 🏪 악마끼리의 부동산 시장: 급매 땅을 다른 악마가 먼저 채가요 (지역 보유 조건·우선권 없음)
   function devilMarket(live) {
     if (live.length < 2) return false;
     var cands = [];
@@ -4168,12 +4168,13 @@
           if (B === S) return;
           var gain = groupTiles(TILES[i].g).filter(function (x) { return G.own[x] && G.own[x].by === pi(B); }).length;
           var pr = Math.round(TILES[i].p * (1 - 0.3 * Math.min(1, (m.d - 0.65) / 0.35)) / 1000) * 1000;
-          if (gain && B.cash >= pr + 60000) cands.push({ S: S, B: B, i: i, pr: pr, gain: gain });
+          // 📌 같은 지역 땅이 없어도 누구나 살 수 있어요 (지역 보유 조건 없음 · 몰아주기 방지)
+          if (B.cash >= pr + 60000) cands.push({ S: S, B: B, i: i, pr: pr, gain: gain, r: Math.random() });
         });
       });
     });
     if (!cands.length) return false;
-    var c = cands.sort(function (a, b) { return b.gain - a.gain; })[0], t = TILES[c.i];
+    var c = cands.sort(function (a, b) { return a.r - b.r; })[0], t = TILES[c.i];   // 같은 지역 우선권 없이 무작위
     c.B.cash -= c.pr; c.S.cash += c.pr; G.own[c.i] = { by: pi(c.B), lv: 0 }; deedFly(c.i, pi(c.S), pi(c.B));
     log("🏪", nm(c.B) + "이 " + nm(c.S) + "의 " + t.n + " 급매를 " + won(c.pr) + "에 채갔어요" + (groupFull(t.g, pi(c.B)) ? " · " + GROUPS[t.g].name + " 독점!" : ""));
     toast("🏪 " + c.B.e + " " + c.B.n + "이 " + t.n + " 급매를 먼저 채갔어요");
