@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v243"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v244"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -3078,23 +3078,23 @@
   // 🏗️ 청약 추첨: 판 시작 때 딱 한 번 빈 땅 하나를 70% 가격에 분양해요. 청약금 5천 원, 당첨은 추첨!
   var SUB_FEE = 5000;
   async function subscriptionDraw() {
-    // 📌 규칙: 청약은 3라운드마다 한 번 (판 시작 때부터) · 주인 없는 땅 · 지난 청약 당첨자는 연속 당첨 불가
+    // 📌 규칙: 청약은 3라운드마다 한 번 (판 시작 때부터) · 주인 없는 땅 · 돈만 있으면 누구나 청약
     var ru = roundsUsed(), gap = G.vary === "sub2" ? 2 : 3;
     if (G.over || (G.subAt != null && ru - G.subAt < gap)) return;
     G.subAt = ru; G.subDone = 1;
-    var lastW = G.subLast == null ? -1 : G.subLast;
+    var lastW = -1;   // 🎫 누구나 청약 가능 (지난 당첨자도 다시 넣을 수 있어요)
     var free = TILES.map(function (t, i) { return i; }).filter(function (i) { return TILES[i].t === "p" && !G.own[i] && !(G.sale && G.sale[i]) && !claimOf(i); });
     if (!free.length) return;
     var i = free.sort(function (a, b) { return TILES[b].p - TILES[a].p; })[Math.floor(Math.random() * Math.min(4, free.length))], t = TILES[i];
     var pr = Math.round(price(i) * 0.7 / 1000) * 1000, M = me(), w0 = AUTO; AUTO = false;
     // 악마들의 청약: 돈이 되고 동네에 관심이 있으면 넣어요
-    var apps = devilsAlive().filter(function (P) { var mine = groupTiles(t.g).some(function (x) { return G.own[x] && G.own[x].by === pi(P); }); return pi(P) !== lastW && P.cash >= pr + SUB_FEE + Math.round(30000 * (1 - skill())) && (mine || skill() >= 0.5 || Math.random() < 0.55); });   // 🧠 70% 분양은 무조건 이득: 실력 있는 악마는 돈만 되면 전원 청약
+    var apps = devilsAlive().filter(function (P) { var mine = groupTiles(t.g).some(function (x) { return G.own[x] && G.own[x].by === pi(P); }); return pi(P) !== lastW && P.cash >= pr + SUB_FEE + Math.round(30000 * (1 - skill())); });   // 🧠 70% 분양은 무조건 이득: 돈만 되면 모든 악마가 청약해요
     var meBan = lastW === 0, canMe = !M.out && !meBan && M.cash >= pr + SUB_FEE;
     fsShow("sub", '<div class="fs-top sub-top"><b>🏗️ 신축 청약 공고</b><span>추첨으로 1명 당첨</span></div><div class="fs-body">' +
       '<div class="trade-deed">' + deedHTML(i) + "</div>" +
       '<div class="loan-card"><div><span>분양가 (시세의 70%)</span><b class="up">' + won(pr) + '</b></div><div><span>청약금 (환불 안 됨)</span><b>' + won(SUB_FEE) + "</b></div>" +
       '<div><span>지금 청약한 악마</span><b>' + (apps.length ? apps.map(function (P) { return P.e; }).join(" ") : "아직 없음") + '</b></div><div><span>당첨 확률</span><b>' + Math.round(100 / (apps.length + 1)) + "%</b></div></div>" +
-      '<p class="fs-p">당첨되면 분양가를 내고 바로 내 땅이 돼요. 떨어지면 청약금만 날려요. 청약은 ' + gap + '라운드마다 열리고, 지난번 당첨자는 연속 당첨이 안 돼요' + (lastW >= 0 && G.pl[lastW] ? ' (이번엔 ' + (lastW === 0 ? '내가' : esc(G.pl[lastW].n) + '이') + ' 쉬어요)' : '') + '.</p>' +
+      '<p class="fs-p">당첨되면 분양가를 내고 바로 내 땅이 돼요. 떨어지면 청약금만 날려요. 청약은 ' + gap + '라운드마다 열리고, 돈만 있으면 누구나 넣을 수 있어요.</p>' +
       '<div class="fs-btns"><button class="primary" data-town="pk_yes"' + (canMe ? "" : " disabled") + ">" + (canMe ? "🎫 청약 넣기" : meBan ? "🚫 지난번 당첨 · 이번엔 쉬어요" : "돈이 부족해요") + '</button><button class="ghost" data-town="pk_no">이번엔 패스</button></div></div>');
     var pk = await waitPick();
     var pool = apps.slice(); if (pk === "yes" && canMe) { pool.push(M); M.cash -= SUB_FEE; notify(-SUB_FEE, "청약금 · " + t.n); }
@@ -4111,7 +4111,7 @@
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
       "<li>📮 <b>재산세</b>: 10번 굴릴 때마다 모두 가진 땅값(시세 반영)의 2%를 세금으로 내요. 놀고 있는 땅이 많으면 부담돼요.</li>" +
       "<li>🏦 <b>정기예금</b>: 적금 은행 칸에 서면 현금의 20%나 40%를 6라운드 묶어 두고 12% 이자를 받을 수 있어요. 묶인 돈은 급해도 못 꺼내요.</li>" +
-      "<li>🏗️ <b>청약 추첨</b>: 판 시작 때부터 3라운드마다 한 번, 주인 없는 빈 땅 하나가 시세의 70%에 분양돼요. 청약금 5천 원을 내고 넣으면 청약자 중 한 명이 추첨으로 당첨돼요. 청약금은 🐷 티끌 저금통으로 가요. 지난번 당첨자는 두 번 연속 당첨될 수 없어요.</li>" +
+      "<li>🏗️ <b>청약 추첨</b>: 판 시작 때부터 3라운드마다 한 번, 주인 없는 빈 땅 하나가 시세의 70%에 분양돼요. 청약금 5천 원을 내고 넣으면 청약자 중 한 명이 추첨으로 당첨돼요. 청약금은 🐷 티끌 저금통으로 가요. 돈만 있으면 누구나(지난번 당첨자도) 넣을 수 있어요.</li>" +
       "<li>📜 <b>권리증 이전</b>: 플레이어끼리 땅이 거래되면 권리증이 왼쪽에서 떠올라 가운데에 1.8초 머문 뒤 새 주인 쪽(오른쪽)으로 날아가요. 여러 장이면 한 장씩 차례로.</li>" +
       "<li>📋 <b>판별 미션</b>: 판마다 미션 3개가 주어져요(땅 4곳, 독점, 호텔 2채, 흥정, 맞교환 등). 하나 이룰 때마다 🎲 20개, 셋 다 이루면 20개 더!</li>" +
       "<li>🔥 <b>무지출 버프</b>: 진짜로 무지출을 2일 이상 이어 가면 게임에서 내가 받는 이용료가 하루당 5%씩(최대 25%) 올라가요.</li>" +
@@ -5225,7 +5225,7 @@
     "#twtip2{position:fixed;z-index:97;width:240px;background:rgba(20,16,44,.96);color:#fff;border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:rcin .25s ease both;pointer-events:none}#twtip2 b{display:block;font-size:15px;margin-bottom:3px}#twtip2 small{display:block;margin-top:5px;opacity:.55;font-size:10.5px}",
     "#town.slowmo .tw-board{animation:slowmo 1.2s ease both}@keyframes slowmo{0%{filter:none}15%{filter:saturate(1.6) brightness(1.15);transform:scale(1.015)}70%{filter:saturate(1.3);transform:scale(1.01)}100%{filter:none;transform:none}}",
     ".coinrain{position:fixed;top:-40px;z-index:94;pointer-events:none;font-style:normal;animation:crain 1.8s cubic-bezier(.3,.1,.6,1) both}@keyframes crain{to{transform:translateY(110vh) rotate(540deg)}}",
-    ".dtips,.hyoja{background:var(--card,#fff);border-radius:12px;padding:8px 11px;margin:8px 0;font-size:12.5px;line-height:1.45;box-shadow:0 1px 0 rgba(0,0,0,.06)}.dtips>b,.hyoja>b{display:block;font-size:13px;margin-bottom:3px}.hyoja span{display:inline-block;margin:2px 10px 2px 0;font-weight:700}.hyoja em{font-style:normal;font-weight:600;color:#12a150;font-size:11.5px}",
+    ".dtips,.hyoja{background:#fff;color:#1b2a44;border-radius:12px;padding:8px 11px;margin:8px 0;font-size:12.5px;line-height:1.45;box-shadow:0 1px 0 rgba(0,0,0,.06)}.dtips>b,.hyoja>b{display:block;font-size:13px;margin-bottom:3px}.hyoja span{display:inline-block;margin:2px 10px 2px 0;font-weight:700}.hyoja em{font-style:normal;font-weight:600;color:#12a150;font-size:11.5px}",
     ".lg-mini{margin:8px 0 2px;padding:9px 12px;border-radius:12px;background:#1d2340;color:#fff;font-size:13px;font-weight:700;cursor:pointer}.lg-mini b{color:#ffd54a}",
     ".wlg{background:#1d2340;color:#fff;border-radius:14px;padding:10px 12px;margin:10px 0;text-align:left}.wlg>b{display:block;font-size:14px;margin-bottom:5px}.wlg>b small{font-size:11px;opacity:.7;font-weight:600}.wlg div{display:flex;align-items:center;gap:8px;padding:3px 4px;font-size:13px;border-radius:8px}.wlg div.me{background:rgba(255,213,74,.22);font-weight:900}.wlg div span{width:16px;opacity:.7}.wlg div i{font-style:normal}.wlg div em{flex:1;font-style:normal}.wlg div b{color:#ffd54a}.wlg>small{display:block;font-size:10.5px;opacity:.55;margin-top:4px}",
     ".dlybtn,.cdexbtn{display:block;width:100%;margin:8px 0 2px;min-height:44px;border:0;border-radius:12px;background:linear-gradient(135deg,#4fc3f7,#2979ff);color:#fff;font-weight:900;font-size:14.5px;padding:8px 12px;text-align:left}.dlybtn small{display:block;font-size:11.5px;font-weight:600;opacity:.9}.cdexbtn{background:linear-gradient(135deg,#8d6e63,#5d4037);min-height:40px;font-size:13.5px}",
