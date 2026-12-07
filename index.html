@@ -1987,7 +1987,6 @@ function helpAppHTML() {
     '<ol class="steps">' +
     "<li>홈의 <b>⚡ 빠른 기록</b>에 금액·카테고리를 골라 적어요<br><small>앱 아이콘을 길게 누르면 ‘빠른 기록’ 바로가기도 있어요</small></li>" +
     "<li>고치거나 지우려면 내역을 눌러요<br><small>금액·날짜·내용·카테고리를 고칠 수 있어요 · 길게 누르면 삭제</small></li>" +
-    (IS_AND ? "" : "<li>Apple Pay 자동 기록: 단축어의 마지막 동작을 <b>URL 열기</b> <span class=\"code\">https://junhakwon.github.io/pinch-pennies/#add=</span> + <b>URL 인코딩된</b> 줄(<b>카테고리 / 내용 / 금액 / 카드</b>)로 바꿔요<br><small>예전 단축어가 메모를 통째로 보내도 괜찮아요 · 장부에 없는 줄만 골라 가져와요</small></li>") +
     "<li>위 <b>📤</b> 버튼으로 메모에 내보내요 (백업 겸 보관)<br><small>기기를 바꿀 땐 설정 → 💾 백업 파일</small></li>" +
     "</ol>";
 }
@@ -2022,9 +2021,6 @@ function onboardingHTML() {
     '<div class="sub" style="margin:0 0 14px;line-height:1.55">메모 앱(삼성 노트, Google Keep)에 <b>Pinch Pennies</b> 메모를 만들어 지출을 한 줄씩 적어요. 양식을 복사해서 붙여 넣으면 바로 시작할 수 있어요.</div>' +
     '<button class="primary" data-boot="tpl" style="margin-top:0">📝 메모 양식 복사하기</button>' +
     '<button class="ghost" data-boot="help">기록하는 방법 보기</button></div>' : "") +
-    (IS_AND ? "" : '<div class="card"><div class="title">단축어로 시작하기</div>' +
-    '<div class="sub" style="margin:0 0 14px;line-height:1.55"><b>Pinch Pennies v5</b> 단축어를 한 번 실행하면 메모와 함께 이 앱이 열려요. Apple Pay 자동화와 뒷면 탭을 켜 두면 결제할 때마다 저절로 기록돼요.</div>' +
-    '<button class="primary" data-boot="help" style="margin-top:0">설정 방법 보기</button></div>') +
     '<div class="card"><div class="title">예전 메모에서 가져오기</div>' +
     '<div class="sub" style="margin:0 0 14px;line-height:1.55">메모 앱에서 <b>Pinch Pennies</b> 메모 전체를 복사한 뒤 아래 버튼을 눌러 주세요.</div>' +
     '<button class="primary" data-boot="clip">📋 복사한 메모 붙여넣기</button>' +
@@ -3724,7 +3720,7 @@ function openSettings() {
       return '<div class="it"><i class="sw" style="background:' + cardColor(c.key) + ';width:12px;height:12px"></i><div class="main"><div class="n">' + esc(c.label) + '</div></div>' + typeTag(c.type + "카드") + "</div>";
     }).join("") + '</div><div class="hint">카드는 스크립트 맨 위 CARDS에서 바꿀 수 있어요</div></div>';
     h += '<div class="hint" style="margin:-6px 0 18px">메모 맨 위에 <b>예산: 800,000</b> · <b>목표: 10</b> · <b>제외: 이체</b>처럼 적어두면 다른 기기에서도 같은 설정이 적용되고, 여기 설정보다 우선해요.</div>';
-    if (!IS_AND) h += '<div class="field"><label>단축어 이름</label><input class="tin" id="scn" value="' + esc(draft.shortcut) + '"><div class="hint">↻ 버튼이 이 이름의 단축어를 실행해 최신 메모를 받아와요</div></div>';
+    if (!IS_AND && !appMode()) h += '<div class="field"><label>단축어 이름</label><input class="tin" id="scn" value="' + esc(draft.shortcut) + '"><div class="hint">↻ 버튼이 이 이름의 단축어를 실행해 최신 메모를 받아와요</div></div>';
     h += '<button class="primary" id="save">저장</button>';
     h += '<div class="field" style="margin-top:28px"><label>데이터</label><div class="list">' +
       '<button class="rowbtn" data-sh="profile">👤 내 정보 (또래 비교) · ' + (SET.profile && SET.profile.by ? SET.profile.by + "년 " + SET.profile.bm + "월생" : "입력 전") + "</button>" +
