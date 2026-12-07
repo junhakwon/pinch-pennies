@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v235"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v241"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -55,6 +55,24 @@
     { t: "p", n: "압구정", g: "H", py: 14000 }
   ];
   TILES.forEach(function (t) { if (t.py) t.p = t.py * 10; });
+  // 🗺️ 보드 지도: 칸 배치·땅값·밸런스는 같고 동네 이름·쉼터·뉴스만 바뀌어요
+  var BOARDS = {
+    seoul: { n: "서울", e: "🏙️", rest: ["한강공원", "🌳"],
+      groups: { A: "골목 상권", B: "한옥 마을", C: "망원·연남 라인", D: "경기 신도시", E: "업무 지구", F: "학군지", G: "핫플 대장", H: "한강 부촌" },
+      names: ["문래동", "을지로", "서촌", "익선동", "북촌", "망원동", "연남동", "합정동", "광교", "분당", "판교", "여의도", "잠실", "목동", "도곡동", "대치동", "성수동", "한남동", "반포", "압구정"] },
+    busan: { n: "부산", e: "🌊", rest: ["태종대", "🌊"],
+      groups: { A: "원도심 골목", B: "산복도로 마을", C: "서면 라인", D: "부산 신도시", E: "금융 지구", F: "학군지", G: "바다 핫플", H: "해운대 부촌" },
+      names: ["초량동", "영도", "감천마을", "보수동", "남포동", "부산대", "전포동", "서면", "정관", "명지", "기장", "문현동", "센텀시티", "연산동", "동래", "남천동", "송정", "광안리", "해운대", "마린시티"] }
+  };
+  var CUR_BOARD = "seoul";
+  function applyBoard(id) {
+    var B = BOARDS[id] || BOARDS.seoul, k = 0; CUR_BOARD = BOARDS[id] ? id : "seoul";
+    TILES.forEach(function (t) { if (t.t === "p") t.n = B.names[k++]; else if (t.t === "rest") { t.n = B.rest[0]; t.e = B.rest[1]; } });
+    Object.keys(B.groups).forEach(function (g) { GROUPS[g].name = B.groups[g]; });
+    try { DEVIL_CARDS.forEach(function (c) { if (c[2] === "apgu") c[1] = TILES[29].n + (/[가-힣]/.test(TILES[29].n.slice(-1)) && (TILES[29].n.slice(-1).charCodeAt(0) - 0xac00) % 28 ? "으로" : "로") + " 출동"; }); } catch (e) {}
+    try { EVENTS.forEach(function (ev) { var m = ev.rentMul || ev.priceMul, ks = m ? Object.keys(m) : []; if (ks.length !== 1) return; ev.d = GROUPS[ks[0]].name + (ev.rentMul ? " 임대료 " + m[ks[0]] + "배" : " 땅값 " + Math.round((1 - m[ks[0]]) * 100) + "% 할인"); }); } catch (e) {}
+  }
+  function restN() { return TILES[6].n; }
   var N = TILES.length, JAIL = 15, BANK = 21, CORNERS = [0, 6, 15, 21];
   // 개발 단계: 0 땅 · 1 호텔 (같은 색 지역을 모두 사야 호텔을 지을 수 있어요)
   var LV_NAME = ["땅", "호텔"], HOTEL_COST = 2, HOTEL_RENT = 1.2, MONO_MUL = 1.2, MAINT_FEE = 5000;
@@ -240,7 +258,7 @@
     { e: "🍢", n: "골목 야시장", d: "골목 상권 임대료 2배", rentMul: { A: 2 } },
     { e: "🚇", n: "출근길 대란", d: "업무 지구 임대료 1.5배", rentMul: { D: 1.5 } },
     { e: "🏡", n: "부동산 침체", d: "모든 땅값 20% 할인", priceAll: 0.8 },
-    { e: "💎", n: "부촌 급매", d: "부촌 땅값 30% 할인", priceMul: { F: 0.7 } },
+    { e: "💎", n: "학군지 급매", d: "학군지 땅값 30% 할인", priceMul: { F: 0.7 } },
     { e: "💵", n: "보너스 달", d: "월급날 +4만 원", payday: 40000 },
     { e: "🏦", n: "적금 특판", d: "적금 은행 이자 10%", bankRate: 0.1 },
     { e: "🧾", n: "연말정산 폭탄", d: "카드값 청구서 2배", billMul: 2 },
@@ -380,7 +398,7 @@
     });
     return {
       gid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tx: [], txk: {}, skill: skillFor(wins, prev ? prev.losses || 0 : 0), tier: tier,
-      v: VER, lvT: lvT, start: TODAY, nd: nd, mode: md, tok: tok, pl: pl, own: {}, log: [], over: null, pending: null,
+      v: VER, lvT: lvT, start: TODAY, nd: nd, mode: md, board: (prev && prev.board) || "seoul", tok: tok, pl: pl, own: {}, log: [], over: null, pending: null,
       used: prev ? prev.used || 0 : 0, dep: prev ? realSaved() : 0, fed: spendSince(TODAY),
       wins: wins, losses: prev ? prev.losses || 0 : 0, games: (prev ? prev.games || 0 : 0) + 1,
       seen: prev ? prev.seen : null, rec: prev ? prev.rec || {} : {}, ach: prev ? prev.ach || {} : {}, cnt: {},
@@ -405,12 +423,13 @@
     if (G) return G;
     var o = null;
     if (!BOOT.demo) { try { o = JSON.parse(LS.get(KEY) || "null"); } catch (e) { o = null; } }
-    if (o && o.v === VER) { G = o; mmDedupe(); }
+    if (o && o.v === VER) { G = o; mmDedupe(); try { applyBoard(G.board); } catch (e) {} }
     else {
       // 처음이거나 이전 버전(가게 게임)이면: 기록·업적·주사위 사용량은 이어받고 새 판을 준비해요
       G = fresh(o && o.v ? { wins: o.wins, losses: o.losses, games: 0, used: o.used, seen: o.seen, rec: o.rec, ach: o.ach, tok: o.tok, extra: o.extra, played: o.played, cg: o.cg, att: o.att, resist: o.resist } : null);
       G.games = 0;
-      if (o && o.v) { G.dep = o.dep || 0; G.fed = o.fed || 0; }
+      if (o && o.v) { G.dep = o.dep || 0; G.fed = o.fed || 0; G.board = o.board || "seoul"; }
+      try { applyBoard(G.board); } catch (e) {}
     }
     return G;
   }
@@ -493,6 +512,18 @@
     { id: "card", e: "💳", t: "카드 결제망 3시간 먹통… 현금 없는 사회의 역습", region: "망원·연남·합정 / 성수·한남", groups: ["C", "G"], body: "결제가 안 되자 핫플 가게마다 '계좌이체만 가능' 종이 부착. 손님들 그냥 집에 감", cost: "영업 손실" },
     { id: "dust", e: "🌫️", t: "초미세먼지 '최악' 단계… 여의도 야외 행사 전면 취소", region: "여의도·잠실", groups: ["E"], body: "한 치 앞도 안 보이는 뿌연 하늘. 공원 피크닉·축제 모두 취소", cost: "행사 취소 손실" }
   ];
+  // 🌊 부산 보드 사건 사고 (모두 가상의 이야기예요)
+  DISASTERS.push(
+    { id: "bs_bridge", bd: "busan", e: "🌉", t: "영도다리 도개 장치 고장… 하루 종일 들린 채 멈춤", region: "초량동·영도", groups: ["A"], body: "다리가 하늘을 향한 채 멈추자 섬 주민들 발 동동. 통통배 택시만 대박", cost: "교통 마비 손실" },
+    { id: "bs_gull", bd: "busan", e: "🕊️", t: "초량 이바구길 계단, 갈매기 떼가 점령", region: "초량동·영도", groups: ["A"], body: "새우깡을 노린 갈매기 수백 마리가 168계단에 진을 쳤다. 관광객 발길 뚝", cost: "청소비" },
+    { id: "bs_tank", bd: "busan", e: "💧", t: "감천마을 옥상 물탱크 줄줄이 터져… 골목 물바다", region: "감천마을·보수동·남포동", groups: ["B"], body: "알록달록 지붕 위 물탱크가 동시에 터지는 기현상. 계단 골목이 폭포로", cost: "배관 수리비" },
+    { id: "bs_maze", bd: "busan", e: "🌀", t: "서면 지하상가 정전… 미로에서 길 잃은 인파", region: "부산대·전포동·서면", groups: ["C"], body: "불이 꺼지자 출구를 못 찾은 쇼핑객 수천 명이 3시간 동안 빙글빙글", cost: "영업 손실" },
+    { id: "bs_fog", bd: "busan", e: "🌫️", t: "명지 갯벌 짙은 안개 사흘째… 신도시 출퇴근 대란", region: "정관·명지·기장", groups: ["D"], body: "한 치 앞도 안 보이는 안개에 버스가 거북이 운행. 재택근무 신청 폭주", cost: "교통 손실" },
+    { id: "bs_esc", bd: "busan", e: "🛗", t: "센텀 백화점 에스컬레이터 일제히 멈춤", region: "문현동·센텀시티", groups: ["E"], body: "세계 최대 백화점의 에스컬레이터가 한꺼번에 서자 '계단 쇼핑' 체험 강제 실시", cost: "운영 손실" },
+    { id: "bs_cold", bd: "busan", e: "🥶", t: "동래 온천수가 갑자기 냉수로… 목욕탕 비상", region: "연산동·동래·남천동", groups: ["F"], body: "뜨끈한 온천 대신 얼음물. 손님들 '냉탕 체험'에 비명. 원인은 아직 미궁", cost: "보일러 비용" },
+    { id: "bs_jelly", bd: "busan", e: "🪼", t: "광안리·송정 해변 해파리 대습격", region: "송정·광안리", groups: ["G"], body: "수천 마리 해파리가 몰려와 입수 금지. 파라솔 가게마다 한숨", cost: "피서객 감소" },
+    { id: "bs_wave", bd: "busan", e: "🌊", t: "마린시티 월파… 큰 파도가 해안 도로 덮쳐", region: "해운대·마린시티", groups: ["H"], body: "방파제를 넘은 파도에 1층 상가 침수. 고층 아파트 주민들 '바다 뷰가 너무 가까워'", cost: "침수 복구비" }
+  );
   DISASTERS.forEach(function (d) { d.kind = "bad"; });
   // 📈 호재 속보 (가상의 인물·회사예요)
   var BOOMS = [
@@ -523,7 +554,21 @@
     { id: "dragon", e: "🐉", t: "'용 꿈 꾼 동네 1위' 설문 발표", region: "문래·을지로 / 서촌·익선동·북촌", groups: ["A", "B"], body: "왜인지 모를 설문 결과에 '기운 좋은 동네'로 입소문. 로또 명당 줄도 길어졌다", gain: "기운 프리미엄" },
     { id: "alien", e: "👽", t: "외계인 관광단 첫 방문지로 성수 선정(설)", region: "성수·한남", groups: ["G"], body: "미확인 비행물체 동호회가 성수를 '외계인 핫플'로 지정. 은박지 모자 팝업까지 등장", gain: "관광 특수" }
   ];
+  // 🌊 부산 보드 호재 (모두 가상의 이야기예요)
+  BOOMS.push(
+    { id: "bs_art", bd: "busan", e: "🎨", t: "영도 깡깡이 마을 예술 축제 대박", region: "초량동·영도", groups: ["A"], body: "조선소 골목 벽화 축제가 해외 SNS에서 폭발. 카페 줄이 다리까지", gain: "관광 특수" },
+    { id: "bs_film", bd: "busan", e: "🎬", t: "남포동 영화제 레드카펫에 할리우드 스타 총출동", region: "감천마을·보수동·남포동", groups: ["B"], body: "씨앗호떡 들고 찍은 셀카 한 장에 남포동이 세계 검색어 1위", gain: "영화제 특수" },
+    { id: "bs_coffee", bd: "busan", e: "☕", t: "전포 카페거리 '세계 커피 성지' 선정", region: "부산대·전포동·서면", groups: ["C"], body: "해외 여행 잡지가 선정한 '꼭 가 볼 카페 거리' 1위. 원두 냄새에 길이 막힌다", gain: "카페 특수" },
+    { id: "bs_park", bd: "busan", e: "🎡", t: "기장 해안 대형 테마파크 개장 확정", region: "정관·명지·기장", groups: ["D"], body: "바다 위 관람차와 롤러코스터 계획 발표에 신도시 문의 폭주", gain: "개발 호재" },
+    { id: "bs_bank", bd: "busan", e: "🏦", t: "문현 금융단지에 글로벌 은행 본사 이전", region: "문현동·센텀시티", groups: ["E"], body: "해외 금융사 세 곳이 동시에 본사를 옮긴다는 발표. 오피스 품귀", gain: "업무 수요" },
+    { id: "bs_school", bd: "busan", e: "🏫", t: "남천동 학원가 '전국 1등 학군' 소문", region: "연산동·동래·남천동", groups: ["F"], body: "수학 올림피아드 금메달이 한 동네에서 셋. 이사 문의가 끊이지 않는다", gain: "학군 프리미엄" },
+    { id: "bs_drone", bd: "busan", e: "🛸", t: "광안리 드론쇼 세계 기록 경신", region: "송정·광안리", groups: ["G"], body: "드론 1만 대가 광안대교 위에 고래를 그렸다. 숙소 예약 1년 치 마감", gain: "축제 특수" },
+    { id: "bs_beach", bd: "busan", e: "🏖️", t: "해운대 개장 첫날 인파 100만", region: "해운대·마린시티", groups: ["H"], body: "파라솔이 모래보다 많다는 농담까지. 호텔·식당 모두 만석", gain: "피서 특수" }
+  );
   BOOMS.forEach(function (d) { d.kind = "good"; });
+  var SEOUL_RE = /문래|을지로|서촌|익선|북촌|망원|연남|합정|광교|분당|판교|여의도|잠실|목동|도곡|대치|성수|한남|반포|압구정|한강|강남|서울|마포|한옥/;
+  DISASTERS.concat(BOOMS).forEach(function (d) { if (!d.bd && SEOUL_RE.test(d.t + d.region + d.body)) d.bd = "seoul"; });
+  function bdOK(d) { return !d.bd || d.bd === CUR_BOARD; }
   function disOn(g) { return (G.dis || []).filter(function (d) { return d.groups.indexOf(g) >= 0; })[0] || null; }
   function disChance() { var n = G.myRolls || 0; if (SIMPLE() && (G.dis || []).length) return 0; var c = n < 6 ? 0 : Math.min(0.22, 0.04 + n * 0.004); return SIMPLE() ? c * 0.5 : c; }
 
@@ -815,7 +860,7 @@
     var bt = G.bait && !disOn(G.bait.g) ? G.bait : null;
     if (bt) {   // 🪤 미끼 매물: 급매로 넘긴 동네에 재해가 터져요
       G.bait = null;
-      var bpool = DISASTERS.filter(function (d) { return d.groups.indexOf(bt.g) >= 0; });
+      var bpool = DISASTERS.filter(function (d) { return d.groups.indexOf(bt.g) >= 0 && bdOK(d); });
       if (bpool.length && G.dis.length < 3) {
         var BD = bpool[Math.floor(Math.random() * bpool.length)], br = 2 + Math.floor(Math.random() * 3);
         var bev = { id: BD.id, kind: BD.kind, e: BD.e, t: BD.t, region: BD.region, groups: BD.groups, body: BD.body, cost: BD.cost, gain: BD.gain, left: br, total: br };
@@ -827,7 +872,7 @@
     if (G.dis.length < 2 && Math.random() < disChance()) {
       var used = {}; G.dis.forEach(function (d) { d.groups.forEach(function (g) { used[g] = 1; }); });
       var src = Math.random() < 0.45 ? BOOMS : DISASTERS;
-      var pool = src.filter(function (d) { return d.groups.every(function (g) { return !used[g]; }); });
+      var pool = src.filter(function (d) { return bdOK(d) && d.groups.every(function (g) { return !used[g]; }); });
       if (pool.length) {
         var D = pool[Math.floor(Math.random() * pool.length)], rounds = 2 + Math.floor(Math.random() * 4);
         var ev = { id: D.id, kind: D.kind, e: D.e, t: D.t, region: D.region, groups: D.groups, body: D.body, cost: D.cost, gain: D.gain, left: rounds, total: rounds };
@@ -1788,7 +1833,7 @@
       '<h1 class="pp-h1">' + esc(top[0]) + '</h1><p class="pp-dek">' + esc(top[1]) + "</p>" +
       '<div class="pp-photo"><div class="pp-pic">' + (d.win ? d.tok + " 🏆" : devs + " 🎉") + '</div><small>' + (d.win ? "▲ 시상대에 선 " + esc(d.tname) + ". 악마들은 끝내 모습을 드러내지 않았다." : "▲ 축배를 드는 악마들. " + esc(d.tname) + "은 조용히 도시락을 쌌다.") + " (사진 = 티끌 일보 8비트 사진부)</small></div>" +
       '<div class="pp-cols">' + subs.map(function (x) { return '<div class="pp-art"><b>' + esc(x[0]) + "</b><p>" + esc(x[1]) + "</p></div>"; }).join("") + "</div>" +
-      standingsHTML() +
+      standingsHTML() + paperRevHTML() +
       stockSVG() +
       (real.length || d.fee ? '<div class="pp-real"><b>✉️ 독자 투고</b> 게임만 한 게 아니었다. ' + (real.length ? "이번 판 동안 진짜로 " + real.join(" · ") + ". " : "") + (d.fee ? "게임비로 저금한 돈은 지금까지 " + won(d.fee) + ". " : "") + "진짜 티끌이 쌓이고 있다.</div>" : "") +
       '<div class="pp-ad"><b>🦈 샤크캐피탈</b> 당일 입금 · 심사 없음 ' + (G.sharkBan ? "<s>방문 상담</s> (뿅망치 사절)" : "· 지금 전화 주세요!") + '</div>' +
@@ -1831,6 +1876,51 @@
       }
     } catch (e) {}
     copyIt();
+  }
+  // 🔁 복기: 이번 판에 내가 내린 결정마다 돈으로 얼마였는지 (산 땅·지은 호텔·샤크 대출)
+  function reviewData() {
+    var T = (G.tx || []).filter(function (e) { return e.g === G.gid && e.p === 0; }), tl = {}, out = [];
+    T.forEach(function (e) {
+      if (e.prop == null) return; var r = tl[e.prop] = tl[e.prop] || { cost: 0, sold: 0, bought: 0, built: 0 };
+      if (e.type === "buy" || e.type === "auction") { r.cost -= e.amt; r.bought = 1; } else if (e.type === "build") { r.cost -= e.amt; r.built = 1; } else if (e.amt > 0) r.sold += e.amt;
+    });
+    Object.keys(tl).forEach(function (k) {
+      var i = +k, r = tl[k], o = G.own[i], mine = !!(o && o.by === 0), rent = (G.tin || {})[i] || 0, t = TILES[i];
+      if (!t || !t.p || (!r.bought && !r.built) || !(mine || r.sold > 0)) return;   // 판 돈을 모르는 땅은 빼요 (추측 안 해요)
+      var val = mine ? t.p + (o.lv ? t.p * HOTEL_COST : 0) : 0, v = Math.round((rent + r.sold + val - r.cost) / 100) * 100;
+      out.push({ n: t.n + (r.built ? " 호텔" : r.bought ? " 매입" : ""), v: v, d: "받은 이용료 " + short(rent) + "원" + (r.sold ? " + 판 돈 " + short(r.sold) + "원" : "") + (mine ? " + 지금 가치 " + short(val) + "원" : "") + " − 들인 돈 " + short(r.cost) + "원" });
+    });
+    var si = T.filter(function (e) { return /샤크캐피탈 이자/.test(e.why || ""); }).reduce(function (a, e) { return a - e.amt; }, 0);
+    if (si > 0) out.push({ n: "🦈 샤크 대출", v: -si, d: "이자로만 " + short(si) + "원" + ((G.gs || {}).foreclosed ? " · 강제 매각까지 당했어요" : "") });
+    out.sort(function (a, b) { return b.v - a.v; });
+    var best = out[0] && out[0].v > 0 ? out[0] : null, worst = out.length && out[out.length - 1].v < 0 ? out[out.length - 1] : null;
+    return { best: best, worst: worst, n: out.length };
+  }
+  function reviewHTML() {
+    var R = reviewData(); if (!R.best && !R.worst) return "";
+    function row(x, good) { return '<div class="' + (good ? "g" : "b") + '"><span>' + (good ? "👍 최고의 한 수" : "👎 아쉬운 한 수") + " · <b>" + esc(x.n) + "</b></span><em>" + (x.v > 0 ? "+" : "−") + won(Math.abs(x.v)) + "</em><small>" + esc(x.d) + "</small></div>"; }
+    return '<div class="rev"><b>🔁 이번 판 복기</b>' + (R.best ? row(R.best, true) : "") + (R.worst ? row(R.worst, false) : "") + "</div>";
+  }
+  function paperRevHTML() {
+    var R = reviewData(); if (!R.best && !R.worst) return "";
+    function row(x, good) { return "<div><span>" + (good ? "👍 " : "👎 ") + esc(x.n) + "</span><em>" + (x.v > 0 ? "+" : "−") + won(Math.abs(x.v)) + "</em></div>"; }
+    return '<div class="pp-rank pp-rev"><b>🔁 이번 판 복기 <small>· 결정마다 남긴 돈</small></b>' + (R.best ? row(R.best, true) : "") + (R.worst ? row(R.worst, false) : "") + "</div>";
+  }
+  // ═ #7 이긴 기념 진짜 저금 (💰 진짜 저축 장부로)
+  function winSaved() { try { return typeof ledgerLoad === "function" ? ledgerLoad().entries.filter(function (x) { return x.key === "win-" + G.gid; })[0] || null : null; } catch (e) { return null; } }
+  function winSaveHTML() {
+    if (G.over !== "win" || BOOT.demo || typeof ledgerAdd !== "function") return "";
+    var s = winSaved();
+    if (s) return '<div class="rsave done"><b>🐷 승리 기념으로 진짜 ' + won(s.amt) + " 저금했어요</b><small>💰 진짜 저축에 들어갔어요 · 게임 돈은 가짜지만 이건 진짜!</small></div>";
+    return '<div class="rsave"><b>🐷 이긴 기념, 진짜로도 조금 모아 볼까요?</b><small>누르면 💰 진짜 저축 장부에 바로 적혀요 (통장으로 옮기는 건 직접)</small><div class="rsv">' +
+      [1000, 3000, 5000, 10000].map(function (v) { return '<button data-town="winsav' + v + '">' + won(v) + "</button>"; }).join("") + "</div></div>";
+  }
+  function winSave(v) {
+    if (!(v > 0) || winSaved() || typeof ledgerAdd !== "function") return;
+    try { ledgerAdd({ src: "win", amt: v, desc: "티끌 타운 승리 기념 저금", gid: G.gid, key: "win-" + G.gid }); } catch (e) { return; }
+    var el = document.querySelector(".rsave"); if (el) el.outerHTML = winSaveHTML();
+    try { coinAdd(Math.max(1, Math.round(v / 1000)), "진짜 저금 보너스"); } catch (e) {}
+    sfx("coin"); toast("🐷 진짜 저축에 " + won(v) + " 적었어요 · 잘했어요!");
   }
   // 💹 수익률: 땅마다 받은 임대료 ÷ 들인 돈(땅값 + 호텔 건설비)
   function roiOf(i) { var o = G.own[i], cost = TILES[i].p + (o && o.lv ? Math.round(TILES[i].p * HOTEL_COST) : 0); return cost ? Math.round(((G.tin || {})[i] || 0) / cost * 100) : 0; }
@@ -1881,7 +1971,7 @@
       "<p>" + (win ? "티끌 모아 태산 · 통산 " + G.wins + "승" : (L ? "👑 " + nm(L) + "의 연합에게 졌어요" : "다음 판엔 대장부터 노려 봐요")) + "</p>" +
       '<div class="rstats">' + row("🎲", "굴린 주사위", n + "번") + row("📜", "산 땅", (g.bought || 0) + "곳") + row("🏨", "지은 호텔", (g.hotels || 0) + "채") +
       row("💰", "받은 이용료", won(g.rin || 0)) + row("💸", "낸 이용료", won(g.rout || 0)) + row("💀", "파산한 악마", G.pl.filter(function (p, k) { return k > 0 && p.out; }).length + "명" + (g.kills ? " (내 땅에서 " + g.kills + "명)" : "")) + (g.haggle ? row("🤏", "흥정으로 번 돈", won(g.haggle)) : "") + (G.sharkBan ? row("🔨", "상어", "뿅망치로 쫓아냄") : "") + "</div>" +
-      finalBarsHTML() + bestHitHTML() + roiHTML() + dailyHTML(true) + leagueHTML(true) +
+      winSaveHTML() + finalBarsHTML() + bestHitHTML() + reviewHTML() + roiHTML() + dailyHTML(true) + leagueHTML(true) +
       (z > 0 || sv > 0 ? '<div class="rreal">이번 판 동안 진짜로 · ' + [z > 0 ? "무지출 " + z + "일" : "", sv > 0 ? "아낀 돈 " + won(sv) : ""].filter(Boolean).join(" · ") + "</div>" : "") +
       zen + '<button class="hlbtn" data-town="hlsheet">🎥 이번 판 하이라이트 보기</button><button class="paperbtn" data-town="paper">📰 티끌 일보 호외가 나왔어요 · 1면 보기</button><div class="rbtns"><button class="primary" data-town="resnew">' + (win ? "한 판 더 이기러 가기" : "복수전 하러 가기") + '</button><button class="ghost" data-town="resclose">판 다시 보기</button></div></div>';
     box.classList.add("on");
@@ -2273,7 +2363,7 @@
     } else if (t.t === "bill") {
       var amt = Math.round(Math.max(10000, Math.round(p.cash * 0.1 / 1000) * 1000) * (todayEvent().billMul || 1) * infl() / 100) * 100;
       pay(p, null, amt, nm(p) + " 카드값 청구서 " + won(amt)); if (isMe) notify(-amt, "카드값 청구서");
-      G.pot = (G.pot || 0) + amt; log("🐷", "티끌 저금통 " + won(G.pot) + " · 한강공원에 서면 전부 가져가요");
+      G.pot = (G.pot || 0) + amt; log("🐷", "티끌 저금통 " + won(G.pot) + " · " + restN() + "에 서면 전부 가져가요");
     } else if (t.t === "night") {
       var ns = Math.round(20000 * infl() / 100) * 100;
       pay(p, null, ns, nm(p) + " 새벽 쇼핑으로 " + won(ns)); if (isMe) notify(-ns, "새벽 쇼핑");
@@ -2313,9 +2403,9 @@
           log("🐷", "저금통 반 받기 · " + won(potHalf) + " (남은 " + won(G.pot) + "은 저금통에)"); notify(potHalf, "티끌 저금통 반"); jackpotFx(potHalf);
         }
       } else if (pot > 0) {
-        p.cash += pot; G.pot = 0; log("🐷", nm(p) + " 한강공원에서 티끌 저금통 잭팟 " + won(pot) + "!");
+        p.cash += pot; G.pot = 0; log("🐷", nm(p) + " " + restN() + "에서 티끌 저금통 잭팟 " + won(pot) + "!");
         if (isMe) { LS.set("pp-town-jp", "1"); notify(pot, "티끌 저금통 잭팟"); jackpotFx(pot); } else { say(p); toast("😱 " + p.n + "이 저금통 " + won(pot) + "을 털어 갔어요!"); }
-      } else log("🌳", nm(p) + " 한강공원에서 쉬어요");
+      } else log(TILES[6].e, nm(p) + " " + restN() + "에서 쉬어요");
     }
     draw();
   }
@@ -2693,7 +2783,7 @@
       : '<span class="te">' + t.e + '</span><span class="tn">' + (t.s || t.n) + "</span>" + (t.t === "rest" && G.pot ? '<i class="potb' + (G.pot >= 50000 ? " big" : "") + '">🐷' + short(G.pot) + "</i>" : "");
     var here = G.setup ? [] : G.pl.filter(function (x, k) { return k > 0 && !x.out && x.pos === i; });
     var toks = here.length ? '<div class="tks">' + here.map(function (x) { return '<span class="tok" style="--pc:' + x.c + '">' + x.e + "</span>"; }).join("") + "</div>" : "";
-    var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + " · 아파트 평당 약 " + pyLabel(t.py) + "원 → 땅값 " + won(price(i)) + " · 건설비 " + won(buildCost(i)) + (o ? " · " + owner.n + " " + LV_NAME[o.lv || 0] + " · 임대료 " + won(rent(i)) : "") : "");
+    var tip = t.n + (t.t === "p" ? " · " + GROUPS[t.g].name + (CUR_BOARD === "seoul" ? " · 아파트 평당 약 " + pyLabel(t.py) + "원" : "") + " → 땅값 " + won(price(i)) + " · 건설비 " + won(buildCost(i)) + (o ? " · " + owner.n + " " + LV_NAME[o.lv || 0] + " · 임대료 " + won(rent(i)) : "") : "");
     if (G.mvpT === i && !G.setup && !G.over && o && o.by === 0) cls += " mvp";
     var rdv = G.redev && !G.setup && !G.over && t.g === G.redev.g && t.t === "p";
     if (rdv) { cls += G.redev.on ? " redev rdon" : " redev"; toks += '<i class="rdv">' + (G.redev.on ? "🏙️" : "🏗️") + "</i>"; }
@@ -2802,7 +2892,7 @@
   // 🪪 악마 프로필: 칩을 누르면 성격·심리·빚을 보여줘요 (전략 세우기용)
   var DEVIL_DESC = {
     jir: "웬만하면 사요. 여윳돈은 조금 남겨요.", hal: "돈이 없어도 사고, 경매에서 세게 불러요. 급하면 땅을 싸게 내놔요.",
-    bae: "좋아하는 동네(한옥 마을·망원 라인)만 노리고 침착해요.", flex: "싼 땅은 안 사고 호텔부터 지어요. 경매에서 허세를 부려요.",
+    bae: "좋아하는 동네(하늘색·분홍색 거리)만 노리고 침착해요.", flex: "싼 땅은 안 사고 호텔부터 지어요. 경매에서 허세를 부려요.",
     fomo: "호재가 뜬 동네는 무조건 사고, 천재지변이 나면 서둘러 던져요.", yolo: "반은 그냥 질러요. 맞교환도 기분 따라 받아 줘요.",
     sub: "매 턴 구독료 3,000원이 새요. 그래도 꽤 침착해요.", cheap: "싼 땅만 줍줍해요. 비싼 땅은 쳐다도 안 봐요.",
     carpoor: "🥇 상위 · 호텔부터 짓고 경매에서 세게 불러요. 매 턴 외제차 할부 4,000원이 새요.", luxe: "🥇 상위 · 비싼 땅만 사고 경매에서 아주 세게 불러요. 땅은 잘 안 팔아요.",
@@ -3632,6 +3722,7 @@
       return '<div class="tw-setup"><b>1. 내 말 고르기</b><small>' + cur + " " + tname + '</small><div class="tok-grid">' +
         TOKENS.concat(XTOK).map(function (x) { var lk = tokLocked(x); if (lk) return '<button class="tokb lock" data-town="toklock' + XTOK.indexOf(x) + '" aria-label="잠김: ' + x[1] + '"><span>' + x[0] + "</span><i>🔒</i></button>"; return '<button class="tokb' + (x[0] === cur ? " on" : "") + '" data-town="tok' + x[0] + '" aria-label="' + x[1] + '" aria-pressed="' + (x[0] === cur) + '">' + x[0] + "</button>"; }).join("") +
         '</div><b style="margin-top:6px">2. 판 길이</b><div class="seg2"><button class="' + (G.mode !== "quick" ? "on" : "") + '" data-town="mnormal">🗓️ 보통<small>느긋하게 · 하루 이틀</small></button><button class="' + (G.mode === "quick" ? "on" : "") + '" data-town="mquick">⚡ 빠른 판<small>한나절 · 임대료 1.5배</small></button></div>' +
+        '<div class="seg2 bdsel"><button class="' + (CUR_BOARD === "seoul" ? "on" : "") + '" data-town="bseoul">🏙️ 서울 보드</button><button class="' + (CUR_BOARD === "busan" ? "on" : "") + '" data-town="bbusan">🌊 부산 보드</button></div>' +
         '<b style="margin-top:6px">3. 몇 명이서 할까요?</b>' +
         '<div class="tw-btns"><button class="primary" data-town="n2">3인전<br><small>' + cur + ' vs ❓ ❓</small></button><button class="primary" data-town="n3">4인전<br><small>' + cur + " vs ❓ ❓ ❓</small></button></div>" +
         dailyHTML() + leagueHTML() + '<div class="setrow"><button class="cdexbtn" data-town="cdex">📖 도감</button><button class="cdexbtn shopb" data-town="shop">🏠 꾸미기 · 🪙' + coins() + '</button><button class="cdexbtn spb" data-town="season">🎖️ 시즌 ' + Math.min(10, Math.floor(spXP() / SP_STEP)) + '단계</button></div>' +
@@ -3707,7 +3798,7 @@
     function row(k, label, v) { return '<div class="dr' + (cur === k ? " now" : "") + (k === "h" ? " hot" : "") + '"><span>' + label + "</span><b>" + won(v) + "</b></div>"; }
     return '<div class="deed' + (big ? " big" : "") + (o && o.lv ? " hasH" : "") + '" style="--gc:' + GROUPS[t.g].c + '">' +
       '<div class="dh"><small>토 지 권 리 증</small><b>' + t.n + "</b><span>" + GROUPS[t.g].name + " · " + groupTiles(t.g).length + "칸</span></div>" +
-      '<div class="db"><div class="dr"><span>아파트 평당</span><b>약 ' + pyLabel(t.py) + "</b></div>" +
+      '<div class="db">' + (CUR_BOARD === "seoul" ? '<div class="dr"><span>아파트 평당</span><b>약 ' + pyLabel(t.py) + "</b></div>" : "") +
       '<div class="dr"><span>땅값</span><b>' + won(t.p) + '</b></div><i class="dl"></i>' +
       row("l", "땅 이용료", land) + row("m", "독점 이용료", mono) + row("h", "🏨 호텔 이용료", hotel) +
       '<div class="dr"><span>호텔 건설비</span><b>' + won(Math.round(t.p * HOTEL_COST)) + "</b></div></div>" +
@@ -3848,7 +3939,7 @@
     var rs = rollStats();
     var bld3 = V3D && !G.setup ? Object.keys(G.own).filter(function (i) { return G.own[i].lv; }).map(function (i) { var p0 = rc(+i), ow = G.pl[G.own[i].by]; return '<div class="bld3" style="grid-row:' + p0[0] + ";grid-column:" + p0[1] + ";--oc:" + (ow ? ow.c : "#888") + '" aria-hidden="true"><i class="htl">' + hotelSVG(TILES[i].g) + "</i><b></b></div>"; }).join("") : "";
     var board = '<div class="tw-stage' + (V3D ? " on" : "") + '"><div class="tw-board' + (trading || building ? " picking" : "") + '" role="list" aria-label="티끌 타운 게임판">' + TILES.map(function (t, i) { return tileHTML(i); }).join("") + bld3 + meMarker() + '<div class="tw-center">' + panelHTML() + "</div></div></div>" + (LOW ? '<div class="tw-below">' + LOW + "</div>" : "");
-    root.innerHTML = '<div class="tw-top"><button class="iconbtn" data-town="close" aria-label="닫기">' + XSVG + '</button><div><b>티끌 타운</b><small>' + (G.setup ? "새 판 준비 · " + (G.wins || 0) + "승 " + (G.losses || 0) + "패" : (!G.over ? (roundsUsed() + 1) + "/" + roundLimit() + "라운드" + (roundsLeft() <= 5 ? '⏰' : "") + " · " : "") + (G.nd + 1) + "인전" + (G.daily ? " 🗓️도전" : G.mode === "quick" ? " ⚡" : "") + " · " + WX[wx()][0] + (tod() === "night" ? "🌙" : "") + (G.rule ? " · " + RULES.filter(function (r) { return r.id === G.rule; }).map(function (r) { return r.e; })[0] : "")) + "</small></div>" +
+    root.innerHTML = '<div class="tw-top"><button class="iconbtn" data-town="close" aria-label="닫기">' + XSVG + '</button><div><b>티끌 타운</b><small>' + (G.setup ? "새 판 준비 · " + (G.wins || 0) + "승 " + (G.losses || 0) + "패" : (!G.over ? (roundsUsed() + 1) + "/" + roundLimit() + "라운드" + (roundsLeft() <= 5 ? '⏰' : "") + " · " : "") + (G.nd + 1) + "인전" + (G.daily ? " 🗓️도전" : G.mode === "quick" ? " ⚡" : "") + (CUR_BOARD !== "seoul" ? " · " + BOARDS[CUR_BOARD].e + BOARDS[CUR_BOARD].n : "") + " · " + WX[wx()][0] + (tod() === "night" ? "🌙" : "") + (G.rule ? " · " + RULES.filter(function (r) { return r.id === G.rule; }).map(function (r) { return r.e; })[0] : "")) + "</small></div>" +
       '<div class="tw-tb"><button class="iconbtn sndb" data-town="snd" aria-pressed="' + SND + '" aria-label="효과음">' + (SND ? "🔊" : "🔇") + "</button>" + '<button class="iconbtn fastb' + (FAST ? " on" : "") + '" data-town="fast" aria-pressed="' + FAST + '" aria-label="빨리 감기">⏩</button><button class="iconbtn v3db' + (V3D ? " on" : "") + '" data-town="v3d" aria-pressed="' + V3D + '" aria-label="3D 보기">3D</button><button class="iconbtn" data-town="help" aria-label="규칙">?</button></div></div>' + newsHTML() + board + legendHTML() +
       portfolioHTML() + shelfHTML() +
       (G.log.length > 5 ? '<details class="tw-more"><summary>지난 기록 보기</summary>' + G.log.slice(5).map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("") + "</details>" : "") +
@@ -3922,7 +4013,7 @@
     var pot = G.pot || 0; if (pot < 10000) return "";
     var rest = TILES.map(function (t, i) { return t.t === "rest" ? i : -1; }).filter(function (i) { return i >= 0; })[0];
     var dist = (rest - me().pos + N) % N, ways = [0, 0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1][dist] || 0;
-    return '<small class="pw pot nwx">🐷 저금통 ' + short(pot) + "원 · 한강공원 " + dist + "칸" + (ways ? " · 확률 <b>" + Math.round(ways / 36 * 100) + "%</b>" : "") + "</small>";
+    return '<small class="pw pot nwx">🐷 저금통 ' + short(pot) + "원 · " + restN() + " " + dist + "칸" + (ways ? " · 확률 <b>" + Math.round(ways / 36 * 100) + "%</b>" : "") + "</small>";
   }
   function chipOf(k) { return document.querySelectorAll(".tw-pl .pl")[k]; }
   function flyCoins(fromEl, toEl, n, emoji) {
@@ -4001,7 +4092,7 @@
       "<li><b>나 🐷 + 악마 AI 2~3명</b>이 동네를 돌아요. 판마다 3인전·4인전을 골라요.</li>" +
       "<li>빈 땅에 서면 <b>땅을 살 수 있어요.</b> 다른 사람 땅에 서면 임대료를 내요.</li>" +
       "<li><b>같은 색 지역을 모두 사면</b> 🏨 버튼으로 <b>호텔</b>을 지을 수 있어요. 건설비는 <b>땅값의 2배</b>로 만만치 않아요.</li>" +
-      "<li>이용료: 땅 = 땅값의 15% (같은 색 독점이면 1.2배) · <b>🏨 호텔 = 땅값의 1.2배</b> (압구정 호텔은 16만 8천 원!)</li>" +
+      "<li>이용료: 땅 = 땅값의 15% (같은 색 독점이면 1.2배) · <b>🏨 호텔 = 땅값의 1.2배</b> (' + TILES[29].n + ' 호텔은 16만 8천 원!)</li>" +
       "<li><b>🧠 악마 실력</b> 내가 이길수록 0%에서 100%까지 올라가요. 돈은 똑같고, 땅·호텔·경매·연합 판단만 날카로워져요</li>" +
       "<li><b>🧾 유지비</b> 호텔 한 채마다 라운드마다 " + won(MAINT_FEE) + " (빈 땅은 0원) · 악마도 똑같이 내요</li>" +
       "<li><b>🐷 내 자금</b>은 시작 25만(모두 같은 돈 · 지난 판 승자만 +3만) + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션). <b>악마 자금</b>은 시작 20만 + <b>내가 실제로 쓴 생활비의 10%</b>를 나눠 가져요.</li>" +
@@ -4628,6 +4719,7 @@
     if (lst >= 2) { G.buff = { left: 5 }; setTimeout(function () { log("🍀", lst + "연패 위로 버프 · 처음 5라운드 동안 내가 내는 이용료 25% 할인"); toast("🍀 " + lst + "연패 위로 버프 · 처음 5라운드 이용료 −25%"); draw(); }, 1200); }
     log("🎲", (G.mode === "quick" ? "⚡ 빠른 판 · " : "") + (nd + 1) + "인전 시작! " + G.pl.slice(1).map(function (d) { return d.e + " " + d.n; }).join(", ") + "을 모두 파산시켜 봐요");
     log("🏷️", "이번 판 악마 등급 · Lv." + devilLevel() + " 「" + G.lvT + "」");
+    if (CUR_BOARD !== "seoul") log(BOARDS[CUR_BOARD].e, BOARDS[CUR_BOARD].n + " 보드 · " + GROUPS.H.name + "(" + TILES[28].n + "·" + TILES[29].n + ")이 제일 비싼 동네예요");
     log("⚖️", "모두 같은 돈 " + won(START_CASH) + "으로 시작해요" + (G.champ != null ? " · 🏆 지난 판 승자 " + nm(G.pl[G.champ]) + "만 +3만 원 (" + won(START_CASH + 30000) + ")" : "") + " · 숨은 보너스 없음");
     log("🪜", "난이도 " + TIERS[G.tier || 0].n + " · " + TIERS[G.tier || 0].d + (G.tier < TIERS.length - 1 ? " · 다음 단계까지 승 " + Math.max(1, Math.ceil(TIERS[(G.tier || 0) + 1].r - ratingOf(G))) + "번" : ""));
     log("🧠", "악마 실력 " + Math.round(skill() * 100) + "% · 이기면 오르고 지면 조금 내려가요 (돈 보너스 없이 판단만)");
@@ -4770,6 +4862,8 @@
     if (a === "build") { building = true; trading = false; draw(); return; }
     if (a === "buildoff") { building = false; draw(); return; }
     if (/^b\d+$/.test(a)) { doBuild(+a.slice(1)); return; }
+    if ((a === "bseoul" || a === "bbusan") && G.setup) { G.board = a === "bbusan" ? "busan" : "seoul"; applyBoard(G.board); save(); draw(); toast(G.board === "busan" ? "🌊 부산 보드 · 해운대·광안리·서면에서 한 판!" : "🏙️ 서울 보드로 돌아왔어요"); return; }
+    if (/^winsav\d+$/.test(a)) { winSave(+a.slice(6)); return; }
     if (a === "mnormal" || a === "mquick") { G.mode = a === "mquick" ? "quick" : "normal"; save(); draw(); return; }
     if (a === "snd") { SND = !SND; LS.set("pp-town-sound", SND ? "1" : "0"); draw(); if (SND) sfx("coin"); return; }
     if (a === "fast") { FAST = !FAST; LS.set("pp-town-fast", FAST ? "1" : "0"); draw(); toast(FAST ? "⏩ 빨리 감기 켰어요" : "▶️ 보통 속도로 돌아왔어요"); return; }
@@ -5154,6 +5248,9 @@
     "#town.th-sakura .tw-board{background:linear-gradient(160deg,#f8bbd0,#f06292)}#town.th-night .tw-board{background:linear-gradient(160deg,#0d1b3e,#000814);box-shadow:0 0 30px rgba(120,160,255,.35),0 18px 40px rgba(0,0,0,.5)}#town.th-winter .tw-board{background:linear-gradient(160deg,#b3e5fc,#4fc3f7)}#town.th-gold .tw-board{background:linear-gradient(160deg,#ffe082,#c49000);box-shadow:0 0 26px rgba(255,200,40,.5),0 18px 40px rgba(0,0,0,.45)}",
     "#town.aura .memk i,#town.aura .tok:first-child{filter:drop-shadow(0 0 6px #ffd54a) drop-shadow(0 0 12px rgba(255,213,74,.8))}",
     ".spbar{height:12px;border-radius:8px;background:#eee;overflow:hidden}.spbar i{display:block;height:100%;background:linear-gradient(90deg,#ffa000,#f4511e)}.spl>div{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #eee;font-size:13px}.spl span{width:20px;font-weight:900;color:#999}.spl b{flex:1}.spl em{font-style:normal;color:#999;font-size:12px}.spl .can span{color:#f4511e}.spl .got{opacity:.5}.spl button{border:0;border-radius:8px;background:#f4511e;color:#fff;font-weight:800;padding:6px 12px;min-height:32px}",
+    ".rev{background:#f4f1ff;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:left}.rev>b{display:block;font-size:13.5px;color:#4a3aa8;margin-bottom:4px}.rev div{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:5px 0;border-top:1px dashed #d8d0f5;font-size:13px}.rev div:first-of-type{border-top:0}.rev em{font-style:normal;font-weight:800}.rev .g em{color:#0d8a4a}.rev .b em{color:#d23b3b}.rev small{grid-column:1/-1;color:#6b6880;font-size:11.5px}" +
+    ".rsave{background:#fff6dc;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:left}.rsave>b{display:block;font-size:13.5px;color:#7a5200}.rsave>small{display:block;color:#8a7440;font-size:11.5px;margin:2px 0 8px}.rsave.done>small{margin-bottom:0}.rsv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rsv button{border:0;border-radius:10px;padding:9px 0;font-weight:800;font-size:13px;background:#ffd54a;color:#4a3200;font-family:inherit}" +
+    ".seg2.bdsel{margin-top:6px}.seg2.bdsel button{padding:8px 6px;font-size:13.5px}",
     ".roi{background:#eefaf3;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:left}.roi>b{display:block;font-size:13.5px;color:#0d6b3a;margin-bottom:4px}.roi div{display:flex;align-items:baseline;gap:8px;font-size:13px;padding:2px 0}.roi div span{flex:1;font-weight:700;color:#1d2b22}.roi div em{font-style:normal;font-size:11.5px;color:#5b6b60}.roi div b{color:#12a150;font-size:14px}.roi small{display:block;font-size:10.5px;color:#7a8a80;margin-top:3px}",
     ".deed .droi{padding:2px 9px;background:#eefaf3}.deed .droi b{color:#12a150}",
     ".th .mk{font-style:normal;font-size:8px;margin-left:1px}.th .mk.up{color:#ffe08a}.th .mk.dn{color:#9fd3ff}",
