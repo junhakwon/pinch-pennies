@@ -1173,7 +1173,11 @@ button.lg-it:active{background:var(--fill)}.lg-pen{font-style:normal;font-size:1
 .edin{width:100%;box-sizing:border-box;margin-top:8px;border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--bg);color:var(--text)}
 .seg2{display:flex;background:var(--bg);border-radius:12px;padding:3px;margin-bottom:10px}.seg2 button{flex:1;border:0;background:none;padding:8px;border-radius:9px;font-weight:700;color:var(--text2)}.seg2 button.sel{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .exprev{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.5;color:var(--text2);white-space:pre-wrap;max-height:150px;overflow:hidden;margin:0 0 10px}
-.cgc .chip{background:var(--fill);padding:7px 11px;font-size:13px}.cgw{display:flex;flex-direction:column;gap:10px}.cgl{font-size:12px;font-weight:700;color:var(--text2);margin:0 0 5px 2px}.cgc{display:flex;flex-wrap:wrap;gap:6px}
+.cgD{display:block}.cgrow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0 8px}.cgc{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text);font-size:12px;font-weight:700;padding:0;min-width:0}
+.cgc i{font-style:normal;font-size:27px;width:56px;height:56px;border-radius:50%;background:var(--fill, #f2f4f6);display:flex;align-items:center;justify-content:center;transition:transform .15s,background-color .15s}.cgc span{white-space:nowrap}
+.cgc.has i{box-shadow:inset 0 0 0 2px var(--accent)}.cgc.on i{background:var(--accent);transform:scale(1.08);box-shadow:0 4px 12px rgba(49,130,246,.35)}.cgc.on{color:var(--accent)}
+.cgpop{position:relative;background:var(--fill, #f2f4f6);border-radius:16px;padding:10px;margin:6px 0 10px}.cgpop[hidden]{display:none}.cgpop:before{content:"";position:absolute;top:-7px;left:calc(var(--x) - 7px);width:14px;height:14px;background:inherit;transform:rotate(45deg);border-radius:3px}
+.cgchips{display:flex;flex-wrap:wrap;gap:6px;position:relative}.cgk{border:1.5px solid var(--line2);background:var(--card);color:var(--text);border-radius:999px;padding:7px 11px;font-size:13.5px;font-weight:600;min-height:36px}.cgk.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:800}
 </style>
 </head>
 <body>
@@ -1197,31 +1201,56 @@ var CAT_ICON_MAP = {
   "식사": "🍚", "이동": "🚲", "교통": "🚇", "커피": "☕️", "카페": "☕️", "쇼핑": "🛍️",
   "생활": "🧴", "의료": "💊", "운동": "⚽️", "구독": "📺", "통신": "📱", "선물": "🎁",
   "여행": "✈️", "이체": "🔁", "고정비": "🏠", "기타": "•",
-  "간식": "🍪", "편의점": "🏪", "장보기": "🛒", "친구비": "🧑‍🤝‍🧑", "부모님": "👨‍👩‍👧", "따릉이": "🚴", "물품": "🧺", "취미": "🎨", "여가": "🎡",
+  "간식": "🍪", "편의점": "🏪", "장보기": "🛒", "친구비": "🧑‍🤝‍🧑", "부모님": "👨‍👩‍👧", "따릉이": "🚴", "물품": "🧺", "굿즈": "🧸", "취미": "🎨", "여가": "🎡",
 };
 
 // 카테고리 분야 (고르기 화면에서 묶어 보여줘요)
 var CAT_GROUPS = [
-  ["🍚 먹고 마시기", ["식사", "카페", "간식", "편의점", "장보기"]],
-  ["👥 사람·관계", ["데이트", "친목", "친구비", "부모님", "선물"]],
-  ["🚗 이동", ["교통", "이동", "따릉이", "자동차", "여행"]],
-  ["🛍️ 쇼핑·생활", ["쇼핑", "생활", "물품"]],
-  ["🎨 취미·여가", ["취미", "여가", "도서"]],
-  ["💪 건강·운동", ["운동", "수영", "의료"]],
-  ["🏠 고정·업무", ["고정비", "구독", "통신", "이체", "회사"]],
-  ["📦 기타", ["기타"]]
+  ["🍚", "먹고 마시기", ["식사", "카페", "간식", "편의점", "장보기"]],
+  ["👥", "사람", ["데이트", "친목", "친구비", "부모님", "선물"]],
+  ["🚗", "이동", ["교통", "이동", "따릉이", "자동차", "여행"]],
+  ["🛍️", "쇼핑", ["쇼핑", "생활", "물품", "굿즈"]],
+  ["🎨", "취미", ["취미", "여가", "도서"]],
+  ["💪", "건강", ["운동", "수영", "의료"]],
+  ["🏠", "고정", ["고정비", "구독", "통신", "이체", "회사"]],
+  ["📦", "기타", ["기타"]]
 ];
-// cats: 보여줄 카테고리 (없으면 전부) · attr(k): 버튼 속성 · on: 고른 것
 function catGroups(extra) {
-  var seen = {}, G = CAT_GROUPS.map(function (g) { g[1].forEach(function (k) { seen[k] = 1; }); return [g[0], g[1].slice()]; });
-  (extra || []).forEach(function (k) { if (k && k !== "커피" && !seen[k]) { seen[k] = 1; G[G.length - 1][1].unshift(k); } });
+  var seen = {}, G = CAT_GROUPS.map(function (g) { g[2].forEach(function (k) { seen[k] = 1; }); return [g[0], g[1], g[2].slice()]; });
+  (extra || []).forEach(function (k) { if (k && k !== "커피" && !seen[k]) { seen[k] = 1; G[G.length - 1][2].unshift(k); } });
   return G;
 }
-function catGroupsHTML(extra, on, attr, cls) {
-  return '<div class="cgw">' + catGroups(extra).map(function (g) {
-    return '<div class="cgr"><div class="cgl">' + g[0] + '</div><div class="cgc">' + g[1].map(function (k) { return '<button class="' + (cls || "chip") + (k === on ? " on" : "") + '" ' + attr(k) + ">" + icon(k) + " " + esc(k) + "</button>"; }).join("") + "</div></div>";
-  }).join("") + "</div>";
+// 동그란 분야 아이콘 4칸씩 · 누르면 그 줄 아래 말풍선으로 세부 항목 (open: 처음 펼칠 분야, -1이면 접힘)
+function catGroupsHTML(extra, on, attr, open) {
+  var G = catGroups(extra), h = '<div class="cgD">';
+  for (var r = 0; r < G.length; r += 4) {
+    h += '<div class="cgrow">' + G.slice(r, r + 4).map(function (g, j) {
+      var i = r + j, has = g[2].indexOf(on) >= 0;
+      return '<button type="button" class="cgc' + (i === open ? " on" : "") + (has ? " has" : "") + '" data-cg="' + i + '"><i>' + g[0] + "</i><span>" + esc(g[1]) + "</span></button>";
+    }).join("") + "</div>";
+    G.slice(r, r + 4).forEach(function (g, j) {
+      var i = r + j;
+      h += '<div class="cgpop" data-cgp="' + i + '" style="--x:' + (12.5 + 25 * j) + '%"' + (i === open ? "" : " hidden") + '><div class="cgchips">' +
+        g[2].map(function (k) { return '<button type="button" class="cgk' + (k === on ? " on" : "") + '" ' + attr(k) + ">" + icon(k) + " " + esc(k) + "</button>"; }).join("") + "</div></div>";
+    });
+  }
+  return h + "</div>";
 }
+function catGroupOf(cat, extra) { var G = catGroups(extra); for (var i = 0; i < G.length; i++) if (G[i][2].indexOf(cat) >= 0) return i; return -1; }
+document.addEventListener("click", function (ev) {
+  var b = ev.target.closest && ev.target.closest("[data-cg]"); if (b) {
+    var w = b.closest(".cgD"), i = b.getAttribute("data-cg"), was = b.classList.contains("on");
+    w.querySelectorAll(".cgc").forEach(function (x) { x.classList.remove("on"); });
+    w.querySelectorAll(".cgpop").forEach(function (x) { x.hidden = true; });
+    if (!was) { b.classList.add("on"); var pp = w.querySelector('[data-cgp="' + i + '"]'); if (pp) pp.hidden = false; }
+    return;
+  }
+  var k = ev.target.closest && ev.target.closest(".cgD .cgk"); if (k) {
+    var w2 = k.closest(".cgD"); w2.querySelectorAll(".cgk").forEach(function (x) { x.classList.toggle("on", x === k); });
+    w2.querySelectorAll(".cgc").forEach(function (x) { x.classList.remove("has"); });
+    var pop = k.closest(".cgpop"), gi = pop && pop.getAttribute("data-cgp"), c = gi != null && w2.querySelector('[data-cg="' + gi + '"]'); if (c) c.classList.add("has");
+  }
+}, true);
 
 // ───────── 공용 엔진 ─────────
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
@@ -3884,7 +3913,7 @@ function openDetail(id) {
   if (same.length > 1) h += '<div class="kv"><span>이번 달 같은 곳</span><b>' + same.length + "번 · " + won(same.reduce(function (a, x) { return a + x.amount; }, 0)) + "</b></div>";
   h += '<div class="kv col"><span>메모 원문</span><span class="code" style="color:var(--text)">' + esc(e.raw) + "</span></div>";
   h += '<div class="field" style="margin-top:8px"><label>카테고리' + (e.catSet ? ' · 앱에서 바꿈<button class="linkbtn" data-c-reset="1">원래대로 (' + esc(e.catOrig) + ")</button>" : e.auto ? " · 자동 분류" : "") + '</label><div>' +
-    catGroupsHTML(cats, e.cat, function (k) { return 'data-c="' + esc(k) + '"'; }) +
+    catGroupsHTML(cats, e.cat, function (k) { return 'data-c="' + esc(k) + '"'; }, catGroupOf(e.cat, cats)) +
     '</div><div class="hint">앱에서만 바뀌어요. 메모의 그 줄을 고치면 메모 내용이 우선이에요.</div></div>';
   if (appMode()) {
     h = h.replace('<span>메모 원문</span>', '<span>장부 원문</span>').replace("앱에서만 바뀌어요. 메모의 그 줄을 고치면 메모 내용이 우선이에요.", "누르면 장부에 바로 반영돼요.");
