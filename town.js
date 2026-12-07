@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v226"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v227"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -63,16 +63,34 @@
   // ── 악마들 (AI 성격) · 판마다 성격을 골라요 ──
   //  calm: 침착함(빚에 덜 흔들림) · buyRes/buildRes: 남겨 두는 돈 · prefer: 비싼 땅만/싼 땅만 · sellAdd: 팔고 싶은 마음 · auc: 경매 배짱 · leak: 매 턴 새는 돈
   var DEVILS = [
-    { id: "jir", n: "지름신", c: "#e0453a", calm: 0.3, buyRes: 30000, buildRes: 50000, tag: "🛍️ 충동구매형", talk: ["이건 내 거야 😈", "세일이잖아? 사야지!", "통장은 쓰라고 있는 거야", "딱 하나만 더~"] },
-    { id: "hal", n: "할부귀신", c: "#8e44ad", calm: 0, buyRes: 0, buildRes: 20000, sellAdd: 0.1, auc: 1.15, mortRate: 0.05, tag: "💳 빚부터 쓰는 형", talk: ["무이자 12개월이면 공짜지", "일단 사고 나중에 갚자", "한도는 아직 남았어", "카드 긁는 소리 좋다~"] },
-    { id: "bae", n: "배달마왕", c: "#ef8f1f", calm: 0.85, buyRes: 100000, buildRes: 80000, fav: ["B", "C"], mortRate: 0.15, tag: "🛵 티끌 새는 형", talk: ["배달비? 그 정도야 뭐", "야식은 못 참지", "최소 주문 금액 맞추자", "리뷰 이벤트 가즈아"] },
-    { id: "flex", n: "허세백작", c: "#c2185b", calm: 0.4, buyRes: 20000, buildRes: 0, prefer: "pricey", auc: 1.2, tag: "💎 허세형", talk: ["싼 건 안 사", "인증샷 각이다", "호텔은 무조건 5성급", "남들 보기엔 부자야"] },
-    { id: "fomo", n: "포모귀신", c: "#00897b", calm: 0.1, buyRes: 60000, buildRes: 40000, boom: true, auc: 1.1, tag: "📈 FOMO형", talk: ["지금 안 사면 늦어!", "다들 산대!", "떡상 간다 가즈아", "물렸다… 물타기 간다"] },
-    { id: "yolo", n: "욜로신", c: "#f4511e", calm: 0.2, buyRes: 50000, buildRes: 30000, yolo: true, tag: "🎰 욜로형", talk: ["인생은 한 방", "내일은 없다!", "올인이다!!", "오늘만 산다"] },
-    { id: "sub", n: "구독귀신", c: "#5c6bc0", calm: 0.6, buyRes: 40000, buildRes: 50000, leak: 3000, tag: "📺 구독 중독형", talk: ["구독은 생활이야", "첫 달 무료잖아", "해지 버튼이 어디더라", "자동결제 완료 🎵"] },
-    { id: "cheap", n: "가성비왕", c: "#7cb342", calm: 0.5, buyRes: 10000, buildRes: 60000, prefer: "cheap", tag: "🧾 가성비 착각형", talk: ["싸니까 일단 사!", "쿠폰 먹이면 공짜지", "1+1이면 이득이야", "떨이는 못 참지"] },
+    { legacy: 1, id: "jir", n: "지름신", c: "#e0453a", calm: 0.3, buyRes: 30000, buildRes: 50000, tag: "🛍️ 충동구매형", talk: ["이건 내 거야 😈", "세일이잖아? 사야지!", "통장은 쓰라고 있는 거야", "딱 하나만 더~"] },
+    { legacy: 1, id: "hal", n: "할부귀신", c: "#8e44ad", calm: 0, buyRes: 0, buildRes: 20000, sellAdd: 0.1, auc: 1.15, mortRate: 0.05, tag: "💳 빚부터 쓰는 형", talk: ["무이자 12개월이면 공짜지", "일단 사고 나중에 갚자", "한도는 아직 남았어", "카드 긁는 소리 좋다~"] },
+    { legacy: 1, id: "bae", n: "배달마왕", c: "#ef8f1f", calm: 0.85, buyRes: 100000, buildRes: 80000, fav: ["B", "C"], mortRate: 0.15, tag: "🛵 티끌 새는 형", talk: ["배달비? 그 정도야 뭐", "야식은 못 참지", "최소 주문 금액 맞추자", "리뷰 이벤트 가즈아"] },
+    { legacy: 1, id: "flex", n: "허세백작", c: "#c2185b", calm: 0.4, buyRes: 20000, buildRes: 0, prefer: "pricey", auc: 1.2, tag: "💎 허세형", talk: ["싼 건 안 사", "인증샷 각이다", "호텔은 무조건 5성급", "남들 보기엔 부자야"] },
+    { legacy: 1, id: "fomo", n: "포모귀신", c: "#00897b", calm: 0.1, buyRes: 60000, buildRes: 40000, boom: true, auc: 1.1, tag: "📈 FOMO형", talk: ["지금 안 사면 늦어!", "다들 산대!", "떡상 간다 가즈아", "물렸다… 물타기 간다"] },
+    { legacy: 1, id: "yolo", n: "욜로신", c: "#f4511e", calm: 0.2, buyRes: 50000, buildRes: 30000, yolo: true, tag: "🎰 욜로형", talk: ["인생은 한 방", "내일은 없다!", "올인이다!!", "오늘만 산다"] },
+    { legacy: 1, id: "sub", n: "구독귀신", c: "#5c6bc0", calm: 0.6, buyRes: 40000, buildRes: 50000, leak: 3000, tag: "📺 구독 중독형", talk: ["구독은 생활이야", "첫 달 무료잖아", "해지 버튼이 어디더라", "자동결제 완료 🎵"] },
+    { legacy: 1, id: "cheap", n: "가성비왕", c: "#7cb342", calm: 0.5, buyRes: 10000, buildRes: 60000, prefer: "cheap", tag: "🧾 가성비 착각형", talk: ["싸니까 일단 사!", "쿠폰 먹이면 공짜지", "1+1이면 이득이야", "떨이는 못 참지"] },
+    // ══ 🏛️ 악마 등급 (v227) ══ 최상위: 🐐 마스터마인드 · 상위 3 · 중위 4대 천왕 · 하위 9
+    //  grade: A 상위 · B 중위 · C 하위 (난이도가 오를수록 높은 등급이 자주 나와요)
+    { id: "carpoor", grade: "A", n: "원룸카푸어", e: "🚗", c: "#37474f", calm: 0.55, buyRes: 20000, buildRes: 0, auc: 1.15, leak: 4000, leakMsg: "🚗 외제차 할부", tag: "🚗 카푸어형", talk: ["원룸이지만 차는 외제차야", "할부는 인생의 동반자", "주차비가 월세보다 비싸", "시동 소리 들었어?"] },
+    { id: "luxe", grade: "A", n: "명품호소인", e: "👜", c: "#8d6e63", calm: 0.6, buyRes: 30000, buildRes: 20000, prefer: "pricey", auc: 1.25, sellAdd: -0.2, tag: "👜 명품 호소형", talk: ["이거 한정판인 거 알지?", "대기만 3년 걸렸어", "가격표는 안 보는 편", "질감부터 다르잖아"] },
+    { id: "doen", grade: "A", n: "된장찌개남", e: "🍲", c: "#a1887f", calm: 0.95, buyRes: 90000, buildRes: 60000, auc: 1.1, sellAdd: -0.1, mortRate: 0.06, hawkish: true, tag: "🍲 짠돌이 실속형", talk: ["점심은 된장찌개면 충분해", "아낀 돈은 전부 땅으로", "외식비 아껴서 한 칸 더", "커피는 믹스가 진리"] },
+    { id: "kjir", grade: "B", n: "지름천왕", e: "🛍️", c: "#e0453a", calm: 0.3, buyRes: 25000, buildRes: 40000, auc: 1.05, tag: "🛍️ 4대 천왕 · 충동구매", talk: ["이건 내 거야 😈", "세일이잖아? 사야지!", "장바구니 다 결제!", "딱 하나만 더~"] },
+    { id: "ktang", grade: "B", n: "탕진천왕", e: "🎰", c: "#f4511e", calm: 0.2, buyRes: 40000, buildRes: 20000, yolo: true, auc: 1.1, tag: "🎰 4대 천왕 · 탕진", talk: ["인생은 한 방", "통장은 비우라고 있는 거야", "올인이다!!", "오늘만 산다"] },
+    { id: "kloan", grade: "B", n: "대출천왕", e: "💳", c: "#8e44ad", calm: 0, buyRes: 0, buildRes: 10000, sellAdd: 0.1, auc: 1.2, mortRate: 0.05, tag: "💳 4대 천왕 · 빚부터", talk: ["영끌은 기본이지", "일단 빌리고 보자", "한도는 아직 남았어", "이자? 나중의 내가 내"] },
+    { id: "kcred", grade: "B", n: "신용천왕", e: "💎", c: "#3949ab", calm: 0.8, buyRes: 50000, buildRes: 40000, auc: 1.05, mortRate: 0.04, tag: "💎 4대 천왕 · 신용 관리", talk: ["신용 점수 950점이야", "연체는 한 번도 없어", "좋은 빚, 나쁜 빚이 있지", "한도 올려 달라고 안 해도 올려 줘"] },
+    { id: "byeorak", grade: "C", n: "벼락부자", e: "⚡", c: "#00897b", calm: 0.1, buyRes: 50000, buildRes: 30000, boom: true, auc: 1.1, tag: "⚡ 벼락부자형", talk: ["코인으로 벼락 맞았지", "떡상 간다 가즈아", "지금 안 사면 늦어!", "물렸다… 물타기 간다"] },
+    { id: "sellsuc", grade: "C", n: "성공팔이", e: "📢", c: "#ff7043", calm: 0.5, buyRes: 40000, buildRes: 40000, earn: 3000, sellAdd: 0.1, tag: "📢 성공팔이형", talk: ["월 천 버는 법 알려 줄까?", "강의 링크는 프로필에", "마인드셋이 전부야", "나도 처음엔 0원이었어"] },
+    { id: "spoon", grade: "C", n: "자칭금수저", e: "🥄", c: "#c2185b", calm: 0.4, buyRes: 20000, buildRes: 0, prefer: "pricey", auc: 1.2, tag: "🥄 자칭 금수저형", talk: ["싼 건 안 사", "우리 집안이 원래 그래", "호텔은 무조건 5성급", "남들 보기엔 부자야"] },
+    { id: "jeonse", grade: "C", n: "전세사기범", e: "🏚️", c: "#6d4c41", calm: 0.3, buyRes: 10000, buildRes: 50000, sellAdd: 0.2, mortRate: 0.2, tag: "🏚️ 깡통 전세형", talk: ["보증금은 걱정 마~", "등기부는 안 봐도 돼", "이 집 시세 곧 올라", "계약서 여기 사인만"] },
+    { id: "banji", grade: "C", n: "반지하도굴꾼", e: "⛏️", c: "#7cb342", calm: 0.5, buyRes: 10000, buildRes: 60000, prefer: "cheap", tag: "⛏️ 헐값 도굴형", talk: ["싸니까 일단 판다!", "반지하에도 보물은 있어", "떨이는 못 참지", "1층 아래가 진짜야"] },
+    { id: "freeride", grade: "C", n: "무임승차러버", e: "🚌", c: "#5c6bc0", calm: 0.7, buyRes: 80000, buildRes: 80000, auc: 0.85, tag: "🚌 무임승차형", talk: ["이번 것도 n분의 1이지?", "내 몫은 다음에 낼게", "공짜면 양잿물도", "카풀 되나?"] },
+    { id: "benz", grade: "C", n: "벤츠타고무상급식", e: "🚘", c: "#455a64", calm: 0.6, buyRes: 70000, buildRes: 50000, prefer: "cheap", auc: 0.9, tag: "🚘 있는 척 공짜 좋아형", talk: ["무료 시식 어디야?", "주차는 공짜인 데만", "사은품 두 개 주세요", "세금은 아깝잖아"] },
+    { id: "danso", grade: "C", n: "단소살인마", e: "🎋", c: "#558b2f", calm: 0.5, buyRes: 30000, buildRes: 40000, auc: 1.1, tag: "🎋 단소 공포형", talk: ["삑사리 나면 다시!", "박자 틀렸어, 처음부터", "한 번 더 불어 봐", "손바닥 내밀어"] },
+    { id: "airport", grade: "C", n: "공항도둑", e: "✈️", c: "#0288d1", calm: 0.3, buyRes: 40000, buildRes: 30000, leak: 4000, leakMsg: "✈️ 면세점 털이", tag: "✈️ 면세 털이형", talk: ["면세 한도? 그게 뭐야", "출국 전 면세점 오픈런", "마일리지로 땅 살 수 있나?", "다음 주엔 오사카"] },
     // 🐐 레어: 돈관리계의 GOAT. 침착하고, 독점을 노리고, 빚을 안 지고, 매 턴 복리 이자를 받아요
-    { id: "mm", n: "마스터마인드 회장", e: "🐐", c: "#d4a017", calm: 1, buyRes: 60000, buildRes: 30000, sellAdd: -0.3, auc: 0.95, mortRate: 0.08, smart: true, rare: true, tag: "🐐 돈관리계의 GOAT", talk: ["복리는 세계 8대 불가사의", "예산 없는 소비는 없다", "남들이 탐욕스러울 때 두려워하라", "현금 흐름이 왕이야"] }
+    { id: "mm", n: "마스터마인드 회장", e: "🐐", c: "#d4a017", calm: 1, buyRes: 60000, buildRes: 30000, sellAdd: -0.3, auc: 0.95, mortRate: 0.08, smart: true, rare: true, grade: "S", tag: "🐐 돈관리계의 GOAT", talk: ["복리는 세계 8대 불가사의", "예산 없는 소비는 없다", "남들이 탐욕스러울 때 두려워하라", "현금 흐름이 왕이야"] }
   ];
   // 😈 판마다 악마 이름을 새로 지어요: 성격에 맞는 짧은 금융 폐습 이름 (조사 '이/을'이 자연스럽게 받침 있는 이름만)
   var DEVIL_NAMES = {
@@ -86,6 +104,22 @@
     cheap: ["가성비왕", "다이소순례단", "쿠폰집착왕", "떨이사냥꾼", "묶음할인왕", "최저가탐정", "공짜중독왕", "사은품광", "1원딜헌터님", "대용량왕"]
   };
   var DEVIL_TAG = {}; DEVILS.forEach(function (d) { DEVIL_TAG[d.id] = d.tag; });
+  var GRADE_N = { S: "👑 최상위", A: "🥇 상위", B: "🥈 중위", C: "🥉 하위" }, GRADE_CASH = { S: 1, A: 1.2, B: 1.1, C: 1 };
+  function gradeOf(P) { var d = DEVILS.filter(function (x) { return x.id === (P && P.id); })[0]; return P && P.mm ? "S" : (d && d.grade) || "C"; }
+  // 🎚️ 난이도별 등급 비율 (하위 C · 중위 B · 상위 A)
+  var GRADE_W = [{ C: 1 }, { C: 0.75, B: 0.25 }, { C: 0.5, B: 0.5 }, { C: 0.3, B: 0.55, A: 0.15 }, { C: 0.15, B: 0.5, A: 0.35 }, { B: 0.5, A: 0.5 }, { B: 0.35, A: 0.65 }, { B: 0.2, A: 0.8 }];
+  function pickDevils(nd, tier) {
+    var w = GRADE_W[Math.min(7, tier || 0)], out = [];
+    var pool = DEVILS.filter(function (d) { return !d.rare && !d.legacy; });
+    for (var n = 0; n < nd; n++) {
+      var r = Math.random(), g = "C", acc = 0, ks = ["C", "B", "A"];
+      for (var q = 0; q < ks.length; q++) { if (!w[ks[q]]) continue; acc += w[ks[q]]; if (r < acc) { g = ks[q]; break; } }
+      var cand = pool.filter(function (d) { return d.grade === g && out.indexOf(d) < 0; });
+      if (!cand.length) cand = pool.filter(function (d) { return out.indexOf(d) < 0; });
+      out.push(cand[Math.floor(Math.random() * cand.length)]);
+    }
+    return out;
+  }
   // 🕵️ 악마 성격은 처음엔 몰라요 (마스터마인드만 티가 나요) · 🐹 두더지에게 돈을 내면 알려 줘요
   function tell(P, w) {
     if (!P || P.mm || knownType(P)) return;
@@ -96,7 +130,8 @@
   // 🧩 간단 모드 (기본 켜짐): 땅 사기 → 이용료 → 호텔, 핵심만 남기고 곁가지 규칙은 꺼요
   function SIMPLE() { try { return LS.get("pp-town-simple") !== "0"; } catch (e) { return true; } }
   function knownType(P) { if (P && SIMPLE()) return true; return !!(P && (P.mm || (G.known && G.known[P.n]))); }
-  function shownTag(P) { return knownType(P) ? (DEVIL_TAG[P.id] || "") : guessTag(P) ? "🤔 " + guessTag(P) + " 같아요 (추측)" : "❓ 성격 모름"; }
+  function shownTag(P) { return (P && P.id !== "me" ? GRADE_N[gradeOf(P)] + " · " : "") + shownTag0(P); }
+  function shownTag0(P) { return knownType(P) ? (DEVIL_TAG[P.id] || "") : guessTag(P) ? "🤔 " + guessTag(P) + " 같아요 (추측)" : "❓ 성격 모름"; }
   var MM_CHANCE = 0.08;   // 🐐 마스터마인드 등장 확률 (판마다)
   function devilName(id, used) {
     var pool = (DEVIL_NAMES[id] || []).filter(function (n) { return used.indexOf(n) < 0; });
@@ -336,12 +371,12 @@
     var pl = [{ id: "me", n: "나", e: tok, c: ME_COLOR, cash: sc, pos: 0, jail: 0, out: false }];
     var lvT = LV_TITLES[Math.floor(Math.random() * LV_TITLES.length)];
     var face = DEVIL_FACES.slice().sort(function () { return Math.random() - 0.5; });
-    var usedN = [], picks = DEVILS.filter(function (d) { return !d.rare; }).sort(function () { return Math.random() - 0.5; }).slice(0, nd);
+    var usedN = [], picks = pickDevils(nd, tier);
     var mmP = [MM_CHANCE, 0.2, 0.35, 0.5, 1, 1, 1, 1][Math.min(7, tier)];
     if (Math.random() < mmP) picks[picks.length - 1] = DEVILS.filter(function (d) { return d.id === "mm"; })[0];
     picks.forEach(function (d, k) {
       var n = d.rare ? d.n : devilName(d.id, usedN); usedN.push(n);
-      pl.push({ id: d.id, n: n, e: d.e || face[k], c: d.c, cash: Math.round(sc * DEVIL_CASH[Math.min(7, tier)] / 1000) * 1000, pos: 0, jail: 0, out: false, mm: d.rare ? 1 : 0 });
+      pl.push({ id: d.id, n: n, e: d.e || face[k], c: d.c, cash: Math.round(sc * DEVIL_CASH[Math.min(7, tier)] * (GRADE_CASH[d.grade] || 1) / 1000) * 1000, pos: 0, jail: 0, out: false, mm: d.rare ? 1 : 0 });
     });
     return {
       gid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tx: [], txk: {}, skill: skillFor(wins, prev ? prev.losses || 0 : 0), tier: tier,
@@ -359,11 +394,11 @@
     if (mms.length < 2) { if (mms[0] && !mms[0].mm) { mms[0].mm = 1; } return; }
     var keep = mms.filter(function (p) { return p.mm; })[0] || mms[0], riv = mms.some(function (p) { return p.rival; }) ? Math.max.apply(null, mms.map(function (p) { return p.rival || 0; })) : 0;
     keep.mm = 1; if (riv) keep.rival = riv;
-    var used = G.pl.map(function (p) { return p.id; }), pool = DEVILS.filter(function (d) { return !d.rare && used.indexOf(d.id) < 0; });
+    var used = G.pl.map(function (p) { return p.id; }), pool = DEVILS.filter(function (d) { return !d.rare && !d.legacy && used.indexOf(d.id) < 0; });
     mms.forEach(function (p) {
       if (p === keep) return;
-      var d = pool.shift() || DEVILS.filter(function (x) { return !x.rare; })[0];
-      p.id = d.id; p.n = devilName(d.id, G.pl.map(function (x) { return x.n; })); p.e = DEVIL_FACES[Math.floor(Math.random() * DEVIL_FACES.length)]; p.c = d.c; p.mm = 0; p.rival = 0;
+      var d = pool.shift() || DEVILS.filter(function (x) { return !x.rare && !x.legacy; })[0];
+      p.id = d.id; p.n = devilName(d.id, G.pl.map(function (x) { return x.n; })); p.e = d.e || DEVIL_FACES[0]; p.c = d.c; p.mm = 0; p.rival = 0;
     });
   }
   function load() {
@@ -380,7 +415,18 @@
     return G;
   }
   function save() { if (!BOOT.demo) LS.set(KEY, JSON.stringify(G)); }
+  // 🔤 받침 없는 악마 이름(원룸카푸어·성공팔이…) 뒤 조사를 자연스럽게: 이→가, 은→는, 을→를, 이에요→예요
+  function josa(str) {
+    if (typeof str !== "string" || !G || !G.pl) return str;
+    G.pl.forEach(function (P) {
+      var n = P && P.n; if (!n) return;
+      var c = n.charCodeAt(n.length - 1); if (c < 0xac00 || c > 0xd7a3 || (c - 0xac00) % 28) return;   // 받침 있으면 그대로
+      str = str.split(n + "이에요").join(n + "예요").split(n + "이 ").join(n + "가 ").split(n + "은 ").join(n + "는 ").split(n + "을 ").join(n + "를 ").split(n + "이랑").join(n + "랑").split(n + "과 ").join(n + "와 ").split(n + "이었").join(n + "였");
+    });
+    return str;
+  }
   function log(e, msg) {
+    msg = josa(msg);
     G.log.unshift([e, msg]); if (G.log.length > 50) G.log.length = 50; G.logN = (G.logN || 0) + 1;
     // 📰 신문감이 될 만한 사건은 따로 모아 둬요 (티끌 일보 호외)
     if (/파산|뿅망치|한 방|올인|헐값|낙찰|독점|완공|긴급 속보|호재 특보|빌렸어요|유산|흥정|압류|급매/.test(msg)) { G.hl = G.hl || []; G.hl.push([e, msg, G.played || 0]); if (G.hl.length > 60) G.hl.shift(); }
@@ -838,6 +884,7 @@
   // 아이폰처럼: 열 때는 살짝 아래에서 떠오르고(스프링 곡선), 닫을 때는 흐려지며 살짝 가라앉아요
   var FS_T = 0;
   function fsShow(cls, html) {
+    html = josa(html);
     holdView(); try { if (typeof hideTip === "function") hideTip(); } catch (e) {}
     var b = document.getElementById("twfs"); if (!b) return null;
     clearTimeout(FS_T);
@@ -1091,8 +1138,8 @@
       if (yes === true && G.own[i] && G.own[i].by === pi(P) && !mortOf(i) && M.cash >= amt) { makeMort(i, P, M, amt, myRate); save(); draw(); return; }
       log("🙅", nm(P) + "의 저당 대출 요청을 거절했어요");
     }
-    var lenders = G.pl.filter(function (x, k) { return k > 0 && x !== P && !x.out && x.cash >= amt + 120000; }).sort(function (a, b) { return b.cash - a.cash; });
-    if (lenders.length) { makeMort(i, P, lenders[0], amt, mortRate(lenders[0])); draw(); }
+    var lenders = G.pl.filter(function (x, k) { return k > 0 && x !== P && !x.out && x.cash >= amt + (x.mm ? 40000 : 120000); }).sort(function (a, b) { return (b.mm ? 1 : 0) - (a.mm ? 1 : 0) || b.cash - a.cash; });
+    if (lenders.length) { makeMort(i, P, lenders[0], amt, lenders[0].mm ? 0.02 : mortRate(lenders[0])); if (lenders[0].mm) log("🐐", "회장님이 " + P.n + "의 저당을 이자 2%로 받아 줬어요 · 악마 자금 관리엔 협조적이에요"); draw(); }
   }
   // 내가 내 땅을 저당 잡히고 악마에게 빌리기
   async function myMortgage() {
@@ -1104,9 +1151,9 @@
     fsShow("debt", '<div class="fs-top debt-top mort-top"><b>🏦 누구에게 빌릴까요?</b><span>' + esc(TILES[i].n) + " 담보 · " + won(amt) + '</span></div><div class="fs-body">' +
       '<p class="fs-p">저당 잡힌 동안 이 땅에 누가 서도 <b>이용료를 못 받아요</b>. 내가 파산하면 빌려준 악마가 수수료 ' + won(fee) + "을 내고 가져가요.</p>" +
       lenders.map(function (L) {
-        var cr = G.credit || 0, ok = cr < 3 && L.cash >= amt + 30000 && (L.irr || 0) < 70 && !(G.ban && G.ban[pi(L)] > (G.played || 0)), r = mortRate(L) + 0.03 * cr;
+        var cr = G.credit || 0, ok = !L.mm && cr < 3 && L.cash >= amt + 30000 && (L.irr || 0) < 70 && !(G.ban && G.ban[pi(L)] > (G.played || 0)), r = mortRate(L) + 0.03 * cr;
         return '<button class="opt"' + (ok ? ' data-town="pk_l' + pi(L) + '"' : " disabled") + "><span>" + L.e + "</span><b>" + esc(L.n) + "</b><small>" +
-          (ok ? "갚을 때 " + won(Math.round(amt * (1 + r) / 100) * 100) + " · 이자 " + Math.round(r * 100) + "%" : ((G.credit || 0) >= 3 ? "💳 신용 등급이 낮아서 거절" : (L.irr || 0) >= 70 ? "😡 짜증 나서 안 빌려준대요" : "빌려줄 돈이 없어요")) + "</small></button>";
+          (ok ? "갚을 때 " + won(Math.round(amt * (1 + r) / 100) * 100) + " · 이자 " + Math.round(r * 100) + "%" : (L.mm ? "🐐 “인간에게 빌려줄 돈은 없네”" : (G.credit || 0) >= 3 ? "💳 신용 등급이 낮아서 거절" : (L.irr || 0) >= 70 ? "😡 짜증 나서 안 빌려준대요" : "빌려줄 돈이 없어요")) + "</small></button>";
       }).join("") +
       '<div class="fs-btns"><button class="ghost" data-town="pk_no">취소</button></div></div>');
     var pk = await waitPick(); fsHide();
@@ -1158,7 +1205,8 @@
     });
     if (P.cash >= fl || P.mm) return;   // 🐐 회장님은 남에게 빌리지 않아요 (빌려줄 뿐)
     var need = Math.round((fl - P.cash) / 1000) * 1000;
-    var Lr = devilsAlive().filter(function (x) { return x !== P && x.cash >= fl + need + 30000; }).sort(function (a, b) { return b.cash - a.cash; })[0];
+    // 🐐 회장님은 악마들의 자금 관리에 아주 협조적이에요: 여유만 있으면 먼저 빌려줘요
+    var Lr = devilsAlive().filter(function (x) { return x !== P && (x.mm ? x.cash >= need + 60000 : x.cash >= fl + need + 30000); }).sort(function (a, b) { return (b.mm ? 1 : 0) - (a.mm ? 1 : 0) || b.cash - a.cash; })[0];
     if (Lr && need > 0) {
       Lr.cash -= need; P.cash += need; G.dloan.push({ f: pi(Lr), t: k, a: need });
       log("🤝", nm(Lr) + "이 " + P.n + "에게 무이자로 " + won(need) + "을 빌려줬어요 · 경매 때 빈털터리가 되지 않으려고요"); return;
@@ -1166,9 +1214,9 @@
     var lands = freeLand(k).filter(function (i) { return !G.own[i].lv; }).sort(function (a, b) { return TILES[a].p - TILES[b].p; });
     for (var n = 0; n < lands.length && P.cash < fl; n++) {
       var i = lands[n], amt = Math.round(acqOf(i) * MORT_LTV / 1000) * 1000;
-      var L2 = devilsAlive().filter(function (x) { return x !== P && x.cash >= amt + 60000; }).sort(function (a, b) { return b.cash - a.cash; })[0];
+      var L2 = devilsAlive().filter(function (x) { return x !== P && x.cash >= amt + (x.mm ? 40000 : 60000); }).sort(function (a, b) { return (b.mm ? 1 : 0) - (a.mm ? 1 : 0) || b.cash - a.cash; })[0];
       if (!L2 || amt < 1000) break;
-      makeMort(i, P, L2, amt, mortRate(L2)); log("🏦", nm(P) + "은 경매 비상금을 마련하려고 일부러 땅을 저당 잡혔어요");
+      makeMort(i, P, L2, amt, L2.mm ? 0.02 : mortRate(L2)); log("🏦", nm(P) + "은 경매 비상금을 마련하려고 일부러 땅을 저당 잡혔어요");
     }
   }
   // 🕵️ 내 전략 기록 (판마다 한 줄): 경매형 · 독점형 · 현금형 · 땅형
@@ -1203,7 +1251,24 @@
   function blocksMe(i) { var gt = groupTiles(TILES[i].g); return gt.length > 1 && gt.every(function (x) { return x === i || (G.own[x] && G.own[x].by === 0); }); }
   // 🎲 악마 연합 몰이: 한 칸만 남은 동네를 악마끼리 넘겨 독점을 만들어요
   function devilConsolidate() {
-    if (skill() < 0.7 || G.over) return;
+    if (G.over) return;
+    // 🐐 회장님은 다른 악마의 지역 장악을 위해 자기 땅도 흔쾌히 싸게(땅값 30%) 내놓아요
+    var MM = devilsAlive().filter(function (x) { return x.mm; })[0];
+    if (MM) {
+      var mine = freeLand(pi(MM)).filter(function (x) { return !G.own[x].lv; });
+      for (var q = 0; q < mine.length; q++) {
+        var xi = mine[q], gt0 = groupTiles(TILES[xi].g), oth = gt0.filter(function (y) { return y !== xi; });
+        if (!oth.length) continue;
+        var ob = G.own[oth[0]] && G.own[oth[0]].by;
+        if (!ob || ob === pi(MM) || G.pl[ob].out || !oth.every(function (y) { return G.own[y] && G.own[y].by === ob; })) continue;
+        var A0 = G.pl[ob], pr0 = Math.round(TILES[xi].p * 0.3 / 1000) * 1000;
+        if (A0.cash < pr0 + 10000) continue;
+        A0.cash -= pr0; MM.cash += pr0; G.own[xi] = { by: ob, lv: 0, pay: pr0 };
+        log("🐐", "회장님이 " + TILES[xi].n + "을 " + nm(A0) + "에게 " + won(pr0) + "(땅값 30%)에 넘겨 " + GROUPS[TILES[xi].g].name + " 독점을 만들어 줬어요");
+        sayText(MM, "질서 있게 가세. 시장은 혼란을 벌하지."); return;
+      }
+    }
+    if (skill() < 0.7) return;
     var gs0 = Object.keys(GROUPS);
     for (var n = 0; n < gs0.length; n++) {
       var gt = groupTiles(gs0[n]); if (gt.length < 2) continue;
@@ -1275,13 +1340,15 @@
     var s = skill(); if (s < 0.6 || P === me()) return 0;
     var base = 25000 + 110000 * hawk() + 70000 * hoarding() + 50000 * aucRisk();
     var rich = devilsAlive().slice().sort(function (a, b) { return b.cash - a.cash; })[0] === P;   // 👀 가장 부자인 악마가 '경매 담당'으로 더 많이 쥐고 있어요
-    return Math.round(base * s * (rich ? 1.3 : 1) / 1000) * 1000;
+    var dg = devilDef(P) || {};
+    return Math.round(base * s * (rich ? 1.3 : 1) * (dg.hawkish ? 1.4 : dg.grade === "A" ? 1.2 : 1) / 1000) * 1000;
   }
   function bidValue(P, i, lv) {
     var t = TILES[i], d = devilDef(P), v = t.p * (1 + (lv || 0) * HOTEL_COST);
     var gain = groupTiles(t.g).filter(function (x) { return G.own[x] && G.own[x].by === pi(P); }).length;
     var nw = disOn(t.g), f = (0.65 + Math.random() * 0.6) * (gain ? 1.35 : 1) * (nw ? (nw.kind === "good" ? 1.3 : 0.7) : 1) * ((d && d.auc) || 1) * (1 + 0.2 * skill() + (gain ? 0.25 * skill() : 0));
     var hk = hawk(), hd = hoarding(), sk = skill(), meBid = !me().out && auction._seller !== me();
+    f *= ({ A: 1.1, B: 1.04 })[d && d.grade] || 1;   // 🏛️ 등급이 높을수록 경매 판단이 날카로워요
     if (P.mm) f = (gain ? 1.25 : 1) * (nw ? (nw.kind === "good" ? 1.2 : 0.75) : 1);   // 🐐 감정 없이 계산된 값만 불러요
     var wy = P.mm ? 0 : (P.wary || 0) * (meBid ? 1 - 0.7 * hk : 1);   // 😰 비싸게 산 기억: 단계마다 12% 낮게 · 사냥꾼이 노리는 경매에선 겁을 덜 내요
     if (sk >= 0.6 && blocksMe(i) && P !== me()) f *= 1.5;   // 🧲 내 독점을 막는 칸은 비싸게라도
@@ -2099,7 +2166,8 @@
             if (bankHeld(i)) { if (bOk) log("🏦", t.n + "은 은행 보유 땅 · 정가로만 팔아서 경매가 없어요"); G.passed = null; }
             else {
               // ⚡ 악마 선매수: 내가 안 산 땅은 실력 있는 악마가 경매 전에 정가로 먼저 사들여요
-              var pre = skill() >= 0.6 && Math.random() < 0.5 + 0.4 * hawk() ? devilsAlive().filter(function (P) { return P.cash >= pr + 30000; }).sort(function (a, b) { return b.cash - a.cash; })[0] : null;
+              var mmP0 = devilsAlive().filter(function (P) { return P.mm && P.cash >= pr + 30000; })[0];   // 🐐 기회가 보이면 회장님은 반드시 파고들어요
+              var pre = mmP0 || (skill() >= 0.6 && Math.random() < 0.5 + 0.4 * hawk() ? devilsAlive().filter(function (P) { return P.cash >= pr + 30000; }).sort(function (a, b) { return b.cash - a.cash; })[0] : null);
               if (pre) {
                 pre.cash -= pr; G.own[i] = { by: pi(pre), lv: 0, pay: pr }; tx(pre, -pr, "buy", t.n + " 선매수", null, i); G.passed = null;
                 log("⚡", nm(pre) + "이 경매가 열리기 전에 " + t.n + "을 정가 " + won(pr) + "에 선매수했어요 · 헐값 경매는 없어요");
@@ -2151,6 +2219,7 @@
         if (owner === me()) { gs("rin", r); G.tin = G.tin || {}; G.tin[i] = (G.tin[i] || 0) + r; } else if (isMe) gs("rout", r);
         if (owner === me()) { rec("rentIn", r); rec("bestRent", r, "max"); if (r >= 100000) unlock("bigrent"); if (o.lv && tod() === "night") unlock("night"); }
         if (isMe && r >= 20000 && (G.items || []).indexOf("shield") >= 0) { G.items.splice(G.items.indexOf("shield"), 1); log("🛡️", "이용료 면제권 발동! " + t.n + " 이용료 " + won(r) + " 면제"); toast("🛡️ 면제권 발동! " + won(r) + " 아꼈어요"); r = 0; }
+        if (isMe && owner.mm) { r = Math.round(r * 1.15 / 100) * 100; }   // 🐐 인간에겐 혹독하게: 회장님 땅 이용료 +15%
         if (isMe && owner !== me() && G.bounty) { r = Math.round(r * 1.1 / 100) * 100; }   // 🎯 현상금 사냥: 악마 땅 이용료 +10%
         if (isMe && G.buff && G.buff.left > 0) { var bc = Math.round(r * 0.25 / 100) * 100; r -= bc; log("🍀", "연패 위로 버프 · 이용료 " + won(bc) + " 할인"); }
         if (owner === me() && r > 0 && G.goldR != null && G.goldR === (G.myRolls || 0)) { var gx = Math.round(r * 0.5 / 100) * 100; r += gx; log("🌟", "황금 주사위 보너스 +" + won(gx)); }
@@ -2418,7 +2487,8 @@
         devilMortSettle(P); devilCashKeep(P);
         var pdef = devilDef(P) || {};
         if (pdef.leak) tell(P, 0.5);
-        if (pdef.leak && Math.random() > 0.8 * skill()) { pay(P, null, pdef.leak, nm(P) + " 📺 구독료 " + won(pdef.leak) + " 자동결제"); if (P.out) { draw(); continue; } }
+        if (pdef.earn) { P.cash += pdef.earn; if (Math.random() < 0.3) log(P.e, nm(P) + " 📢 성공 강의 판매 수익 +" + won(pdef.earn)); }
+        if (pdef.leak && Math.random() > 0.8 * skill()) { pay(P, null, pdef.leak, nm(P) + " " + (pdef.leakMsg || "📺 구독료") + " " + won(pdef.leak) + " 자동결제"); if (P.out) { draw(); continue; } }
         if (pdef.smart && P.cash > 0) { var ci = Math.min(6000, Math.round(P.cash * 0.02 / 100) * 100); if (ci) { P.cash += ci; log("🐐", nm(P) + " 복리 이자 +" + won(ci)); } }
         if (P.jail) {
           if (P.cash >= JAIL_FEE + 150000 + (P.wary || 0) * 50000) {
@@ -2632,6 +2702,22 @@
     yolo: ["{n}의 좌우명은 '내일의 나는 남이다'야", "{n}은 복권 번호를 생일 대신 오늘 먹은 메뉴 가격으로 골라", "{n}은 인형뽑기 기계 사장님이랑 친구야", "{n}은 여행 가방을 늘 싸 두고 있어. 갈 돈은 없지만", "{n}은 '한 번 사는 인생'을 일주일에 다섯 번 말해"],
     sub: ["{n}이 가장 좋아하는 콘텐츠는 반지의 제왕 2편이야!", "{n}은 구독 서비스가 너무 많아서 비밀번호 관리 앱도 구독해", "{n}은 무료 체험 해지 알람을 맞춰 놓고 알람을 꺼", "{n}은 같은 드라마를 플랫폼 세 곳에서 동시에 보고 있어", "{n}의 헬스장 출석은 올해 2번이야. 1월 1일이랑 2일"],
     cheap: ["{n}은 1+1 샴푸를 사서 집에 샴푸가 40통 있어", "{n}은 사은품 받으려고 필요 없는 냄비를 3개 샀어", "{n}은 쿠폰 지갑이 두꺼워서 바지 주머니가 늘어났어", "{n}은 '대용량이 이득'이라며 마요네즈 5kg을 샀어. 유통기한은 지났지", "{n}은 떨이 코너 앞에서 매일 저녁 7시에 출근 도장을 찍어"],
+    carpoor: ["{n}의 원룸 월세는 차 할부의 절반이야", "{n}은 주차장에서 셀카를 제일 많이 찍어", "{n}의 냉장고엔 생수 두 병이랑 차 키 케이스만 있어"],
+    luxe: ["{n}의 쇼핑백은 내용물보다 비싸", "{n}은 매장 직원 이름을 전부 외워", "{n}은 라면도 명품 그릇에 먹어"],
+    doen: ["{n}은 같은 식당 된장찌개를 7년째 먹고 있어", "{n}의 지갑은 군대에서 받은 거야", "{n}은 커피값 아껴서 땅 한 칸을 샀대"],
+    kjir: ["{n}의 택배 상자로 성을 쌓을 수 있어", "{n}이 최근에 산 물건은 창고형 마트 로고 모자야!", "{n}은 장바구니를 '위시리스트'라고 불러"],
+    ktang: ["{n}의 좌우명은 '내일의 나는 남이다'야", "{n}은 인형뽑기에 월급 10%를 써", "{n}의 통장 잔고 최고 기록은 하루 반나절 유지됐어"],
+    kloan: ["{n}의 지갑엔 카드가 11장 있는데 현금은 0원이야", "{n}은 할부 개월 수를 외우는 게 특기야. 최고 기록 36개월!", "{n}은 대출 이자율을 노래로 불러"],
+    kcred: ["{n}의 신용 점수는 생일보다 자주 확인돼", "{n}은 카드 결제일 전날 밤에 잠을 못 자", "{n}은 연체 문자를 받아 본 적이 없대"],
+    byeorak: ["{n}은 자다가도 '떡상' 소리에 벌떡 일어나", "{n}의 휴대폰 알림은 하루 900개야. 전부 시세 알림", "{n}은 코인으로 번 돈을 코인으로 잃었어"],
+    sellsuc: ["{n}의 강의 수강생 1호는 {n} 엄마야", "{n}은 '월 천'을 하루에 30번 말해", "{n}의 람보르기니는 렌트야"],
+    spoon: ["{n}의 수저는 사실 스테인리스야", "{n}은 할아버지 땅 얘기를 하루 세 번 해", "{n}은 명품 로고를 크게 박은 티셔츠만 입어"],
+    jeonse: ["{n}의 명함은 매주 바뀌어", "{n}은 등기부등본 얘기만 나오면 화제를 돌려", "{n}의 사무실 전화는 항상 통화 중이야"],
+    banji: ["{n}은 중고 거래 앱 알림을 24시간 켜 둬", "{n}이 찾은 최고 보물은 500원짜리 의자야", "{n}은 반지하가 여름에 시원하다고 자랑해"],
+    freeride: ["{n}은 단체 회식에서 늘 화장실에 가 있어", "{n}의 넷플릭스 계정은 남의 거야", "{n}은 더치페이 앱을 지웠대"],
+    benz: ["{n}은 벤츠를 타고 무료 시식 코너를 순회해", "{n}은 휴게소 무료 커피를 두 잔씩 받아", "{n}의 트렁크엔 사은품 텀블러가 30개 있어"],
+    danso: ["{n}은 단소로 모든 걸 해결하려고 해", "{n}의 최애 곡은 '아리랑'이야. 삑사리 없이", "{n}은 리코더를 보면 한숨을 쉬어"],
+    airport: ["{n}의 여권엔 도장이 120개 있어", "{n}은 면세점 직원보다 매장 위치를 잘 알아", "{n}은 공항 라운지를 집이라고 불러"],
     mm: ["{n}은 가계부를 20년째 하루도 안 빼먹고 썼어", "{n}의 취미는 영수증 분류야. 색깔별로", "{n}은 복리 계산을 암산으로 해. 소수점 넷째 자리까지", "{n}은 생일 선물로 '비상금 통장'을 받고 싶어 해", "{n}은 커피를 집에서 내려 마시고 아낀 돈을 바로 적금에 넣어"]
   };
   var TRIVIA_ALL = ["{n}은 민트초코를 좋아해. 이건 진짜 쓸데없는 정보야", "{n}의 MBTI는 매주 바뀌어", "{n}은 엘리베이터 닫힘 버튼을 세 번씩 눌러", "{n}은 노래방 18번이 '돈 워리 비 해피'야", "{n}은 비 오는 날엔 꼭 파전을 시켜 먹어", "{n}은 고양이 영상을 보다가 새벽 4시에 자", "{n}의 휴대폰 배경 화면은 금괴 사진이야", "{n}은 양말을 짝짝이로 신는 게 행운이라고 믿어"];
@@ -2691,6 +2777,13 @@
     bae: "좋아하는 동네(한옥 마을·망원 라인)만 노리고 침착해요.", flex: "싼 땅은 안 사고 호텔부터 지어요. 경매에서 허세를 부려요.",
     fomo: "호재가 뜬 동네는 무조건 사고, 천재지변이 나면 서둘러 던져요.", yolo: "반은 그냥 질러요. 맞교환도 기분 따라 받아 줘요.",
     sub: "매 턴 구독료 3,000원이 새요. 그래도 꽤 침착해요.", cheap: "싼 땅만 줍줍해요. 비싼 땅은 쳐다도 안 봐요.",
+    carpoor: "🥇 상위 · 호텔부터 짓고 경매에서 세게 불러요. 매 턴 외제차 할부 4,000원이 새요.", luxe: "🥇 상위 · 비싼 땅만 사고 경매에서 아주 세게 불러요. 땅은 잘 안 팔아요.",
+    doen: "🥇 상위 · 지독하게 아끼다가 경매에서 한 방에 가져가요. 경매용 비상금이 제일 많아요.", kjir: "🥈 중위 · 웬만하면 사요. 여윳돈은 조금 남겨요.",
+    ktang: "🥈 중위 · 반은 그냥 질러요. 한 방을 노리다 무너지기도 해요.", kloan: "🥈 중위 · 돈이 없어도 사고, 경매에서 세게 불러요. 급하면 땅을 싸게 내놔요.",
+    kcred: "🥈 중위 · 침착하고, 저당 대출을 싸게 해 줘요.", byeorak: "🥉 하위 · 호재 뜬 동네는 무조건 사고, 재해가 나면 던져요.",
+    sellsuc: "🥉 하위 · 매 턴 강의 수익 3,000원을 벌어요. 땅은 잘 팔아요.", spoon: "🥉 하위 · 싼 땅은 안 사고 호텔부터 지어요. 경매에서 허세를 부려요.",
+    jeonse: "🥉 하위 · 땅을 쉽게 내놓고, 저당 이자를 비싸게 받아요.", banji: "🥉 하위 · 싼 땅만 줍줍해요.", freeride: "🥉 하위 · 돈을 아끼고 경매엔 짜게 불러요.",
+    benz: "🥉 하위 · 돈은 많은데 싼 땅만 사고 경매엔 짜요.", danso: "🥉 하위 · 꽤 적극적으로 사고 경매도 세게 불러요.", airport: "🥉 하위 · 매 턴 면세점에서 4,000원이 새요.",
     mm: "돈관리계의 GOAT. 매 턴 복리 이자를 받고, 빚을 지지 않고, 독점이 보이면 과감해요. 땅은 웬만해선 안 팔아요."
   };
   function profileHTML(k) {
@@ -3262,6 +3355,22 @@
     yolo: "욜로형 · 한 방을 노리다 무너져요. 현금을 남겨 두고 버티면 자멸해요",
     sub: "구독형 · 매 턴 돈이 새요. 오래 끌수록 유리해요",
     cheap: "가성비형 · 싼 땅만 모아요. 비싼 동네 독점은 내 차지",
+    carpoor: "카푸어형 · 매 턴 돈이 새고 호텔부터 지어요. 현금이 마르면 이용료 한 방에 무너져요",
+    luxe: "명품 호소형 · 비싼 땅만 노려요. 경매에서 일부러 올려 주고 빠지면 비싸게 사요",
+    doen: "짠돌이 실속형 · 경매 비상금이 두둑해요. 경매 말고 정가 구매로 승부하세요",
+    kjir: "충동구매형 · 돈을 금방 써요. 비싼 땅 근처에서 호텔로 기다리면 알아서 걸려요",
+    ktang: "탕진형 · 한 방을 노리다 무너져요. 현금을 남겨 두고 버티면 자멸해요",
+    kloan: "빚부터형 · 빚으로 버텨요. 이용료 한 방이면 저당·파산이 빨라요",
+    kcred: "신용 관리형 · 침착해요. 독점을 먼저 완성해 압박하세요",
+    byeorak: "벼락부자형 · 호재 동네로 몰려요. 호재 뜬 동네에 먼저 호텔을",
+    sellsuc: "성공팔이형 · 매 턴 돈을 벌어요. 일찍 몰아붙이세요",
+    spoon: "자칭 금수저형 · 비싼 땅만 사요. 싼 동네 독점은 내 차지",
+    jeonse: "깡통 전세형 · 땅을 쉽게 내놔요. 급매를 노리세요",
+    banji: "헐값 도굴형 · 싼 땅만 모아요. 비싼 동네 독점은 내 차지",
+    freeride: "무임승차형 · 돈은 아끼지만 땅이 적어요. 땅 수로 압도하세요",
+    benz: "있는 척 공짜 좋아형 · 돈은 많은데 짜요. 경매는 내가 가져가기 쉬워요",
+    danso: "단소 공포형 · 적극적이에요. 현금이 마를 때를 노리세요",
+    airport: "면세 털이형 · 매 턴 돈이 새요. 오래 끌수록 유리해요",
     mm: "🐐 GOAT · 독점을 노리고 빚을 안 져요. 독점 직전 땅은 비싸도 사서 막기"
   };
   function tipsHTML() {
@@ -3333,7 +3442,7 @@
   function cdexSheet() {
     var X = cdexGet(), sh = document.getElementById("sheet"); if (!sh) return; sh.onclick = null;
     var props = TILES.map(function (t, i) { return i; }).filter(function (i) { return TILES[i].t === "p"; }), got = props.filter(function (i) { return X.lands[i]; }).length;
-    var dv = DEVILS.map(function (d) { var id = d.id, ko = X.ko[id] || 0, met = X.met[id], wn = X.wander[id] || 0;
+    var dv = DEVILS.filter(function (d) { return !d.legacy || X.met[d.id] || X.ko[d.id]; }).map(function (d) { var id = d.id, ko = X.ko[id] || 0, met = X.met[id], wn = X.wander[id] || 0;
       return '<div class="dx' + (met || ko || wn ? "" : " no") + '"><i>' + (met || ko || wn ? d.e || (d.id === "mm" ? "🐐" : "😈") : "❓") + "</i><b>" + (met || ko || wn ? (d.tag || d.n) : "???") + "</b><small>" + (met ? "💀 " + ko + " · 🚶 " + wn : "아직 못 만났어요") + "</small></div>"; }).join("");
     var wt = Object.keys(X.wander).reduce(function (a, k) { return a + X.wander[k]; }, 0), kt = Object.keys(X.ko).reduce(function (a, k) { return a + X.ko[k]; }, 0);
     sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">📖 티끌 도감</div>' +
@@ -3972,6 +4081,7 @@
     if (completesMine) k *= 1.6;
     k *= 1 + (G.hogu || 0) * 0.1;
     // 😤 흥정으로 짜증이 남아 있으면 나한테는 값을 더 불러요 (최대 +40%)
+    if (ow.mm) { k *= 1.5; m.why = m.why.concat(["🐐 인간에겐 박하네 (+50%)"]); }
     var ir = ow.irr || 0; if (ir >= 20) { k *= 1 + ir / 250; m.why = m.why.concat(["😤 아까 흥정 때문에 짜증 (+" + Math.round(ir / 2.5) + "%)"]); }
     return { price: Math.round(t.p * k / 1000) * 1000, completes: completesMine, mood: m };
   }
@@ -3988,6 +4098,7 @@
   } catch (e) {}
   function offerCool() { return (G.myRolls || 0) < (G.offerNext || 0); }
   function offerSheet(html) {
+    html = josa(html);
     G.offerNext = (G.myRolls || 0) + (SIMPLE() ? 6 : 3);   // 🧘 악마 제안은 내 굴림 3번에 한 번까지만 (진행 방해 줄이기)
     try { if (typeof hideTip === "function") hideTip(); } catch (e) {}
     return new Promise(function (resolve) {
@@ -4058,7 +4169,7 @@
       Object.keys(G.own).forEach(function (i) {
         i = +i; var o = G.own[i];
         if (o.by !== pi(P) || o.lv || mortOf(i)) return;
-        var m = sellMood(P, i); if (m.d >= 0.65 && (P.irr || 0) < 70) sells.push({ P: P, i: i, m: m });
+        var m = sellMood(P, i); if (!P.mm && m.d >= 0.65 && (P.irr || 0) < 70) sells.push({ P: P, i: i, m: m });
       });
     });
     var maxDesp = Math.max.apply(null, live.map(desperation).concat([0]));
@@ -4120,8 +4231,8 @@
     var hot = Object.keys(G.own).map(Number).filter(function (i) { var o = G.own[i], nw = disOn(TILES[i].g); return o.by === 0 && !o.lv && !mortOf(i) && nw && nw.kind === "good"; });
     if (hot.length && live.length && Math.random() < 0.3) {
       var i2 = hot[Math.floor(Math.random() * hot.length)], t2 = TILES[i2];
-      var bidP = live.slice().sort(function (a, b) { return b.cash - a.cash; })[0], bid = Math.round(t2.p * (1.8 + Math.random() * 0.7) / 1000) * 1000;
-      if (bidP.cash >= bid + 50000) {
+      var bidP = live.filter(function (x) { return !x.mm; }).sort(function (a, b) { return b.cash - a.cash; })[0] || live[0], bid = Math.round(t2.p * (1.8 + Math.random() * 0.7) / 1000) * 1000;
+      if (!bidP.mm && bidP.cash >= bid + 50000) {
         sayText(bidP, ["두 배 줄게, 팔래?", "호재 소식 들었지? 나한테 넘겨", "지금이 꼭지야, 팔아!", "현금 박치기 간다"][Math.floor(Math.random() * 4)]);
         // 💰 "조금 더 쳐주면 팔지도?" 역흥정: 돈 많고 몸이 단 악마일수록 더 올려 줘요
         var dd2 = devilDef(bidP), calm2 = dd2 ? dd2.calm : 0.3, eager = Math.min(1, 0.4 + bidP.cash / 1500000 + (groupTiles(t2.g).some(function (x) { return G.own[x] && G.own[x].by === pi(bidP); }) ? 0.3 : 0));
@@ -4445,6 +4556,7 @@
     save(); dice = [0, 0]; draw(); try { wxApply(); } catch (e) {}
     setTimeout(function () { showQuote(); }, 500);
     try { gameStartTricks(); } catch (e) {}
+    log("🏛️", "이번 판 악마 등급 · " + G.pl.slice(1).map(function (x) { return x.e + " " + x.n + " " + GRADE_N[gradeOf(x)]; }).join(", "));
     var MM0 = G.pl.filter(function (x) { return x.mm; })[0];
     if (MM0) setTimeout(function () { sayText(MM0, "win"); log("🎩", MM0.n + ": “서두르지 말게. 복리는 기다리는 자의 편이지.”"); }, 2600);
     if (MM0) { log("🐐", "⚠️ 레어 등장! 돈관리계의 GOAT " + MM0.n + "이 이번 판에 나왔어요 · 복리 이자를 받고 빚을 지지 않아요"); setTimeout(function () { arcade("LEGEND!", "🐐 " + MM0.n + " 등장", "#d4a017"); sfx("hotel"); }, 2600); }
@@ -5303,7 +5415,7 @@
       var ctx = g.over ? (p.out ? "out" : "won") : p.out ? "out" : "live";
       return { n: p.n, e: p.mm ? "🐐" : p.e || WD_FACES[0], id: p.id, tag: d.tag || "", talk: d.talk || [], ctx: ctx, mm: !!p.mm };
     }
-    var pool = DEVILS.filter(function (d) { return !d.rare; }), d2 = pool[Math.floor(Math.random() * pool.length)];
+    var pool = DEVILS.filter(function (d) { return !d.rare && !d.legacy; }), d2 = pool[Math.floor(Math.random() * pool.length)];
     return { n: devilName(d2.id, []), e: WD_FACES[Math.floor(Math.random() * WD_FACES.length)], id: d2.id, tag: d2.tag || "", talk: d2.talk || [], ctx: "stray", mm: false };
   }
   var WD_INTRO = {
@@ -5335,7 +5447,7 @@
   }
   // 🎭 움직임 10가지: 걷기·통통·질주·살금·둥둥·지그재그·빼꼼·빙글·문워크·두리번 (성격마다 버릇이 달라요)
   var WD_MOVES = { walk: 3, hop: 2, dash: 1, sneak: 1, float: 1, zig: 1, peek: 1, spin: 1, moon: 1, look: 1 };
-  var WD_HABIT = { fomo: { dash: 4 }, yolo: { dash: 3, spin: 2 }, cheap: { sneak: 4 }, flex: { moon: 3, spin: 2 }, sub: { float: 3 }, bae: { hop: 3, dash: 2 }, jir: { zig: 3, hop: 2 }, hal: { peek: 3, sneak: 2 }, mm: { float: 3, look: 3, walk: 2 } };
+  var WD_HABIT = { carpoor: { dash: 4 }, luxe: { moon: 3, spin: 2 }, doen: { sneak: 3, look: 2 }, kjir: { zig: 3, hop: 2 }, ktang: { dash: 3, spin: 2 }, kloan: { peek: 3, sneak: 2 }, kcred: { walk: 3, look: 2 }, byeorak: { dash: 4 }, sellsuc: { hop: 3, spin: 1 }, spoon: { moon: 3 }, jeonse: { peek: 3, sneak: 3 }, banji: { sneak: 4 }, freeride: { float: 3 }, benz: { dash: 2, look: 2 }, danso: { zig: 3 }, airport: { dash: 3, float: 2 }, fomo: { dash: 4 }, yolo: { dash: 3, spin: 2 }, cheap: { sneak: 4 }, flex: { moon: 3, spin: 2 }, sub: { float: 3 }, bae: { hop: 3, dash: 2 }, jir: { zig: 3, hop: 2 }, hal: { peek: 3, sneak: 2 }, mm: { float: 3, look: 3, walk: 2 } };
   function wdPickMove() {
     var w = Object.assign({}, WD_MOVES), h = WD_HABIT[(WD.who || {}).mm ? "mm" : (WD.who || {}).id] || {};
     Object.keys(h).forEach(function (k) { w[k] = (w[k] || 0) + h[k]; });
@@ -5466,7 +5578,7 @@
     var ang = Math.min(5, wdState().anger || 0), el = document.createElement("button");
     who = who || WD.who || wdWho();
     if (who.mm) {   // 🐐 마스터마인드는 세상에 단 한 명 · 복제 대신 비서(평범한 악마)를 보내요
-      var pool0 = DEVILS.filter(function (d) { return !d.rare; }), d0 = pool0[Math.floor(Math.random() * pool0.length)];
+      var pool0 = DEVILS.filter(function (d) { return !d.rare && !d.legacy; }), d0 = pool0[Math.floor(Math.random() * pool0.length)];
       who = { n: "회장님 비서", e: "🕴️", id: d0.id, tag: d0.tag || "", talk: d0.talk || [], ctx: who.ctx, mm: false };
     }
     el.className = "wander clone"; el.dataset.town = "wdctap"; el.setAttribute("aria-label", "복제된 악마 " + who.n);
