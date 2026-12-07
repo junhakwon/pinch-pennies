@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v218"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v219"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -795,7 +795,7 @@
   }
 
   // ── 전체 화면 창 (경매장 · 대부업체) ──
-  function fsShow(cls, html) { try { if (typeof hideTip === "function") hideTip(); } catch (e) {} var b = document.getElementById("twfs"); if (!b) return null; b.className = "on fs-" + cls; b.innerHTML = html; return b; }
+  function fsShow(cls, html) { holdView(); try { if (typeof hideTip === "function") hideTip(); } catch (e) {} var b = document.getElementById("twfs"); if (!b) return null; b.className = "on fs-" + cls; b.innerHTML = html; return b; }
   function fsHide() { var b = document.getElementById("twfs"); if (b) { b.className = ""; b.innerHTML = ""; } }
   function waitPick() { return new Promise(function (r) { waitPick._r = r; }); }
 
@@ -1304,7 +1304,7 @@
     var tw = document.getElementById("town"); if (!tw || !open) return;
     var el = document.createElement("div"); el.className = "impact " + (v > 0 ? "gain" : "loss");
     el.innerHTML = "<b>" + (v > 0 ? "+" : "−") + num(Math.abs(v)) + "원</b><small>" + esc(label) + (v > 0 ? " · 대박!" : " · 아야!") + "</small>";
-    tw.appendChild(el); setTimeout(function () { el.remove(); }, reduced() ? 900 : 1700);
+    tw.appendChild(el); holdView(); setTimeout(function () { el.remove(); }, 1700);
     if (!reduced()) { tw.classList.remove("shake"); void tw.offsetWidth; tw.classList.add("shake"); setTimeout(function () { tw.classList.remove("shake"); }, 600); }
     buzz(v > 0 ? [30, 40, 30] : 120); sfx(v > 0 ? "hotel" : "lose");
     if (Math.abs(v) >= 100000) slowmo(v);
@@ -1514,7 +1514,11 @@
     if (!G.paperSeen) setTimeout(function () { if (open && G.over && !G.paperSeen) showPaper(); }, reduced() ? 100 : 450);   // 📰 판이 끝나면 신문이 먼저 (닫으면 결과 화면)
   }
 
-  function sleep(ms) { return new Promise(function (r) { setTimeout(r, reduced() ? Math.min(ms, 40) : FAST ? Math.max(15, ms * 0.3) : ms); }); }
+  // 화면에 뭔가 뜨면 최소 1.4초는 보여 주고 다음으로 넘어가요 (빨리 감기여도)
+  var HOLD_UNTIL = 0, HOLD_MS = 1400;
+  function holdView(ms) { HOLD_UNTIL = Math.max(HOLD_UNTIL, Date.now() + (ms || HOLD_MS)); }
+  function holdLeft() { return Math.max(0, HOLD_UNTIL - Date.now()); }
+  function sleep(ms) { return new Promise(function (r) { var d = reduced() ? Math.min(ms, 40) : FAST ? Math.max(15, ms * 0.3) : ms; setTimeout(r, Math.max(d, holdLeft())); }); }
   function reduced() { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
   function buzz(n) { try { navigator.vibrate && navigator.vibrate(n || 10); } catch (e) {} }
   var BURST_AT = 0;
@@ -1632,7 +1636,7 @@
     el.textContent = label + (delta > 0 ? "+" : "−") + short(Math.abs(delta));
     el.style.left = (r.left + r.width / 2) + "px"; el.style.top = (r.top + 2) + "px";
     document.body.appendChild(el);
-    setTimeout(function () { el.remove(); }, 1300);
+    setTimeout(function () { el.remove(); }, HOLD_MS);
   }
 
   // 남은 칸 카운트다운 (내 말이 움직일 때)
@@ -1654,7 +1658,7 @@
     if (!el || !open) return;
     var y = centerLowY(34); el.style.top = y || "";
     el.innerHTML = '<div class="tb2" style="--pc:' + p.c + '">' + p.e + " " + p.n + " 차례" + (allyLeader() === p ? " 👑" : "") + "</div>";
-    clearTimeout(turnBanner._t); turnBanner._t = setTimeout(function () { el.innerHTML = ""; }, FAST ? 500 : 1300);
+    holdView(); clearTimeout(turnBanner._t); turnBanner._t = setTimeout(function () { el.innerHTML = ""; }, HOLD_MS);
   }
   function stepHide() { var el = document.getElementById("twstep"); if (el) { el.classList.remove("on"); setTimeout(function () { if (!el.classList.contains("on")) el.innerHTML = ""; }, 300); } }
 
@@ -1735,7 +1739,7 @@
     var ay = centerLowY(130); if (ay) d.style.top = ay;   // 4명 현황을 가리지 않게 가운데 아래쪽에
     root.appendChild(d);
     if (SND) { tone(523, 0.08, "square", 0.05); tone(659, 0.08, "square", 0.05, 0.08); tone(784, 0.14, "square", 0.05, 0.16); }
-    var dur = ARC_Q.length ? 650 : 950;   // 줄 서 있으면 조금 빨리 넘겨요
+    var dur = HOLD_MS;   // 최소 1.4초는 보여요
     setTimeout(function () { if (d.parentNode) d.remove(); arcNext(); }, dur);
   }
   async function jumpTo(p, idx) {
@@ -1997,8 +2001,8 @@
       c.style.transition = "transform " + (0.95 + n * 0.15) + "s cubic-bezier(.2,.75,.25,1)";
       c.style.transform = "rotateX(-24deg) rotateY(" + (n ? -30 : 30) + "deg) rotateX(" + (r[0] + sx) + "deg) rotateY(" + (r[1] + sy) + "deg)";
     });
-    await sleep(1250);
-    buzz(20);
+    holdView(1250); await sleep(1250);
+    holdView(); buzz(20);
     await sleep(450);
     box.classList.add("hide");
     setTimeout(function () { box.classList.remove("show", "bounce", "hide"); }, 350);
@@ -2147,7 +2151,7 @@
     if (!AUTO) return;
     if (!open || G.over || G.setup || rollsLeft() <= 0) { setAuto(false); return; }
     if (buildable(0).length && !G.autoBuildSeen) { G.autoBuildSeen = true; setAuto(false); toast("🏨 호텔을 지을 수 있어요! 자동 굴리기를 멈췄어요"); return; }
-    setTimeout(function () { if (AUTO && !busy) turn(); }, FAST ? 150 : 450);
+    setTimeout(function () { if (AUTO && !busy) turn(); }, Math.max(FAST ? 150 : 450, holdLeft()));
   }
   function setAuto(on) { AUTO = on; draw(); }
   // 🐕 자동 굴리기 감시견: 자동이 켜져 있는데 아무 창도 없이 멈춰 있으면 다시 굴려요 (어떤 경로로 멈춰도 복구)
