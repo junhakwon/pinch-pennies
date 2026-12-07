@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v228"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v229"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1423,7 +1423,7 @@
         '<div class="aucfee">📉 최저 낙찰가 <button class="aucfloor" data-town="aucf' + (passed ? Math.ceil(minP * 1.2 / 1000) * 1000 : minP) + '">' + won(minP) + (passed ? " → 페널티 포함 " + won(Math.ceil(minP * 1.2 / 1000) * 1000) : "") + " 넣기</button> · 최고 봉투가 이보다 낮으면 유찰 · 🔒 경매 낙찰은 한 판에 " + AUC_CAP + "번까지 (나 " + (G.aucW[0] || 0) + "번)</div>" +
         (passed ? '<div class="aucpoor">⚠️ 살 수 있었는데 패스한 땅 · 내 봉투는 금액의 83%만 인정돼요 (고의 유찰 페널티)</div>' : "") +
         '<div class="aucin"><input id="aucv" inputmode="numeric" placeholder="입찰 금액 (1,000원 이상)"' + (poor ? " disabled" : "") + '><button class="primary" data-town="aucbid"' + (poor ? " disabled" : "") + '>봉투 내기</button></div>' +
-        '<div class="aucq"><button data-town="aucp5"' + (poor ? " disabled" : "") + '>+5,000</button><button data-town="aucall" class="allin"' + (poor ? " disabled" : "") + ">💥 올인 " + short(Math.max(0, me().cash - AUC_FEE)) + "</button></div>" +
+        '<div class="aucq"><button data-town="aucm5"' + (poor ? " disabled" : "") + '>−5,000</button><button data-town="aucp5"' + (poor ? " disabled" : "") + '>+5,000</button><button data-town="aucall" class="allin"' + (poor ? " disabled" : "") + ">💥 올인 " + short(Math.max(0, me().cash - AUC_FEE)) + "</button></div>" +
         (poor ? '<div class="aucpoor">"💸 잔액 부족 · 참가비 포함 최소 ' + won(AUC_MIN + AUC_FEE) + "이 있어야 봉투를 낼 수 있어요</div>" : "") +
         '<div class="fs-btns"><button class="ghost" data-town="pk_no">입찰 안 할래요</button></div>' +
         '<div class="auc-cash">내 돈 ' + won(me().cash) + " · 땅값 " + won(t.p) + (lv ? " · 호텔 포함" : "") + "</div>" +
@@ -1470,11 +1470,31 @@
     screen('<p class="fs-p">봉투를 모으는 중…</p>' + env(ps, "📮 " + bids.length + "명이 봉투를 냈어요"));
     await sleep(FAST ? 300 : 650);
     // ✂️ 마감 뒤 봉투를 높은 금액부터 줄 세워 한 번에 열어요
+    // 🎲 같은 금액이 최고가면 동점자끼리 동시에 주사위를 굴려 큰 숫자가 가져가요 (또 같으면 그 사람들만 다시)
+    async function tieDice(cands, amt) {
+      var F = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"], c = cands.slice(), round = 0, hist = [];
+      while (c.length > 1 && round < 8) {
+        round++;
+        var rs = c.map(function (b) { return { b: b, d: 1 + Math.floor(Math.random() * 6) }; });
+        var row = function (spin) {
+          return '<div class="envs envs-rank">' + rs.map(function (x) { return '<div class="env opened"><span>' + (x.b.P === me() ? "🙋" : "🎲") + "</span><small>" + x.b.P.e + " " + esc(x.b.P.n) + '</small><b style="font-size:30px">' + (spin ? F[1 + Math.floor(Math.random() * 6)] : F[x.d] + " " + x.d) + "</b></div>"; }).join("") + "</div>";
+        };
+        var head = '<div class="auc-msg">🎲 <b>동점!</b> ' + c.length + "명이 똑같이 " + won(amt) + " · " + (round > 1 ? "또 같아서 다시 굴려요" : "동시에 주사위를 굴려 큰 숫자가 가져가요") + "</div>";
+        for (var sp = 0; sp < (FAST ? 4 : 9); sp++) { screen(head + row(true)); sfx("tick"); await sleepReal(70 + sp * 15); }
+        sfx("roll"); screen(head + row(false)); await sleep(FAST ? 700 : 1400);
+        var hi = Math.max.apply(null, rs.map(function (x) { return x.d; }));
+        hist.push(rs.map(function (x) { return x.b.P.n + " " + x.d; }).join(" · "));
+        c = rs.filter(function (x) { return x.d === hi; }).map(function (x) { return x.b; });
+      }
+      var w = c[Math.floor(Math.random() * c.length)];
+      log("🎲", "경매 동점 " + won(amt) + " · 주사위 승부 (" + hist.join(" → ") + ") → " + nm(w.P) + " 낙찰");
+      return w;
+    }
     var win = null, okB = bids.filter(function (b) { return b.eff >= minP; }), floorFail = bids.length && !okB.length;
     if (okB.length) {
       var top = Math.max.apply(null, okB.map(function (b) { return b.eff; }));
       var tops = okB.filter(function (b) { return b.eff === top; });
-      win = tops[Math.floor(Math.random() * tops.length)];
+      win = tops.length > 1 ? await tieDice(tops, top) : tops[0];
     }
     if (pool && pool.give.length && (!win || win.P !== pool.lead)) aucLost();
     var order = bids.slice().sort(function (a, b) { return b.eff - a.eff || (a === win ? -1 : b === win ? 1 : 0); });
@@ -4607,6 +4627,11 @@
       var fv = Math.min(+a.slice(4), Math.max(0, me().cash - AUC_FEE));
       if (fv < +a.slice(4)) toast("💸 최저 낙찰가만큼 돈이 없어서 최대 " + won(fv) + "을 넣었어요");
       fi.value = fv.toLocaleString("ko-KR"); sfx("tick"); buzz(8); return;
+    }
+    if (a === "aucm5") {   // ➖ 5,000원 빼기
+      var mi = document.getElementById("aucv"); if (!mi || mi.disabled) return;
+      var mcv = parseInt(String(mi.value).replace(/[^0-9]/g, ""), 10) || 0, mnv = mcv - 5000;
+      mi.value = mnv >= AUC_MIN ? mnv.toLocaleString("ko-KR") : ""; sfx("tick"); buzz(8); return;
     }
     if (a === "aucp5" || a === "aucall") {
       var ai = document.getElementById("aucv"); if (!ai) return;
