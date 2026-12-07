@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v242"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v243"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -5063,7 +5063,7 @@
     ".tw-pl{gap:5px}",
     ".pl{display:flex;align-items:center;gap:6px;background:#f3f5fa;border-radius:12px;padding:5px 6px;box-shadow:none;transition:box-shadow .2s,background .2s}",
     ".pl .av{font-style:normal;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:16px;flex:none;box-shadow:0 0 0 2px var(--pc)}",
-    ".pl .pm{min-width:0;flex:1;line-height:1.15}.pl .pm span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10.5px;color:#5b6475;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;overflow:hidden;line-height:1.2}",
+    ".pl .pm{min-width:0;flex:1;line-height:1.15}.pl .pm span{display:block;font-size:10px;color:#5b6475;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.2;letter-spacing:-.2px}.pl .pm span small{display:block;font-size:9px}",
     ".pl .pm b{display:block;font-size:14px;color:#151b2b;text-align:left;letter-spacing:-.3px}.pl .pm small{display:block;font-size:9.5px;color:#8a93a6}",
     ".pl.now{background:#fff;box-shadow:0 0 0 2px var(--pc),0 0 14px color-mix(in srgb,var(--pc) 45%,transparent)}",
     ".pl.out{opacity:.4}",
