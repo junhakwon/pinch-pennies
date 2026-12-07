@@ -2300,8 +2300,8 @@
       if (pot >= 5000 && isMe && !me().out) {
         var w0r = AUTO; AUTO = false;
         fsShow("rule", '<div class="fs-top rule-top"><b>🎰 저금통 룰렛</b><span>🐷 ' + won(pot) + '</span></div><div class="fs-body"><p class="fs-p">저금통에 <b>' + won(pot) + '</b>이 모였어요. 어떻게 할까요?</p><div class="rcards">' +
-          '<button class="rcd open" data-town="pk_half"><div class="rcd-in"><div class="rcd-b">🃏</div><div class="rcd-f"><span>🐷</span><b>반만 받기</b><small>' + won(Math.round(pot / 2 / 100) * 100) + ' 받고 나머지는 저금통에</small></div></div></button>' +
-          '<button class="rcd open" data-town="pk_allin"><div class="rcd-in"><div class="rcd-b">🃏</div><div class="rcd-f"><span>🎰</span><b>전부 걸기</b><small>50% 확률로 ' + won(pot * 2) + ' · 실패하면 0원</small></div></div></button></div></div>');
+          '<button class="rcd open live" data-town="pk_half"><div class="rcd-in"><div class="rcd-b">🃏</div><div class="rcd-f"><span>🐷</span><b>반만 받기</b><small>' + won(Math.round(pot / 2 / 100) * 100) + ' 받고 나머지는 저금통에</small></div></div></button>' +
+          '<button class="rcd open live" data-town="pk_allin"><div class="rcd-in"><div class="rcd-b">🃏</div><div class="rcd-f"><span>🎰</span><b>전부 걸기</b><small>50% 확률로 ' + won(pot * 2) + ' · 실패하면 0원</small></div></div></button></div></div>');
         var potPk = await waitPick(); fsHide(); AUTO = w0r;
         if (potPk === "allin") {
           G.pot = 0;
@@ -3337,7 +3337,7 @@
     var n = G.myRolls || 0; if (n < 6 || n % 6 !== 0 || G.stratAt === n || G.strat || G.over || me().out) return;
     G.stratAt = n; var w0 = AUTO; AUTO = false;
     fsShow("rule", '<div class="fs-top rule-top"><b>🃏 전략 카드</b><span>' + n + '번째 굴림 보너스</span></div><div class="fs-body"><p class="fs-p">세 장 중 하나를 골라요 · 지금 판 상황에 맞게!</p><div class="rcards">' +
-      (G.stratPool = STRAT.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3)).map(function (c) { return '<button class="rcd open" data-town="pk_' + c.id + '"><div class="rcd-in"><div class="rcd-b">🃏</div><div class="rcd-f"><span>' + c.e + "</span><b>" + c.n + "</b><small>" + c.d + "</small></div></div></button>"; }).join("") + "</div></div>");
+      (G.stratPool = STRAT.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3)).map(function (c) { return '<button class="rcd open live" data-town="pk_' + c.id + '"><div class="rcd-in"><div class="rcd-b">🃏</div><div class="rcd-f"><span>' + c.e + "</span><b>" + c.n + "</b><small>" + c.d + "</small></div></div></button>"; }).join("") + "</div></div>");
     var pk = await waitPick(); fsHide(); AUTO = w0;
     var C = STRAT.filter(function (c) { return c.id === pk; })[0] || STRAT[2];
     if (C.id === "inv") { me().cash += 30000; tx(me(), 30000, "strat", "전략 카드 · 투자"); notify(30000, "전략 카드 · 투자"); }
@@ -5211,7 +5211,7 @@
     ".rcards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;perspective:800px}.rcd{border:0;background:none;padding:0;height:150px;cursor:pointer}.rcd-in{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}.rcd.open .rcd-in{transform:rotateY(180deg)}",
     ".rcd-b,.rcd-f{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.rcd-b{background:repeating-linear-gradient(45deg,#7b3fe4 0 8px,#6a2fd0 8px 16px);font-size:40px;box-shadow:0 0 0 3px #c9a6ff}",
     ".rcd-f{transform:rotateY(180deg);background:#fff;color:#1d2433;padding:8px;text-align:center}.rcd-f span{font-size:30px}.rcd-f b{font-size:14px}.rcd-f small{font-size:11.5px;color:#5b6475;line-height:1.35;word-break:keep-all}",
-    ".rcd.open:not(.pick){opacity:.55}.rcd.pick .rcd-f{box-shadow:0 0 0 3px #ffd54a,0 0 20px rgba(255,213,74,.8)}.rcd:not(.open):active{transform:scale(.95)}",
+    ".rcd.open:not(.pick){opacity:.55}.rcd.open.live{opacity:1}.rcd.pick .rcd-f{box-shadow:0 0 0 3px #ffd54a,0 0 20px rgba(255,213,74,.8)}.rcd:not(.open):active{transform:scale(.95)}",
     ".tokb.lock{position:relative;opacity:.45;filter:grayscale(1)}.tokb.lock i{position:absolute;right:2px;bottom:0;font-style:normal;font-size:12px;filter:none}",
     ".pl.rival{box-shadow:0 0 0 2px #ff6b6b,0 0 12px rgba(255,107,107,.55)!important}.pl.rival .av::after{content:'👑';position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:14px}.rare-tag.riv{background:#ff6b6b;color:#fff}.twq-vs .rare.rv{filter:drop-shadow(0 0 14px rgba(255,107,107,.9))}",
     ".wheelbtn{display:block;width:100%;margin:8px 0 4px;min-height:48px;border:0;border-radius:14px;background:linear-gradient(90deg,#ff9ec4,#ffd54a,#5cf09a);color:#1d2433;font-weight:900;font-size:15px;animation:envb 1.4s ease-in-out infinite}",

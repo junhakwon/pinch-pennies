@@ -17,7 +17,8 @@
   }
   function closeBtn() { return '<button class="px-ghost" data-px="close">닫기</button>'; }
   function cur() { return stats(); }
-  function catSum(list) { var g = {}; list.forEach(function (e) { var v = vAmt(e); if (v > 0) g[e.cat] = (g[e.cat] || 0) + v; }); return g; }
+  var SAV_CAT = /^(적금|저축|저금|청약|투자|비상금)/;
+  function catSum(list) { var g = {}; list.forEach(function (e) { var v = vAmt(e); if (v > 0 && !SAV_CAT.test(e.cat)) g[e.cat] = (g[e.cat] || 0) + v; }); return g; }
   function topCats(n, months) {
     var from = addDays(TODAY, -(months || 3) * 30), list = nowE().filter(function (e) { return e.key >= from && vAmt(e) > 0 && !/고정|보험|적금|저축|월세|관리비/.test(e.cat); }), g = catSum(list), c = {};
     list.forEach(function (e) { c[e.cat] = (c[e.cat] || 0) + 1; });
@@ -339,7 +340,7 @@
   }
   function riskDow() {
     var from = addDays(TODAY, -90), w = [0, 0, 0, 0, 0, 0, 0], tot = 0;
-    nowE().forEach(function (e) { if (e.key < from) return; var v = vAmt(e); if (v > 0) { w[dow(e.key)] += v; tot += v; } });
+    nowE().forEach(function (e) { if (e.key < from || SAV_CAT.test(e.cat)) return; var v = vAmt(e); if (v > 0) { w[dow(e.key)] += v; tot += v; } });
     if (tot < 50000) return null;
     var mx = 0; for (var i = 1; i < 7; i++) if (w[i] > w[mx]) mx = i;
     var sh = w[mx] / tot; return sh >= 0.25 ? { d: mx, sh: sh, w: w, tot: tot } : null;

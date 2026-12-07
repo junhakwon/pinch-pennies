@@ -1201,7 +1201,7 @@ var CAT_ICON_MAP = {
   "데이트": "💕", "자동차": "🚗", "친목": "🍻", "수영": "🏊", "도서": "📚", "회사": "💼",
   "식사": "🍚", "이동": "🚲", "교통": "🚇", "커피": "☕️", "카페": "☕️", "쇼핑": "🛍️",
   "생활": "🧴", "의료": "💊", "이발": "💈", "운동": "⚽️", "구독": "📺", "통신": "📱", "선물": "🎁",
-  "여행": "✈️", "이체": "🔁", "고정비": "🏠", "기타": "•",
+  "여행": "✈️", "이체": "🔁", "고정비": "🏠", "기타": "•", "적금": "💰", "저축": "🐷", "저금": "🐷", "투자": "📈",
   "간식": "🍪", "편의점": "🏪", "장보기": "🛒", "친구비": "🧑‍🤝‍🧑", "부모님": "👨‍👩‍👧", "따릉이": "🚴", "물품": "🧺", "굿즈": "🧸", "취미": "🎨", "여가": "🎡",
 };
 
@@ -3717,14 +3717,14 @@ function openSettings() {
   function render() {
     var h = '<div class="grab"></div><div class="title" style="font-size:20px">설정</div>';
     h += '<div class="field"><label>달별 예산</label><div class="bmtable">' + bmList.map(function (k) {
-        var key = bmKey(k), y = Math.floor(k / 12), m = k % 12 + 1, own = bmDraft[key] > 0, memo = NOTE_CFG.budgetMonths && NOTE_CFG.budgetMonths[key];
+        var key = bmKey(k), y = Math.floor(k / 12), m = k % 12 + 1, own = bmDraft[key] > 0, memo = !appMode() && NOTE_CFG.budgetMonths && NOTE_CFG.budgetMonths[key];
         return '<label class="bmrow' + (k === nowMK ? " now" : "") + (key === FXYM ? " view" : "") + '"><span>' + (y !== NOW.getFullYear() ? y + "년 " : "") + m + "월" +
           (k === nowMK ? " <small>이번 달</small>" : k > nowMK ? " <small>예정</small>" : "") + (memo ? " <small>메모 우선</small>" : "") + "</span>" +
           '<span class="inp"><input data-bm="' + key + '" inputmode="numeric" aria-label="' + y + "년 " + m + '월 예산" placeholder="기본 ' + (baseB ? num(baseB) : "없음") + '" value="' + (own ? num(bmDraft[key]) : "") + '"><b>원</b></span></label>';
       }).join("") + "</div>" +
       '<div class="hint">달마다 다른 예산을 적어 두면 그 달에만 써요. 비워 둔 달은 아래 <b>기본 예산</b>을 써요. 메모에 <b>1월 예산: 750,000</b>처럼 적어도 돼요.</div></div>' +
       '<div class="field"><label>기본 예산 <small style="font-weight:500;opacity:.7">따로 안 정한 달</small></label><div class="inp"><input id="budb" inputmode="numeric" placeholder="0" value="' + (baseB ? num(baseB) : "") + '"><span style="font-weight:700">원</span></div>' +
-      '<div class="hint">달별 예산을 비워 둔 달에 쓰여요' + (NOTE_CFG.budget ? " · 지금 기본 예산은 메모의 ‘예산:’ 줄을 따라요" : "") + "</div></div>";
+      '<div class="hint">달별 예산을 비워 둔 달에 쓰여요' + (NOTE_CFG.budget && !appMode() ? " · 지금 기본 예산은 메모의 ‘예산:’ 줄을 따라요" : "") + "</div></div>";
     var FT = draft.fixed.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
     var FM = +FXYM.slice(5, 7), PYM = prevYMOf(FXYM), PM = +PYM.slice(5, 7), PF = prevFixedFor(PYM), prevL = PF.list, curInfo = fixedListFor(SET, FXYM);
     var prevSum = prevL.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
@@ -3752,12 +3752,12 @@ function openSettings() {
     h += '<div class="field"><label>내 카드</label><div class="list">' + CARDS.map(function (c) {
       return '<div class="it"><i class="sw" style="background:' + cardColor(c.key) + ';width:12px;height:12px"></i><div class="main"><div class="n">' + esc(c.label) + '</div></div>' + typeTag(c.type + "카드") + "</div>";
     }).join("") + '</div><div class="hint">카드는 스크립트 맨 위 CARDS에서 바꿀 수 있어요</div></div>';
-    h += '<div class="hint" style="margin:-6px 0 18px">메모 맨 위에 <b>예산: 800,000</b> · <b>목표: 10</b> · <b>제외: 이체</b>처럼 적어두면 다른 기기에서도 같은 설정이 적용되고, 여기 설정보다 우선해요.</div>';
+    if (!appMode()) h += '<div class="hint" style="margin:-6px 0 18px">메모 맨 위에 <b>예산: 800,000</b> · <b>목표: 10</b> · <b>제외: 이체</b>처럼 적어두면 다른 기기에서도 같은 설정이 적용되고, 여기 설정보다 우선해요.</div>';
     if (!IS_AND && !appMode()) h += '<div class="field"><label>단축어 이름</label><input class="tin" id="scn" value="' + esc(draft.shortcut) + '"><div class="hint">↻ 버튼이 이 이름의 단축어를 실행해 최신 메모를 받아와요</div></div>';
     h += '<button class="primary" id="save">저장</button>';
     h += '<div class="field" style="margin-top:28px"><label>데이터</label><div class="list">' +
       '<button class="rowbtn" data-sh="profile">👤 내 정보 (또래 비교) · ' + (SET.profile && SET.profile.by ? SET.profile.by + "년 " + SET.profile.bm + "월생" : "입력 전") + "</button>" +
-      '<button class="rowbtn" data-sh="clip">📋 복사한 메모로 업데이트</button>' +
+      '<button class="rowbtn" data-sh="clip">' + (appMode() ? "📋 복사한 메모 가져와서 합치기" : "📋 복사한 메모로 업데이트") + "</button>" +
       (IS_AND ? '<button class="rowbtn" data-sh="help">📝 갤럭시에서 기록하는 방법</button>' : '<button class="rowbtn" data-sh="help">⚡️ 단축어로 자동 연결하기</button>') +
       (typeof ppxSettingsRows === "function" ? ppxSettingsRows() : "") +
       (Object.keys(HIDDEN).length ? '<button class="rowbtn" data-sh="unhide">↩️ 앱에서 지운 내역 다시 보기 (' + Object.keys(HIDDEN).reduce(function (a, k) { return a + HIDDEN[k].h; }, 0) + "개)</button>" : "") +
@@ -3796,6 +3796,17 @@ function openSettings() {
       if (baseChanged) out.budget = baseB;
       if (budChanged) { out.budgetMonths = {}; Object.keys(bmDraft).forEach(function (k) { if (bmDraft[k] > 0) out.budgetMonths[k] = bmDraft[k]; }); }
       if (fxChanged) { out.fixedMonths = Object.assign({}, SET.fixedMonths || {}); out.fixedMonths[FXYM] = fxCopy(draft.fixed); }
+      if (appMode() && (baseChanged || budChanged)) { try {
+        var bkept = [], bmRe1 = /^(?:\d{4}\s*[.\-\/년]\s*)?\d{1,2}\s*월\s*예산\s*[:：]/, bmRe2 = /^예산\s*(?:\d{4}\s*[.\-\/년]\s*)?\d{1,2}\s*월?\s*[:：]/;
+        String(NOTE_RAW || BOOK_HEAD).split(/\r?\n/).forEach(function (ln) { var t = ln.trim();
+          if (baseChanged && /^예산\s*[:：]/.test(t)) return;
+          if (budChanged && (bmRe1.test(t) || bmRe2.test(t))) return;
+          bkept.push(ln); });
+        if (baseChanged && baseB > 0) bkept.splice(bkept[0] && bkept[0].indexOf(BOOK_HEAD) === 0 ? 1 : 0, 0, "예산: " + num(baseB));
+        if (baseChanged) { if (baseB > 0) NOTE_CFG.budget = baseB; else delete NOTE_CFG.budget; }
+        if (budChanged) delete NOTE_CFG.budgetMonths;
+        bookCommit(bkept.join("\n"));
+      } catch (eB) {} }
       SET = Object.assign({}, SET, out); send({ type: "settings", settings: SET }); reparse(); closeSheet(); renderApp();
       if (fxChanged) toast(+FXYM.slice(5, 7) + "월부터 새 고정비 목록을 써요");
       else if (budChanged || baseChanged) toast("달별 예산을 저장했어요 · " + curYM().m + "월 예산 " + won(budgetFor(SET, curYM().y, curYM().m)));
