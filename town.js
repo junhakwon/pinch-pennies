@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v219"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v220"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -779,7 +779,7 @@
       var good = ev.kind === "good";
       if (good) sfx("hotel"); else sfx("lose");
       buzz(good ? [40, 40, 40] : [60, 60, 120]);
-      box.className = good ? "good" : "bad";
+      clearTimeout(breaking._t); box.className = good ? "good" : "bad";
       box.innerHTML = '<div class="bn-top"><span class="bn-live">● LIVE</span><b>' + (good ? "호재 특보" : "긴급 속보") + '</b><span class="bn-ch">TTN 티끌 뉴스</span></div>' +
         '<div class="bn-body"><div class="bn-studio">' + anchorSVG() + '<div class="bn-e">' + ev.e + "</div></div><h1>" + esc(ev.t) + "</h1><p>" + esc(ev.body) + "</p>" +
         '<div class="bn-fx"><div><span>' + (good ? "수혜 지역" : "피해 지역") + "</span><b>" + tiles.join(" · ") + '</b></div><div><span>빈 땅 시세</span><b class="' + (good ? "up" : "dn") + '">' + (good ? "+40%" : "−30%") + "</b></div>" +
@@ -790,13 +790,28 @@
         '<div class="bn-ticker"><span>' + ((good ? "📈 " + ev.region + " " + ev.gain + " 기대 · 땅값 급등 · 호재 " : "🚨 " + ev.region + " " + ev.cost + " 발생 · 땅값 하락 추세 · 복구 ") + ev.total + "라운드 예상 · ").repeat(4) + "</span></div>";
       box.classList.add("on");
       var wasAuto = AUTO; AUTO = false;
-      breaking._done = function () { box.classList.remove("on"); breaking._done = null; AUTO = wasAuto; resolve(); };
+      breaking._done = function () { breaking._done = null; AUTO = wasAuto; if (reduced()) box.classList.remove("on"); else { box.classList.add("out"); breaking._t = setTimeout(function () { box.classList.remove("on", "out"); }, 280); } resolve(); };
     });
   }
 
   // ── 전체 화면 창 (경매장 · 대부업체) ──
-  function fsShow(cls, html) { holdView(); try { if (typeof hideTip === "function") hideTip(); } catch (e) {} var b = document.getElementById("twfs"); if (!b) return null; b.className = "on fs-" + cls; b.innerHTML = html; return b; }
-  function fsHide() { var b = document.getElementById("twfs"); if (b) { b.className = ""; b.innerHTML = ""; } }
+  // 아이폰처럼: 열 때는 살짝 아래에서 떠오르고(스프링 곡선), 닫을 때는 흐려지며 살짝 가라앉아요
+  var FS_T = 0;
+  function fsShow(cls, html) {
+    holdView(); try { if (typeof hideTip === "function") hideTip(); } catch (e) {}
+    var b = document.getElementById("twfs"); if (!b) return null;
+    clearTimeout(FS_T);
+    var was = b.classList.contains("on"), same = was && b.classList.contains("fs-" + cls);
+    b.className = "on fs-" + cls + (was ? (same ? " still" : " swap") : ""); b.innerHTML = html; return b;
+  }
+  function fsHide() {
+    var b = document.getElementById("twfs"); if (!b) return;
+    clearTimeout(FS_T);
+    if (!b.classList.contains("on") || reduced()) { b.className = ""; b.innerHTML = ""; return; }
+    b.classList.remove("on", "swap", "still"); b.classList.add("out");
+    FS_T = setTimeout(function () { if (b.classList.contains("out")) { b.className = ""; b.innerHTML = ""; } }, 280);
+  }
+  function fadeOut(el, ms) { if (!el) return; if (reduced()) { el.remove(); return; } el.classList.add("iosout"); el.style.pointerEvents = "none"; setTimeout(function () { el.remove(); }, ms || 280); }
   function waitPick() { return new Promise(function (r) { waitPick._r = r; }); }
 
   // 🦈 8비트 대부업체 상어 (턱시도)
@@ -4084,7 +4099,7 @@
   }
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape" || !open) return;
-    var q = document.getElementById("twq"); if (q) { q.remove(); e.preventDefault(); return; }
+    var q = document.getElementById("twq"); if (q && !q.classList.contains("iosout")) { fadeOut(q); e.preventDefault(); return; }
     if (document.body.classList.contains("sheet-open")) { if (offerSheet._done) offerSheet._done(false); else { FEE_NEXT = 0; closeTownSheet(); } e.preventDefault(); return; }
     var fs0 = document.getElementById("twfs");
     if (fs0 && fs0.className && !waitPick._r) { fsHide(); e.preventDefault(); return; }
@@ -4198,7 +4213,7 @@
     if (/^mclm\d+$/.test(a)) { if (busy) return; if (payClaim(+a.slice(4))) { save(); draw(); } else toast("인수 수수료가 부족해요"); return; }
     if (a === "loanpay") { if (G.loan && me().cash >= G.loan.p) { (async function () { repayLoan(false); save(); draw(); await waitPick(); fsHide(); draw(); })(); } else toast("원금을 갚을 돈이 부족해요"); return; }
     if (a === "newsok") { if (breaking._done) breaking._done(); return; }
-    if (a === "qclose") { var qd = document.getElementById("twq"); if (qd) qd.remove(); if (G.needOrder) setTimeout(function () { orderCeremony(); }, 250); return; }
+    if (a === "qclose") { var qd = document.getElementById("twq"); if (qd) { fadeOut(qd); } if (G.needOrder) setTimeout(function () { orderCeremony(); }, 250); return; }
     if (a === "qmole") { var qd2 = document.getElementById("twq"); if (qd2) qd2.remove(); molePick(); return; }
     if (a === "resclose") { document.getElementById("twres").classList.remove("on"); return; }
     if (a === "resnew") { document.getElementById("twres").classList.remove("on"); toSetup(); return; }
@@ -4761,7 +4776,7 @@
     ".tw-news .dz{font-size:12px;font-weight:800;color:#fff;background:#d0362b;border-radius:8px;padding:2px 7px}",
     // 긴급 속보
     "#twnews{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;background:#0b0f1c;color:#fff}",
-    "#twnews.on{display:flex;animation:bnin .35s ease}@keyframes bnin{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}",
+    "#twnews.on{display:flex;animation:bnin .5s cubic-bezier(.32,.72,0,1)}@keyframes bnin{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}",
     ".bn-top{display:flex;align-items:center;gap:10px;background:#d0021b;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;box-shadow:0 4px 0 #8e0012}",
     ".bn-top b{font-size:24px;font-weight:900;letter-spacing:2px}.bn-live{font-size:12px;font-weight:900;background:#fff;color:#d0021b;border-radius:4px;padding:2px 6px;animation:blink 1s steps(2) infinite}",
     "@keyframes blink{50%{opacity:.3}}.bn-ch{margin-left:auto;font-size:12px;opacity:.85;font-weight:700}",
@@ -4802,7 +4817,13 @@
     ".tw-t.onsale{box-shadow:inset 0 0 0 2.5px #ff8a00,0 0 10px rgba(255,138,0,.6)}.tw-t.onsale .tp{color:#e06b00}",
     ".tw-t .salebadge{position:absolute;bottom:1px;left:1px;font-style:normal;font-size:9px;background:#ff8a00;border-radius:5px;padding:0 2px;line-height:1.35}",
     // 경매장 · 대부업체 · 빚
-    "#twfs{position:fixed;inset:0;z-index:78;display:none;flex-direction:column;background:#0c1022;color:#fff}#twfs.on{display:flex;animation:fsin .28s ease}@keyframes fsin{from{transform:translateY(14px)}to{transform:none}}",
+    "#twfs{position:fixed;inset:0;z-index:78;display:none;flex-direction:column;background:#0c1022;color:#fff}#twfs.on{display:flex;animation:iosBg .34s ease-out}",
+    ":where(#twfs.on)>*{animation:iosUp .52s cubic-bezier(.32,.72,0,1) both}:where(#twfs.swap)>*{animation:iosSwap .4s cubic-bezier(.32,.72,0,1) both}#twfs.swap{animation:none}#twfs.still{animation:none}:where(#twfs.still)>*{animation:none}",
+    "#twfs.out{display:flex;pointer-events:none;animation:iosOut .28s cubic-bezier(.4,0,.6,1) forwards}:where(#twfs.out)>*{animation:iosDown .28s cubic-bezier(.4,0,.6,1) forwards}",
+    "#twnews.out{pointer-events:none;animation:iosOut .28s cubic-bezier(.4,0,.6,1) forwards!important}.iosout{animation:iosOut .28s cubic-bezier(.4,0,.6,1) forwards!important}",
+    "@keyframes iosBg{from{opacity:0}to{opacity:1}}@keyframes iosUp{from{opacity:0;transform:translateY(28px) scale(.965)}to{opacity:1;transform:none}}@keyframes iosSwap{from{opacity:0;transform:scale(.975)}to{opacity:1;transform:none}}",
+    "@keyframes iosOut{from{opacity:1}to{opacity:0}}@keyframes iosDown{from{opacity:1;transform:none}to{opacity:0;transform:translateY(14px) scale(.985)}}",
+    "@media (prefers-reduced-motion: reduce){#twfs.on,:where(#twfs.on)>*,#twfs.out,:where(#twfs.out)>*,.iosout{animation:none!important}}",
     ".fs-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:calc(14px + env(safe-area-inset-top)) 16px 12px}.fs-top b{font-size:20px;font-weight:900;white-space:nowrap}.fs-top span{margin-left:auto;font-size:12px;opacity:.85;text-align:right}",
     ".auc-top{background:#8a5a00}.shark-top{background:#1b2a44;box-shadow:0 3px 0 #0d1526}.debt-top{background:#a32020}",
     ".fs-body{flex:1;overflow:auto;padding:16px 18px calc(20px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;width:100%}",

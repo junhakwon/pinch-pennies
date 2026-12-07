@@ -574,8 +574,9 @@ svg.chart text{fill:var(--text3);font-size:11px;font-weight:500}
 .wfun{font-size:14px;color:var(--text2);background:var(--fill);border-radius:14px;padding:12px 14px;margin-top:16px}
 /* R21 바텀시트: 더 둥글게, 부드럽게 올라오게 */
 #sheet-bg{background:var(--sheet-dim)}
-#sheet{border-radius:28px 28px 0 0;padding:10px 24px calc(20px + env(safe-area-inset-bottom));transition:transform .42s cubic-bezier(.16,1,.3,1),visibility 0s .42s}
-body.sheet-open #sheet{transition:transform .42s cubic-bezier(.16,1,.3,1)}
+#sheet{border-radius:28px 28px 0 0;padding:10px 24px calc(20px + env(safe-area-inset-bottom));transition:transform .36s cubic-bezier(.32,.72,0,1),visibility 0s .36s}
+body.sheet-open #sheet{transition:transform .5s cubic-bezier(.32,.72,0,1)}
+#sheet-bg{transition:opacity .36s cubic-bezier(.32,.72,0,1)}body.sheet-open #sheet-bg{transition:opacity .5s cubic-bezier(.32,.72,0,1)}
 .grab{width:40px;height:5px;background:var(--line2);margin:0 auto 18px}
 #sheet .title{font-size:22px!important;letter-spacing:-0.6px;margin:2px 0 14px}
 #sheet .sub{font-size:15px}
