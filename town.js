@@ -1190,7 +1190,7 @@
     var wr = hl.length >= 5 ? hl.filter(function (x) { return x.w; }).length / hl.length : 0;   // 📊 최근 10판 승률 70% 넘으면 경계 최대
     return (wr >= 0.7 ? 1 : Math.min(1, h / 4 + st / 8 + (G.hawkG || 0) * 0.3 + (G.spy === "auc" ? 0.3 : 0))) * Math.min(1, skill() + 0.15);
   }
-  var AUC_FLOOR = 0.6, AUC_CAP = 3;   // 📉 최저 낙찰가: 가치의 60% · 🔒 한 판에 경매 낙찰은 누구나 최대 3번
+  var AUC_FLOOR = 0.6, AUC_CAP = 3, AUC_NEED = 0;   // 📉 최저 낙찰가: 가치의 60% · 🔒 한 판에 경매 낙찰은 누구나 최대 3번
   function aucCapped(P) { return ((G.aucW || {})[pi(P)] || 0) >= AUC_CAP; }
   function bankHeld(i) { return G.bankHold && G.bankHold[i] != null && G.bankHold[i] > (G.played || 0); }
   // 🧱 악마 최소 현금선: 땅값 평균의 1.5배
@@ -1376,6 +1376,7 @@
     sfx("buy");
     // 악마들은 몰래 봉투를 써요
     var fairA = t.p * (1 + lv * HOTEL_COST), minP = Math.round(fairA * AUC_FLOOR / 1000) * 1000, passed = G.passed === i, hogUsed = false;
+    AUC_NEED = passed ? Math.ceil(minP * 1.2 / 1000) * 1000 : minP;
     G.aucW = G.aucW || {};
     ps.forEach(function (P) { if (P === me() || aucCapped(P)) return; var v = bidValue(P, i, lv); if (v >= 1000 && P.cash >= v + AUC_FEE) bids.push({ P: P, v: v }); });
     // 🤝 악마 공동 입찰: 사람이 헐값을 노리는 경매면 악마들이 돈을 모아 대표 한 명에게 몰아줘요
@@ -1428,7 +1429,7 @@
         '<div class="aucfee">👀 표정 ' + faces + ' <span id="auctm" style="float:right;font-weight:700"></span></div>' +
         '<div class="aucfee">📉 최저 낙찰가 <button class="aucfloor" data-town="aucf' + (passed ? Math.ceil(minP * 1.2 / 1000) * 1000 : minP) + '">' + won(minP) + (passed ? " → 페널티 포함 " + won(Math.ceil(minP * 1.2 / 1000) * 1000) : "") + " 넣기</button> · 최고 봉투가 이보다 낮으면 유찰 · 🔒 경매 낙찰은 한 판에 " + AUC_CAP + "번까지 (나 " + (G.aucW[0] || 0) + "번)</div>" +
         (passed ? '<div class="aucpoor">⚠️ 살 수 있었는데 패스한 땅 · 내 봉투는 금액의 83%만 인정돼요 (고의 유찰 페널티)</div>' : "") +
-        '<div class="aucin"><input id="aucv" inputmode="numeric" placeholder="입찰 금액 (1,000원 이상)"' + (poor ? " disabled" : "") + '><button class="primary" data-town="aucbid"' + (poor ? " disabled" : "") + '>봉투 내기</button></div>' +
+        '<div class="aucin"><input id="aucv" inputmode="numeric" placeholder="입찰 금액 (최저 ' + won(Math.max(AUC_MIN, AUC_NEED)) + ')"' + (poor ? " disabled" : "") + '><button class="primary" data-town="aucbid"' + (poor ? " disabled" : "") + '>봉투 내기</button></div>' +
         '<div class="aucq"><button data-town="aucm5"' + (poor ? " disabled" : "") + '>−5,000</button><button data-town="aucp5"' + (poor ? " disabled" : "") + '>+5,000</button><button data-town="aucall" class="allin"' + (poor ? " disabled" : "") + ">💥 올인 " + short(Math.max(0, me().cash - AUC_FEE)) + "</button></div>" +
         (poor ? '<div class="aucpoor">"💸 잔액 부족 · 참가비 포함 최소 ' + won(AUC_MIN + AUC_FEE) + "이 있어야 봉투를 낼 수 있어요</div>" : "") +
         '<div class="fs-btns"><button class="ghost" data-town="pk_no">입찰 안 할래요</button></div>' +
@@ -3631,10 +3632,10 @@
       return '<div class="tw-setup"><b>1. 내 말 고르기</b><small>' + cur + " " + tname + '</small><div class="tok-grid">' +
         TOKENS.concat(XTOK).map(function (x) { var lk = tokLocked(x); if (lk) return '<button class="tokb lock" data-town="toklock' + XTOK.indexOf(x) + '" aria-label="잠김: ' + x[1] + '"><span>' + x[0] + "</span><i>🔒</i></button>"; return '<button class="tokb' + (x[0] === cur ? " on" : "") + '" data-town="tok' + x[0] + '" aria-label="' + x[1] + '" aria-pressed="' + (x[0] === cur) + '">' + x[0] + "</button>"; }).join("") +
         '</div><b style="margin-top:6px">2. 판 길이</b><div class="seg2"><button class="' + (G.mode !== "quick" ? "on" : "") + '" data-town="mnormal">🗓️ 보통<small>느긋하게 · 하루 이틀</small></button><button class="' + (G.mode === "quick" ? "on" : "") + '" data-town="mquick">⚡ 빠른 판<small>한나절 · 임대료 1.5배</small></button></div>' +
-        dailyHTML() + leagueHTML() + '<div class="setrow"><button class="cdexbtn" data-town="cdex">📖 도감</button><button class="cdexbtn shopb" data-town="shop">🏠 꾸미기 · 🪙' + coins() + '</button><button class="cdexbtn spb" data-town="season">🎖️ 시즌 ' + Math.min(10, Math.floor(spXP() / SP_STEP)) + '단계</button></div>' +
-        (LS.get("pp-town-lastpaper") ? '<button class="lastpaperbtn" data-town="lastpaper">📰 지난 판 티끌 일보 다시 보기</button>' : "") +
         '<b style="margin-top:6px">3. 몇 명이서 할까요?</b>' +
-        '<div class="tw-btns"><button class="primary" data-town="n2">3인전<br><small>' + cur + ' vs ❓ ❓</small></button><button class="primary" data-town="n3">4인전<br><small>' + cur + " vs ❓ ❓ ❓</small></button></div></div>";
+        '<div class="tw-btns"><button class="primary" data-town="n2">3인전<br><small>' + cur + ' vs ❓ ❓</small></button><button class="primary" data-town="n3">4인전<br><small>' + cur + " vs ❓ ❓ ❓</small></button></div>" +
+        dailyHTML() + leagueHTML() + '<div class="setrow"><button class="cdexbtn" data-town="cdex">📖 도감</button><button class="cdexbtn shopb" data-town="shop">🏠 꾸미기 · 🪙' + coins() + '</button><button class="cdexbtn spb" data-town="season">🎖️ 시즌 ' + Math.min(10, Math.floor(spXP() / SP_STEP)) + '단계</button></div>' +
+        (LS.get("pp-town-lastpaper") ? '<button class="lastpaperbtn" data-town="lastpaper">📰 지난 판 티끌 일보 다시 보기</button>' : "") + "</div>";
     }
     if (G.over) {
       return h + '<div class="tw-over ' + G.over + '">' + timeOverHTML() + (G.timeUp ? "" : G.over === "win" ? "🏆<b>악마들 모두 파산!</b><small>티끌 모아 태산 · " + G.wins + "승</small>" : "😵<b>내가 파산했어요</b><small>아낀 돈이 쌓이면 다시 도전!</small>") +
@@ -4703,6 +4704,7 @@
     if (a === "aucbid") {
       var bv = parseInt(String((document.getElementById("aucv") || {}).value || "").replace(/[^0-9]/g, ""), 10) || 0;
       if (bv < AUC_MIN) { toast("최소 " + won(AUC_MIN) + " 이상 불러야 해요"); return; }
+      if (AUC_NEED && bv < AUC_NEED) { toast("📉 최저 낙찰가 " + won(AUC_NEED) + "보다 낮으면 낙찰될 수 없어요 · 참가비만 나가요"); return; }
       if (bv > me().cash - AUC_FEE) { toast("참가비 " + won(AUC_FEE) + "을 빼면 최대 " + won(Math.max(0, me().cash - AUC_FEE)) + "까지 부를 수 있어요"); return; }
       if (waitPick._r) { var rb = waitPick._r; waitPick._r = null; rb("v" + bv); }
       return;
