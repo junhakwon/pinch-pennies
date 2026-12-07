@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v210"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v211"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -4949,12 +4949,15 @@
   ].join("\n");
   document.head.appendChild(css);
 
-  // 👹 텅장을 서성이는 악마: 앱 어느 화면에서나 가끔 돌아다녀요. 누르면 2,000원 저축으로 무찌를지 골라요
+  // 👹 텅장을 서성이는 악마: 앱 어느 화면에서나 가끔 돌아다녀요. 하루 최대 3번(위험 요일 4번) · 누르면 1,000원 저축으로 무찌를지 골라요
   var WD = { el: null, t: 0, mv: 0 }, WD_FACES = ["👹", "😈", "👺", "👿", "🤡", "🧛", "🦹", "🐍", "🦂", "🦇"];
   function wdState() { try { return JSON.parse(LS.get("pp-wander") || "{}") || {}; } catch (e) { return {}; } }
   function wdSave(o) { try { LS.set("pp-wander", JSON.stringify(o)); } catch (e) {} }
   function wdBusy() { var c = document.body.classList; return c.contains("town-open") || c.contains("sheet-open") || document.hidden || !document.getElementById("app"); }
-  function wdSchedule(ms) { if (window.PP_RISKY) ms = Math.round(ms * 0.5); clearTimeout(WD.t); WD.t = setTimeout(wdSpawn, ms); }
+  function wdSchedule(ms) { if (window.PP_RISKY) ms = Math.round(ms * 0.75); clearTimeout(WD.t); WD.t = setTimeout(wdSpawn, ms); }
+  // 하루 출현 한도: 기본 3번 · 위험 요일엔 4번
+  function wdDayOk() { var S = wdState(), d = (typeof TODAY !== "undefined" ? TODAY : new Date().toDateString()); return S.day !== d || (S.dayN || 0) < (window.PP_RISKY ? 4 : 3); }
+  function wdDayHit() { var S = wdState(), d = (typeof TODAY !== "undefined" ? TODAY : new Date().toDateString()); if (S.day !== d) { S.day = d; S.dayN = 0; } S.dayN = (S.dayN || 0) + 1; wdSave(S); }
   // 최근 티끌 타운 판의 악마를 데려와요. 판이 없으면 티끌 타운 악마 이름 중에서.
   function wdWho() {
     var g = null; try { g = load(); } catch (e) { g = null; }
@@ -4977,6 +4980,8 @@
   function wdSpawn() {
     if (WD.el) return;
     if (wdBusy()) { wdSchedule(8000); return; }
+    if (!wdDayOk()) { wdSchedule(30 * 60000); return; }
+    wdDayHit();
     var S = wdState(), ang = Math.min(5, S.anger || 0), el = document.createElement("button");
     el.className = "wander"; el.setAttribute("aria-label", "텅장을 서성이는 악마"); el.dataset.town = "wdtap";
     el.style.setProperty("--wz", (46 + ang * 9) + "px");
@@ -4986,7 +4991,7 @@
     el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + "</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
     var x0 = Math.random() < 0.5 ? -60 : innerWidth + 10; el.style.left = x0 + "px"; el.style.top = (90 + Math.random() * (innerHeight - 260)) + "px";
     document.body.appendChild(el); WD.el = el; wdWalk(); wdArm(el, who); WD.tk = setTimeout(wdTalk, 4200 + Math.random() * 2500);
-    var cn = Math.min(WD_MAX, S.count || 1) - 1 - WDC.length;   // 🧬 지난번에 안 무찌른 만큼 복제본을 데리고 와요
+    var cn = Math.min(3, S.count || 1) - 1 - WDC.length;   // 🧬 지난번에 안 무찌른 만큼 복제본을 데리고 와요
     for (var ci = 0; ci < cn; ci++) (function (ci) { setTimeout(function () { if (WD.el === el) wdcNew(ci % 2 ? -60 : innerWidth + 10, 90 + Math.random() * (innerHeight - 260), who); }, 500 + ci * 450); })(ci);
     if (cn > 0) setTimeout(function () { if (WD.el === el && !WD.who.mm) wdBubble("지난번에 안 무찔렀지? 우리 " + wdTotal() + "마리로 불어났어~ 🧬", "happy", 3200); }, 900 + cn * 450);
     setTimeout(function () { if (WD.el === el && !wdBusy()) { if (who.mm) { wdBubble("🐐 " + who.n + "다. 자네 통장, 내가 좀 살펴보지. 오늘의 가르침부터 듣게.", "sage", 3800); return; } var pl0 = WD_INTRO[who.ctx] || WD_INTRO.stray; wdBubble("나 " + who.n + "! " + pl0[Math.floor(Math.random() * pl0.length)], "", 3400); } }, 1400);
@@ -5039,7 +5044,7 @@
     }
     WD.mv = setTimeout(wdWalk, dur + rest);
   }
-  function wdLeave() { var el = WD.el; if (!el) return; clearTimeout(WD.tk); var S0 = wdState(), mul = 2 + (Math.random() < 0.5 ? 1 : 0), n0 = wdTotal(); S0.count = Math.min(WD_MAX, n0 * mul); wdSave(S0); wdcLeaveAll(); wdBubble(["친구 " + (S0.count - 1) + "명 데리고 다시 올게~ 👋", "다음엔 " + S0.count + "마리로 불어나서 온다! 😈", "안 무찔렀지? 복제돼서 돌아올게~ 🧬"][Math.floor(Math.random() * 3)], "happy", 2400); clearTimeout(WD.mv); clearTimeout(WD.life); el.classList.add("hold"); WD.el = null; setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); wdSchedule(40000 + Math.random() * 50000); }
+  function wdLeave() { var el = WD.el; if (!el) return; clearTimeout(WD.tk); var S0 = wdState(), mul = 2 + (Math.random() < 0.5 ? 1 : 0), n0 = wdTotal(); S0.count = Math.min(3, n0 + 1); wdSave(S0); wdcLeaveAll(); wdBubble(["친구 " + (S0.count - 1) + "명 데리고 다시 올게~ 👋", "다음엔 " + S0.count + "마리로 불어나서 온다! 😈", "안 무찔렀지? 복제돼서 돌아올게~ 🧬"][Math.floor(Math.random() * 3)], "happy", 2400); clearTimeout(WD.mv); clearTimeout(WD.life); el.classList.add("hold"); WD.el = null; setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); wdSchedule(5 * 60000 + Math.random() * 5 * 60000); }
   function wdBubble(text, cls, ms) { var el = WD.el; if (!el) return; var o = el.querySelector(".wd-say"); if (o) o.remove(); var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b); var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px"; setTimeout(function () { b.remove(); }, ms || 1800); }
   var WD_TALK = ["이 돈으로 떡볶이 시켜 먹어야지~ 🍢", "친구 데리고 와야겠다! 같이 털자 👯", "오~ 통장에 돈 있네? 치킨 각 🍗", "배달비 따위 상관없지! 주문 완료~", "이번 달 카드값? 몰라몰라~ 💳", "마라탕에 꿔바로우 추가요! 🌶️", "택시 타자 택시! 걷긴 무슨~ 🚕", "새벽 쇼핑은 못 참지 🛒", "구독 하나 더 해야겠다~ 📺", "편의점 털러 간다~ 🏪", "커피 두 잔 시켜야지, 한 잔은 심심하니까 ☕", "통장이 날 부른다… 쓰라고! 💸", "할부면 공짜나 마찬가지지? 히히", "다들 모여~ 오늘 이 통장으로 회식이다! 🍻"];
   var WD_TALK_MAD = ["친구들아 다 모여! 여기 통장 열려 있다!! 😈😈", "떡볶이로는 부족해, 오마카세 가자! 🍣", "어차피 안 막을 거잖아? 전부 다 쓴다~ 🔥", "월급날까지 버틸 수 있을까? 크크크"];
@@ -5073,8 +5078,8 @@
     el.classList.add("hold"); var S = wdState(), face = el.querySelector("span").textContent;
     sh.onclick = null;
     sh.innerHTML = '<div class="grab"></div><div class="wd-card"><div class="wd-face">' + face + "</div>" +
-      '<p class="wd-msg">텅장을 서성이는 악마를 만났습니다.<br><b>' + esc((WD.who || {}).n || "악마") + "</b>" + ((WD.who || {}).tag ? " <small>(" + esc(WD.who.tag) + ")</small>" : "") + '<br>무찌르려면 <b>저축</b>해야 합니다. (기본 2,000원)<br>얼마로 무찌를까요?</p>' +
-      (typeof amtFieldHTML === "function" ? amtFieldHTML("wdamt", 2000, "실제로 넣을 금액", [2000, 5000, 10000]) : "") +
+      '<p class="wd-msg">텅장을 서성이는 악마를 만났습니다.<br><b>' + esc((WD.who || {}).n || "악마") + "</b>" + ((WD.who || {}).tag ? " <small>(" + esc(WD.who.tag) + ")</small>" : "") + '<br>무찌르려면 <b>저축</b>해야 합니다. (기본 1,000원)<br>얼마로 무찌를까요?</p>' +
+      (typeof amtFieldHTML === "function" ? amtFieldHTML("wdamt", 1000, "실제로 넣을 금액", [500, 1000, 2000, 5000]) : "") +
       '<p class="wd-sub">🧬 외면하거나 그냥 두면 <b>2~3마리로 복제</b>돼요' + (WDC.length ? " · 지금 복제본 " + WDC.length + "마리" : "") + "</p>" +
       ((S.anger || 0) ? '<p class="wd-sub">🔥 외면할수록 악마가 더 날뛰어요 (지금 ' + S.anger + "단계)</p>" : "") +
       ((S.kills || 0) ? '<p class="wd-sub">지금까지 무찌른 악마 ' + S.kills + "마리 · " + ((typeof ledgerTotal === "function" ? ledgerTotal("devil") : S.kills * 2000)).toLocaleString("ko-KR") + "원 저축</p>" : "") +
@@ -5083,7 +5088,7 @@
     document.body.classList.add("sheet-open");
   }
   function wdFight() {
-    var wamt = typeof amtRead === "function" ? amtRead("wdamt", 2000) : 2000;
+    var wamt = typeof amtRead === "function" ? amtRead("wdamt", 1000) : 2000;
     if (wamt < 500) { toast("⚔️ 500원 이상 적어야 무찌를 수 있어요"); return; }
     document.body.classList.remove("sheet-open");
     try { cdexAdd("wander", (WD.who || {}).mm ? "mm" : (WD.who || {}).id); spAdd(10); } catch (e) {}
@@ -5094,9 +5099,9 @@
     wdBubble(["안 돼애애애!!", "으아악 내 텅장이…!", "저축이라니… 끄아악!"][Math.floor(Math.random() * 3)], "scream");
     el.classList.add("die"); buzz([30, 40, 60]);
     if (SND) { tone(880, 0.3, "sawtooth", 0.06, 0, 110); tone(1400, 0.1, "square", 0.05, 0.25); }
-    setTimeout(function () { el.remove(); }, 1500); WD.el = null; wdSchedule(60000 + Math.random() * 60000);
+    setTimeout(function () { el.remove(); }, 1500); WD.el = null; wdSchedule(12 * 60000 + Math.random() * 12 * 60000);
     // 본체는 무찔렀어도 복제본을 그냥 두면 떠나면서 또 불어나요
-    if (WDC.length) { clearTimeout(WD.cl); WD.cl = setTimeout(function clGo() { if (!WDC.length || WD.el) return; if (document.body.classList.contains("sheet-open")) { WD.cl = setTimeout(clGo, 5000); return; } var S2 = wdState(); S2.count = Math.min(WD_MAX, WDC.length * (2 + (Math.random() < 0.5 ? 1 : 0))); wdSave(S2); wdcBubble(WDC[0], "본체 복수는 다음에! " + S2.count + "마리로 돌아올게~ 🧬", "happy", 2400); wdcLeaveAll(); }, 40000); }
+    if (WDC.length) { clearTimeout(WD.cl); WD.cl = setTimeout(function clGo() { if (!WDC.length || WD.el) return; if (document.body.classList.contains("sheet-open")) { WD.cl = setTimeout(clGo, 5000); return; } var S2 = wdState(); S2.count = Math.min(3, WDC.length + 1); wdSave(S2); wdcBubble(WDC[0], "본체 복수는 다음에! " + S2.count + "마리로 돌아올게~ 🧬", "happy", 2400); wdcLeaveAll(); }, 40000); }
   }
   function wdIgnore() {
     document.body.classList.remove("sheet-open");
@@ -5203,14 +5208,14 @@
     sh.onclick = null;
     sh.innerHTML = '<div class="grab"></div><div class="wd-card"><div class="wd-face">' + c.who.e + "</div>" +
       '<p class="wd-msg">🧬 복제된 악마를 만났습니다.<br><b>' + esc(c.who.n) + "</b> (복제본)<br>무찌르려면 <b>저축</b>해야 합니다. 무찌르시겠습니까?</p>" +
-      (typeof amtFieldHTML === "function" ? amtFieldHTML("wdamt", 2000, "실제로 넣을 금액", [2000, 5000, 10000]) : "") +
+      (typeof amtFieldHTML === "function" ? amtFieldHTML("wdamt", 500, "실제로 넣을 금액", [500, 1000, 2000]) : "") +
       '<p class="wd-sub">👹 지금 화면에 악마 <b>' + wdTotal() + "마리</b> · 외면하면 또 2~3마리로 복제돼요</p>" +
       '<div class="tw-btns"><button class="primary" data-town="wdcfight">⚔️ 무찌르기</button><button class="ghost" data-town="wdcignore">외면하기</button></div>' +
       '<p class="wd-sub">무찌르기를 누르면 적은 금액을 실제로 저축 통장(또는 저금통)에 넣어 주세요 · 진짜 저축 장부에 기록돼요</p></div>';
     document.body.classList.add("sheet-open");
   }
   function wdcFight() {
-    var wamt = typeof amtRead === "function" ? amtRead("wdamt", 2000) : 2000;
+    var wamt = typeof amtRead === "function" ? amtRead("wdamt", 1000) : 2000;
     if (wamt < 500) { toast("⚔️ 500원 이상 적어야 무찌를 수 있어요"); return; }
     document.body.classList.remove("sheet-open");
     var c = WDC_CUR; WDC_CUR = null; if (!c) return;
@@ -5240,7 +5245,7 @@
     });
   }
   try { if (typeof LEDGER_SRC !== "undefined") LEDGER_SRC.devil = "👹 악마 퇴치"; } catch (e) {}
-  wdSchedule(9000 + Math.random() * 12000);
+  wdSchedule(90000 + Math.random() * 120000);
 
   try { if (typeof st !== "undefined" && (st.tab === "challenge" || st.tab === "home") && typeof PARSED !== "undefined" && PARSED && typeof renderApp === "function") renderApp(); } catch (e) {}
 })();
