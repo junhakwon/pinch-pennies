@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v207"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v208"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -2805,8 +2805,10 @@
     { id: "th-winter", e: "🎄", n: "겨울 보드", c: 150 }, { id: "th-gold", e: "👑", n: "황금 보드", c: 300 },
     { id: "aura", e: "✨", n: "내 말 오라", c: 80 }
   ];
-  function coins() { return Number(LS.get("pp-coins") || 0); }
-  function coinAdd(n, why) { LS.set("pp-coins", String(coins() + n)); if (why) setTimeout(function () { toast("🪙 티끌 코인 +" + n + " · " + why); }, 2200); }
+  // 🪙 티끌 코인은 pp-town-coins에 (pp-coins는 앱의 아아 쿠폰 기록 · v205~207에서 잘못 겹쳐 쓴 값은 옮기고 비워요)
+  (function () { try { var v = LS.get("pp-coins"); if (v != null && !/^\s*\{/.test(v)) { var n = Number(v); if (n > 0 && !LS.get("pp-town-coins")) LS.set("pp-town-coins", String(n)); LS.set("pp-coins", "{}"); } } catch (e) {} })();
+  function coins() { var n = Number(LS.get("pp-town-coins") || 0); return isFinite(n) ? n : 0; }
+  function coinAdd(n, why) { LS.set("pp-town-coins", String(coins() + n)); if (why) setTimeout(function () { toast("🪙 티끌 코인 +" + n + " · " + why); }, 2200); }
   function shopGet() { var S; try { S = JSON.parse(LS.get("pp-shop") || "null"); } catch (e) {} return S || { own: {}, th: "", aura: 0 }; }
   function themeApply() {
     var tw = document.getElementById("town"); if (!tw) return; var S = shopGet();
@@ -2830,7 +2832,7 @@
     if (id === "th-") { S.th = ""; }
     else {
       var x = SHOP.filter(function (y) { return y.id === id; })[0]; if (!x) return;
-      if (!S.own[id]) { if (coins() < x.c) { toast("🪙 코인이 " + (x.c - coins()) + " 모자라요"); return; } LS.set("pp-coins", String(coins() - x.c)); S.own[id] = 1; toast(x.e + " " + x.n + " 구입!"); sfx("hotel"); }
+      if (!S.own[id]) { if (coins() < x.c) { toast("🪙 코인이 " + (x.c - coins()) + " 모자라요"); return; } LS.set("pp-town-coins", String(coins() - x.c)); S.own[id] = 1; toast(x.e + " " + x.n + " 구입!"); sfx("hotel"); }
       if (id === "aura") S.aura = S.aura ? 0 : 1; else S.th = id;
     }
     LS.set("pp-shop", JSON.stringify(S)); themeApply(); shopSheet();
@@ -2852,7 +2854,7 @@
   function spClaim(k) {
     var S = spGet(), lv = Math.floor(spXP() / SP_STEP); if (k >= lv || S.got.indexOf(k) >= 0) return;
     var R = SP_REW[k]; S.got.push(k); LS.set("pp-season", JSON.stringify(S));
-    if (R[0] === "coin") LS.set("pp-coins", String(coins() + R[1])); else LS.set("pp-town-nextcash", String(Number(LS.get("pp-town-nextcash") || 0) + R[1]));
+    if (R[0] === "coin") LS.set("pp-town-coins", String(coins() + R[1])); else LS.set("pp-town-nextcash", String(Number(LS.get("pp-town-nextcash") || 0) + R[1]));
     toast("🎖️ 보상 받음 · " + (R[0] === "coin" ? "🪙 " + R[1] : "다음 판 시작 돈 +" + won(R[1]))); sfx("hotel"); spSheet();
   }
   // 👻 유령 대전: 오늘의 도전에서 어제의 나(없으면 오늘의 최고 기록)와 겨뤄요
