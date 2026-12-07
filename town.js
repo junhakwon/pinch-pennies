@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v224"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v225"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -678,11 +678,11 @@
   function formAlliance(first) {
     var live = devilsAlive();
     if (live.length < 2) { G.ally = null; return; }
-    var lead = live.slice().sort(function (a, b) { return devWorth(b) - devWorth(a); })[0];
+    var lead = live.filter(function (x) { return x.mm; })[0] || live.slice().sort(function (a, b) { return devWorth(b) - devWorth(a); })[0];   // 🐐 회장님이 있으면 언제나 회장님이 대장
     G.ally = { leader: pi(lead) };
     var others = live.filter(function (x) { return x !== lead; }).map(function (x) { return x.e + " " + x.n; }).join(", ");
     log("👿", (first ? "악마 연합 결성! " : "새 대장 선출! ") + others + " → 👑 " + nm(lead) + "에게 몰아줘요");
-    setTimeout(function () { sayText(lead, first ? "👿 악마 연합 결성! 인간을 막아라" : "👑 내가 새 대장이다"); }, 700);
+    setTimeout(function () { sayText(lead, lead.mm ? "질서 있게 가세. 시장은 혼란을 벌하지." : first ? "👿 악마 연합 결성! 인간을 막아라" : "👑 내가 새 대장이다"); }, 700);
     toast("👿 악마 연합 " + (first ? "결성" : "재편") + " · 대장은 " + nm(lead));
   }
   function allyLeader() { var a = G.ally; return a && G.pl[a.leader] && !G.pl[a.leader].out ? G.pl[a.leader] : null; }
@@ -712,7 +712,7 @@
     if (ev.kind === "good" || skill() < 0.6) return;
     var n = 0; ev.groups.forEach(function (g) { groupTiles(g).forEach(function (x) { if (G.own[x] && G.own[x].by === 0) n += G.own[x].lv ? 3 : 1; }); });
     if (!n) return;
-    var gain = 4000 * n; devilsAlive().forEach(function (D) { D.cash += gain; });
+    var gain = 4000 * n; devilsAlive().forEach(function (D) { if (!D.mm) D.cash += gain; });   // 🐐 회장님은 남의 재난에 베팅하지 않아요
     log("📉", "악마들이 내 땅 동네에 공매도를 걸어 두었어요 · 재해로 악마마다 +" + won(gain));
   }
   // 매 라운드: 복구 중인 지역 땅 주인은 수리비를 내고, 새 천재지변이 터질 수 있어요
@@ -1140,7 +1140,7 @@
       if (L.t !== k || P.cash < L.a + fl + 20000) return true;
       P.cash -= L.a; G.pl[L.f].cash += L.a; log("🤝", nm(P) + "이 " + G.pl[L.f].n + "에게 빌린 " + won(L.a) + "을 갚았어요"); return false;
     });
-    if (P.cash >= fl) return;
+    if (P.cash >= fl || P.mm) return;   // 🐐 회장님은 남에게 빌리지 않아요 (빌려줄 뿐)
     var need = Math.round((fl - P.cash) / 1000) * 1000;
     var Lr = devilsAlive().filter(function (x) { return x !== P && x.cash >= fl + need + 30000; }).sort(function (a, b) { return b.cash - a.cash; })[0];
     if (Lr && need > 0) {
@@ -1266,7 +1266,8 @@
     var gain = groupTiles(t.g).filter(function (x) { return G.own[x] && G.own[x].by === pi(P); }).length;
     var nw = disOn(t.g), f = (0.65 + Math.random() * 0.6) * (gain ? 1.35 : 1) * (nw ? (nw.kind === "good" ? 1.3 : 0.7) : 1) * ((d && d.auc) || 1) * (1 + 0.2 * skill() + (gain ? 0.25 * skill() : 0));
     var hk = hawk(), hd = hoarding(), sk = skill(), meBid = !me().out && auction._seller !== me();
-    var wy = (P.wary || 0) * (meBid ? 1 - 0.7 * hk : 1);   // 😰 비싸게 산 기억: 단계마다 12% 낮게 · 사냥꾼이 노리는 경매에선 겁을 덜 내요
+    if (P.mm) f = (gain ? 1.25 : 1) * (nw ? (nw.kind === "good" ? 1.2 : 0.75) : 1);   // 🐐 감정 없이 계산된 값만 불러요
+    var wy = P.mm ? 0 : (P.wary || 0) * (meBid ? 1 - 0.7 * hk : 1);   // 😰 비싸게 산 기억: 단계마다 12% 낮게 · 사냥꾼이 노리는 경매에선 겁을 덜 내요
     if (sk >= 0.6 && blocksMe(i) && P !== me()) f *= 1.5;   // 🧲 내 독점을 막는 칸은 비싸게라도
     if (meBid && sk >= 0.6) {
       // 🛡️ 헐값 낙찰 막기: 사람이 노리는 경매면 땅값 근처 아래로는 안 적어요 · 현금을 쌓아 둔 사람이면 더 높게
@@ -1300,7 +1301,7 @@
       if (dv.length) {
         dv = dv.filter(function (P) { return !aucCapped(P); });
       var lead = dv[0] || { cash: 0 }, fairV = t.p * (1 + lv * HOTEL_COST), target = Math.round(fairV * (0.85 + 0.25 * hk0 + 0.1 * hd0) * skill() / 1000) * 1000;
-        var give = dv.slice(1).map(function (P) { return { P: P, g: Math.max(0, Math.round((P.cash - 30000 - AUC_FEE) * 0.6 / 1000) * 1000) }; }).filter(function (x) { return x.g > 0; });
+        var give = lead.mm ? [] : dv.slice(1).map(function (P) { return { P: P, g: Math.max(0, Math.round((P.cash - 30000 - AUC_FEE) * 0.6 / 1000) * 1000) }; }).filter(function (x) { return x.g > 0; });
         var room = lead.cash - 15000 - AUC_FEE + give.reduce(function (a, x) { return a + x.g; }, 0);
         var cur = bids.filter(function (b) { return b.P === lead; })[0];
         if (dv.length && target >= 1000 && room >= target && (!cur || cur.v < target)) {
@@ -1316,9 +1317,9 @@
     var talk = "", bluffP = null;
     if (meIn && skill() >= 0.6 && bids.length) {
       var hiB = bids.slice().sort(function (a, b) { return b.v - a.v; })[0], dvs = ps.filter(function (P) { return P !== me(); });
-      var say1 = function (P, line) { talk = P.e + " " + P.n + ": “" + line + "”"; sayText(P, line); };
+      var say1 = function (P, line) { if (P.mm) line = mmVoice(line); talk = P.e + " " + P.n + ": “" + line + "”"; sayText(P, line); };
       if (hawk() > 0.3 && Math.random() < 0.6) say1(dvs[Math.floor(Math.random() * dvs.length)] || hiB.P, ["또 헐값 노리지? 이번엔 안 돼 😈", "돈 아껴 둔 거 다 알아 ㅋㅋ", "경매만 기다렸지? 우리도 기다렸어", "연승 행진은 오늘 끝이야"][Math.floor(Math.random() * 4)]);
-      else if (hiB.v >= fairA * 0.9 && Math.random() < 0.6 && (bluffP = hiB.P)) say1(hiB.P, ["이 땅 별로 관심 없어~", "난 패스할까 봐", "이 동네는 별로더라"][Math.floor(Math.random() * 3)]);
+      else if (hiB.v >= fairA * 0.9 && Math.random() < 0.6 && !hiB.P.mm && (bluffP = hiB.P)) say1(hiB.P, ["이 땅 별로 관심 없어~", "난 패스할까 봐", "이 동네는 별로더라"][Math.floor(Math.random() * 3)]);
     }
     // 👀 악마 표정: 봉투 금액이 은근히 드러나요 (블러핑한 악마는 반대로 · 실력 있는 악마는 가끔 포커페이스)
     var faces = ps.filter(function (P) { return P !== me(); }).map(function (P) {
@@ -1880,14 +1881,27 @@
   }
   // 💬 악마 말풍선: 악마 색 테두리의 하얀 말풍선에 또렷한 글씨로 보여줘요
   var SAY_AT = 0;
+  // 🐐 마스터마인드의 품격: 반말·ㅋㅋ 없이, 상황에 맞는 격언으로만 말해요
+  var MM_VOICE = {
+    acq: ["나는 싸게 사지 않네. 옳게 살 뿐이지.", "가격은 지불하는 것이고, 가치는 얻는 것일세.", "기회는 준비된 현금을 좋아하지.", "서두른 쪽이 값을 치르는 법이네."],
+    mono: ["한 동네를 온전히 갖는 것, 그게 복리의 시작일세.", "자네의 독점은 여기까지일세. 실례하겠네.", "체스에서도 마지막 한 칸이 가장 비싸지."],
+    taunt: ["자네의 수는 이미 읽었네.", "기다리는 법은 나도 알지. 다만 더 오래 기다릴 뿐.", "헐값을 노리는 자는 결국 헐값이 되지.", "연승은 실력일까, 운일까. 오늘 확인해 보세."],
+    ally: ["동료의 몫은 반드시 셈해 두게.", "질서 있게 가세. 시장은 혼란을 벌하지.", "좋은 거래였네. 기록해 두지."],
+    win: ["복리는 세계 8대 불가사의일세.", "예산 없는 소비는 없네.", "감정으로 사고팔면 시장이 자네를 가르치지.", "현금은 기회의 다른 이름일세."]
+  };
+  function mmVoice(text) {
+    var t = String(text || ""), k = /독점|마지막 한 칸|어림없/.test(t) ? "mono" : /헐값|경매|노리|다 알아|연승|기다렸|안 돼/.test(t) ? "taunt" : /산다|선매수|사 줄|득템|당첨|살게|내 거/.test(t) ? "acq" : /동료|연합|고마워|좋은 거래/.test(t) ? "ally" : "win";
+    var L = MM_VOICE[k]; return L[Math.floor(Math.random() * L.length)];
+  }
   function sayText(p, text) {
+    if (p && p.mm && !Object.keys(MM_VOICE).some(function (k) { return MM_VOICE[k].indexOf(text) >= 0; })) text = mmVoice(text);
     if (SIMPLE() && Date.now() - SAY_AT < 2500) return;   // 간단 모드: 말풍선은 2.5초에 하나만
     SAY_AT = Date.now();
     sfx("say");
     var box = document.getElementById("twsay");
     if (!box || !open) return;
     var col = p.c || "#1b2a44";
-    box.innerHTML = '<div class="sy talk" style="--pc:' + col + '"><span class="sy-e">' + p.e + "</span><div class=\"sy-bb\">" + (p.n ? '<i class="sy-n">' + esc(p.n) + "</i>" : "") + "<b>" + esc(text) + "</b></div></div>";
+    box.innerHTML = '<div class="sy talk' + (p.mm ? " mm" : "") + '" style="--pc:' + col + '"><span class="sy-e">' + p.e + "</span><div class=\"sy-bb\">" + (p.n ? '<i class="sy-n">' + esc(p.n) + "</i>" : "") + "<b>" + esc(text) + "</b></div></div>";
     var el = box.firstChild;
     setTimeout(function () { if (el.parentNode) el.remove(); }, reduced() ? 2400 : 2700);
   }
@@ -4416,6 +4430,7 @@
     setTimeout(function () { showQuote(); }, 500);
     try { gameStartTricks(); } catch (e) {}
     var MM0 = G.pl.filter(function (x) { return x.mm; })[0];
+    if (MM0) setTimeout(function () { sayText(MM0, "win"); log("🎩", MM0.n + ": “서두르지 말게. 복리는 기다리는 자의 편이지.”"); }, 2600);
     if (MM0) { log("🐐", "⚠️ 레어 등장! 돈관리계의 GOAT " + MM0.n + "이 이번 판에 나왔어요 · 복리 이자를 받고 빚을 지지 않아요"); setTimeout(function () { arcade("LEGEND!", "🐐 " + MM0.n + " 등장", "#d4a017"); sfx("hotel"); }, 2600); }
   }
 
@@ -4848,6 +4863,7 @@
     "#twfs .fs-top.mort-top{background:#3c5a8a;box-shadow:0 3px 0 #233a60}",
     ".pl .av{position:relative}.pl .av .tg{position:absolute;right:-5px;bottom:-4px;font-style:normal;font-size:11px;line-height:1;background:#fff;border-radius:50%;padding:1px;box-shadow:0 1px 3px rgba(0,0,0,.3)}",
     ".pl[data-town]{cursor:pointer}.pl.goat{background:linear-gradient(135deg,#fff7d6,#ffe08a)!important;box-shadow:0 0 0 2px #d4a017,0 0 14px rgba(212,160,23,.55)!important}",
+    ".sy.mm .sy-bb{background:linear-gradient(135deg,#1f1a10,#3a2c0c)!important;border-color:#d4a017!important;color:#ffe9a8!important;box-shadow:0 0 0 1px #d4a017,0 6px 18px rgba(212,160,23,.35)!important}.sy.mm .sy-bb b{font-family:'Nanum Myeongjo','AppleMyungjo',serif;font-weight:700;letter-spacing:.01em;color:#ffe9a8!important}.sy.mm .sy-n{background:#d4a017!important;color:#1f1a10!important;font-weight:800}.sy.mm .sy-n::before{content:'🎩 '}",
     ".prof{display:flex;align-items:center;gap:12px;margin:4px 0 8px}.prof-av{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:34px;background:var(--fill);box-shadow:0 0 0 3px var(--pc)}.prof b{display:block;font-size:20px}.prof small{font-size:13px;color:var(--text2)}",
     ".prof.goat .prof-av{box-shadow:0 0 0 3px #d4a017,0 0 18px rgba(212,160,23,.7)}.prof-d{font-size:14px;line-height:1.55;margin:0 0 8px;color:var(--text)}",
     ".prof-l{font-size:12.5px;line-height:1.7;background:var(--fill);border-radius:12px;padding:8px 12px;margin:4px 0}.prof-q{font-size:14px;font-weight:700;color:var(--text2);text-align:center;margin-top:10px}",
