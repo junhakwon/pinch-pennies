@@ -1552,6 +1552,25 @@ function withArchive(text) {
   return add.length ? text + "\n\n" + add.map(function (k) { return a[k]; }).join("\n\n") : text;
 }
 
+// ⚡ 빠른 기록: 앱에서 바로 적은 지출 (pp-quick) · 메모에 같은 날·같은 금액이 생기면 알아서 정리해요
+var QUICK_SYNCED = 0;
+function quickLoad() { try { var a = JSON.parse(LS.get("pp-quick") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function quickSave(a) { if (!BOOT.demo) LS.set("pp-quick", JSON.stringify(a)); }
+function quickLine(q) { return (q.cat || "기타").replace(/\//g, " ") + " / " + String(q.item || "").replace(/\//g, " ") + " / " + Math.round(q.amt) + "원 / " + (q.card || ""); }
+function withQuick(text) {
+  var Q = quickLoad(); if (!Q.length) return text;
+  var base = parseNote(text, CARD_LIST).entries, used = {};
+  var keep = Q.filter(function (q) {
+    for (var i = 0; i < base.length; i++) { var e = base[i]; if (!used[i] && e.key === q.k && e.amount === Math.round(q.amt)) { used[i] = 1; return false; } }
+    return true;
+  });
+  if (keep.length !== Q.length) { QUICK_SYNCED += Q.length - keep.length; quickSave(keep); }
+  if (!keep.length) return text;
+  var by = {}; keep.forEach(function (q) { (by[q.k] = by[q.k] || []).push(q); });
+  return text + "\n\n" + Object.keys(by).sort().map(function (k) { var p = keyParts(k); return p.y + "." + pad2(p.m) + "." + pad2(p.d) + "\n" + by[k].map(quickLine).join("\n"); }).join("\n\n");
+}
+function rebuildNote() { if (!NOTE_RAW || BOOT.demo) return; NOTE = withQuick(withArchive(NOTE_RAW)); reparse(); }
+
 function ingest(text) {
   archiveFrom(LS.get("pp-note") || ""); archiveFrom(text);
   LS.set("pp-note", text);
@@ -1777,7 +1796,7 @@ function annotateFixed(entries, set) {
 
 var NOTE_RAW = LS.get("pp-note"), NOTE = NOTE_RAW;
 if (!NOTE && /[?&]demo/.test(location.search)) { NOTE = demoNote(); BOOT.demo = true; }
-if (NOTE_RAW && !BOOT.demo) { archiveFrom(NOTE_RAW); NOTE = withArchive(NOTE_RAW); }
+if (NOTE_RAW && !BOOT.demo) { archiveFrom(NOTE_RAW); NOTE = withArchive(NOTE_RAW); NOTE = withQuick(NOTE); }
 var PARSED = NOTE ? parseNote(NOTE, CARD_LIST) : null;
 var NOTE_CFG = NOTE ? parseConfig(NOTE) : {};
 if (NOTE_CFG.fixed && !BOOT.demo) {
@@ -2723,6 +2742,8 @@ function viewHome() {
       lp.m + "월 " + lp.d + "일 이후 기록이 없어요</b><br>정말 계속 무지출이었다면 대단해요! 기록이 빠졌다면 " + (IS_AND ? "메모를 복사해서 다시 불러와" : "단축어로 한 번 동기화해") + " 주세요.</div></div>";
   }
 
+  var SEG = []; function mark(n) { SEG.push([n, h.length]); }
+  mark("budget");
   // 1. 예산이 있으면: 고정비를 뺀 남은 돈 / 없으면: 이번 달 쓴 돈
   if (s.budget) {
     var F = s.fixedSpend, V = s.variable, scale = Math.max(s.budget, F + V);
@@ -2767,8 +2788,9 @@ function viewHome() {
     h += "</div>";
   }
 
-  h += wrapCard();
-  h += ledgerCard();
+  mark("wrap"); h += wrapCard();
+  mark("ledger"); h += ledgerCard();
+  mark("fixed");
   // 1-2. 고정비 현황 (기본은 접힘: 한 줄 요약)
   if (s.fixed.length) {
     var fxOver = dkey(s.y, s.m, s.days) < TODAY;
@@ -2807,10 +2829,12 @@ function viewHome() {
     h += "</div>";
   }
 
+  mark("unk");
   // 1-3. 자동 기록인데 카테고리를 못 정한 내역
   var unk = s.entries.filter(function (e) { return e.auto && !e.catSet && e.cat === "기타" && e.fx < 0; });
   if (unk.length) h += '<button class="cta" data-cat="기타" style="margin:0 0 12px"><span>🏷️ 분류 확인 ' + unk.length + "건<br><small style=\"font-weight:500\">자동으로 기록됐는데 카테고리를 못 정했어요. 탭해서 골라 주세요</small></span>" + I.chev + "</button>";
 
+  mark("today");
   // 2. 오늘 + 최근 7일
   if (s.isCurrent) {
     var ic, t1, t2;
@@ -2834,6 +2858,7 @@ function viewHome() {
     h += "</div>";
   }
 
+  mark("cards");
   // 3. 결제수단 — 체크 vs 신용 (기본은 접힘: 막대 + 한 줄)
   var tot = Math.max(1, s.check + s.credit);
   if (s.count) {
@@ -2855,13 +2880,15 @@ function viewHome() {
     h += "</div>";
   }
 
-  h += cdChip();
+  mark("cdchip"); h += cdChip();
+  mark("recent");
   // 4. 최근 내역
   h += '<div class="card"><div class="title">최근 내역</div><div class="list">';
   var recent = s.entries.slice(0, 3);
   h += recent.length ? recent.map(function (e) { return entryRow(e, true); }).join("") : '<div class="empty" style="padding:16px">아직 0원. 이대로만 가요 😎</div>';
   h += "</div>" + (s.entries.length > 3 ? '<button class="more" data-tab="history">전체 ' + s.entries.length + "건 보기</button>" : "") + "</div>";
-  h += habitCard();
+  mark("habit"); h += habitCard();
+  try { if (typeof ppxHome === "function") return ppxHome(h, SEG, s); } catch (e) { console.error(e); }
   return h;
 }
 /* 좋은 습관 만들기: 추천 5개 중 고르면 매일 할 일 1개씩 */
@@ -2995,6 +3022,7 @@ function viewChallenge() {
     }
   }
 
+  try { if (typeof ppxChallenge === "function") h += ppxChallenge(); } catch (e) { console.error(e); }
   return h;
 }
 
@@ -3386,6 +3414,7 @@ function viewAnalysis() {
   h += "</div>";
 
   h += '<div class="card"><div class="title">요일별 평균<small>기록한 날 기준</small></div><div id="wd"></div></div>';
+  try { if (typeof ppxAnalysis === "function") h += ppxAnalysis(s); } catch (e) { console.error(e); }
   return h;
 }
 
@@ -3604,6 +3633,7 @@ function openSettings() {
       '<button class="rowbtn" data-sh="profile">👤 내 정보 (또래 비교) · ' + (SET.profile && SET.profile.by ? SET.profile.by + "년 " + SET.profile.bm + "월생" : "입력 전") + "</button>" +
       '<button class="rowbtn" data-sh="clip">📋 복사한 메모로 업데이트</button>' +
       (IS_AND ? '<button class="rowbtn" data-sh="help">📝 갤럭시에서 기록하는 방법</button>' : '<button class="rowbtn" data-sh="help">⚡️ 단축어로 자동 연결하기</button>') +
+      (typeof ppxSettingsRows === "function" ? ppxSettingsRows() : "") +
       (Object.keys(HIDDEN).length ? '<button class="rowbtn" data-sh="unhide">↩️ 앱에서 지운 내역 다시 보기 (' + Object.keys(HIDDEN).reduce(function (a, k) { return a + HIDDEN[k].h; }, 0) + "개)</button>" : "") +
       '<button class="rowbtn danger" data-sh="clear">이 기기에서 데이터 지우기</button></div>' +
       '<div class="hint">지출 내역은 이 기기 브라우저에만 저장돼요. 서버로 보내지 않아요.</div></div>' + '<div class="hint" style="text-align:center;margin-top:18px">Pinch Pennies · 앱 버전 ' + (window.PP_VER || "") + '</div>';
@@ -3942,7 +3972,9 @@ function viewWish() {
     var st2 = w.status === "bought" ? ["done", "샀어요"] : w.status === "gaveup" ? ["done", "놓아줬어요"] : s.ok ? ["ok", "다 익었어요"] : ["", "D-" + s.left];
     return '<button class="wp" data-w="' + w.id + '">' + wishAv(w, 78) + '<div class="wn">' + esc(w.name) + '</div><div class="wpr">' + won(w.price || 0) + '</div><div class="ws ' + st2[0] + '">' + st2[1] + "</div></button>";
   }).join("") + "</div>";
-  h += "</div>" + wishTierCard();
+  h += "</div>";
+  try { if (typeof ppxWish === "function") h += ppxWish(); } catch (e) { console.error(e); }
+  h += wishTierCard();
   return h;
 }
 function wishTierCard() {
@@ -4445,5 +4477,6 @@ window.addEventListener("hashchange", function () { if (/[#&][dt]=/.test(locatio
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
 </script>
 <script src="town.js"></script>
+<script src="plus.js"></script>
 </body>
 </html>

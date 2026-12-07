@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v208"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v209"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -4954,7 +4954,7 @@
   function wdState() { try { return JSON.parse(LS.get("pp-wander") || "{}") || {}; } catch (e) { return {}; } }
   function wdSave(o) { try { LS.set("pp-wander", JSON.stringify(o)); } catch (e) {} }
   function wdBusy() { var c = document.body.classList; return c.contains("town-open") || c.contains("sheet-open") || document.hidden || !document.getElementById("app"); }
-  function wdSchedule(ms) { clearTimeout(WD.t); WD.t = setTimeout(wdSpawn, ms); }
+  function wdSchedule(ms) { if (window.PP_RISKY) ms = Math.round(ms * 0.5); clearTimeout(WD.t); WD.t = setTimeout(wdSpawn, ms); }
   // 최근 티끌 타운 판의 악마를 데려와요. 판이 없으면 티끌 타운 악마 이름 중에서.
   function wdWho() {
     var g = null; try { g = load(); } catch (e) { g = null; }
