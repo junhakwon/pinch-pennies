@@ -1,14 +1,14 @@
 // 티끌 타운 — Pinch Pennies 미니게임 (부동산 보드게임)
 // 길거리마다 땅을 사고 → 같은 색 지역을 모두 모으면 호텔을 세워서, 악마들을 모두 파산시키면 이겨요.
 //  · 플레이어: 나 🐷 + 악마 AI 2명 또는 3명 (판마다 3인전 / 4인전 선택)
-//  · 내 자금   = 시작 20만 + 실제로 아낀 돈 (위시에서 놓아준 물건 + 카드 미션으로 모은 돈)
-//  · 악마 자금 = 시작 20만 + 내가 실제로 쓴 생활비의 10% (살아 있는 악마끼리 나눠 가짐)
+//  · 내 자금   = 시작 25만 + 실제로 아낀 돈 (위시에서 놓아준 물건 + 카드 미션으로 모은 돈)
+//  · 악마 자금 = 시작 25만 + 내가 실제로 쓴 생활비의 10% (살아 있는 악마끼리 나눠 가짐)
 //  · 주사위   = 무제한 (주사위 벌기 개념은 v186에서 없어졌어요)
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v229"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
-  var KEY = "pp-town", VER = 4, START_CASH = 200000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
+  var APP_VER = "v230"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
   // 땅값 = 아파트 평당 시세(만 원)의 1/1000 (예: 평당 1억 4천 → 14만 원). 2024~2025년 보도 기준 대략값이에요.
@@ -346,14 +346,14 @@
   // 🪜 난이도 단계: 이기면 오르고 지면 조금 내려가요 (점수 = 승 − 패×0.5)
   // v221 난이도 상향: 새싹부터 악마가 영리하고, 단계가 빨리 오르고, 악마 땅 이용료·시작 자금·땅·연합이 앞당겨졌어요
   var TIERS = [
-    { n: "🌱 새싹", r: 0, d: "악마 실력 55% · 악마 땅 이용료 +5% · 악마 자금 +10% · 악마마다 땅 1곳" },
-    { n: "🐣 견습", r: 1, d: "악마 실력 70% · 이용료 +10% · 악마 자금 +15% · 땅 1곳 · 🐐 20%" },
-    { n: "🔨 숙련", r: 3, d: "악마 실력 85% · 이용료 +15% · 악마 자금 +20% · 땅 1곳 · 🐐 35%" },
-    { n: "⚔️ 고수", r: 5, d: "악마 실력 100% · 이용료 +20% · 악마 자금 +25% · 땅 1곳 · 🐐 50%" },
-    { n: "👑 달인", r: 8, d: "이용료 +25% · 악마 자금 +30% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
-    { n: "🐉 전설", r: 11, d: "이용료 +30% · 악마 자금 +35% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
-    { n: "🌋 신화", r: 15, d: "이용료 +35% · 악마 자금 +40% · 땅 3곳 · 처음부터 연합 · 🐐 반드시" },
-    { n: "🌌 초월", r: 20, d: "이용료 +40% · 악마 자금 +50% · 땅 3곳 · 처음부터 연합 · 🐐 반드시" }
+    { n: "🌱 새싹", r: 0, d: "악마 실력 55% · 악마 땅 이용료 +5% · 악마마다 땅 1곳" },
+    { n: "🐣 견습", r: 1, d: "악마 실력 70% · 이용료 +10% · 땅 1곳 · 🐐 20%" },
+    { n: "🔨 숙련", r: 3, d: "악마 실력 85% · 이용료 +15% · 땅 1곳 · 🐐 35%" },
+    { n: "⚔️ 고수", r: 5, d: "악마 실력 100% · 이용료 +20% · 땅 1곳 · 🐐 50%" },
+    { n: "👑 달인", r: 8, d: "이용료 +25% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
+    { n: "🐉 전설", r: 11, d: "이용료 +30% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
+    { n: "🌋 신화", r: 15, d: "이용료 +35% · 땅 3곳 · 처음부터 연합 · 🐐 반드시" },
+    { n: "🌌 초월", r: 20, d: "이용료 +40% · 땅 3곳 · 처음부터 연합 · 🐐 반드시" }
   ];
   var DEVIL_CASH = [1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5], DEVIL_RENT = [1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4];
   function ratingOf(o) { return Math.max(0, (o && o.wins || 0) - 0.5 * (o && o.losses || 0)); }
@@ -366,7 +366,7 @@
   function lvTitle() { return G && G.lvT ? G.lvT : ""; }
   var DEVIL_FACES = ["👹", "😈", "👺", "👿", "👻", "🤡", "👽", "🧛", "🧟", "🦹", "🐍", "🦂", "🦇", "💀", "🦖", "🐊"];
   function fresh(prev, devils, mode) {
-    var wins = prev ? prev.wins || 0 : 0, tier = tierOf(prev), nd = devils || (prev && prev.nd) || 2, md = mode || (prev && prev.mode) || "normal", sc = START_CASH;   // 보통·빠른 판 모두 20만 원
+    var wins = prev ? prev.wins || 0 : 0, tier = tierOf(prev), nd = devils || (prev && prev.nd) || 2, md = mode || (prev && prev.mode) || "normal", sc = START_CASH;   // ⚖️ 모두 25만 원 동일 출발 (지난 판 승자만 +3만)
     var tok = (prev && prev.tok) || "🐷";
     var pl = [{ id: "me", n: "나", e: tok, c: ME_COLOR, cash: sc, pos: 0, jail: 0, out: false }];
     var lvT = LV_TITLES[Math.floor(Math.random() * LV_TITLES.length)];
@@ -376,7 +376,7 @@
     if (Math.random() < mmP) picks[picks.length - 1] = DEVILS.filter(function (d) { return d.id === "mm"; })[0];
     picks.forEach(function (d, k) {
       var n = d.rare ? d.n : devilName(d.id, usedN); usedN.push(n);
-      pl.push({ id: d.id, n: n, e: d.e || face[k], c: d.c, cash: Math.round(sc * DEVIL_CASH[Math.min(7, tier)] * (GRADE_CASH[d.grade] || 1) / 1000) * 1000, pos: 0, jail: 0, out: false, mm: d.rare ? 1 : 0 });
+      pl.push({ id: d.id, n: n, e: d.e || face[k], c: d.c, cash: sc, pos: 0, jail: 0, out: false, mm: d.rare ? 1 : 0 });
     });
     return {
       gid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tx: [], txk: {}, skill: skillFor(wins, prev ? prev.losses || 0 : 0), tier: tier,
@@ -3311,8 +3311,8 @@
     if (!W || W.wk !== weekKey()) { W = { wk: weekKey(), base: realSaved() }; LS.set("pp-town-wsave", JSON.stringify(W)); }
     var sv = Math.max(0, realSaved() - W.base); if (sv < 10000) return;
     var M = me(), msg;
-    if (sv >= 100000) { G.strat = "atk"; M.cash += 50000; msg = "⚔️ 공격 카드 + 시작 돈 5만"; }
-    else if (sv >= 50000) { G.strat = "def"; M.cash += 30000; msg = "🛡️ 방어 카드 + 시작 돈 3만"; }
+    if (sv >= 100000) { G.strat = "atk"; coinAdd(50); msg = "⚔️ 공격 카드 + 🪙 50"; }
+    else if (sv >= 50000) { G.strat = "def"; coinAdd(30); msg = "🛡️ 방어 카드 + 🪙 30"; }
     else { G.strat = "def"; msg = "🛡️ 방어 카드"; }
     setTimeout(function () { log("💸", "이번 주 진짜로 " + won(sv) + " 아낀 보너스 · " + msg); toast("💸 이번 주 진짜 저축 " + short(sv) + "원 → " + msg); }, 2000);
   }
@@ -3952,14 +3952,14 @@
       "<li>이용료: 땅 = 땅값의 15% (같은 색 독점이면 1.2배) · <b>🏨 호텔 = 땅값의 1.2배</b> (압구정 호텔은 16만 8천 원!)</li>" +
       "<li><b>🧠 악마 실력</b> 내가 이길수록 0%에서 100%까지 올라가요. 돈은 똑같고, 땅·호텔·경매·연합 판단만 날카로워져요</li>" +
       "<li><b>🧾 유지비</b> 호텔 한 채마다 라운드마다 " + won(MAINT_FEE) + " (빈 땅은 0원) · 악마도 똑같이 내요</li>" +
-      "<li><b>🐷 내 자금</b>은 시작 20만 + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션). <b>악마 자금</b>은 시작 20만 + <b>내가 실제로 쓴 생활비의 10%</b>를 나눠 가져요.</li>" +
+      "<li><b>🐷 내 자금</b>은 시작 25만(모두 같은 돈 · 지난 판 승자만 +3만) + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션). <b>악마 자금</b>은 시작 20만 + <b>내가 실제로 쓴 생활비의 10%</b>를 나눠 가져요.</li>" +
       "<li><b>🏨 호텔</b>은 동네마다 모양이 달라요: 캡슐 · 한옥 스테이 · 부티크 · 레지던스 · 비즈니스 · 스터디 · 루프탑 · 펜트하우스</li>" +
       "<li><b>🎲 더블</b> 나오면 +1만 원에 한 번 더 굴려요. 두 번 연속 더블이면 과속 소비로 🛒 감옥행!</li>" +
       "<li><b>🛒 감옥</b> 최대 두 턴. 더블이 나오면 탈출, 두 번째 턴이 지나면 무료 석방 (둘 다 다음 턴부터 이동). 보석금 " + won(JAIL_FEE) + "을 내면 바로 나가요 (저금통으로)</li>" +
       "<li><b>😰 조심</b> 경매에서 땅값보다 비싸게 산 악마는 그 판 내내 돈을 덜 써요</li>" +
       "<li><b>🎲 주사위</b>: 개수 제한 없이 언제든 굴려요. 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
       "<li>😈 악마는 판마다 성격 8가지 중에서 뽑히고 이름도 새로 지어져요(리볼빙신, 마통백작, 커피흡혈귀님…). 🛍️ 충동구매형은 웬만하면 사고, 💳 빚부터 쓰는 형은 돈이 없어도 사고, 🛵 티끌 새는 형은 핫플을 노리고 침착해요. 💎 허세형은 비싼 땅만 사고 호텔부터 짓고, 📈 FOMO형은 호재에 올인하고 피해 나면 던져요. 🎰 욜로형은 반은 그냥 지르고, 📺 구독 중독형은 매 턴 구독료가 새고, 🧾 가성비 착각형은 싼 땅만 줍줍해요.</li>" +
-      "<li>🐐 <b>레어 악마 마스터마인드 회장</b>: 가끔(약 8%) 돈관리계의 GOAT가 나타나요. 시작 자금이 1.5배이고, 매 턴 복리 이자를 받고, 빚을 지지 않고, 독점이 보이면 과감하게 사요. 파산시키면 업적 🐐 GOAT 격파!</li>" +
+      "<li>🐐 <b>레어 악마 마스터마인드 회장</b>: 가끔(약 8%) 돈관리계의 GOAT가 나타나요. 매 턴 복리 이자를 받고, 빚을 지지 않고, 독점이 보이면 과감하게 사요. 파산시키면 업적 🐐 GOAT 격파!</li>" +
       "<li>🧠 <b>판매 심리</b>: 피해 지역·현금 바닥이면 팔고 싶어하고, 호재·독점·대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
       "<li>🔨 <b>경매 (비공개 봉투 입찰)</b>: 빈 땅에 서서 안 사면 경매가 열려요. 봉투를 내려면 참가비 3,000원(돌려받지 못하고 🐷 티끌 저금통으로)을 내요. 모두 봉투에 금액을 한 번만 적어 내고, 남이 얼마를 냈는지는 끝까지 몰라요. 마감 뒤 봉투를 작은 금액부터 한 장씩 열고, 가장 높게 쓴 사람이 자기 금액을 내고 가져가요. 내 땅도 🔨 버튼으로 경매에 붙일 수 있어요.</li>" +
       "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. <b>한 판에 딱 한 번</b>만 빌릴 수 있어서 돌려막기는 안 돼요. 만기에 못 갚으면 <b>내 땅과 호텔을 전부</b> 반값에 강제 매각하고 연체료 30%까지 떼어 가요. 그래도 모자라면 파산!</li>" +
@@ -4563,13 +4563,18 @@
     G.needOrder = true;
     applyRival();
     try { leagueReward(); saveBonus(); rivalMemory(); } catch (e) {}
-    var nc = Number(LS.get("pp-town-nextcash") || 0); if (nc) { me().cash += nc; LS.set("pp-town-nextcash", "0"); setTimeout(function () { log("🎡", "룰렛 상품 · 시작 돈 +" + won(nc)); toast("🎡 룰렛 상품 · 시작 돈 +" + won(nc)); }, 800); }
+    // ⚖️ 동일 출발: 모두 25만 원, 지난 판 승자만 +3만 원 · 예전 '시작 돈' 보상은 티끌 코인으로 바꿔 드려요
+    var nc = Number(LS.get("pp-town-nextcash") || 0); if (nc) { LS.set("pp-town-nextcash", "0"); coinAdd(Math.round(nc / 1000)); setTimeout(function () { log("🪙", "시작 돈 보상 " + won(nc) + "은 동일 출발 규칙이라 티끌 코인 " + Math.round(nc / 1000) + "개로 바꿨어요"); }, 2000); }
+    G.pl.forEach(function (P) { P.cash = START_CASH; });
+    var lastG = hallGet()[0], champ = null;
+    if (lastG && lastG.w) champ = me(); else champ = G.pl.filter(function (P, k) { return k > 0 && P.rival; })[0] || null;
+    if (champ) { champ.cash += 30000; G.champ = pi(champ); }
     G.mis = MISSIONS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3).map(function (m) { return { id: m.id }; });
     var lst = Number(LS.get("pp-town-lstreak") || 0);
     if (lst >= 2) { G.buff = { left: 5 }; setTimeout(function () { log("🍀", lst + "연패 위로 버프 · 처음 5라운드 동안 내가 내는 이용료 25% 할인"); toast("🍀 " + lst + "연패 위로 버프 · 처음 5라운드 이용료 −25%"); draw(); }, 1200); }
     log("🎲", (G.mode === "quick" ? "⚡ 빠른 판 · " : "") + (nd + 1) + "인전 시작! " + G.pl.slice(1).map(function (d) { return d.e + " " + d.n; }).join(", ") + "을 모두 파산시켜 봐요");
     log("🏷️", "이번 판 악마 등급 · Lv." + devilLevel() + " 「" + G.lvT + "」");
-    log("⚖️", "모두 같은 돈 " + won(G.pl[0].cash) + "으로 시작해요 · 악마도 숨은 보너스 없음");
+    log("⚖️", "모두 같은 돈 " + won(START_CASH) + "으로 시작해요" + (G.champ != null ? " · 🏆 지난 판 승자 " + nm(G.pl[G.champ]) + "만 +3만 원 (" + won(START_CASH + 30000) + ")" : "") + " · 숨은 보너스 없음");
     log("🪜", "난이도 " + TIERS[G.tier || 0].n + " · " + TIERS[G.tier || 0].d + (G.tier < TIERS.length - 1 ? " · 다음 단계까지 승 " + Math.max(1, Math.ceil(TIERS[(G.tier || 0) + 1].r - ratingOf(G))) + "번" : ""));
     log("🧠", "악마 실력 " + Math.round(skill() * 100) + "% · 이기면 오르고 지면 조금 내려가요 (돈 보너스 없이 판단만)");
     var ev = todayEvent(); G.newsDay = TODAY; log("📰", "오늘의 동네 소식 · " + ev.n + " (" + ev.d + ")");
