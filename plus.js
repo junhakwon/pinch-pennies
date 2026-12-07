@@ -39,8 +39,7 @@
     var Q = quickLoad();
     return '<div class="card px-quick"><div class="px-h"><b>⚡ 빠른 기록</b><span class="px-seg"><button class="' + (!PXQ.day ? "on" : "") + '" data-px="qday" data-v="0">오늘</button><button class="' + (PXQ.day ? "on" : "") + '" data-px="qday" data-v="1">어제</button></span></div>' +
       '<div class="px-qrow"><input id="pxAmt" inputmode="numeric" autocomplete="off" placeholder="얼마 썼어요?" aria-label="금액"><span class="px-won">원</span><button class="px-cam" data-px="qcam" aria-label="영수증 사진으로 읽기">📷</button></div>' +
-      '<div class="px-chips" id="pxCats">' + (cats.indexOf(PXQ.cat) < 0 ? [PXQ.cat].concat(cats.slice(0, 5)) : cats).map(function (c) { return '<button class="' + (c === PXQ.cat ? "on" : "") + '" data-px="qcat" data-v="' + esc(c) + '">' + icon(c) + " " + esc(c) + "</button>"; }).join("") +
-      "</div>" + '<div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PXQ.cat, function (k) { return 'data-px="qcat" data-v="' + esc(k) + '"'; }, -1) + "</div>" +
+      '<div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PXQ.cat, function (k) { return 'data-px="qcat" data-v="' + esc(k) + '"'; }, -1) + "</div>" +
       '<input id="pxItem" class="px-in" autocomplete="off" placeholder="내용 (선택) · 예: 아메리카노" aria-label="내용">' +
       (cards.length ? '<div class="px-chips sm" id="pxCards">' + cards.map(function (k) { var c = cardOf(k, CARDS); return '<button class="' + (k === PXQ.card ? "on" : "") + '" data-px="qcard" data-v="' + esc(k) + '">💳 ' + esc(c.label) + "</button>"; }).join("") + "</div>" : "") +
       '<button class="px-primary" data-px="qadd">기록하기</button>' +
