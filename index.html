@@ -7,7 +7,7 @@
 <meta name="description" content="메모에 적은 지출로 보는 무지출 챌린지 · 개인 지출 관리">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f4f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17171c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0f0f13" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1360,6 +1360,142 @@ nav#tabs button{position:relative;z-index:1}
 nav#tabs button.on.pop svg{animation:tabpop .5s cubic-bezier(.34,1.6,.5,1)}
 @keyframes tabpop{0%{transform:scale(.8) translateY(2px)}60%{transform:scale(1.12) translateY(-2px)}100%{transform:none}}
 @media (prefers-reduced-motion: reduce){.pg.tabin,.pg.tabin>*{animation:none!important}.tabpill.mv{transition:none}nav#tabs button.on.pop svg{animation:none}}
+
+/* ═════════ 💧 Liquid Glass 레이어 (v282) ═════════
+   소재 위계: 콘텐츠(단단한 카드) < 내비게이션(유리) < 떠 있는 컨트롤(유리·틴트) < 시트·토스트(높은 유리)
+   돈 숫자가 있는 카드는 유리로 만들지 않아요. 유리는 이동·조작·잠깐 뜨는 것에만. */
+:root{
+  --lg-blur:22px;--lg-sat:185%;
+  --lg-bg:rgba(255,255,255,.64);--lg-bg-hi:rgba(255,255,255,.80);--lg-bg-solid:rgba(250,250,252,.97);
+  --lg-rim:rgba(255,255,255,.95);--lg-rim-lo:rgba(255,255,255,.28);--lg-stroke:rgba(16,24,40,.07);
+  --lg-shadow:0 .5px 1px rgba(16,24,40,.06),0 6px 16px -4px rgba(16,24,40,.10),0 20px 44px -14px rgba(16,24,40,.18);
+  --lg-shadow-hi:0 1px 2px rgba(16,24,40,.08),0 18px 50px -10px rgba(16,24,40,.25);
+  --lg-gloss:radial-gradient(120% 90% at 50% -40%,rgba(255,255,255,.55),rgba(255,255,255,0) 62%);
+  --lg-tint:color-mix(in srgb,var(--accent) 13%,rgba(255,255,255,.55));
+  --surface-shadow:0 .5px 0 rgba(16,24,40,.03),0 1px 3px rgba(16,24,40,.04),0 10px 28px -14px rgba(16,24,40,.10);
+  --ease-spring:cubic-bezier(.34,1.32,.5,1);--ease-out:cubic-bezier(.2,.8,.2,1);--ease-sheet:cubic-bezier(.32,.72,0,1);
+  --r-card:26px;--r-ctl:16px;--bg2:var(--fill);--blue:var(--accent);
+  --nav-b:calc(max(env(safe-area-inset-bottom),18px) - 4px);
+  --sheet-dim:rgba(15,20,30,.26)}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0f0f13;--card:#1c1c22;--fill:#2a2a31;--press:#34343c;--line:#26262d;--line2:#33333b;
+  --lg-bg:rgba(44,44,52,.56);--lg-bg-hi:rgba(52,52,60,.74);--lg-bg-solid:rgba(30,30,36,.97);
+  --lg-rim:rgba(255,255,255,.30);--lg-rim-lo:rgba(255,255,255,.06);--lg-stroke:rgba(255,255,255,.08);
+  --lg-shadow:0 .5px 1px rgba(0,0,0,.4),0 8px 20px -6px rgba(0,0,0,.5),0 24px 50px -16px rgba(0,0,0,.6);
+  --lg-shadow-hi:0 1px 2px rgba(0,0,0,.5),0 20px 60px -12px rgba(0,0,0,.7);
+  --lg-gloss:radial-gradient(120% 90% at 50% -40%,rgba(255,255,255,.14),rgba(255,255,255,0) 62%);
+  --lg-tint:color-mix(in srgb,var(--accent) 26%,rgba(255,255,255,.08));
+  --surface-shadow:inset 0 .5px 0 rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.3);
+  --sheet-dim:rgba(0,0,0,.5);--toast:rgba(44,44,52,.82)}}
+
+/* 1 · 배경: 납작한 회색 대신 아주 옅은 주변광 */
+html{background:var(--bg)}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:-20vh -10vw;z-index:-1;pointer-events:none;
+  background:radial-gradient(55% 38% at 8% 2%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 72%),
+    radial-gradient(45% 32% at 100% 22%,rgba(255,170,90,.07),transparent 72%),
+    radial-gradient(70% 45% at 50% 108%,rgba(40,190,170,.06),transparent 72%)}
+@media (prefers-color-scheme: dark){body::before{opacity:.9}}
+
+/* 2 · 콘텐츠 카드: 단단한 표면 + 머리카락 선 + 겹 그림자 */
+.card{border-radius:var(--r-card);box-shadow:var(--surface-shadow),inset 0 0 0 .5px var(--lg-stroke);margin-bottom:14px}
+
+/* 3 · 유리 재료 공통 (재사용 클래스) */
+.glass,nav#tabs,.top .iconbtn,.top .mbtn,#toast{
+  background:var(--lg-bg-solid)}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .glass,nav#tabs,.top .iconbtn,.top .mbtn{background-color:var(--lg-bg);-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat));backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat))}
+  #toast{-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}}
+.glass,nav#tabs,.top .iconbtn,.top .mbtn{background-image:var(--lg-gloss);
+  box-shadow:var(--lg-shadow),inset 0 0 0 .5px var(--lg-stroke),inset 0 1px 0 var(--lg-rim),inset 0 -1px 0 var(--lg-rim-lo)}
+
+/* 4 · 떠 있는 탭바 캡슐 */
+nav#tabs{left:12px;right:12px;bottom:var(--nav-b);max-width:430px;margin:0 auto;border:0;border-radius:32px;padding:6px;
+  justify-content:space-between;transition:scale .45s var(--ease-spring),translate .45s var(--ease-spring);transform-origin:50% 100%}
+nav#tabs::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;
+  background:linear-gradient(170deg,var(--lg-rim),var(--lg-rim-lo) 35%,transparent 55%,var(--lg-rim-lo) 85%,var(--lg-rim));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.9}
+nav#tabs button{flex:1;max-width:none;min-height:52px;padding:6px 0 5px;gap:3px;font-size:10.5px;font-weight:600;letter-spacing:-.1px;color:var(--text2);border-radius:26px}
+nav#tabs button svg{width:24px;height:24px}
+nav#tabs button.on{color:var(--accent);font-weight:700}
+nav#tabs button:active{transform:none}
+.tabpill{top:6px;height:calc(100% - 12px);border-radius:26px;background:var(--lg-tint);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 .5px color-mix(in srgb,var(--accent) 22%,transparent),0 2px 8px -2px color-mix(in srgb,var(--accent) 30%,transparent);
+  transition:scale .35s var(--ease-spring)}
+@media (prefers-color-scheme: dark){.tabpill{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 .5px color-mix(in srgb,var(--accent) 40%,transparent)}}
+.tabpill.mv{transition:transform .55s cubic-bezier(.34,1.28,.5,1),scale .35s var(--ease-spring)}
+nav#tabs:has(button:active) .tabpill{scale:1.06 1.1}
+body.navmin nav#tabs{scale:.93;translate:0 6px}
+@media (min-width:560px){nav#tabs{border:0;border-radius:32px}}
+
+/* 5 · 아래쪽 스크롤 가장자리: 탭바 뒤로 콘텐츠가 스르르 사라져요 */
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(96px + env(safe-area-inset-bottom));z-index:4;pointer-events:none;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 0%,transparent),color-mix(in srgb,var(--bg) 72%,transparent) 60%,var(--bg))}
+
+/* 6 · 위쪽 헤더: 막대 대신 스크롤 가장자리 효과 + 큰 제목이 줄어들어요 */
+.top{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+.top::before{content:"";position:absolute;inset:0 0 -22px;z-index:-1;pointer-events:none;opacity:0;transition:opacity .3s var(--ease-out);
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 88%,transparent) 30%,color-mix(in srgb,var(--bg) 0%,transparent));
+  -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+  -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+body.scrolled .top::before{opacity:1}
+.top h1{font-size:28px;font-weight:800;letter-spacing:-.9px;transform-origin:0 50%;transition:transform .42s var(--ease-spring)}
+body.scrolled .top h1{transform:scale(.78)}
+.top .iconbtn{width:40px;height:40px;border-radius:50%;color:var(--text-strong);margin-left:6px}
+.top .iconbtn+.iconbtn{margin-left:6px}
+.top .iconbtn svg{width:20px;height:20px}
+.top .mbtn{height:40px;padding:0 12px 0 16px;color:var(--text);margin-right:0}
+.top .iconbtn:active,.top .mbtn:active{transform:scale(.92)}
+
+/* 7 · 누름 반응: 빨리 눌리고, 놓으면 살짝 튕기며 돌아와요 */
+button,.it[data-id],.wp,.hb{transition:transform .45s var(--ease-spring),background-color .2s,box-shadow .25s,opacity .2s,filter .2s}
+button:not(:disabled):active,.it[data-id]:active{transform:scale(.97);transition-duration:.09s,.09s,.12s,.12s,.09s}
+button:disabled{cursor:default}
+
+/* 8 · 주요 버튼: 위쪽 빛 테두리 + 강조색 그림자 + 손가락 닿은 자리의 반사광 */
+.primary,.px-primary{background-color:var(--accent);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 55%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 .5px rgba(0,0,0,.06),0 8px 20px -10px color-mix(in srgb,var(--accent) 75%,transparent)}
+.primary.lit,.px-primary.lit{background-image:radial-gradient(circle at var(--lx,50%) var(--ly,50%),rgba(255,255,255,.34),rgba(255,255,255,0) 58%),linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 55%)}
+.primary:not(:disabled):active,.px-primary:not(:disabled):active{filter:brightness(.96);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 10px -6px color-mix(in srgb,var(--accent) 70%,transparent)}
+.primary:disabled,.px-primary:disabled{opacity:.42;box-shadow:none;background-image:none}
+.ghost,.px-ghost{box-shadow:inset 0 0 0 .5px var(--lg-stroke)}
+
+/* 9 · 입력칸: 초점이 오면 은은한 강조색 링 */
+.tin,input.tin,select.tin,textarea{transition:box-shadow .2s var(--ease-out),background-color .2s}
+.tin:focus,.tin:focus-visible,.px-pdamt input:focus,#pxAmt:focus{outline:none;background-color:var(--card);box-shadow:0 0 0 1.5px var(--accent),0 0 0 5px color-mix(in srgb,var(--accent) 16%,transparent)}
+:focus-visible{outline:2.5px solid color-mix(in srgb,var(--accent) 85%,transparent);outline-offset:3px;border-radius:12px}
+
+/* 10 · 시트: 가장자리에서 떨어져 떠 있는 높은 유리 */
+#sheet-bg{background:var(--sheet-dim)}
+#sheet{left:8px;right:8px;bottom:max(8px,calc(env(safe-area-inset-bottom) - 22px));max-width:520px;border-radius:34px;
+  background:var(--card);padding:10px 22px calc(18px + max(0px,env(safe-area-inset-bottom) - 22px));
+  box-shadow:var(--lg-shadow-hi),inset 0 0 0 .5px var(--lg-stroke),inset 0 1px 0 var(--lg-rim);max-height:calc(100dvh - 56px - env(safe-area-inset-top))}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  #sheet{background-color:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%)}}
+.grab{width:38px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--text) 18%,transparent);margin:0 auto 16px}
+@media (min-width:560px){#sheet{bottom:16px}}
+
+/* 11 · 토스트: 어두운 유리 캡슐 */
+#toast{background-color:var(--toast);background-image:var(--lg-gloss);color:#fff;border-radius:22px;padding:13px 20px;bottom:calc(var(--nav-b) + 76px);
+  box-shadow:0 12px 34px -8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 .5px rgba(255,255,255,.08);
+  transition:opacity .25s var(--ease-out),transform .5s var(--ease-spring)}
+#toast:not(.on){transform:translate(-50%,14px) scale(.94)}
+:root{--toast:rgba(32,36,44,.80)}
+
+/* 12 · 숫자: 금액 줄이 세로로 가지런히 */
+.big,.da,.kv b,.list .it,.px-pdpile b,.px-efinfo>b,.px-svsum,.mrow,.wpr{font-variant-numeric:tabular-nums}
+.big{letter-spacing:-1.2px}
+
+/* 13 · 세그먼트: 고른 칸이 살짝 떠올라요 */
+.seg2 button.sel{box-shadow:0 1px 2px rgba(16,24,40,.10),0 3px 8px -2px rgba(16,24,40,.10),inset 0 0 0 .5px var(--lg-stroke)}
+
+/* 14 · 접근성: 투명도 줄이기 · 블러 미지원 */
+@media (prefers-reduced-transparency: reduce){
+  nav#tabs,.top .iconbtn,.top .mbtn,#sheet,#toast,.glass{background:var(--lg-bg-solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  #toast{background:#2a2e36!important}.top::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}}
+@media (min-width:768px){#app{max-width:600px;padding-left:20px;padding-right:20px}nav#tabs{max-width:460px}#sheet{max-width:560px}.top{margin-left:-20px;margin-right:-20px;padding-left:28px;padding-right:20px}}
+@media (prefers-reduced-motion: reduce){nav#tabs,.top h1,#toast{transition:none!important}body.navmin nav#tabs{scale:1;translate:none}}
 </style>
 </head>
 <body>
@@ -3835,7 +3971,8 @@ function drawCum(s) {
   var W = el.clientWidth || 340, H = 190, L = 40, R = 8, T = 12, B = 22, pw = W - L - R, ph = H - T - B, n = s.days;
   var CUM = s.cumFx && s.fixedPlan ? s.cumFx : s.cum, FXA = s.fixedPlan ? s.fixedAt : null;
   var last = 0; CUM.forEach(function (v) { if (v != null) last = v; });
-  var max = Math.max(last, s.budget || 0, 1000), ticks = niceTicks(max, 3), top = ticks[ticks.length - 1];
+  var fxMax = 0; (FXA || []).forEach(function (v) { if (v > fxMax) fxMax = v; });
+  var max = Math.max(last, s.budget || 0, fxMax, 1000), ticks = niceTicks(max, 3), top = ticks[ticks.length - 1];
   function X(d) { return L + pw * (d - 1) / Math.max(1, n - 1); }
   function Y(v) { return T + ph * (1 - v / top); }
   var g = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="누적 지출 선 그래프">' + axisY(ticks, top, L, W - R, T, ph);
@@ -4947,6 +5084,7 @@ function tabPill() {
   var pill = document.createElement("i"); pill.className = "tabpill"; pill.setAttribute("aria-hidden", "true"); nav.insertBefore(pill, nav.firstChild);
   var x = on.offsetLeft + on.offsetWidth / 2;
   if (TAB_PILL_X != null && Math.abs(TAB_PILL_X - x) > 1) { pill.style.transform = "translateX(" + TAB_PILL_X + "px)"; void pill.offsetWidth; pill.classList.add("mv"); }
+  pill.style.width = on.offsetWidth + "px"; pill.style.marginLeft = -on.offsetWidth / 2 + "px";
   pill.style.transform = "translateX(" + x + "px)"; TAB_PILL_X = x;
 }
 window.addEventListener("resize", function () { TAB_PILL_X = null; var p = document.querySelector("#tabs .tabpill"), on = document.querySelector("#tabs button.on"); if (p && on) { p.classList.remove("mv"); TAB_PILL_X = on.offsetLeft + on.offsetWidth / 2; p.style.transform = "translateX(" + TAB_PILL_X + "px)"; } });

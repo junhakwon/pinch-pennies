@@ -686,7 +686,7 @@
       return '<div class="card px-pd due"><div class="px-pdcoin" aria-hidden="true">💵</div><div class="px-h"><b>💸 월급 들어왔죠?</b></div><p class="px-pdp">' + (pdShiftTxt(pdCycle()) ? "📅" + pdShiftTxt(pdCycle()).replace(/^ \(|\)$/g, "") + "<br>" : "") + (nag ? "어제 미뤘죠? 🐶 월급은 미룰수록 녹아요. 지금 봉투부터 나눠요." : "통장에 머무는 동안 월급은 조금씩 녹아요. <b>저축 봉투부터</b> 채우고, 남은 돈으로 한 달을 살아요.") + '</p><button class="px-primary" data-px="pdgo">✉️ 봉투 나누기 의식 시작</button>' + (P.snooze === TODAY ? "" : '<button class="px-link" data-px="pdsnooze" style="margin-top:6px">내일 할게요</button>') + "</div>";
     }
     var cy = pdCycle(), D = cy && (P.done || {})[cy.ym], NX = pdNextC(), nx = pdNext(), dd = pdDays(TODAY, nx);
-    return '<div class="card px-pd"><div class="px-h"><b>💸 월급날 봉투</b><small>다음 월급날 ' + (dd ? "D-" + dd : "오늘") + (NX && NX.key !== NX.raw ? " · " + (+nx.slice(5, 7)) + "/" + (+nx.slice(8)) + " 앞당김" : "") + '</small><button class="px-link" data-px="pdset">설정</button></div>' +
+    return '<div class="card px-pd"><div class="px-h"><b>💸 월급날 봉투</b><small>월급 ' + (dd ? "D-" + dd : "오늘") + (NX && NX.key !== NX.raw ? " · " + (+nx.slice(5, 7)) + "/" + (+nx.slice(8)) + " 당겨 입금" : "") + '</small><button class="px-link" data-px="pdset">설정</button></div>' +
       (D ? '<div class="px-pdenv sm">' + PDE.map(function (e) { return '<div class="' + e[0] + '"><i>' + e[1] + "</i><small>" + e[2] + "</small><b>" + short(D[e[0]] || 0) + "</b></div>"; }).join("") + "</div>" : '<p class="px-pdp">이번 달은 아직 봉투를 안 나눴어요.</p><button class="px-ghost sm" data-px="pdgo">✉️ 지금 나누기</button>') + "</div>";
   }
   function pdSetSheet() {
@@ -1201,4 +1201,27 @@
   }).observe(sh, { childList: true });
   new MutationObserver(function () { requestAnimationFrame(measure); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   if (window.ResizeObserver) new ResizeObserver(function () { if (!anim) measure(); }).observe(sh);
+})();
+
+// 💧 Liquid Glass 상호작용: 아래로 스크롤하면 탭바가 살짝 작아지고, 누른 자리에 빛이 맺혀요
+(function () {
+  var calm = false; try { calm = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  var lastY = window.scrollY, acc = 0, ticking = false;
+  if (!calm) window.addEventListener("scroll", function () {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false; var y = window.scrollY, d = y - lastY; lastY = y;
+      acc = (d > 0) === (acc > 0) ? acc + d : d;
+      var B = document.body, max = document.documentElement.scrollHeight - innerHeight;
+      if (y < 80 || y > max - 40) B.classList.remove("navmin");
+      else if (acc > 24) B.classList.add("navmin");
+      else if (acc < -16) B.classList.remove("navmin");
+    });
+  }, { passive: true });
+  document.addEventListener("pointerdown", function (ev) {
+    var b = ev.target.closest && ev.target.closest(".primary,.px-primary"); if (!b || b.disabled) return;
+    var r = b.getBoundingClientRect(); b.style.setProperty("--lx", (ev.clientX - r.left) + "px"); b.style.setProperty("--ly", (ev.clientY - r.top) + "px"); b.classList.add("lit");
+    var off = function () { setTimeout(function () { b.classList.remove("lit"); }, 160); document.removeEventListener("pointerup", off, true); document.removeEventListener("pointercancel", off, true); };
+    document.addEventListener("pointerup", off, true); document.addEventListener("pointercancel", off, true);
+  }, { passive: true, capture: true });
 })();
