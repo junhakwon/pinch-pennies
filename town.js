@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v266"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v267"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -5703,9 +5703,19 @@
     var tot = 0, k; for (k in w) tot += w[k]; var r = Math.random() * tot;
     for (k in w) { r -= w[k]; if (r <= 0) return k; } return "walk";
   }
+  // 💬 대사는 늘 화면 안에: 악마가 움직여도 말풍선이 화면 밖으로 나가면 안쪽으로 당겨요
+  function wdKeepIn() {
+    var W = document.documentElement.clientWidth || innerWidth;
+    document.querySelectorAll(".wander .wd-say, .wander .wd-bam, .wander .wd-name").forEach(function (b) {
+      var m = parseFloat(b.style.marginLeft) || 0, r = b.getBoundingClientRect(), l0 = r.left - m, r0 = r.right - m, dx = 0;
+      if (r.width > W - 16) dx = 8 - l0; else if (l0 < 8) dx = 8 - l0; else if (r0 > W - 8) dx = W - 8 - r0;
+      b.style.marginLeft = dx ? dx + "px" : "";
+      var k = -(parseFloat(b.style.marginBottom) || 0), t0 = r.top - k, nk = Math.max(0, 6 - t0); b.style.marginBottom = nk ? -nk + "px" : "";
+    });
+  }
   function wdGo(el, x, y, dur, ease, moon) {
-    var W = innerWidth, H = innerHeight, cx = parseFloat(el.style.left) || 0;
-    x = Math.max(-30, Math.min(W - 40, x)); y = Math.max(70, Math.min(H - 170, y));
+    var W = innerWidth, H = innerHeight, cx = parseFloat(el.style.left) || 0, wz = el.offsetWidth || 46;
+    x = el.dataset.mv === "peek" || el.classList.contains("peeking") ? Math.max(-34, Math.min(W - 26, x)) : Math.max(2, Math.min(W - wz - 2, x));   // 빼꼼할 때만 가장자리에 걸쳐요 y = Math.max(70, Math.min(H - 170, y));
     el.style.transition = "left " + dur + "ms " + ease + ", top " + dur + "ms " + ease + ", transform .3s";
     var right = x > cx; el.classList.toggle("flip", moon ? !right : right);   // 가는 쪽을 봐요 (문워크는 반대)
     el.style.left = x + "px"; el.style.top = y + "px";
@@ -5766,7 +5776,7 @@
     WD.mv = setTimeout(wdWalk, dur + rest);
   }
   function wdLeave() { var el = WD.el; if (!el) return; clearTimeout(WD.tk); var S0 = wdState(), mul = 2 + (Math.random() < 0.5 ? 1 : 0), n0 = wdTotal(); S0.count = Math.min(3, n0 + 1); wdSave(S0); wdcLeaveAll(); wdBubble(["친구 " + (S0.count - 1) + "명 데리고 다시 올게~ 👋", "다음엔 " + S0.count + "마리로 불어나서 온다! 😈", "안 무찔렀지? 복제돼서 돌아올게~ 🧬"][Math.floor(Math.random() * 3)], "happy", 2400); clearTimeout(WD.mv); clearTimeout(WD.life); el.classList.add("hold"); WD.el = null; setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); wdSchedule(60000 + Math.random() * 60000); }
-  function wdBubble(text, cls, ms) { var el = WD.el; if (!el) return; var o = el.querySelector(".wd-say"); if (o) o.remove(); var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b); var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px"; setTimeout(function () { b.remove(); }, ms || 1800); }
+  function wdBubble(text, cls, ms) { var el = WD.el; if (!el) return; var o = el.querySelector(".wd-say"); if (o) o.remove(); var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b); var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px"; wdKeepIn(); if (!WD.raf) WD.raf = requestAnimationFrame(function lp() { wdKeepIn(); WD.raf = document.querySelector(".wander .wd-say, .wander .wd-bam") ? requestAnimationFrame(lp) : 0; }); setTimeout(function () { b.remove(); }, ms || 1800); }
   var WD_TALK = ["이 돈으로 떡볶이 시켜 먹어야지~ 🍢", "친구 데리고 와야겠다! 같이 털자 👯", "오~ 통장에 돈 있네? 치킨 각 🍗", "배달비 따위 상관없지! 주문 완료~", "이번 달 카드값? 몰라몰라~ 💳", "마라탕에 꿔바로우 추가요! 🌶️", "택시 타자 택시! 걷긴 무슨~ 🚕", "새벽 쇼핑은 못 참지 🛒", "구독 하나 더 해야겠다~ 📺", "편의점 털러 간다~ 🏪", "커피 두 잔 시켜야지, 한 잔은 심심하니까 ☕", "통장이 날 부른다… 쓰라고! 💸", "할부면 공짜나 마찬가지지? 히히", "다들 모여~ 오늘 이 통장으로 회식이다! 🍻"];
   var WD_TALK_MAD = ["친구들아 다 모여! 여기 통장 열려 있다!! 😈😈", "떡볶이로는 부족해, 오마카세 가자! 🍣", "어차피 안 막을 거잖아? 전부 다 쓴다~ 🔥", "월급날까지 버틸 수 있을까? 크크크"];
   function wdTalk() {
@@ -5838,13 +5848,13 @@
   }
 
   // 🧬 복제 악마: 외면하거나 그냥 두면 2~3마리로 불어나요 (화면에 최대 WD_MAX마리) · 한 마리씩 무찔러야 해요
-  var WDC = [], WD_MAX = 9, WDC_CUR = null;
+  var WDC = [], WD_MAX = 6, WDC_CUR = null;
   function wdTotal() { return (WD.el ? 1 : 0) + WDC.length; }
   function wdcBubble(c, text, cls, ms) {
     var el = c && c.el; if (!el || !el.isConnected) return; var o = el.querySelector(".wd-say"); if (o) o.remove();
     var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b);
     var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px";
-    setTimeout(function () { b.remove(); }, ms || 1800);
+    wdKeepIn(); if (!WD.raf) WD.raf = requestAnimationFrame(function lp() { wdKeepIn(); WD.raf = document.querySelector(".wander .wd-say, .wander .wd-bam") ? requestAnimationFrame(lp) : 0; }); setTimeout(function () { b.remove(); }, ms || 1800);
   }
   function wdcNew(x, y, who) {
     if (wdTotal() >= WD_MAX) return null;
@@ -5859,7 +5869,9 @@
     el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + " 🧬</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
     el.style.left = x + "px"; el.style.top = y + "px";
     document.body.appendChild(el);
-    var c = { el: el, who: who, mv: 0, tk: 0 }; WDC.push(c); wdArm(el, who);
+    // 🧬 복제 능력은 본체 + 먼저 태어난 복제본 2마리만 · 그 뒤로 생긴 복제본은 복제 못 해요
+    var c = { el: el, who: who, mv: 0, tk: 0, cloner: WDC.filter(function (x) { return x.cloner; }).length < 2 }; WDC.push(c);
+    if (c.cloner) wdArm(el, who); else { el.dataset.nodup = "1"; el.querySelector(".wd-name").textContent = who.n; }
     setTimeout(function () { el.classList.remove("clone"); }, 700);
     c.mv = setTimeout(function () { wdcWalk(c); }, 650);
     c.tk = setTimeout(function () { wdcTalk(c); }, 3000 + Math.random() * 5000);
@@ -5886,7 +5898,7 @@
   // ⏱️ 4~10초 안에 무찌르거나 눌러 보지 않으면: 번쩍번쩍하다가 그 자리에서 복제돼요 (악마마다 따로 · 계속 반복)
   function wdArm(el, who) {
     clearTimeout(el._dup);
-    var wait = 4000 + Math.random() * 6000; el._dupAt = Date.now() + wait;
+    var wait = 15000 + Math.random() * 10000; el._dupAt = Date.now() + wait;
     el._dup = setTimeout(function () {
       if (!el.isConnected || el.classList.contains("die")) return;
       if (el.classList.contains("hold") || el.classList.contains("lurk") || wdBusy() || el.style.display === "none") { wdArm(el, who); return; }
@@ -5905,12 +5917,13 @@
   // ⏱️ 복제까지 남은 시간을 악마 머리 위에 작게
   setInterval(function () {
     var els = document.querySelectorAll(".wander"); if (!els.length) return;
+    if (!WD.raf) WD.raf = requestAnimationFrame(function lp() { wdKeepIn(); WD.raf = document.querySelector(".wander .wd-say, .wander .wd-bam") ? requestAnimationFrame(lp) : 0; });
     var full = wdTotal() >= WD_MAX, busy0 = wdBusy();
     els.forEach(function (el) {
       var cd = el.querySelector(".wd-cd");
       if (!cd) { cd = document.createElement("i"); cd.className = "wd-cd"; el.appendChild(cd); }
       var txt = "";
-      if (el.classList.contains("die")) txt = "";
+      if (el.classList.contains("die") || el.dataset.nodup) txt = "";
       else if (el.classList.contains("wdflash")) txt = "🧬!";
       else if (full) txt = "";
       else if (el.classList.contains("hold") || busy0 || !el._dupAt) txt = "⏸";
@@ -5921,7 +5934,7 @@
   }, 100);
   // 외면한 악마 옆에서 1~2마리가 튀어나와요 (본체 포함 2~3마리)
   function wdSplit(el, who) {
-    var r = el.getBoundingClientRect(), add = 1 + (Math.random() < 0.5 ? 1 : 0), made = 0;
+    var r = el.getBoundingClientRect(), add = wdTotal() >= 3 ? 1 : 1 + (Math.random() < 0.5 ? 1 : 0), made = 0;
     for (var k = 0; k < add; k++) if (wdcNew(r.left + (k ? 30 : -30), r.top + (k ? -20 : 20), who)) made++;
     var S = wdState(); S.count = Math.max(S.count || 1, wdTotal()); wdSave(S);
     if (made) { buzz([20, 30, 20]); if (SND) [392, 523, 659].forEach(function (f, k) { tone(f, 0.07, "square", 0.05, k * 0.07); }); }
@@ -5958,7 +5971,7 @@
     var c = WDC_CUR; WDC_CUR = null; if (!c) return;
     var S = wdState(); S.anger = Math.min(5, (S.anger || 0) + 1); wdSave(S);
     c.el.classList.remove("hold"); c.el.classList.add("happy");
-    var made = wdSplit(c.el, c.who);
+    var made = c.cloner ? wdSplit(c.el, c.who) : 0;
     wdcBubble(c, made ? "🧬 또 복제됐지롱~ 이제 " + wdTotal() + "마리!" : "꺄하하! 고마워~ 🎶", "happy", 2600);
     setTimeout(function () { c.el.classList.remove("happy"); }, 1600);
   }
