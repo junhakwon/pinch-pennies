@@ -403,31 +403,77 @@
   }
 
   // ───────── 13. 백업 · 복원 ─────────
-  function backupSave() {
-    var data = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^pp-/.test(k)) data[k] = localStorage.getItem(k); }
-    var o = { app: "pinch-pennies", v: 1, at: new Date().toISOString(), keys: Object.keys(data).length, data: data };
-    var blob = new Blob([JSON.stringify(o)], { type: "application/json" }), name = "pinch-pennies-backup-" + TODAY.replace(/-/g, "") + ".json";
-    try { var f = new File([blob], name, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: "Pinch Pennies 백업" }).then(function () { LS.set("pp-backup-at", String(Date.now())); LS.set("pp-backup-nag", TODAY); toast("💾 백업했어요 · 파일 앱이나 클라우드에 보관해요"); }).catch(function () { toast("백업을 취소했어요"); }); return; } } catch (e) {}
-    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    LS.set("pp-backup-at", String(Date.now())); toast("💾 백업 파일을 저장했어요 · 파일 앱이나 클라우드에 보관해요");
+  // 📝 백업은 폰의 메모 앱에: 아이폰은 ‘메모’, 갤럭시는 ‘Samsung Notes’로 공유해요 (파일 대신 글 한 덩어리)
+  var BK_OPEN = "[PP-BACKUP-v2]", BK_CLOSE = "[/PP-BACKUP]", BK_TXT = null;
+  var IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var IS_ANDR = /Android/i.test(navigator.userAgent || "");
+  function memoApp() { return IS_IOS ? "아이폰 ‘메모’" : IS_ANDR ? "갤럭시 ‘Samsung Notes’" : "메모 앱"; }
+  function b64(u8) { var s2 = ""; for (var i = 0; i < u8.length; i += 32768) s2 += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s2); }
+  function unb64(t) { var s2 = atob(t), u = new Uint8Array(s2.length); for (var i = 0; i < s2.length; i++) u[i] = s2.charCodeAt(i); return u; }
+  function zip(str, mode) {
+    var u = typeof str === "string" ? new TextEncoder().encode(str) : str;
+    if (typeof CompressionStream === "undefined") return Promise.resolve(null);
+    return new Response(new Blob([u]).stream().pipeThrough(new (mode ? DecompressionStream : CompressionStream)("gzip"))).arrayBuffer().then(function (b) { return new Uint8Array(b); });
   }
-  function backupLoad(file) {
+  function backupData() {
+    var data = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^pp-/.test(k) && k !== "pp-backup-at" && k !== "pp-backup-nag") data[k] = localStorage.getItem(k); }
+    return { app: "pinch-pennies", v: 2, at: new Date().toISOString(), keys: Object.keys(data).length, data: data };
+  }
+  function backupBuild() {   // 시트를 열 때 미리 만들어 둬요 (공유 버튼은 누르자마자 열려야 해서)
+    var o = backupData(), js = JSON.stringify(o), p = keyParts(TODAY);
+    var head = "📒 Pinch Pennies 백업 · " + p.y + "년 " + p.m + "월 " + p.d + "일 (" + o.keys + "개 항목)\n" +
+      "이 메모는 지우지 마세요. 앱에서 💾 → ‘메모에서 복원’을 누르고, 이 메모 전체를 복사해 붙여 넣으면 그대로 돌아와요.\n\n";
+    return zip(js).then(function (z) { return z ? "z:" + b64(z) : "j:" + b64(new TextEncoder().encode(js)); }).catch(function () { return "j:" + b64(new TextEncoder().encode(js)); })
+      .then(function (body) { return head + BK_OPEN + "\n" + body.replace(/(.{76})/g, "$1\n") + "\n" + BK_CLOSE + "\n"; });
+  }
+  function backupDone() { LS.set("pp-backup-at", String(Date.now())); LS.set("pp-backup-nag", TODAY); }
+  function backupSave() {
+    if (!BK_TXT) { toast("백업 글을 만드는 중이에요 · 잠시 뒤 다시 눌러 주세요"); return; }
+    var txt = BK_TXT;
+    if (navigator.share) {
+      navigator.share({ title: "Pinch Pennies 백업 " + TODAY, text: txt }).then(function () { backupDone(); closeSheet(); toast("📝 " + memoApp() + "에 저장했으면 백업 끝! · 메모는 지우지 마세요"); })
+        .catch(function (e) { if (e && e.name === "AbortError") toast("백업을 취소했어요"); else backupCopy(txt); });
+      return;
+    }
+    backupCopy(txt);
+  }
+  function backupCopy(txt) {
+    var ok = function () { backupDone(); toast("📋 백업 글을 복사했어요 · " + memoApp() + " 앱에서 새 메모에 붙여 넣어 주세요"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(function () { toast("복사하지 못했어요 · 다시 시도해 주세요"); });
+    else { var t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) { toast("복사하지 못했어요"); } t.remove(); }
+  }
+  function backupApply(o) {
+    if (!o || o.app !== "pinch-pennies" || !o.data) { toast("Pinch Pennies 백업이 아니에요"); return; }
+    var n = Object.keys(o.data).filter(function (k) { return /^pp-/.test(k); }).length;
+    if (!confirm((o.at || "").slice(0, 10) + " 백업 (" + n + "개 항목)으로 지금 기기의 데이터를 바꿀까요?\n지금 데이터는 덮어써져요.")) return;
+    for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (/^pp-/.test(k)) localStorage.removeItem(k); }
+    Object.keys(o.data).forEach(function (k) { if (/^pp-/.test(k)) try { localStorage.setItem(k, o.data[k]); } catch (e) {} });
+    toast("📂 복원했어요 · 다시 불러오는 중…"); setTimeout(function () { location.reload(); }, 900);
+  }
+  function backupFromText(t) {
+    t = String(t || ""); var a = t.indexOf(BK_OPEN), b = t.indexOf(BK_CLOSE);
+    if (a < 0 || b < a) { if (/^\s*\{/.test(t)) { try { backupApply(JSON.parse(t)); } catch (e) { toast("백업 글을 읽지 못했어요"); } return; } toast("백업 메모가 아니에요 · ‘[PP-BACKUP-v2]’부터 끝까지 전부 붙여 넣어 주세요"); return; }
+    var body = t.slice(a + BK_OPEN.length, b).replace(/\s+/g, ""), kind = body.slice(0, 2), raw;
+    try { raw = unb64(body.slice(2)); } catch (e) { toast("백업 글이 잘렸어요 · 메모 전체를 다시 복사해 주세요"); return; }
+    var p = kind === "z:" ? zip(raw, 1) : Promise.resolve(raw);
+    p.then(function (u) { backupApply(JSON.parse(new TextDecoder().decode(u))); }).catch(function () { toast("백업 글을 읽지 못했어요 · 메모 전체를 다시 복사해 주세요"); });
+  }
+  function backupLoad(file) {   // 예전 .json 백업 파일도 계속 읽어요
     if (!file) return; var r = new FileReader();
-    r.onload = function () {
-      var o; try { o = JSON.parse(r.result); } catch (e) { toast("백업 파일을 읽지 못했어요"); return; }
-      if (!o || o.app !== "pinch-pennies" || !o.data) { toast("Pinch Pennies 백업 파일이 아니에요"); return; }
-      var n = Object.keys(o.data).filter(function (k) { return /^pp-/.test(k); }).length;
-      if (!confirm((o.at || "").slice(0, 10) + " 백업 (" + n + "개 항목)으로 지금 기기의 데이터를 바꿀까요?\n지금 데이터는 덮어써져요.")) return;
-      for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (/^pp-/.test(k)) localStorage.removeItem(k); }
-      Object.keys(o.data).forEach(function (k) { if (/^pp-/.test(k)) try { localStorage.setItem(k, o.data[k]); } catch (e) {} });
-      toast("📂 복원했어요 · 다시 불러오는 중…"); setTimeout(function () { location.reload(); }, 900);
-    };
+    r.onload = function () { var o; try { o = JSON.parse(r.result); } catch (e) { backupFromText(r.result); return; } backupApply(o); };
     r.readAsText(file);
   }
   function backupSheet() {
-    var at = +(LS.get("pp-backup-at") || 0);
-    sheet('<div class="title" style="font-size:20px">💾 백업 · 복원</div><p class="px-sub">이 기기에만 있는 모든 데이터(장부·설정·위시·진짜 저축·게임 기록)를 파일 하나로 저장해요. 기기를 바꾸거나 데이터가 날아갔을 때 불러오면 그대로 돌아와요.<br>' + (at ? "마지막 백업: " + new Date(at).toLocaleDateString("ko-KR") : "아직 백업한 적이 없어요") + "</p>" +
-      '<button class="px-primary" data-px="bksave">💾 백업 파일 저장</button><button class="px-ghost" data-px="bkload">📂 백업 파일 불러오기</button><input type="file" id="pxBkIn" accept="application/json,.json" hidden>' + closeBtn());
+    var at = +(LS.get("pp-backup-at") || 0); BK_TXT = null;
+    var sh = sheet('<div class="title" style="font-size:20px">💾 백업 · 복원</div><p class="px-sub">이 기기에만 있는 모든 데이터(장부·설정·위시·진짜 저축·게임 기록)를 <b>' + memoApp() + '</b>에 글로 저장해요. 폰을 바꾸거나 데이터가 날아가도 그 메모를 붙여 넣으면 그대로 돌아와요.<br>' + (at ? "마지막 백업: " + new Date(at).toLocaleDateString("ko-KR") : "아직 백업한 적이 없어요") + "</p>" +
+      '<button class="px-primary" data-px="bksave" id="pxBkSave">📝 ' + memoApp() + '에 백업</button>' +
+      '<p class="px-hint" style="margin:6px 2px 14px">공유 창이 뜨면 <b>' + (IS_IOS ? "메모" : IS_ANDR ? "Samsung Notes" : "메모 앱") + "</b>을 골라 저장해요" + (IS_ANDR ? " (안 보이면 ‘더보기’ 안에 있어요)" : "") + "</p>" +
+      '<div class="px-fl">메모에서 복원</div><textarea id="pxBkTxt" class="px-in" rows="3" placeholder="백업 메모 전체를 복사해서 여기에 붙여 넣어요" style="width:100%;resize:vertical;font-size:13px"></textarea>' +
+      '<button class="px-ghost" data-px="bkpaste">📋 붙여 넣은 메모로 복원</button>' +
+      '<button class="px-link" data-px="bkload" style="margin-top:6px">예전 백업 파일(.json) 불러오기</button><input type="file" id="pxBkIn" accept="application/json,.json,.txt,text/plain" hidden>' + closeBtn());
+    var btn = document.getElementById("pxBkSave"); if (btn) { btn.disabled = true; btn.style.opacity = ".6"; }
+    backupBuild().then(function (t) { BK_TXT = t; var b2 = document.getElementById("pxBkSave"); if (b2) { b2.disabled = false; b2.style.opacity = ""; } });
+    return sh;
   }
 
   // ───────── 14. 저녁 기록 알림 ─────────
@@ -541,6 +587,7 @@
     if (a === "retroshare") { share(retroText(v || retroWeek())); return; }
     if (a === "backup") { backupSheet(); return; }
     if (a === "bksave") { backupSave(); return; }
+    if (a === "bkpaste") { var tx = document.getElementById("pxBkTxt"), val = tx && tx.value; if (val && val.trim()) { backupFromText(val); return; } if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (c) { if (tx) tx.value = c; backupFromText(c); }).catch(function () { toast("백업 메모 전체를 복사해서 칸에 붙여 넣어 주세요"); }); else toast("백업 메모 전체를 복사해서 칸에 붙여 넣어 주세요"); return; }
     if (a === "bkload") { var bi = document.getElementById("pxBkIn"); if (bi) { bi.onchange = function () { backupLoad(bi.files && bi.files[0]); bi.value = ""; }; bi.click(); } return; }
     if (a === "remind") { remindSheet(); return; }
     if (a === "rmsave") { remindSave(); return; }
