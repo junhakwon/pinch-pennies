@@ -658,10 +658,24 @@
   function pdLoad() { var o = ls("pp-payday", {}); return o && typeof o === "object" ? o : {}; }
   function pdSave(o) { lsSet("pp-payday", o); }
   function pdInc() { var P = pdLoad(); return P.inc || (SET.profile && SET.profile.income) || 0; }
-  function pdDateIn(y, m) { var P = pdLoad(); return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + Math.min(P.day || 25, dIn(y, m))).slice(-2); }
-  function pdNext() { var p = keyParts(TODAY), k = pdDateIn(p.y, p.m); if (k > TODAY) return k; var y = p.m === 12 ? p.y + 1 : p.y, m = p.m === 12 ? 1 : p.m + 1; return pdDateIn(y, m); }
+  // 🇰🇷 은행 쉬는 날(공휴일·대체공휴일·근로자의 날). 월급날이 주말·휴일이면 그 전 영업일에 들어와요
+  var KR_HOL = {
+    2025: "0101 0128 0129 0130 0301 0303 0501 0505 0506 0603 0606 0815 1003 1005 1006 1007 1008 1009 1225",
+    2026: "0101 0216 0217 0218 0301 0302 0501 0505 0524 0525 0603 0606 0815 0817 0924 0925 0926 1003 1005 1009 1225",
+    2027: "0101 0206 0207 0208 0209 0301 0501 0505 0513 0606 0815 0816 0914 0915 0916 1003 1004 1009 1011 1225 1227",
+    2028: "0101 0126 0127 0128 0301 0501 0502 0505 0606 0815 1002 1003 1004 1005 1009 1225"
+  };
+  function pdKey(y, m, d) { return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + d).slice(-2); }
+  function pdOff(k) { var p = keyParts(k), w = new Date(p.y, p.m - 1, p.d).getDay(), H = KR_HOL[p.y]; return w === 0 || w === 6 || !!(H && H.indexOf(k.slice(5, 7) + k.slice(8, 10)) >= 0); }
+  function pdRaw(y, m) { var P = pdLoad(); return pdKey(y, m, Math.min(P.day || 25, dIn(y, m))); }
+  function pdDateIn(y, m) { var P = pdLoad(), k = pdRaw(y, m), n = 0; if (P.shift === false) return k; while (pdOff(k) && n++ < 10) k = addDays(k, -1); return k; }
+  function pdCands() { var p = keyParts(TODAY), out = []; [-1, 0, 1].forEach(function (o) { var d = new Date(p.y, p.m - 1 + o, 1), y = d.getFullYear(), m = d.getMonth() + 1; out.push({ ym: pdKey(y, m, 1).slice(0, 7), key: pdDateIn(y, m), raw: pdRaw(y, m) }); }); return out; }
+  function pdCycle() { var c = pdCands().filter(function (x) { return x.key <= TODAY; }); return c[c.length - 1] || null; }
+  function pdNextC() { return pdCands().filter(function (x) { return x.key > TODAY; })[0] || null; }
+  function pdNext() { var n = pdNextC(); return n ? n.key : TODAY; }
   function pdDays(a, b) { var A = keyParts(a), B = keyParts(b); return Math.round((new Date(B.y, B.m - 1, B.d) - new Date(A.y, A.m - 1, A.d)) / 864e5); }
-  function pdDue() { var P = pdLoad(); if (!P.day) return false; var p = keyParts(TODAY), k = pdDateIn(p.y, p.m); return TODAY >= k && !(P.done || {})[ymOf(TODAY)]; }
+  function pdDue() { var P = pdLoad(); if (!P.day) return false; var c = pdCycle(); return !!c && c.ym >= ymOf(TODAY) && !(P.done || {})[c.ym]; }
+  function pdShiftTxt(c) { if (!c || c.key === c.raw) return ""; var p = keyParts(c.key); return " (원래 " + (+c.raw.slice(8)) + "일이 휴일이라 " + p.m + "/" + p.d + " " + DOW[new Date(p.y, p.m - 1, p.d).getDay()] + "요일에 미리 들어와요)"; }
   var PDE = [["sav", "🛟", "저축", "먼저 떼어 두는 돈"], ["fix", "📌", "고정비", "월세·통신·구독"], ["live", "🍚", "생활비", "한 달 동안 쓰는 돈"], ["free", "🎈", "자유", "죄책감 없이 써도 되는 돈"]];
   function paydayHTML(s) {
     if (BOOT.demo) return "";
@@ -669,16 +683,17 @@
     if (!P.day) return '<div class="card px-pd"><div class="px-h"><b>💸 월급날 의식</b></div><p class="px-pdp">월급날을 알려 주면, 그날 월급을 <b>봉투 4개</b>로 나눠요. 저축 봉투부터 채우는 <b>선저축 후지출</b> 연습이에요.</p><button class="px-ghost sm" data-px="pdset">📅 월급날 정하기</button></div>';
     if (pdDue()) {
       var nag = P.snooze && P.snooze < TODAY;
-      return '<div class="card px-pd due"><div class="px-pdcoin" aria-hidden="true">💵</div><div class="px-h"><b>💸 월급 들어왔죠?</b></div><p class="px-pdp">' + (nag ? "어제 미뤘죠? 🐶 월급은 미룰수록 녹아요. 지금 봉투부터 나눠요." : "통장에 머무는 동안 월급은 조금씩 녹아요. <b>저축 봉투부터</b> 채우고, 남은 돈으로 한 달을 살아요.") + '</p><button class="px-primary" data-px="pdgo">✉️ 봉투 나누기 의식 시작</button>' + (P.snooze === TODAY ? "" : '<button class="px-link" data-px="pdsnooze" style="margin-top:6px">내일 할게요</button>') + "</div>";
+      return '<div class="card px-pd due"><div class="px-pdcoin" aria-hidden="true">💵</div><div class="px-h"><b>💸 월급 들어왔죠?</b></div><p class="px-pdp">' + (pdShiftTxt(pdCycle()) ? "📅" + pdShiftTxt(pdCycle()).replace(/^ \(|\)$/g, "") + "<br>" : "") + (nag ? "어제 미뤘죠? 🐶 월급은 미룰수록 녹아요. 지금 봉투부터 나눠요." : "통장에 머무는 동안 월급은 조금씩 녹아요. <b>저축 봉투부터</b> 채우고, 남은 돈으로 한 달을 살아요.") + '</p><button class="px-primary" data-px="pdgo">✉️ 봉투 나누기 의식 시작</button>' + (P.snooze === TODAY ? "" : '<button class="px-link" data-px="pdsnooze" style="margin-top:6px">내일 할게요</button>') + "</div>";
     }
-    var D = (P.done || {})[ymOf(TODAY)] || (P.done || {})[ymOf(addDays(TODAY, -31))], nx = pdNext(), dd = pdDays(TODAY, nx);
-    return '<div class="card px-pd"><div class="px-h"><b>💸 월급날 봉투</b><small>다음 월급날 ' + (dd ? "D-" + dd : "오늘") + '</small><button class="px-link" data-px="pdset">설정</button></div>' +
+    var cy = pdCycle(), D = cy && (P.done || {})[cy.ym], NX = pdNextC(), nx = pdNext(), dd = pdDays(TODAY, nx);
+    return '<div class="card px-pd"><div class="px-h"><b>💸 월급날 봉투</b><small>다음 월급날 ' + (dd ? "D-" + dd : "오늘") + (NX && NX.key !== NX.raw ? " · " + (+nx.slice(5, 7)) + "/" + (+nx.slice(8)) + " 앞당김" : "") + '</small><button class="px-link" data-px="pdset">설정</button></div>' +
       (D ? '<div class="px-pdenv sm">' + PDE.map(function (e) { return '<div class="' + e[0] + '"><i>' + e[1] + "</i><small>" + e[2] + "</small><b>" + short(D[e[0]] || 0) + "</b></div>"; }).join("") + "</div>" : '<p class="px-pdp">이번 달은 아직 봉투를 안 나눴어요.</p><button class="px-ghost sm" data-px="pdgo">✉️ 지금 나누기</button>') + "</div>";
   }
   function pdSetSheet() {
     var P = pdLoad(), d = P.day || 25, inc = pdInc();
     sheet('<div class="title" style="font-size:20px">💸 월급날 설정</div><p class="px-sub">월급날이 되면 홈에 봉투 나누기 의식이 떠요</p>' +
       '<div class="field"><label>월급날</label><select class="tin" id="pdDay">' + Array.apply(null, Array(31)).map(function (_, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === d ? " selected" : "") + ">매달 " + (i + 1) + "일" + (i === 30 ? " (없으면 말일)" : "") + "</option>"; }).join("") + "</select></div>" +
+      '<label class="px-pdchk"><input type="checkbox" id="pdShift"' + (P.shift === false ? "" : " checked") + '><span>월급날이 주말·공휴일이면 <b>그 전 영업일</b>에 들어와요 (대부분의 한국 회사)</span></label>' +
       '<div class="field"><label>월 실수령액 <small>세금 떼고 통장에 들어오는 돈</small></label><input class="tin" id="pdInc" inputmode="numeric" placeholder="예) 2,800,000" value="' + (inc ? num(inc) : "") + '"></div>' +
       '<button class="px-primary" data-px="pdsave">저장</button>' + closeBtn());
     var el = document.getElementById("pdInc"); el.addEventListener("input", function () { var n = String(el.value).replace(/[^0-9]/g, "").slice(0, 10); el.value = n ? Number(n).toLocaleString("ko-KR") : ""; });
@@ -725,7 +740,7 @@
   }
   function pdSeal() {
     var R = PDR; if (!R || pdLeft() < 0) return;
-    var bud = (document.getElementById("pdBud") || {}).checked, sv = (document.getElementById("pdSv") || {}).checked, ym = ymOf(TODAY), P = pdLoad();
+    var bud = (document.getElementById("pdBud") || {}).checked, sv = (document.getElementById("pdSv") || {}).checked, ym = (pdCycle() || { ym: ymOf(TODAY) }).ym, P = pdLoad();
     R.free = Math.max(0, pdLeft());
     P.done = P.done || {}; P.done[ym] = { sav: R.sav, fix: R.fix, live: R.live, free: R.free, at: TODAY }; delete P.snooze; pdSave(P);
     if (bud && R.fix + R.live > 0) { var bm = Object.assign({}, SET.budgetMonths || {}); bm[ym] = R.fix + R.live; SET = Object.assign({}, SET, { budgetMonths: bm }); send({ type: "settings", settings: SET }); reparse(); }
@@ -911,7 +926,7 @@
     if (a === "cbsave") { catBudSave(); return; }
     if (a === "retro") { retroSheet(); return; }
     if (a === "pdset") { pdSetSheet(); return; }
-    if (a === "pdsave") { var P0 = pdLoad(); P0.day = +document.getElementById("pdDay").value || 25; var iv = Number(String(document.getElementById("pdInc").value).replace(/[^0-9]/g, "")) || 0; if (iv) P0.inc = iv; pdSave(P0); closeSheet(); renderApp(); toast("💸 매달 " + P0.day + "일이 월급날이에요" + (pdDue() ? " · 오늘 봉투를 나눠요!" : "")); return; }
+    if (a === "pdsave") { var P0 = pdLoad(); P0.day = +document.getElementById("pdDay").value || 25; if (document.getElementById("pdShift").checked) delete P0.shift; else P0.shift = false; var iv = Number(String(document.getElementById("pdInc").value).replace(/[^0-9]/g, "")) || 0; if (iv) P0.inc = iv; pdSave(P0); closeSheet(); renderApp(); var NX0 = pdNextC(); toast("💸 매달 " + P0.day + "일이 월급날이에요" + (NX0 && NX0.key !== NX0.raw ? " · 다음엔 휴일이라 " + (+NX0.key.slice(5, 7)) + "/" + (+NX0.key.slice(8)) + "에 미리" : "") + (pdDue() ? " · 오늘 봉투를 나눠요!" : "")); return; }
     if (a === "pdgo") { pdRitual(); return; }
     if (a === "pdsnooze") { var P1 = pdLoad(); P1.snooze = TODAY; pdSave(P1); renderApp(); toast("🐶 내일 또 올게요. 진짜로요."); return; }
     if (a === "pdadd" || a === "pdset1") { if (!PDR) return; var key = PDE[PDR.step][0], nv = a === "pdadd" ? Math.max(0, (PDR[key] || 0) + +v) : +v; if (nv > (PDR[key] || 0)) pdFly(key); PDR[key] = nv; setTimeout(pdDraw, nv > 0 ? 260 : 0); return; }
