@@ -1282,6 +1282,7 @@ button.lg-it:active{background:var(--fill)}.lg-pen{font-style:normal;font-size:1
 #frov .frpuff{z-index:9001;font-size:26px}#frov .frpuff.big{font-size:40px}
 @keyframes frpuff{0%{opacity:0;transform:translate(0,0) scale(.3) rotate(0)}15%{opacity:1}70%{opacity:.85}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--s)) rotate(var(--r))}}
 .fr{overflow:visible}.frz{overflow:hidden}
+html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}#sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-x:hidden}#sheet .tin{max-width:100%}.wgp:empty{display:none}.wf input[type=date].tin{min-width:0;width:100%}
 
 #frov.out .frov-door{transition-duration:.6s;transition-timing-function:cubic-bezier(.6,0,.85,.4)}
 #frov.out .frov-box{transition:transform .55s cubic-bezier(.3,.7,.3,1),opacity .4s}
@@ -4872,7 +4873,7 @@ function go(tab) {
   if (st.tab === "wish" && tab !== "wish" && typeof frOutro === "function" && frOutro(function () { goNow(tab); })) return;
   goNow(tab);
 }
-function goNow(tab) { if (tab === "wish" && st.tab !== "wish") FR_DOOR = true; st.tab = tab; ANIM = true; try { localStorage.setItem("pp-tab", tab); } catch (e) {} window.scrollTo(0, 0); renderApp(); }
+function goNow(tab) { if (tab === "wish" && st.tab !== "wish") FR_DOOR = true; st.tab = tab; ANIM = true; try { localStorage.setItem("pp-tab", tab); } catch (e) {} window.scrollTo(0, 0); renderApp(); try { window.dispatchEvent(new Event("pp-tab")); } catch (e) {} }
 
 document.addEventListener("click", function (ev) {
   var t = ev.target.closest("[data-tab]"), a = ev.target.closest("[data-act]"), c = ev.target.closest("[data-cat]"), f = ev.target.closest("[data-filter]"), d = ev.target.closest("[data-day]");

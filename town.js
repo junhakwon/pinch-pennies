@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v265"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v266"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -5385,6 +5385,9 @@
     ".wander[data-mv=zig] span{animation:wdbob .2s ease-in-out infinite alternate}",
     ".wander[data-mv=look] span{animation:none}",
     ".wander.peeking span{rotate:18deg}",
+    ".wander.lurk{pointer-events:none}.wander.lurk>span,.wander.lurk .wd-name,.wander.lurk .wd-cd,.wander.lurk .wd-ang,.wander.lurk .wd-say{opacity:0!important;transition:opacity .25s}.wander.lurk::before{content:'👀';position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:calc(var(--wz,46px) * .42);opacity:.55;animation:wdlurk 1s ease-in-out infinite alternate}@keyframes wdlurk{from{translate:-3px 0}to{translate:3px 0}}",
+    ".wander.bam .wd-say{visibility:hidden}.wander.bam>span{animation:wdbam .5s cubic-bezier(.2,1.6,.4,1)!important}@keyframes wdbam{0%{scale:.1;rotate:-25deg;opacity:0}55%{scale:1.45;rotate:8deg;opacity:1}100%{scale:1;rotate:0deg}}",
+    ".wander .wd-bam{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);font-size:18px;font-weight:900;color:#fff;background:#e53935;border-radius:10px;padding:2px 9px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 10px rgba(0,0,0,.25);animation:wdbamt .9s ease-out forwards}.wander .wd-bam::before{content:'💥';margin-right:3px}@keyframes wdbamt{0%{scale:.2;opacity:0}25%{scale:1.25;opacity:1}70%{scale:1;opacity:1}100%{opacity:0;translate:0 -10px}}",
     "@media (prefers-reduced-motion: reduce){.wander span{animation:none!important}}",
     ".wander.happy span{animation:wdjoy .25s ease-in-out infinite alternate}@keyframes wdjoy{from{rotate:-12deg;translate:0 0}to{rotate:12deg;translate:0 -10px}}",
     ".wander.die{transition:none!important;animation:wddie 1.4s ease-in forwards}@keyframes wddie{0%{transform:none}20%{transform:translateX(-6px) rotate(-10deg)}40%{transform:translateX(6px) rotate(10deg)}100%{transform:scale(.1) rotate(720deg);opacity:0}}",
@@ -5641,9 +5644,9 @@
   function wdState() { try { return JSON.parse(LS.get("pp-wander") || "{}") || {}; } catch (e) { return {}; } }
   function wdSave(o) { try { LS.set("pp-wander", JSON.stringify(o)); } catch (e) {} }
   function wdBusy() { var c = document.body.classList; return c.contains("town-open") || c.contains("sheet-open") || document.hidden || !document.getElementById("app"); }
-  function wdSchedule(ms) { if (window.PP_RISKY) ms = Math.round(ms * 0.75); clearTimeout(WD.t); WD.next = Date.now() + ms; WD.t = setTimeout(wdSpawn, ms); if (ms > 15000) { var S9 = wdState(); S9.next = WD.next; wdSave(S9); } }
+  function wdSchedule(ms) { if (window.PP_RISKY && ms > 150000) ms = Math.round(ms * 0.75); clearTimeout(WD.t); WD.next = Date.now() + ms; WD.t = setTimeout(wdSpawn, ms); if (ms > 15000) { var S9 = wdState(); S9.next = WD.next; wdSave(S9); } }
   // 하루 출현 한도: 기본 3번 · 위험 요일엔 4번
-  function wdDayOk() { var S = wdState(), d = (typeof TODAY !== "undefined" ? TODAY : new Date().toDateString()); return S.day !== d || (S.dayN || 0) < (window.PP_RISKY ? 8 : 6); }
+  function wdDayOk() { var S = wdState(), d = (typeof TODAY !== "undefined" ? TODAY : new Date().toDateString()); return S.day !== d || (S.dayN || 0) < (window.PP_RISKY ? 60 : 45); }
   function wdDayHit() { var S = wdState(), d = (typeof TODAY !== "undefined" ? TODAY : new Date().toDateString()); if (S.day !== d) { S.day = d; S.dayN = 0; } S.dayN = (S.dayN || 0) + 1; wdSave(S); }
   // 최근 티끌 타운 판의 악마를 데려와요. 판이 없으면 티끌 타운 악마 이름 중에서.
   function wdWho() {
@@ -5665,10 +5668,13 @@
   };
   var WD_DODGE = ["에이씨!", "아 왜!!", "어딜 만져!", "놓쳤지롱~ 😝", "못 잡지?!", "아 깜짝이야!!", "건드리지 마!!", "쳇, 아슬아슬했다!"];
   function wdSpawn() {
-    if (WD.el) return;
-    if (wdBusy()) { wdSchedule(8000); return; }
-    if (!wdDayOk()) { wdSchedule(30 * 60000); return; }
-    wdDayHit();
+    if (WD.el && WD.el.isConnected) return;
+    WD.el = null;
+    try { wdSpawn0(); } catch (e) { WD.el = null; try { console.error("wander", e); } catch (e2) {} wdSchedule(20000); }
+  }
+  function wdSpawn0() {
+    if (wdBusy()) { wdSchedule(6000); return; }
+    if (!wdDayOk()) { wdSchedule(20 * 60000); return; }
     var S = wdState(), ang = Math.min(5, S.anger || 0), el = document.createElement("button");
     el.className = "wander"; el.setAttribute("aria-label", "텅장을 서성이는 악마"); el.dataset.town = "wdtap";
     el.style.setProperty("--wz", (46 + ang * 9) + "px");
@@ -5676,16 +5682,19 @@
     WD.dodge = who.mm ? 2 : Math.random() < 0.2 ? 2 : Math.random() < 0.5 ? 1 : 0;   // 🐐는 항상 두 번, 나머지는 20% 두 번 · 40% 한 번
     el.setAttribute("aria-label", "텅장을 서성이는 악마 " + who.n);
     el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + "</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
+    var amb = Math.random() < 0.55;   // 💥 절반은 숨어 있다가 빰! 하고 튀어나와요
     var x0 = Math.random() < 0.5 ? -60 : innerWidth + 10; el.style.left = x0 + "px"; el.style.top = (90 + Math.random() * (innerHeight - 260)) + "px";
-    document.body.appendChild(el); WD.el = el; wdWalk(); wdArm(el, who); WD.tk = setTimeout(wdTalk, 4200 + Math.random() * 2500);
+    document.body.appendChild(el); WD.el = el; WD.seen = Date.now(); wdDayHit();
+    if (amb) wdBam(el, true, function () { wdWalk(); }); else wdWalk();
+    wdArm(el, who); WD.tk = setTimeout(wdTalk, 4200 + Math.random() * 2500);
     var cn = Math.min(3, S.count || 1) - 1 - WDC.length;   // 🧬 지난번에 안 무찌른 만큼 복제본을 데리고 와요
     for (var ci = 0; ci < cn; ci++) (function (ci) { setTimeout(function () { if (WD.el === el) wdcNew(ci % 2 ? -60 : innerWidth + 10, 90 + Math.random() * (innerHeight - 260), who); }, 500 + ci * 450); })(ci);
     if (cn > 0) setTimeout(function () { if (WD.el === el && !WD.who.mm) wdBubble("지난번에 안 무찔렀지? 우리 " + wdTotal() + "마리로 불어났어~ 🧬", "happy", 3200); }, 900 + cn * 450);
     setTimeout(function () { if (WD.el === el && !wdBusy()) { if (who.mm) { wdBubble("🐐 " + who.n + "다. 자네 통장, 내가 좀 살펴보지. 오늘의 가르침부터 듣게.", "sage", 3800); return; } var pl0 = WD_INTRO[who.ctx] || WD_INTRO.stray; wdBubble("나 " + who.n + "! " + pl0[Math.floor(Math.random() * pl0.length)], "", 3400); } }, 1400);
-    WD.life = setTimeout(function () { if (WD.el === el && !el.classList.contains("hold")) wdLeave(); }, 45000);
+    WD.life = setTimeout(function () { if (WD.el === el && !el.classList.contains("hold")) wdLeave(); }, 60000);
   }
   // 🎭 움직임 10가지: 걷기·통통·질주·살금·둥둥·지그재그·빼꼼·빙글·문워크·두리번 (성격마다 버릇이 달라요)
-  var WD_MOVES = { walk: 3, hop: 2, dash: 1, sneak: 1, float: 1, zig: 1, peek: 1, spin: 1, moon: 1, look: 1 };
+  var WD_MOVES = { walk: 3, hop: 2, dash: 1, sneak: 1, float: 1, zig: 1, peek: 1, spin: 1, moon: 1, look: 1, hide: 2 };
   var WD_HABIT = { carpoor: { dash: 4 }, luxe: { moon: 3, spin: 2 }, doen: { sneak: 3, look: 2 }, kjir: { zig: 3, hop: 2 }, ktang: { dash: 3, spin: 2 }, kloan: { peek: 3, sneak: 2 }, kcred: { walk: 3, look: 2 }, byeorak: { dash: 4 }, sellsuc: { hop: 3, spin: 1 }, spoon: { moon: 3 }, jeonse: { peek: 3, sneak: 3 }, banji: { sneak: 4 }, freeride: { float: 3 }, benz: { dash: 2, look: 2 }, danso: { zig: 3 }, airport: { dash: 3, float: 2 }, fomo: { dash: 4 }, yolo: { dash: 3, spin: 2 }, cheap: { sneak: 4 }, flex: { moon: 3, spin: 2 }, sub: { float: 3 }, bae: { hop: 3, dash: 2 }, jir: { zig: 3, hop: 2 }, hal: { peek: 3, sneak: 2 }, mm: { float: 3, look: 3, walk: 2 } };
   function wdPickMove() {
     var w = Object.assign({}, WD_MOVES), h = WD_HABIT[(WD.who || {}).mm ? "mm" : (WD.who || {}).id] || {};
@@ -5701,6 +5710,30 @@
     var right = x > cx; el.classList.toggle("flip", moon ? !right : right);   // 가는 쪽을 봐요 (문워크는 반대)
     el.style.left = x + "px"; el.style.top = y + "px";
   }
+  // 💥 숨기 → 빰!: 자리에서 사라졌다가(👀만 빼꼼) 화면 다른 곳에서 빰! 하고 튀어나와요
+  var WD_BAM = ["빰!", "짠!", "까꿍!", "놀랐지?!", "여기다!", "나야 나!"];
+  function wdBam(el, fresh, done) {
+    if (!el || !el.isConnected) return;
+    var W = innerWidth, H = innerHeight;
+    el.classList.add("lurk"); el.classList.remove("bam");
+    var go = function () {
+      if (!el.isConnected || el.classList.contains("die")) return;
+      el.style.transition = "none";
+      el.style.left = (16 + Math.random() * Math.max(40, W - 96)) + "px"; el.style.top = (96 + Math.random() * Math.max(60, H - 300)) + "px";
+      void el.offsetWidth;
+      setTimeout(function () {
+        if (!el.isConnected || el.classList.contains("die")) return;
+        el.classList.remove("lurk"); el.classList.add("bam");
+        var o = el.querySelector(".wd-bam"); if (o) o.remove();
+        var b = document.createElement("b"); b.className = "wd-bam"; b.textContent = WD_BAM[Math.floor(Math.random() * WD_BAM.length)]; el.appendChild(b);
+        try { buzz([18, 30, 40]); } catch (e) {}
+        if (SND) { tone(180, 0.12, "square", 0.07, 0, 60); tone(1200, 0.06, "triangle", 0.05, 0.05); }
+        setTimeout(function () { el.classList.remove("bam"); b.remove(); }, 900);
+        if (done) setTimeout(done, 650);
+      }, fresh ? 900 + Math.random() * 900 : 1300 + Math.random() * 1600);
+    };
+    if (fresh) go(); else setTimeout(go, 380);
+  }
   function wdWalk() {
     var el = WD.el; if (!el) return;
     if (document.body.classList.contains("town-open")) { el.style.display = "none"; } else el.style.display = "";
@@ -5710,6 +5743,7 @@
     var rx = function () { return 16 + Math.random() * (W - 80); }, ry = function () { return 80 + Math.random() * (H - 250); };
     var mv = wdPickMove(), dur = 1600, rest = 200 + Math.random() * 700;
     WD.lastMv = mv; el.dataset.mv = mv;
+    if (mv === "hide") { wdBam(el, false, function () { if (WD.el === el) { clearTimeout(WD.mv); WD.mv = setTimeout(wdWalk, 300); } }); WD.mv = setTimeout(wdWalk, 6000); return; }
     if (mv === "walk") { dur = 1700 * sp; wdGo(el, rx(), ry(), dur, "ease-in-out"); }
     else if (mv === "hop") { dur = 1500 * sp; wdGo(el, rx(), ry(), dur, "linear"); }
     else if (mv === "dash") { dur = 480 * sp; wdGo(el, cx < W / 2 ? W - 70 : 14, cy + (Math.random() - 0.5) * 120, dur, "cubic-bezier(.6,0,.2,1)"); rest += 500; }
@@ -5731,7 +5765,7 @@
     }
     WD.mv = setTimeout(wdWalk, dur + rest);
   }
-  function wdLeave() { var el = WD.el; if (!el) return; clearTimeout(WD.tk); var S0 = wdState(), mul = 2 + (Math.random() < 0.5 ? 1 : 0), n0 = wdTotal(); S0.count = Math.min(3, n0 + 1); wdSave(S0); wdcLeaveAll(); wdBubble(["친구 " + (S0.count - 1) + "명 데리고 다시 올게~ 👋", "다음엔 " + S0.count + "마리로 불어나서 온다! 😈", "안 무찔렀지? 복제돼서 돌아올게~ 🧬"][Math.floor(Math.random() * 3)], "happy", 2400); clearTimeout(WD.mv); clearTimeout(WD.life); el.classList.add("hold"); WD.el = null; setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); wdSchedule(2 * 60000 + Math.random() * 2 * 60000); }
+  function wdLeave() { var el = WD.el; if (!el) return; clearTimeout(WD.tk); var S0 = wdState(), mul = 2 + (Math.random() < 0.5 ? 1 : 0), n0 = wdTotal(); S0.count = Math.min(3, n0 + 1); wdSave(S0); wdcLeaveAll(); wdBubble(["친구 " + (S0.count - 1) + "명 데리고 다시 올게~ 👋", "다음엔 " + S0.count + "마리로 불어나서 온다! 😈", "안 무찔렀지? 복제돼서 돌아올게~ 🧬"][Math.floor(Math.random() * 3)], "happy", 2400); clearTimeout(WD.mv); clearTimeout(WD.life); el.classList.add("hold"); WD.el = null; setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); wdSchedule(60000 + Math.random() * 60000); }
   function wdBubble(text, cls, ms) { var el = WD.el; if (!el) return; var o = el.querySelector(".wd-say"); if (o) o.remove(); var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b); var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px"; setTimeout(function () { b.remove(); }, ms || 1800); }
   var WD_TALK = ["이 돈으로 떡볶이 시켜 먹어야지~ 🍢", "친구 데리고 와야겠다! 같이 털자 👯", "오~ 통장에 돈 있네? 치킨 각 🍗", "배달비 따위 상관없지! 주문 완료~", "이번 달 카드값? 몰라몰라~ 💳", "마라탕에 꿔바로우 추가요! 🌶️", "택시 타자 택시! 걷긴 무슨~ 🚕", "새벽 쇼핑은 못 참지 🛒", "구독 하나 더 해야겠다~ 📺", "편의점 털러 간다~ 🏪", "커피 두 잔 시켜야지, 한 잔은 심심하니까 ☕", "통장이 날 부른다… 쓰라고! 💸", "할부면 공짜나 마찬가지지? 히히", "다들 모여~ 오늘 이 통장으로 회식이다! 🍻"];
   var WD_TALK_MAD = ["친구들아 다 모여! 여기 통장 열려 있다!! 😈😈", "떡볶이로는 부족해, 오마카세 가자! 🍣", "어차피 안 막을 거잖아? 전부 다 쓴다~ 🔥", "월급날까지 버틸 수 있을까? 크크크"];
@@ -5786,7 +5820,7 @@
     wdBubble(["안 돼애애애!!", "으아악 내 텅장이…!", "저축이라니… 끄아악!"][Math.floor(Math.random() * 3)], "scream");
     el.classList.add("die"); buzz([30, 40, 60]);
     if (SND) { tone(880, 0.3, "sawtooth", 0.06, 0, 110); tone(1400, 0.1, "square", 0.05, 0.25); }
-    setTimeout(function () { el.remove(); }, 1500); WD.el = null; wdSchedule(5 * 60000 + Math.random() * 5 * 60000);
+    setTimeout(function () { el.remove(); }, 1500); WD.el = null; wdSchedule(60000 + Math.random() * 60000);   // 무찌르면 1~2분 뒤 다시
     // 본체는 무찔렀어도 복제본을 그냥 두면 떠나면서 또 불어나요
     if (WDC.length) { clearTimeout(WD.cl); WD.cl = setTimeout(function clGo() { if (!WDC.length || WD.el) return; if (document.body.classList.contains("sheet-open")) { WD.cl = setTimeout(clGo, 5000); return; } var S2 = wdState(); S2.count = Math.min(3, WDC.length + 1); wdSave(S2); wdcBubble(WDC[0], "본체 복수는 다음에! " + S2.count + "마리로 돌아올게~ 🧬", "happy", 2400); wdcLeaveAll(); }, 40000); }
   }
@@ -5855,7 +5889,7 @@
     var wait = 4000 + Math.random() * 6000; el._dupAt = Date.now() + wait;
     el._dup = setTimeout(function () {
       if (!el.isConnected || el.classList.contains("die")) return;
-      if (el.classList.contains("hold") || wdBusy() || el.style.display === "none") { wdArm(el, who); return; }
+      if (el.classList.contains("hold") || el.classList.contains("lurk") || wdBusy() || el.style.display === "none") { wdArm(el, who); return; }
       if (wdTotal() >= WD_MAX) { wdArm(el, who); return; }
       el._dupAt = 0; el.classList.add("wdflash"); buzz([10, 40, 10]);
       if (SND) [880, 1320, 880, 1320].forEach(function (f, k) { tone(f, 0.05, "square", 0.04, k * 0.11); });
@@ -5939,11 +5973,24 @@
   // ⏰ 등장 예정 시각을 기기에 저장해 둬요: 폰에서 앱을 짧게 여닫아도, 때가 지났으면 다음에 열 때 바로 나타나요
   (function () {
     var S0 = wdState(), now = Date.now();
-    if (S0.next && S0.next > now) wdSchedule(Math.max(6000, Math.min(S0.next - now, 10 * 60000)));
+    if (S0.next && S0.next > now) wdSchedule(Math.max(6000, Math.min(S0.next - now, 60000)));
     else wdSchedule(5000 + Math.random() * 7000);   // 때가 지났거나 처음이면 5~12초 뒤
   })();
   // 🐶 지킴이: 폰이 타이머를 멈추거나 잃어버려도 4초마다 확인해서 때가 되면 불러요
-  setInterval(function () { if (!WD.el && WD.next && Date.now() >= WD.next + 1500 && !wdBusy()) wdSpawn(); }, 4000);
+  setInterval(function () {
+    if (WD.el && !WD.el.isConnected) WD.el = null;   // 화면 갱신 등으로 사라졌으면 다시 불러요
+    if (WD.el || wdBusy()) return;
+    var now = Date.now();
+    if (!WD.next || now >= WD.next + 1500) wdSpawn();
+    else if (WD.next - now > 2 * 60000 + 5000) wdSchedule(60000 + Math.random() * 60000);   // 예정이 너무 멀면 당겨요
+  }, 4000);
+  // 🚪 다른 화면으로 넘어가면 따라와요: 숨었다가 새 화면에서 빰!
+  window.addEventListener("pp-tab", function () {
+    var el = WD.el; if (!el || !el.isConnected || el.classList.contains("hold") || el.classList.contains("die")) return;
+    clearTimeout(WD.mv);
+    wdBam(el, false, function () { if (WD.el !== el) return; if (Math.random() < 0.6) wdBubble(["따라왔지롱~ 😜", "어딜 도망가? 여기도 있지!", "이 화면도 내 구역이야 😈", "숨바꼭질 내가 이겼다!"][Math.floor(Math.random() * 4)], "happy", 2000); WD.mv = setTimeout(wdWalk, 400); });
+    WDC.forEach(function (c) { if (c.el && c.el.isConnected && !c.el.classList.contains("hold")) wdBam(c.el, false); });
+  });
   // 📱 앱을 다시 열면(백그라운드 → 화면) 예정 시각이 지났는지 바로 확인해요
   document.addEventListener("visibilitychange", function () { if (document.hidden || WD.el) return; var S1 = wdState(), nx = Math.max(WD.next || 0, S1.next || 0); if (!nx || Date.now() >= nx) wdSchedule(3000 + Math.random() * 5000); });
 
