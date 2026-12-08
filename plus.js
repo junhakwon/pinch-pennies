@@ -44,7 +44,7 @@
       '<div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PXQ.cat, function (k) { return 'data-px="qcat" data-v="' + esc(k) + '"'; }, -1) + "</div>" +
       '<input id="pxItem" class="px-in" autocomplete="off" placeholder="내용 (선택) · 예: 아메리카노" aria-label="내용">' +
       (cards.length ? '<div class="px-chips sm" id="pxCards">' + cards.map(function (k) { var c = cardOf(k, CARDS); return '<button class="' + (k === PXQ.card ? "on" : "") + '" data-px="qcard" data-v="' + esc(k) + '">💳 ' + esc(c.label) + "</button>"; }).join("") + "</div>" : "") +
-      '<button class="px-primary" data-px="qadd">기록하기</button>' +
+      '<button class="px-primary" data-px="qadd">기록하기</button><button class="px-ghost px-paybtn" data-px="paynew">📩 결제 알림 붙여 넣어 기록</button>' +
       (appMode() ? '<div class="px-hint">📒 장부에 바로 저장돼요 · 고치거나 지우려면 내역을 눌러요</div>' : Q.length ? '<div class="px-hint">📱 <button class="px-link" data-px="qlist" style="padding:0;color:inherit;font-weight:500">아직 메모에 없는 기록 <b>' + Q.length + '건</b> ›</button> · ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요 · 메모에 같은 날·같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
       '<input type="file" id="pxCamIn" accept="image/*" capture="environment" hidden></div>';
   }
@@ -73,6 +73,88 @@
     catWarnCheck(q.cat);
     if (scOn()) setTimeout(function () { scSend([q]); }, 900);
   }
+  // ── 📩 결제 알림 → ⏸️ 10초 멈춤 → 기록: 카드 문자·결제 알림을 붙여 넣으면 금액·가게·날짜·카드를 채우고, 저장 전에 한 번 더 보게 해요
+  var LAST_S = null, PAY = null, PAY_T = null;
+  var PAY_CARD = /(KB국민|국민|신한|삼성|현대|롯데|하나|우리|NH농협|농협|BC|비씨|씨티|IBK|기업|카카오뱅크|카카오페이|토스뱅크|토스|네이버페이|케이뱅크|우체국|새마을|신협|수협|광주|전북|경남|부산|대구|제주)/;
+  function payParse(t) {
+    t = String(t || "").replace(/\[Web발신\]/g, "").replace(/\r/g, "");
+    if (!/\d[\d,]*\s*원/.test(t)) return null;
+    var cancel = /취소/.test(t) && !/승인\s*거절/.test(t);
+    var lines = t.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), amts = [];
+    t.replace(/(누적|잔액|한도|잔여|포인트|적립|캐시백)?[^\d\n]{0,6}?(\d{1,3}(?:,\d{3})+|\d+)\s*원/g, function (m, bad, n) { var v = +n.replace(/,/g, ""); if (!bad && v > 0) amts.push(v); return m; });
+    if (!amts.length) return null;
+    var amt = amts[0], card = (t.match(PAY_CARD) || [])[1] || "";
+    var k = TODAY, dm = t.match(/(\d{1,2})[\/.월]\s?(\d{1,2})일?/);
+    if (dm) { var y = +TODAY.slice(0, 4), mo = +dm[1], d = +dm[2]; if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) { var kk = y + "-" + ("0" + mo).slice(-2) + "-" + ("0" + d).slice(-2); if (kk > TODAY) kk = (y - 1) + kk.slice(4); k = kk; } }
+    var shop = "", tm = t.match(/\d{1,2}:\d{2}\s*([^\n]+)/);
+    if (tm) shop = tm[1];
+    if (!shop) { var em = t.match(/([^\n|:·]{1,30}?)\s*에서\s*[\d,]+\s*원/); if (em) shop = em[1]; }
+    if (!shop) { var cand = lines.filter(function (x) { return !/원|승인|결제|누적|잔액|님|\d{1,2}[\/:]\d|카드|일시불|할부/.test(x) && x.length <= 24; }); shop = cand[cand.length - 1] || ""; }
+    shop = shop.replace(/(누적|잔액|잔여)[\s\S]*$/, "").replace(/[\d,]+\s*원/g, "").replace(/^(승인|결제|사용)\s*/, "").replace(/\s{2,}/g, " ").trim().slice(0, 24);
+    return { amt: amt, k: k, shop: shop, card: card, cancel: cancel };
+  }
+  function payIs(t) { t = String(t || ""); return t.length < 600 && /\d[\d,]*\s*원/.test(t) && /(승인|결제|사용|체크|신용|일시불|할부|페이)/.test(t); }
+  function hourly() { var inc = SET.profile && SET.profile.income; return inc > 0 ? inc / 209 : 10320; }   // 실수령 ÷ 월 209시간 (없으면 2026 최저시급)
+  function hm(min) { min = Math.max(1, Math.round(min)); var h = Math.floor(min / 60), m = min % 60; return (h ? h + "시간 " : "") + (m || !h ? m + "분" : ""); }
+  function payOpen(t) {
+    var r = payParse(t);
+    if (!r) { toast("결제 금액을 못 찾았어요 · ‘12,500원’ 같은 금액이 있는 알림을 붙여 넣어 주세요"); return; }
+    if (r.cancel) { toast("↩️ 취소 알림이에요 · 이미 적은 기록이 있다면 내역에서 지워 주세요"); return; }
+    PAY = { amt: r.amt, k: r.k, shop: r.shop, card: r.card, cat: guessCat("", r.shop) };
+    if (PAY.cat === "기타") PAY.cat = "";
+    paySheet();
+  }
+  function payPause() {
+    var a = PAY.amt, out = [];
+    var hw = hourly(), mine = SET.profile && SET.profile.income > 0;
+    out.push("⏱️ " + (mine ? "내 시급" : "최저시급") + "으로 <b>" + hm(a / hw * 60) + "</b> 일한 돈" + (mine ? "" : ' <small>(내 정보에 실수령을 넣으면 내 시급으로 봐요)</small>'));
+    var s = LAST_S;
+    if (s && s.isCurrent && s.remainDays > 0 && s.avail > 0 && PAY.k.slice(0, 7) === TODAY.slice(0, 7)) {
+      var pd0 = s.avail / s.remainDays, pd1 = Math.max(0, s.avail - a) / s.remainDays;
+      out.push("📉 남은 날 하루에 쓸 돈 <b>" + won(Math.floor(pd0 / 10) * 10) + " → " + won(Math.floor(pd1 / 10) * 10) + "</b>");
+    }
+    if (PAY.cat) {
+      var ym = TODAY.slice(0, 7), same = (typeof ENTRIES !== "undefined" ? ENTRIES : []).filter(function (e) { return e.key.slice(0, 7) === ym && e.cat === PAY.cat; });
+      if (same.length) out.push("🔁 이번 달 " + esc(PAY.cat) + " <b>" + (same.length + 1) + "번째</b> · 합치면 " + won(same.reduce(function (x, e) { return x + e.amount; }, 0) + a));
+    }
+    return out.map(function (x) { return "<div>" + x + "</div>"; }).join("");
+  }
+  function paySheet() {
+    var sh = sheet('<div class="title" style="font-size:20px">⏸️ 기록 전에 10초만</div><p class="px-sub">결제 알림에서 읽었어요 · 틀린 곳은 고쳐 주세요</p>' +
+      '<div class="px-qrow"><input id="payAmt" inputmode="numeric" autocomplete="off" value="' + num(PAY.amt) + '"><span class="px-won">원</span></div>' +
+      '<div class="px-pause" id="payPause">' + payPause() + '<p>이 돈, 다시 봐도 괜찮은 지출이었나요?</p></div>' +
+      '<input id="payShop" class="px-in" autocomplete="off" placeholder="어디서 썼어요?" value="' + esc(PAY.shop) + '">' +
+      '<div class="px-fl">날짜 <em>' + planDay(PAY.k) + "</em>" + (PAY.card ? ' · 💳 ' + esc(PAY.card) : "") + '</div>' +
+      '<div class="px-fl">소비 성격' + (PAY.cat ? "" : ' <em>골라 주세요</em>') + '</div><div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PAY.cat, function (k) { return 'data-px="paycat" data-v="' + esc(k) + '"'; }, PAY.cat ? catGroupOf(PAY.cat, topCats(40, 12)) : -1) + "</div>" +
+      '<button class="px-primary" data-px="paysave" id="paySave" disabled>잠깐 돌아보는 중… 5</button>' + closeBtn());
+    if (!sh) return;
+    var ai = document.getElementById("payAmt"); ai.addEventListener("input", function () { var v = parseWon(ai.value); ai.value = v ? num(v) : ""; if (v) { PAY.amt = v; document.getElementById("payPause").firstChild && (document.getElementById("payPause").innerHTML = payPause() + "<p>이 돈, 다시 봐도 괜찮은 지출이었나요?</p>"); } });
+    var n = 5, b = document.getElementById("paySave"); clearInterval(PAY_T);
+    PAY_T = setInterval(function () { n--; if (!document.getElementById("paySave")) { clearInterval(PAY_T); return; } if (n <= 0) { clearInterval(PAY_T); b.disabled = false; b.textContent = "확인했어요 · 기록하기"; } else b.textContent = "잠깐 돌아보는 중… " + n; }, 1000);
+  }
+  function paySave() {
+    var amt = parseWon((document.getElementById("payAmt") || {}).value), shop = ((document.getElementById("payShop") || {}).value || "").trim();
+    if (!(amt > 0)) { toast("금액을 적어 주세요"); return; }
+    if (!PAY.cat) { toast("소비 성격을 골라 주세요"); return; }
+    var cd = PAY.card ? (cardOf(PAY.card, CARDS).label || PAY.card) : "";
+    var match = (typeof CARDS !== "undefined" ? CARDS : []).filter(function (c) { return PAY.card && (c.label.indexOf(PAY.card) >= 0 || (c.aliases || []).some(function (x) { return x.indexOf(PAY.card) >= 0; })); })[0];
+    if (match) cd = match.label;
+    if (appMode()) bookAdd(PAY.k, PAY.cat, shop, amt, cd);
+    else { var Q = quickLoad(); Q.push({ id: "q" + Date.now().toString(36), k: PAY.k, cat: PAY.cat, item: shop, amt: amt, card: cd, t: Date.now() }); quickSave(Q); rebuildNote(); }
+    closeSheet(); renderApp(); catWarnCheck(PAY.cat);
+    toast("✍️ " + PAY.cat + " " + won(amt) + " 기록했어요 · 한 번 더 본 것만으로도 충분해요 👏");
+  }
+  function payPrompt() {
+    var go = function (t) { if (payIs(t) || payParse(t)) payOpen(t); else payPaste(t); };
+    if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { if (t && payParse(t)) go(t); else payPaste(""); }).catch(function () { payPaste(""); });
+    else payPaste("");
+  }
+  function payPaste(t) {
+    sheet('<div class="title" style="font-size:20px">📩 결제 알림으로 기록</div><p class="px-sub">카드 문자나 결제 알림을 길게 눌러 <b>복사</b>한 뒤 여기에 붙여 넣어요.' + (IS_ANDR ? "<br>문자 앱에서 <b>공유 → Pinch Pennies</b>로 보내도 돼요." : "") + '</p>' +
+      '<textarea id="payTxt" class="px-in" rows="5" style="width:100%;resize:vertical;font-size:14px" placeholder="예: 신한카드(1234)승인 홍*동 12,500원 일시불 12/08 13:24 스타벅스">' + esc(t || "") + "</textarea>" +
+      '<button class="px-primary" data-px="payread">읽어 오기</button>' + closeBtn());
+  }
+  window.ppxPayIs = payIs; window.ppxPayOpen = payOpen;
   // ── 🗓️ 계획 소비: 송년회·크리스마스처럼 미리 아는 지출을 날짜·성격·추정 금액으로 적어 두면, 그날이 지나면 그 금액대로 장부에 들어가요
   function planLoad() { var a = ls("pp-plan", []); return Array.isArray(a) ? a : []; }
   function planSave(a) { lsSet("pp-plan", a); }
@@ -533,7 +615,7 @@
   window.ppxHome = function (h, SEG, s) {
     var head = h.slice(0, SEG[0][1]), parts = {};
     SEG.forEach(function (sg, i) { parts[sg[0]] = h.slice(sg[1], i + 1 < SEG.length ? SEG[i + 1][1] : h.length); });
-    var isCur = s.isCurrent;
+    var isCur = s.isCurrent; if (isCur) LAST_S = s;
     parts.remind = isCur ? remindHTML() : ""; parts.quick = isCur ? quickHTML() : ""; parts.plan = isCur ? planHTML(s) : "";
     if (planLoad().some(function (x) { return x.k < TODAY; })) setTimeout(planPostDue, 1800); parts.forecast = forecastHTML(s); parts.retro = isCur ? retroHTML() : "";
     parts.catbud = isCur ? catBudHTML() : ""; parts.cool = coolHTML(); parts.upcoming = isCur ? upcomingHTML() : "";
@@ -560,6 +642,10 @@
       Array.prototype.forEach.call(b.parentNode.children, function (x) { x.classList.toggle("on", x === b); }); return;
     }
     if (a === "qadd") { quickAdd(false); return; }
+    if (a === "paynew") { payPrompt(); return; }
+    if (a === "payread") { var pt = (document.getElementById("payTxt") || {}).value || ""; if (!pt.trim()) { toast("알림 내용을 붙여 넣어 주세요"); return; } payOpen(pt); return; }
+    if (a === "paycat") { if (PAY) PAY.cat = v; document.querySelectorAll('[data-px="paycat"]').forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); var pp = document.getElementById("payPause"); if (pp) pp.innerHTML = payPause() + "<p>이 돈, 다시 봐도 괜찮은 지출이었나요?</p>"; return; }
+    if (a === "paysave") { paySave(); return; }
     if (a === "pladd") { planSheet(""); return; }
     if (a === "pledit") { planSheet(id); return; }
     if (a === "plcat") { if (PLD) PLD.cat = v; document.querySelectorAll('[data-px="plcat"]').forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); return; }
@@ -638,6 +724,7 @@
     ".px-hs>div{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line, #f0f1f3)}.px-hs>div span{flex:1;font-weight:700;font-size:14px}.px-hs>div.off span{opacity:.4}.px-hs button{border:0;background:var(--bg);color:var(--text);border-radius:8px;min-width:36px;min-height:34px;font-size:12.5px;font-weight:700}.px-hs button[disabled]{opacity:.3}",
     ".px-steps{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.55;margin-bottom:8px}.px-steps ol{margin:6px 0;padding-left:20px}.px-steps li{margin:3px 0}.px-steps code{background:var(--card);border-radius:6px;padding:1px 5px;font-size:12.5px;word-break:break-all}.px-steps small{color:var(--text2)}",
     ".px-pl{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--line, #f0f1f3);background:none;color:var(--text);padding:10px 0;text-align:left;font:inherit}.px-pl .d{flex:none;width:72px;font-size:13px;font-weight:700;color:var(--accent)}.px-pl .t{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.px-pl b{font-size:14px;font-variant-numeric:tabular-nums}",
+    ".px-paybtn{margin-top:8px}.px-pause{margin:14px 0 12px;padding:12px 14px;border-radius:14px;background:var(--fill, #f2f4f6);font-size:14px;line-height:1.6;color:var(--text)}.px-pause b{color:var(--text-strong, var(--text))}.px-pause small{color:var(--text3)}.px-pause p{margin:6px 0 0;font-weight:700;color:var(--accent)}#paySave:disabled{opacity:.55}",
     ".px-pladd{margin-top:8px}.px-fl{font-size:13px;font-weight:700;color:var(--text2);margin:12px 0 6px}.px-fl em{font-style:normal;color:var(--accent);margin-left:6px}.px-plan .px-hint b{color:var(--text-strong, var(--text))}",
     ".px-edit{display:block;margin:4px auto 16px;border:0;background:none;color:var(--text2);font-size:13px;font-weight:700;padding:8px 12px}.px-retrobtn{display:block;width:100%;border:0;border-radius:16px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:15px;min-height:50px;margin-bottom:12px}"
   ].join("\n");

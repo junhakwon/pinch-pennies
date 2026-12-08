@@ -4727,6 +4727,7 @@ if (/[?&]shared=1/.test(location.search)) {
         return r ? r.text() : "";
       });
     }).then(function (t) {
+      if (window.ppxPayIs && window.ppxPayIs(t) && !looksLikeNote(t)) { setTimeout(function () { window.ppxPayOpen(t); }, 500); return; }
       if (looksLikeNote(t)) { ingest(t); location.replace(location.pathname + "?ok=1"); }
       else toastAction("공유한 내용에서 지출 메모를 찾지 못했어요", "직접 붙여넣기", openPaste, 6000);
     });
