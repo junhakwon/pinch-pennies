@@ -169,13 +169,19 @@
     cand.sort(function (a, b) { return b.amount - a.amount; });
     var f = cand[0]; R._day = TODAY; R._pick = f.name; R._done = 0; lsSet("pp-fxrev", R); return f;
   }
+  function fxrIcon(n) {
+    var M = [[/넷플릭스|유튜브|티빙|웨이브|왓챠|디즈니|쿠팡플레이|OTT|TV/i, "📺"], [/휴대폰|핸드폰|통신|요금제|SKT|KT|LG|알뜰/i, "📱"], [/인터넷|와이파이|IPTV/i, "🌐"], [/보험/, "🛡️"], [/월세|관리비|전세|대출|이자/, "🏠"],
+      [/헬스|필라테스|요가|수영|운동|PT/i, "💪"], [/멜론|스포티파이|지니|벅스|음악/i, "🎵"], [/교통|버스|지하철|정기권/, "🚇"], [/클라우드|아이클라우드|iCloud|구글|드라이브|ChatGPT|GPT|Claude|노션|어도비/i, "☁️"], [/쿠팡|로켓|멤버십|네이버플러스/, "📦"], [/학원|강의|클래스|교육/, "📚"], [/가스|전기|수도/, "💡"]];
+    for (var i = 0; i < M.length; i++) if (M[i][0].test(n)) return M[i][1];
+    return "🧾";
+  }
   function fxrHTML(s) {
     if (!NOTE_RAW || BOOT.demo) return "";
     var f = fxrPick(s), R = fxrLoad(), cut = +(R._cut || 0);
     if (!f) return cut ? '<div class="card px-fxr done"><div class="px-h"><b>🔍 고정비 심사</b><small>해지·절약으로 1년에 ' + short(cut) + "원 아껴요</small></div></div>" : "";
     var yr = f.amount * 12, hrs = hm(yr / hourly() * 60), prev = R[f.name];
     return '<div class="card px-fxr"><div class="px-h"><b>🔍 오늘의 고정비 심사</b>' + (cut ? "<small>지금까지 1년에 " + short(cut) + "원 절약</small>" : "") + "</div>" +
-      '<div class="px-fxq"><span class="i">' + icon(guessCat("", f.name)) + '</span><div><b>' + esc(f.name) + "</b> 매달 " + won(f.amount) + "<small>1년이면 <b>" + won(yr) + "</b> · 시급으로 " + hrs + " 일한 돈" + (prev ? " · 지난 심사: " + (prev.v === "keep" ? "유지" : prev.v === "down" ? "줄이기" : "해지") : "") + "</small></div></div>" +
+      '<div class="px-fxq"><span class="i">' + fxrIcon(f.name) + '</span><div><b>' + esc(f.name) + "</b> 매달 " + won(f.amount) + "<small>1년이면 <b>" + won(yr) + "</b> · " + (SET.profile && SET.profile.income > 0 ? "내 시급" : "최저시급") + "으로 " + hrs + " 일한 돈" + (prev ? " · 지난 심사: " + (prev.v === "keep" ? "유지" : prev.v === "down" ? "줄이기" : "해지") : "") + "</small></div></div>" +
       '<p class="px-fxp">지난 한 달, 이 돈만큼 잘 썼나요? 오늘 새로 가입한다면 또 할 건가요?</p>' +
       '<div class="px-fxb"><button data-px="fxr" data-v="keep" data-id="' + esc(f.name) + '">✅ 유지<small>꼭 필요해요</small></button><button data-px="fxr" data-v="down" data-id="' + esc(f.name) + '">🤏 줄이기<small>요금제를 낮출래요</small></button><button data-px="fxr" data-v="cut" data-id="' + esc(f.name) + '">✂️ 해지<small>이제 안 쓸래요</small></button></div></div>';
   }
@@ -396,6 +402,7 @@
   function coolAsk(amt, item) {
     sheet('<div class="title" style="font-size:20px">⏳ ' + won(amt) + ', 잠깐만요</div><p class="px-sub">3만 원이 넘는 지출이에요 (위시의 ⏳ 큰 결심 금액). 아직 안 샀다면 <b>24시간만 참아 보고</b> 그래도 사고 싶으면 사요. 대부분은 하루 지나면 마음이 바뀌어요.</p>' +
       '<button class="px-primary" data-px="coolstart" data-a="' + amt + '" data-n="' + esc(item || PXQ.cat || "물건") + '">⏳ 24시간 참아 보기</button>' +
+      '<button class="px-ghost" data-px="coolfridge" data-a="' + amt + '" data-n="' + esc(item || PXQ.cat || "물건") + '">🧊 위시 냉장고에 넣기 · 더 오래 숙성</button>' +
       '<button class="px-ghost" data-px="coolbought">이미 샀어요 · 지금 기록</button>');
   }
   function coolStart(amt, name) {
@@ -416,7 +423,7 @@
     var L = coolList(), c = L.filter(function (x) { return x.id === id; })[0]; if (!c) return;
     lsSet("pp-cool", L.filter(function (x) { return x.id !== id; }));
     if (how === "no") { LS.set("pp-cool-saved", String(+(LS.get("pp-cool-saved") || 0) + c.a)); toast("🎉 " + won(c.a) + " 지켰어요! 참은 돈은 진짜 저축으로 옮겨도 좋아요"); if (typeof wishBurst === "function") wishBurst(["💪", "🐷", "✨"]); }
-    if (how === "wish") { WISH.push({ id: Date.now(), name: c.n, price: c.a, purpose: "", reasons: [], date: TODAY, status: "wait", img: "" }); saveWish(); toast("🌱 위시에 심었어요 · 값에 맞는 기간만큼 더 익혀 봐요"); }
+    if (how === "wish") { WISH.push({ id: Date.now(), name: c.n, price: c.a, purpose: "", reasons: [], date: TODAY, status: "wait", img: "" }); saveWish(); toast("🧊 위시 냉장고에 넣었어요 · 값에 맞는 기간만큼 숙성시켜요"); }
     if (how === "buy" && appMode()) { bookAdd(TODAY, c.cat || "기타", c.n, c.a, ""); toast("✍️ " + won(c.a) + " 장부에 적었어요"); }
     else if (how === "buy") { var Q = quickLoad(); Q.push({ id: "q" + Date.now().toString(36), k: TODAY, cat: c.cat || "기타", item: c.n, amt: c.a, card: "", t: Date.now() }); quickSave(Q); rebuildNote(); toast("✍️ " + won(c.a) + " 기록했어요"); }
     renderApp();
@@ -695,6 +702,7 @@
     if (a === "scset") { scSheet(); return; }
     if (a === "scsave") { var nm = ((document.getElementById("pxScN") || {}).value || "").trim() || "Pinch Pennies 기록", on = (document.getElementById("pxScOn") || {}).checked; lsSet("pp-qsc", { on: on ? 1 : 0, name: nm }); closeSheet(); renderApp(); toast(on ? "🔗 이제 기록하면 메모에도 자동으로 적어요" : "메모 자동 저장을 껐어요"); return; }
     if (a === "qcam") { var ci = document.getElementById("pxCamIn"); if (ci) { ci.onchange = function () { receiptRun(ci.files && ci.files[0]); ci.value = ""; }; ci.click(); } return; }
+    if (a === "coolfridge") { var fa = +b.getAttribute("data-a"), fn = b.getAttribute("data-n"); WISH.push({ id: Date.now(), name: fn, price: fa, purpose: "", reasons: [], date: TODAY, status: "wait", img: "" }); saveWish(); var ea = document.getElementById("pxAmt"); if (ea) ea.value = ""; closeSheet(); renderApp(); toast("🧊 위시 냉장고에 넣었어요 · " + wishTier(fa).wl + " 뒤에 꺼내 봐요"); return; }
     if (a === "coolstart") { coolStart(+b.getAttribute("data-a"), b.getAttribute("data-n")); return; }
     if (a === "coolbought") { closeSheet(); quickAdd(true); return; }
     if (a === "coolno") { coolDone(id, "no"); return; }
