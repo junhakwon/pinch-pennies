@@ -1196,6 +1196,65 @@ button.lg-it:active{background:var(--fill)}.lg-pen{font-style:normal;font-size:1
 .cgc.has i{box-shadow:inset 0 0 0 2px var(--accent)}.cgc.on i{background:var(--accent);transform:scale(1.08);box-shadow:0 4px 12px rgba(49,130,246,.35)}.cgc.on{color:var(--accent)}
 .cgpop{position:relative;background:var(--fill, #f2f4f6);border-radius:16px;padding:10px;margin:6px 0 10px}.cgpop[hidden]{display:none}.cgpop:before{content:"";position:absolute;top:-7px;left:calc(var(--x) - 7px);width:14px;height:14px;background:inherit;transform:rotate(45deg);border-radius:3px}
 .cgchips{display:flex;flex-wrap:wrap;gap:6px;position:relative}.cgk{border:1.5px solid var(--line2);background:var(--card);color:var(--text);border-radius:999px;padding:7px 11px;font-size:13.5px;font-weight:600;min-height:36px}.cgk.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:800}
+
+/* 🧊 위시 냉장고 — 냉동실 문(요약) + 냉장실 내부(선반·서랍) */
+.frz{--fz1:#fbfdff;--fz2:#e4ebf2;--fzt:#1f2b3a;position:relative;margin:0 0 14px;padding:18px 18px 16px 18px;border-radius:26px;background:linear-gradient(160deg,var(--fz1),var(--fz2));color:var(--fzt);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.05),0 8px 22px rgba(30,60,90,.12);overflow:hidden}
+.frz::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 3px,rgba(255,255,255,.35) 3px 4px);opacity:.35;pointer-events:none}
+.frz-handle{position:absolute;right:10px;top:22px;bottom:22px;width:7px;border-radius:6px;background:linear-gradient(90deg,#c9d3dd,#f7f9fb 45%,#aeb9c5);box-shadow:-1px 0 2px rgba(0,0,0,.12)}
+.frz-top{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-right:14px}
+.frz-l{font-size:13px;font-weight:600;color:#5b6878}.frz-big{font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1.1}.frz-big span{font-size:18px;margin-left:2px}
+.frz-lcd{flex:none;min-width:96px;text-align:center;padding:8px 10px;border-radius:12px;background:#0e1a24;box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 1px 0 #fff}
+.frz-lcd small{display:block;font-size:10px;color:#7fc8ff;opacity:.8;letter-spacing:.3px}.frz-lcd b{display:block;font-family:ui-monospace,Menlo,monospace;font-size:20px;color:#8fe3ff;text-shadow:0 0 8px rgba(110,210,255,.8);letter-spacing:1px}
+.frz-sub{position:relative;font-size:13.5px;color:#4a5767;margin-top:6px;padding-right:14px}.frz-sub b{color:var(--fzt)}
+.frz-cta{position:relative;display:flex;align-items:center;justify-content:space-between;width:calc(100% - 14px);margin-top:12px;border:0;border-radius:14px;padding:12px 14px;background:#fff3d6;color:#7a4a00;font:inherit;font-size:14px;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.06)}.frz-cta.save{background:#e2f6ea;color:#11663b}.frz-cta svg{width:16px;height:16px}
+.frz-mags{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-right:14px}
+.frz-mags>div{padding:9px 6px;border-radius:12px;text-align:center;box-shadow:0 3px 6px rgba(0,0,0,.12),inset 0 -2px 0 rgba(0,0,0,.08);color:#fff}
+.frz-mags .m1{background:#ff8a65;transform:rotate(-2.5deg)}.frz-mags .m2{background:#5c9dff;transform:rotate(1.5deg)}.frz-mags .m3{background:#36b37e;transform:rotate(-1deg)}
+.frz-mags small{display:block;font-size:10.5px;opacity:.92}.frz-mags b{font-size:15px;font-weight:800;white-space:nowrap}
+.frz-note{position:relative;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.7);font-size:12.5px;line-height:1.55;color:#4a5767;margin-right:14px}
+.fr{--fi1:#f4fbff;--fi2:#d9ecf8;position:relative;margin:4px 0 16px;border-radius:28px;padding:10px;background:linear-gradient(180deg,#eef2f6,#d7dee6);box-shadow:0 10px 28px rgba(30,60,90,.18),inset 0 1px 0 #fff;perspective:1100px}
+.fr-in{--fill:#eef4fa;--line:#d6e2ec;--text:#1f2b3a;--text-strong:#1f2b3a;--text2:#5f6d7c;--text3:#8a96a3;--card:#fff;--accent:#3182f6;--accent-soft:#e8f3ff;--good:#15b36b;--fixed:#9aa6b2;color:#1f2b3a;position:relative;border-radius:20px;overflow:hidden;background:radial-gradient(120% 60% at 50% 0%,#ffffff 0%,var(--fi1) 30%,var(--fi2) 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.8),inset 0 8px 24px rgba(120,170,210,.25),inset 0 -10px 30px rgba(90,140,190,.18);padding:30px 10px 12px;min-height:220px}
+.fr-in::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;background:radial-gradient(60% 100% at 50% 0%,rgba(255,250,220,.75),rgba(255,250,220,0));pointer-events:none}
+.fr-led{position:absolute;top:8px;left:22%;right:22%;height:5px;border-radius:4px;background:#fffbe8;box-shadow:0 0 10px 3px rgba(255,248,210,.95),0 0 30px 8px rgba(255,248,210,.55)}
+.fr-cap{position:relative;text-align:center;font-size:11.5px;font-weight:600;color:#6d8296;margin:0 0 4px}
+.fr-shelf{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:end;padding:14px 4px 0;margin-bottom:16px}
+.fr-shelf::after{content:"";position:absolute;left:-10px;right:-10px;bottom:-9px;height:9px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(190,225,245,.75) 55%,rgba(120,170,205,.5));border-top:1px solid rgba(255,255,255,.95);box-shadow:0 6px 10px rgba(80,130,170,.22)}
+.fr-shelf.empty{display:block}.fr-empty{text-align:center;font-size:13.5px;color:#6d8296;padding:22px 8px 18px;line-height:1.7}
+.fr-add{margin-top:8px;border:1.5px dashed #9cc0dc;background:rgba(255,255,255,.6);color:#3a6d96;border-radius:12px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:700}
+.fr-it{position:relative;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;min-width:0;color:#1f2b3a;font:inherit;-webkit-tap-highlight-color:transparent}
+.fr-jar{position:relative;display:block;padding:5px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.35));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.9),0 6px 8px -4px rgba(60,100,140,.35);transition:transform .18s}
+.fr-it:active .fr-jar{transform:translateY(-6px) scale(1.04)}
+.fr-it .wav{background:#fff;border-radius:50%}
+.fr-frost{position:absolute;inset:0;border-radius:22px;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.55) 0 18%,rgba(255,255,255,0) 30% 70%,rgba(255,255,255,.35) 85%);mix-blend-mode:screen}
+.fr-it.ok .fr-jar{background:linear-gradient(180deg,#fff6dc,#ffe7a8);box-shadow:0 0 0 2px #ffd36b,0 0 18px 4px rgba(255,200,80,.55)}
+.fr-bell{position:absolute;top:-10px;z-index:2;font-style:normal;font-size:10.5px;font-weight:800;color:#7a4a00;background:#ffd36b;border-radius:99px;padding:2px 7px;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.15);animation:frbell 1.8s ease-in-out infinite}
+@keyframes frbell{0%,100%{transform:rotate(0)}10%{transform:rotate(-8deg)}20%{transform:rotate(7deg)}30%{transform:rotate(0)}}
+.fr-tag{display:block;max-width:100%;margin-top:7px;padding:3px 7px 4px;border-radius:6px;background:#fffdf6;box-shadow:0 1px 2px rgba(0,0,0,.12);transform:rotate(-1.2deg)}
+.fr-it:nth-child(2n) .fr-tag{transform:rotate(1.3deg)}
+.fr-tag b{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fr-tag small{display:block;font-size:10.5px;color:#6b7785;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fr-it.ok .fr-tag small{color:#a36200;font-weight:700}
+.fr-drawer{position:relative;margin:6px -2px 0;padding:10px 10px 18px;border-radius:14px 14px 18px 18px;background:linear-gradient(180deg,rgba(225,245,232,.85),rgba(190,228,205,.75));box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -6px 12px rgba(60,140,100,.15),0 -1px 0 rgba(255,255,255,.8)}
+.fr-dlab{font-size:12px;font-weight:700;color:#2e6b48;margin-bottom:8px}.fr-dlab small{font-weight:500;color:#4f8a69;margin-left:4px}
+.fr-dwin{display:flex;gap:10px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.fr-dwin::-webkit-scrollbar{display:none}
+.fr-dit{flex:none;width:64px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;font:inherit;color:#2b3a33}
+.fr-dit small{font-size:11px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.fr-dit em{font-style:normal;font-size:10px;color:#4f8a69}
+.fr-dh{position:absolute;left:50%;bottom:6px;width:60px;height:5px;margin-left:-30px;border-radius:4px;background:rgba(255,255,255,.85);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.fr-door{position:absolute;top:10px;bottom:10px;width:calc(50% - 10px);z-index:3;background:linear-gradient(160deg,#fbfdff,#dfe7ef);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 4px 14px rgba(0,0,0,.15);backface-visibility:hidden}
+.fr-door.l{left:10px;border-radius:20px 4px 4px 20px;transform-origin:left center;animation:frdl 1s cubic-bezier(.55,.05,.3,1) .15s forwards paused}
+.fr-door.r{right:10px;border-radius:4px 20px 20px 4px;transform-origin:right center;animation:frdr 1s cubic-bezier(.55,.05,.3,1) .15s forwards paused}
+.fr.play.go .fr-door,.fr.play.go .fr-mist,.fr.play.go .fr-led,.fr.play.go .fr-shelf{animation-play-state:running}
+.fr-door i{position:absolute;top:30%;bottom:30%;width:6px;border-radius:5px;background:linear-gradient(90deg,#c9d3dd,#f7f9fb 45%,#aeb9c5)}.fr-door.l i{right:10px}.fr-door.r i{left:10px}
+@keyframes frdl{0%{transform:rotateY(0)}15%{transform:rotateY(-6deg)}100%{transform:rotateY(-112deg);opacity:0;visibility:hidden}}
+@keyframes frdr{0%{transform:rotateY(0)}15%{transform:rotateY(6deg)}100%{transform:rotateY(112deg);opacity:0;visibility:hidden}}
+.fr-mist{position:absolute;inset:20px 10px auto;height:60%;z-index:2;pointer-events:none;border-radius:40%;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(230,245,255,0));filter:blur(6px);opacity:0;animation:frmist 1.8s ease-out .45s forwards paused}
+@keyframes frmist{0%{opacity:0;transform:translateY(-10px) scale(.8)}25%{opacity:.95}100%{opacity:0;transform:translateY(60px) scale(1.4)}}
+.fr.play .fr-led{animation:frled .9s steps(1) .55s both paused}
+@keyframes frled{0%{opacity:.15}20%{opacity:1}30%{opacity:.3}45%{opacity:1}100%{opacity:1}}
+.fr.play .fr-shelf{animation:frshelf .7s ease-out both paused}.fr.play .fr-shelf{animation-delay:.65s}.fr.play .fr-shelf:nth-of-type(4){animation-delay:.75s}.fr.play .fr-shelf:nth-of-type(5){animation-delay:.85s}.fr.play .fr-shelf:nth-of-type(n+6){animation-delay:1.05s}
+@keyframes frshelf{0%{opacity:.2;filter:brightness(.6)}100%{opacity:1;filter:none}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .fr{background:linear-gradient(180deg,#3a434d,#262d35);box-shadow:0 10px 28px rgba(0,0,0,.5)}:root:not([data-theme="light"]) .fr-in{--fi1:#e9f4fb;--fi2:#c3dceb}:root:not([data-theme="light"]) .frz{--fz1:#eef2f6;--fz2:#cdd6df}}
+:root[data-theme="dark"] .fr{background:linear-gradient(180deg,#3a434d,#262d35);box-shadow:0 10px 28px rgba(0,0,0,.5)}:root[data-theme="dark"] .fr-in{--fi1:#e9f4fb;--fi2:#c3dceb}:root[data-theme="dark"] .frz{--fz1:#eef2f6;--fz2:#cdd6df}
+@media (prefers-reduced-motion: reduce){.fr-bell{animation:none}}
 </style>
 </head>
 <body>
@@ -4232,6 +4291,15 @@ function fridgeSave(w) {
     after: function (amt) { w.saved = amt; saveWish(); } });
   setTimeout(function () { var sh = document.getElementById("sheet"); if (sh && !sh.querySelector(".fridgenote")) { var t = sh.querySelector(".title"); if (t) t.insertAdjacentHTML("afterend", '<p class="sub fridgenote" style="margin:-4px 0 12px">놓아줬어요 🍃 안 쓴 ' + won(w.price || 0) + "을 실제로 저축 통장·저금통에 옮기고 기록하면, 진짜 저축에 쌓여요. 나중에 해도 돼요.</p>"); } }, 30);
 }
+var FR_DOOR = true;
+// 냉장고가 화면에 보일 때 문이 열려요 (아래쪽에 있으면 스크롤해서 보일 때까지 기다려요)
+function frArm() {
+  var el = document.querySelector(".fr.play"); if (!el) return;
+  var go2 = function () { el.classList.add("go"); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} };
+  if (!("IntersectionObserver" in window)) { go2(); return; }
+  var io = new IntersectionObserver(function (es) { if (es[0].intersectionRatio > 0.35) { io.disconnect(); go2(); } }, { threshold: [0, 0.35, 0.6] });
+  io.observe(el); setTimeout(function () { io.disconnect(); if (!el.classList.contains("go")) go2(); }, 12000);
+}   // 위시 탭에 들어올 때마다 냉장고 문이 한 번 열려요
 function viewWish() {
   var h = '<div class="top"><h1>🧊 위시 냉장고</h1><div style="display:flex;align-items:center;gap:4px">' +
     '<button class="iconbtn" data-act="wishadd" aria-label="물건 추가">' + I.plus + "</button>" +
@@ -4248,31 +4316,41 @@ function viewWish() {
   var doneW = gave.concat(bought), avgWait = doneW.length ? Math.round(doneW.reduce(function (a, w) { return a + wishState(w).waited; }, 0) / doneW.length) : 0;
   var saved = sum(gave), moved = typeof ledgerTotal === "function" ? ledgerTotal("fridge") : 0;
 
-  h += '<div class="card"><div class="label">냉장고 속 물건</div><div class="big num">' + act.length + '<span class="u">개</span></div>' +
-    '<div class="sub">' + (act.length ? "모두 사면 " + won(sum(act)) : "지금은 냉장고가 비어 있어요") +
-    (waiting.length ? " · 다음은 <b>" + esc(waiting[0].name) + "</b> D-" + wishState(waiting[0]).left : "") + "</div>" +
-    (ready.length ? '<button class="cta wready" data-w="' + ready[0].id + '"><span>🔔 다 숙성된 물건 ' + ready.length + "개 · 이제 결정해요</span>" + I.chev + "</button>" : "") +
-    '<div class="stats3"><div>참아서 아낀 돈<b>' + (saved >= 10000 ? short(saved) + "원" : won(saved)) + "</b></div><div>산 물건<b>" + bought.length + "개</b></div><div>평균 고민<b>" + (doneW.length ? avgWait + "일" : "–") + "</b></div></div>" +
-    (saved ? '<div class="wfun">🧊 놓아준 물건 덕분에 ' + wishEquiv(saved) + "을 지켰어요" + (moved ? "<br>💰 그중 <b>" + won(moved) + "</b>은 진짜 저축으로 옮겼어요" : "") + "</div>" : "") +
-    (function () { var un = gave.filter(function (w) { return !w.saved; }); return un.length && !BOOT.demo ? '<button class="cta" data-w="' + un[0].id + '" data-fridge="1"><span>💸 아직 저축 안 한 안 산 돈 ' + won(sum(un)) + " · 옮기기</span>" + I.chev + "</button>" : ""; })() + "</div>";
+  // 🧊 냉동실 문(요약) — 디지털 온도판 · 자석 스탯 · 손잡이
+  var nextW = waiting[0], nextL = nextW ? wishState(nextW).left : 0;
+  h += '<div class="frz"><i class="frz-handle" aria-hidden="true"></i>' +
+    '<div class="frz-top"><div><div class="frz-l">냉장고 속 물건</div><div class="frz-big">' + act.length + '<span>개</span></div></div>' +
+    '<div class="frz-lcd" aria-label="다음 꺼낼 물건"><small>' + (ready.length ? "꺼낼 때" : nextW ? "다음 꺼내는 날" : "숙성 모드") + "</small><b>" + (ready.length ? "🔔 " + ready.length + "개" : nextW ? "D-" + nextL : "-3°C") + "</b></div></div>" +
+    '<div class="frz-sub">' + (act.length ? "모두 사면 " + won(sum(act)) : "지금은 냉장고가 비어 있어요") + (nextW ? " · 다음은 <b>" + esc(nextW.name) + "</b>" : "") + "</div>" +
+    (ready.length ? '<button class="frz-cta" data-w="' + ready[0].id + '"><span>🔔 다 숙성된 물건 ' + ready.length + "개 · 꺼내서 결정해요</span>" + I.chev + "</button>" : "") +
+    '<div class="frz-mags"><div class="m1"><small>참아서 아낀 돈</small><b>' + (saved >= 10000 ? short(saved) + "원" : won(saved)) + '</b></div><div class="m2"><small>산 물건</small><b>' + bought.length + '개</b></div><div class="m3"><small>평균 고민</small><b>' + (doneW.length ? avgWait + "일" : "–") + "</b></div></div>" +
+    (saved ? '<div class="frz-note">🧊 놓아준 물건 덕분에 ' + wishEquiv(saved) + "을 지켰어요" + (moved ? "<br>💰 그중 <b>" + won(moved) + "</b>은 진짜 저축으로 옮겼어요" : "") + "</div>" : "") +
+    (function () { var un = gave.filter(function (w) { return !w.saved; }); return un.length && !BOOT.demo ? '<button class="frz-cta save" data-w="' + un[0].id + '" data-fridge="1"><span>💸 아직 저축 안 한 안 산 돈 ' + won(sum(un)) + " · 옮기기</span>" + I.chev + "</button>" : ""; })() + "</div>";
 
   var F = [["all", "전체", WISH.length], ["wait", "숙성 중", waiting.length], ["ready", "다 숙성", ready.length], ["done", "결정함", doneW.length]];
   h += '<div class="chips">' + F.map(function (f) { return '<button class="chip' + (wst.filter === f[0] ? " on" : "") + '" data-wfil="' + f[0] + '">' + f[1] + " " + f[2] + "</button>"; }).join("") +
     '<button class="chip" data-wsort="1">↕ ' + WSORTS[wst.sort][0] + "</button></div>";
 
-  var list = WISH.filter(function (w) {
-    var s = wishState(w);
-    return wst.filter === "all" || (wst.filter === "wait" && !s.done && !s.ok) || (wst.filter === "ready" && s.ok) || (wst.filter === "done" && s.done);
-  }).sort(wishCmp);
-
-  h += '<div class="card"><div class="title">' + WSORTS[wst.sort][1] + "<small>탭하면 청구서</small></div>";
-  if (!list.length) h += '<div class="empty" style="padding:20px">여기에 해당하는 물건이 없어요</div>';
-  else h += '<div class="wgrid">' + list.map(function (w) {
-    var s = wishState(w);
-    var st2 = w.status === "bought" ? ["done", "샀어요"] : w.status === "gaveup" ? ["done", "놓아줬어요"] : s.ok ? ["ok", "다 숙성됐어요"] : ["", "D-" + s.left];
-    return '<button class="wp" data-w="' + w.id + '">' + wishAv(w, 78) + '<div class="wn">' + esc(w.name) + '</div><div class="wpr">' + won(w.price || 0) + '</div><div class="ws ' + st2[0] + '">' + st2[1] + "</div></button>";
-  }).join("") + "</div>";
-  h += "</div>";
+  // 🧊 냉장실 안 — 문이 열리고, 불이 켜지고, 유리 선반 위에 물건이 놓여 있어요 · 결정한 물건은 아래 서랍 칸
+  var shelfL = act.filter(function (w) { var s = wishState(w); return wst.filter === "all" || (wst.filter === "wait" && !s.ok) || (wst.filter === "ready" && s.ok); }).sort(wishCmp);
+  var drawL = wst.filter === "all" || wst.filter === "done" ? doneW.slice().sort(wishCmp) : [];
+  if (wst.filter === "done") shelfL = [];
+  var play = FR_DOOR && !matchMedia("(prefers-reduced-motion: reduce)").matches; FR_DOOR = false;
+  var jar = function (w) {
+    var s = wishState(w), tag = s.ok ? '<i class="fr-bell">🔔 꺼낼 때</i>' : "";
+    return '<button class="fr-it' + (s.ok ? " ok" : "") + '" data-w="' + w.id + '">' + tag + '<span class="fr-jar">' + wishAv(w, 62) + '<i class="fr-frost" aria-hidden="true"></i></span>' +
+      '<span class="fr-tag"><b>' + esc(w.name) + "</b><small>" + won(w.price || 0) + " · " + (s.ok ? "다 숙성" : "D-" + s.left) + "</small></span></button>";
+  };
+  var shelves = "";
+  if (wst.filter !== "done") {
+    if (!shelfL.length) shelves = '<div class="fr-shelf empty"><div class="fr-empty">' + (act.length ? "이 칸엔 해당하는 물건이 없어요" : "텅 빈 냉장고… 찬 바람만 불어요 🌬️<br><button class=\"fr-add\" data-act=\"wishadd\">＋ 사고 싶은 물건 넣기</button>") + "</div></div>";
+    for (var si = 0; si < shelfL.length; si += 3) shelves += '<div class="fr-shelf">' + shelfL.slice(si, si + 3).map(jar).join("") + "</div>";
+  }
+  var drawer = drawL.length ? '<div class="fr-drawer"><div class="fr-dlab">🥬 결정한 물건 칸 <small>' + gave.length + "개 놓아줌 · " + bought.length + "개 삼</small></div>" +
+    '<div class="fr-dwin">' + drawL.map(function (w) { return '<button class="fr-dit" data-w="' + w.id + '">' + wishAv(w, 44, true) + "<small>" + esc(w.name) + "</small><em>" + (w.status === "gaveup" ? "🍃 놓아줌" : "🛍️ 삼") + "</em></button>"; }).join("") + "</div><i class=\"fr-dh\" aria-hidden=\"true\"></i></div>" : "";
+  h += '<div class="fr' + (play ? " play" : "") + '"><div class="fr-in"><div class="fr-led"></div><div class="fr-cap">' + WSORTS[wst.sort][1] + " · 탭하면 청구서</div>" + shelves + drawer + "</div>" +
+    (play ? '<div class="fr-door l" aria-hidden="true"><i></i></div><div class="fr-door r" aria-hidden="true"><i></i></div><div class="fr-mist" aria-hidden="true"></div>' : "") + "</div>";
+  if (play) setTimeout(frArm, 30);
   try { if (typeof ppxWish === "function") h += ppxWish(); } catch (e) { console.error(e); }
   h += wishTierCard();
   return h;
@@ -4648,7 +4726,7 @@ function countUp() {
   });
 }
 window.addEventListener("scroll", function () { document.body.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
-function go(tab) { st.tab = tab; ANIM = true; try { localStorage.setItem("pp-tab", tab); } catch (e) {} window.scrollTo(0, 0); renderApp(); }
+function go(tab) { if (tab === "wish" && st.tab !== "wish") FR_DOOR = true; st.tab = tab; ANIM = true; try { localStorage.setItem("pp-tab", tab); } catch (e) {} window.scrollTo(0, 0); renderApp(); }
 
 document.addEventListener("click", function (ev) {
   var t = ev.target.closest("[data-tab]"), a = ev.target.closest("[data-act]"), c = ev.target.closest("[data-cat]"), f = ev.target.closest("[data-filter]"), d = ev.target.closest("[data-day]");
