@@ -58,19 +58,20 @@
     var el = document.getElementById("pxAmt"); if (!el) return;
     var amt = parseWon(el.value); if (!(amt > 0)) { toast("금액을 적어 주세요"); el.focus(); return; }
     var item = (document.getElementById("pxItem") || {}).value || "";
+    if (!force && window.pinchCareful && !pinchCareful(amt)) { el.focus(); return; }
     if (amt >= 30000 && !force) { coolAsk(amt, item); return; }
     var k = PXQ.day ? addDays(TODAY, -1) : TODAY;
     if (appMode()) {
       var cat0 = PXQ.cat || "기타", cd0 = PXQ.card ? cardOf(PXQ.card, CARDS).label : "", ln0 = bookAdd(k, cat0, item.trim(), amt, cd0);
       renderApp(); if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
       toastAction("✍️ " + cat0 + " " + won(amt) + " 장부에 적었어요", "되돌리기", function () { bookSetLine(k, ln0, null, null); renderApp(); toast("기록을 지웠어요"); }, 5000);
-      catWarnCheck(cat0); return;
+      catWarnCheck(cat0); if (window.pinchSay) pinchSay("spend", { amt: amt, cat: cat0 }); return;
     }
     var Q = quickLoad(), q = { id: "q" + Date.now().toString(36), k: k, cat: PXQ.cat || "기타", item: item.trim(), amt: amt, card: PXQ.card ? cardOf(PXQ.card, CARDS).label : "", t: Date.now() };
     Q.push(q); quickSave(Q); rebuildNote(); renderApp();
     if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
     if (scOn()) toast("✍️ " + q.cat + " " + won(amt) + " 기록 · 메모에도 적는 중…"); else toastAction("✍️ " + q.cat + " " + won(amt) + " 기록했어요", "되돌리기", function () { var Q2 = quickLoad().filter(function (x) { return x.id !== q.id; }); quickSave(Q2); rebuildNote(); renderApp(); toast("기록을 지웠어요"); }, 5000);
-    catWarnCheck(q.cat);
+    catWarnCheck(q.cat); if (window.pinchSay) pinchSay("spend", { amt: amt, cat: q.cat });
     if (scOn()) setTimeout(function () { scSend([q]); }, 900);
   }
   // ── 📩 결제 알림 → ⏸️ 10초 멈춤 → 기록: 카드 문자·결제 알림을 붙여 넣으면 금액·가게·날짜·카드를 채우고, 저장 전에 한 번 더 보게 해요
@@ -142,7 +143,7 @@
     if (appMode()) bookAdd(PAY.k, PAY.cat, shop, amt, cd);
     else { var Q = quickLoad(); Q.push({ id: "q" + Date.now().toString(36), k: PAY.k, cat: PAY.cat, item: shop, amt: amt, card: cd, t: Date.now() }); quickSave(Q); rebuildNote(); }
     closeSheet(); renderApp(); catWarnCheck(PAY.cat);
-    toast("✍️ " + PAY.cat + " " + won(amt) + " 기록했어요 · 한 번 더 본 것만으로도 충분해요 👏");
+    toast("✍️ " + PAY.cat + " " + won(amt) + " 기록했어요 · 한 번 더 본 것만으로도 충분해요 👏"); if (window.pinchSay) pinchSay("spend", { amt: amt, cat: PAY.cat, delay: 1400 });
   }
   function payPrompt() {
     var go = function (t) { if (payIs(t) || payParse(t)) payOpen(t); else payPaste(t); };
@@ -655,7 +656,7 @@
   window.ppxHome = function (h, SEG, s) {
     var head = h.slice(0, SEG[0][1]), parts = {};
     SEG.forEach(function (sg, i) { parts[sg[0]] = h.slice(sg[1], i + 1 < SEG.length ? SEG[i + 1][1] : h.length); });
-    var isCur = s.isCurrent; if (isCur) LAST_S = s;
+    var isCur = s.isCurrent; if (isCur) { LAST_S = s; window.PP_LAST_S = s; }
     parts.remind = isCur ? remindHTML() : ""; parts.quick = isCur ? quickHTML() : ""; parts.plan = isCur ? planHTML(s) : ""; parts.fxr = isCur ? fxrHTML(s) : "";
     if (planLoad().some(function (x) { return x.k < TODAY; })) setTimeout(planPostDue, 1800); parts.forecast = forecastHTML(s); parts.retro = isCur ? retroHTML() : "";
     parts.catbud = isCur ? catBudHTML() : ""; parts.cool = coolHTML(); parts.upcoming = isCur ? upcomingHTML() : "";
@@ -774,4 +775,119 @@
   ].join("\n");
   document.head.appendChild(css);
   try { renderApp(); } catch (e) {}
+})();
+
+// 🦀 꼬집이: 이 앱의 마음. 장난스럽고, 얄밉고, 가끔은 아주아주 귀찮게 꼬집지만 —
+// 속은 다정하고, 돈 앞에서는 신중해요. 큰돈·예산 초과·후회 같은 순간엔 농담을 접고 다정하게 말해요.
+(function () {
+  function gL(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function sL(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function fill(t, d) { return String(t).replace(/\{(\w+)\}/g, function (_, k) { return d[k] != null ? d[k] : ""; }); }
+  function w(n) { return Number(n || 0).toLocaleString("ko-KR") + "원"; }
+  var L = {
+    spend: [
+      "적었어요. 근데 그거… 꼭 필요했어요? 🤨 (대답 안 해도 돼요, 다 알아요)",
+      "기록 완료! 꼬집을까 말까 고민했는데… 꼬집! 🦀",
+      "{amt} 슝~ 날아갔어요. 잘 가라 내 돈 👋",
+      "솔직하게 적은 건 칭찬해요. 쓴 건… 칭찬 못 해요 😏",
+      "장부는 거짓말을 안 해요. 저도요 🦀",
+      "오늘의 지갑: 살짝 아파요. 많이는 아니고요 🩹",
+      "적는 습관은 최고예요. 쓰는 습관은… 같이 고쳐 봐요 🦀"
+    ],
+    tiny: [
+      "{amt}? 티끌인 척하는 거 다 알아요 🦀 티끌 모아 태산이에요",
+      "작은 돈도 꼬박꼬박 적는 거, 진짜 부자 습관이에요. (그래도 꼬집 🦀)",
+      "{amt}… 귀엽네요. 근데 이런 게 모이면 안 귀여워요 😏"
+    ],
+    night: ["새벽 {h}시 소비 감지 🦉 내일 아침의 당신이 이 기록을 보게 될 거예요…", "이 시간에 결제라니… 혹시 야식? 🍗 꼬집! 그래도 적은 건 잘했어요"],
+    repeatCat: ["오늘 {cat}만 {n}번째예요. 혹시 {cat} 주주세요? 📈", "{cat} {n}번째… 꼬집꼬집꼬집 🦀🦀🦀", "{cat}, 오늘 {n}번 만났네요. 사귀는 사이예요? 😏"],
+    many: ["오늘 벌써 {n}번째 기록… 지갑이 숨 좀 쉬고 싶대요 😮‍💨", "{n}번째요?! 오늘 지갑 문 닫습니다 🚪🦀", "저 오늘 손가락 아파요. {n}번째 꼬집이에요 🦀"],
+    big: ["{amt}, 큰돈이네요. 필요한 곳에 쓴 거라면 잘한 거예요. 이번 주는 제가 옆에서 조금 더 챙길게요 🦀", "큰 결제는 마음도 무거워요. 괜찮아요, 남은 날은 같이 가볍게 가요."],
+    over: ["이번 달 생활비 한도를 넘었어요. 혼내려는 거 아니에요 🦀 남은 {d}일, 꼭 필요한 것만 같이 골라 봐요.", "한도는 넘었지만 기록을 멈추지 않은 게 제일 중요해요. 오늘부터 다시 조금씩 줄여 봐요."],
+    save: ["오~ {amt} 저금! 캡처해 뒀어요 📸 (진짜 칭찬이에요)", "저금했어요?! 꼬집으려고 왔는데 손이 안 나가네요 🦀💕", "{amt} 저축 완료. 미래의 당신이 고맙대요 🙇", "이 맛에 꼬집이 해요. 잘했어요 진짜로 🦀"],
+    wishadd: ["냉장고에 넣었어요. 근데 진짜 필요해요? 🤨 숙성되면 다시 물어볼 거예요. 끈질기게요.", "넣긴 넣었는데… 제가 문 앞에서 지키고 있을게요 🦀🧊", "좋아요, 일단 식혀요. 뜨거울 때 사면 대부분 후회해요 🧊"],
+    ping: ["또 생각났어요? {n}번째… 이 정도면 짝사랑이에요 💭", "{n}번째 ‘갖고 싶어요’ 접수. 꼬집이는 아직 의심 중이에요 🤨", "진심인가 봐요. 숙성 끝나면 제가 제일 먼저 알려 줄게요 🔔"],
+    gaveup: ["놓아줬어요. 쉽지 않았을 텐데, 진짜 멋져요 🍃", "지갑을 지켰어요. 오늘은 꼬집 대신 쓰담쓰담 🦀✋"],
+    del: ["증거 인멸 시도 감지 🕵️ …농담이에요. 틀린 기록은 지우는 게 맞아요.", "지웠어요. 장부는 정확해야 하니까요. (아깝게 쓴 걸 지운 건 아니죠? 😏)"],
+    hi: ["또 왔네요? 오늘은 돈 안 쓴 거죠? 🦀", "출석 체크! 지갑 상태 점검하러 왔어요 🦀", "왔어요? 오늘도 옆에서 꼬집을게요. 애정이에요 🦀", "안녕하세요, 당신의 얄미운 가계부 꼬집이예요 🦀"],
+    hiZero: ["어제 무지출! 꼬집을 데가 없어서 심심했어요 🦀", "어제 0원… 저 할 일이 없었어요. 계속 심심하게 해 주세요 😌"],
+    nag: ["나 아직 할 말 남았는데? 🦀", "어딜! 끝까지 들어요 🦀", "흥, 무시하기예요? 😤 …알았어요 갈게요"]
+  };
+  var ESC = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var cur = null, T = 0;
+  function say(text, o) {
+    o = o || {};
+    if (document.body.classList.contains("town-open") || document.getElementById("wdcurse") || document.getElementById("paidov") || document.getElementById("frov")) return;
+    if (cur) cur.remove(); clearTimeout(T);
+    var el = document.createElement("div"); el.className = "kkj" + (o.kind ? " kind" : "") + (o.pinch ? " pinch" : "");
+    el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
+    el.innerHTML = '<span class="kkj-crab">🦀</span><div class="kkj-b"><b>꼬집이</b>' + ESC(text) + "</div>";
+    document.body.appendChild(el); cur = el;
+    var nagged = false, life = o.kind ? 6500 : 4600;
+    var bye = function () { el.classList.add("bye"); setTimeout(function () { el.remove(); if (cur === el) cur = null; }, 280); };
+    el.onclick = function () {
+      // 가끔은 아주아주 귀찮게: 닫으려 하면 한 번 더 버텨요 (다정 모드에선 절대 안 그래요)
+      if (!o.kind && !nagged && Math.random() < 0.35) { nagged = true; el.querySelector(".kkj-b").lastChild.textContent = pick(L.nag); el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop"); clearTimeout(T); T = setTimeout(bye, 2200); return; }
+      bye();
+    };
+    if (o.pinch) { var ap = document.getElementById("app"); if (ap) { ap.classList.remove("kkj-shake"); void ap.offsetWidth; ap.classList.add("kkj-shake"); setTimeout(function () { ap.classList.remove("kkj-shake"); }, 500); } try { navigator.vibrate && navigator.vibrate([12, 30, 12]); } catch (e) {} }
+    T = setTimeout(bye, life);
+  }
+  function todayList() { try { return (typeof ENTRIES !== "undefined" ? ENTRIES : []).filter(function (e) { return e.key === TODAY && !e.fixed && !e.isFixed && e.cat !== "고정"; }); } catch (e) { return []; } }
+  function overBudget() { var s = window.PP_LAST_S; return s && s.budget && s.avail > 0 && s.variable > s.avail ? s : null; }
+  function onceDay(k) { var d = typeof TODAY !== "undefined" ? TODAY : ""; if (gL("pp-kkj-" + k) === d) return false; sL("pp-kkj-" + k, d); return true; }
+  function spend(d) {
+    var amt = Number(d.amt) || 0, cat = d.cat || "기타", h = new Date().getHours(), T0 = todayList(), n = T0.length, nc = T0.filter(function (e) { return e.cat === cat; }).length, s = overBudget(), dd = { amt: w(amt), cat: cat, n: n, h: h };
+    if (s && onceDay("over")) return say(fill(pick(L.over), { d: Math.max(1, s.remainDays || 1) }), { kind: true });
+    if (amt >= 100000) return say(fill(pick(L.big), dd), { kind: true });
+    if (h < 5) return say(fill(pick(L.night), dd), { pinch: true });
+    if (nc >= 3) return say(fill(pick(L.repeatCat), { cat: cat, n: nc }), { pinch: true });
+    if (n >= 5) return say(fill(pick(L.many), dd), { pinch: n % 2 === 1 });
+    if (amt < 2000) return Math.random() < 0.7 ? say(fill(pick(L.tiny), dd)) : null;
+    if (Math.random() < 0.55) say(fill(pick(L.spend), dd), { pinch: Math.random() < 0.25 });
+  }
+  window.pinchSay = function (ctx, d) {
+    d = d || {};
+    setTimeout(function () {
+      try {
+        if (ctx === "spend") return spend(d);
+        if (ctx === "save") return say(fill(pick(L.save), { amt: w(d.amt) }), { kind: true });
+        if (ctx === "ping") return say(fill(pick(L.ping), { n: d.n || 1 }), { pinch: (d.n || 1) >= 3 });
+        if (L[ctx]) return say(fill(pick(L[ctx]), d), { kind: ctx === "gaveup" });
+      } catch (e) {}
+    }, d.delay != null ? d.delay : 900);
+  };
+  // 🤝 신중함: 큰 금액은 한 번 더 확인해요 (0 하나 더 붙는 실수 방지)
+  window.pinchCareful = function (amt) {
+    if (!(amt >= 500000)) return true;
+    return confirm(w(amt) + " 맞아요?\n0이 하나 더 붙진 않았나요? 🦀\n\n돈은 소중하니까 한 번만 더 확인할게요.");
+  };
+  // 👋 하루 한 번 인사 (홈에서만 · 다른 안내와 겹치지 않게 늦게)
+  setTimeout(function () {
+    try {
+      if (typeof st === "undefined" || st.tab !== "home" || document.body.classList.contains("sheet-open") || !onceDay("hi")) return;
+      var y = typeof addDays === "function" ? addDays(TODAY, -1) : "", E = typeof ENTRIES !== "undefined" ? ENTRIES : [];
+      var yN = E.filter(function (e) { return e.key === y && !e.fixed && !e.isFixed; }).length, s = overBudget();
+      if (s) say(fill(pick(L.over), { d: Math.max(1, s.remainDays || 1) }), { kind: true });
+      else if (E.length && E.some(function (e) { return e.key < TODAY; }) && yN === 0) say(pick(L.hiZero));
+      else say(pick(L.hi));
+    } catch (e) {}
+  }, 5200);
+  var css = document.createElement("style");
+  css.textContent = [
+    ".kkj{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 66px);z-index:60;display:flex;align-items:flex-start;gap:8px;max-width:420px;margin:0 auto;cursor:pointer;animation:kkjin .45s cubic-bezier(.2,1.5,.4,1) both;-webkit-tap-highlight-color:transparent}",
+    ".kkj-crab{flex:none;font-size:34px;line-height:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.2));animation:kkjclaw .5s ease-in-out 3 alternate;transform-origin:50% 80%}",
+    ".kkj-b{position:relative;flex:1;min-width:0;background:#fff4e6;color:#4a2a12;border-radius:16px;border-top-left-radius:4px;padding:9px 12px 10px;font-size:14px;font-weight:600;line-height:1.5;word-break:keep-all;box-shadow:0 8px 22px rgba(0,0,0,.16),inset 0 0 0 1.5px #ffd2a8}",
+    ".kkj-b b{display:block;font-size:11px;font-weight:900;color:#e0582b;letter-spacing:.5px;margin-bottom:1px}",
+    ".kkj.kind .kkj-b{background:#eef6ff;color:#1f3550;box-shadow:0 8px 22px rgba(0,0,0,.14),inset 0 0 0 1.5px #c6defc}.kkj.kind .kkj-b b{color:#3182f6}.kkj.kind .kkj-crab{animation:kkjsoft 1.6s ease-in-out infinite alternate}",
+    ".kkj.pinch .kkj-crab{animation:kkjsnap .18s ease-in-out 6 alternate}",
+    ".kkj.hop{animation:kkjhop .35s ease}.kkj.bye{animation:kkjout .28s ease forwards}",
+    "@keyframes kkjin{from{opacity:0;transform:translateY(-16px) scale(.9)}}@keyframes kkjout{to{opacity:0;transform:translateY(-12px)}}",
+    "@keyframes kkjclaw{from{rotate:-10deg}to{rotate:10deg}}@keyframes kkjsnap{from{rotate:-18deg;scale:1}to{rotate:18deg;scale:1.2}}@keyframes kkjsoft{from{translate:0 0}to{translate:0 -3px}}",
+    "@keyframes kkjhop{30%{transform:translateX(-8px)}60%{transform:translateX(8px)}}",
+    "#app.kkj-shake{animation:kkjshake .4s ease}@keyframes kkjshake{20%{transform:translateX(-4px) rotate(-.4deg)}40%{transform:translateX(4px) rotate(.4deg)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}",
+    "@media (prefers-reduced-motion: reduce){.kkj,.kkj-crab,#app.kkj-shake{animation:none!important}}"
+  ].join("\n");
+  document.head.appendChild(css);
 })();

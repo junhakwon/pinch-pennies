@@ -2662,6 +2662,7 @@ function openLedgerAdd(o) {
     if (o.after) o.after(amt);
     closeSheet(); renderApp();
     if (typeof wishBurst === "function") wishBurst(["💰", "🐷", "✨"]);
+    if (typeof pinchSay === "function") pinchSay("save", { amt: amt, delay: 1200 });
     toastAction("💰 " + won(amt) + " 진짜 저축에 기록했어요", "취소", function () { ledgerRemove(r.id); if (o.undo) o.undo(); renderApp(); toast("기록을 취소했어요"); }, 5000);
   };
   SHEET_AT = Date.now(); document.body.classList.add("sheet-open");
@@ -4093,6 +4094,7 @@ function deleteEntry(e) {
     var k0 = e.key, raw0 = e.raw;
     if (!bookSetLine(e.key, e.raw, e.ln, null)) { toast("장부에서 그 줄을 못 찾았어요"); return; }
     closeSheet(); renderApp();
+    if (typeof pinchSay === "function") pinchSay("del", { delay: 1200 });
     toastAction("🗑 장부에서 지웠어요", "되돌리기", function () { bookCommit(bookInsert(NOTE_RAW, k0, raw0)); renderApp(); toast("되돌렸어요"); }, 4500);
     return;
   }
@@ -4718,7 +4720,7 @@ function openWish(id) {
     if (a === "ping") {
       if (s.pingedToday) { toast("오늘은 이미 체크했어요 · 내일 또 눌러 주세요"); return; }
       w.pings = (w.pings || []).concat([TODAY]); saveWish(); wishBurst(["💭", "✨"]);
-      toast("💭 " + w.pings.length + "번째로 다시 원했어요 · " + (wishState(w).left) + "일 남았어요");
+      toast("💭 " + w.pings.length + "번째로 다시 원했어요 · " + (wishState(w).left) + "일 남았어요"); if (typeof pinchSay === "function") pinchSay("ping", { n: w.pings.length });
       openWish(w.id); renderApp(); return;
     }
     if (a === "del") {
@@ -4732,7 +4734,7 @@ function openWish(id) {
     if (a === "buy" || a === "early" || a === "gaveup") {
       var prev = { status: w.status, doneAt: w.doneAt };
       w.status = a === "gaveup" ? "gaveup" : "bought"; w.doneAt = TODAY; saveWish(); closeSheet(); renderApp();
-      if (a === "gaveup") { wishBurst(["🧊", "💸", "✨", "🐷"]); var wg = w; setTimeout(function () { fridgeSave(wg); }, 900); return; }
+      if (a === "gaveup") { wishBurst(["🧊", "💸", "✨", "🐷"]); if (typeof pinchSay === "function") pinchSay("gaveup", { delay: 400 }); var wg = w; setTimeout(function () { fridgeSave(wg); }, 900); return; }
       var wb = w; wishPaid(wb, a === "buy", function () {
       if (a === "buy") wishBurst(["🎉", "🛍️", "✨", "🔔"]);
       toastAction(a === "gaveup" ? "놓아줬어요 · " + won(w.price || 0) + " 아꼈어요 🍃" : a === "buy" ? "잘 숙성시켜서 샀어요 🎉" : "산 것으로 기록했어요", "되돌리기", function () { w.status = prev.status; w.doneAt = prev.doneAt; saveWish(); renderApp(); });
@@ -4889,7 +4891,7 @@ function openWishForm(id) {
       if (orig) Object.assign(orig, rec);
       else { rec.id = Date.now(); rec.status = "wait"; rec.pings = []; WISH.push(rec); }
       saveWish(); closeSheet(); renderApp();
-      if (!orig) wishBurst(["🌱", "✨"]);
+      if (!orig) { wishBurst(["🌱", "✨"]); if (typeof pinchSay === "function") pinchSay("wishadd", { delay: 1500 }); }
       var t = wishTier(price);
       toast(orig ? "저장했어요" : "🧊 냉장고에 넣었어요 · " + t.wl + " 뒤 " + fmtK(wishReady(date, price)) + "에 꺼낼 수 있어요");
     }
