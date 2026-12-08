@@ -677,6 +677,10 @@
   function pdDue() { var P = pdLoad(); if (!P.day) return false; var c = pdCycle(); return !!c && c.ym >= ymOf(TODAY) && !(P.done || {})[c.ym]; }
   function pdShiftTxt(c) { if (!c || c.key === c.raw) return ""; var p = keyParts(c.key); return " (원래 " + (+c.raw.slice(8)) + "일이 휴일이라 " + p.m + "/" + p.d + " " + DOW[new Date(p.y, p.m - 1, p.d).getDay()] + "요일에 미리 들어와요)"; }
   var PDE = [["sav", "🛟", "저축", "먼저 떼어 두는 돈"], ["fix", "📌", "고정비", "월세·통신·구독"], ["live", "🍚", "생활비", "한 달 동안 쓰는 돈"], ["free", "🎈", "자유", "죄책감 없이 써도 되는 돈"]];
+  // ✉️ 진짜 봉투: 뒷판 · 편지(금액) · 앞주머니 · 뚜껑 · 밀랍 봉인
+  function pdvHTML(e, amt, cls, tag, lbl) {
+    return "<" + tag + ' class="pdv ' + e[0] + (cls || "") + '"' + (tag === "button" ? ' type="button" data-px="pdpeek" aria-label="' + e[2] + ' 봉투 열기"' : "") + '><span class="pdv-env"><i class="pdv-back"></i><span class="pdv-letter"><b>' + amt + '</b></span><i class="pdv-front"></i><i class="pdv-flap"></i><em class="pdv-seal">' + e[1] + '</em></span><span class="pdv-lbl">' + e[2] + (lbl || "") + "</span></" + tag + ">";
+  }
   function paydayHTML(s) {
     if (BOOT.demo) return "";
     var P = pdLoad();
@@ -687,7 +691,7 @@
     }
     var cy = pdCycle(), D = cy && (P.done || {})[cy.ym], NX = pdNextC(), nx = pdNext(), dd = pdDays(TODAY, nx);
     return '<div class="card px-pd"><div class="px-h"><b>💸 월급날 봉투</b><small>월급 ' + (dd ? "D-" + dd : "오늘") + (NX && NX.key !== NX.raw ? " · " + (+nx.slice(5, 7)) + "/" + (+nx.slice(8)) + " 당겨 입금" : "") + '</small><button class="px-link" data-px="pdset">설정</button></div>' +
-      (D ? '<div class="px-pdenv sm">' + PDE.map(function (e) { return '<div class="' + e[0] + '"><i>' + e[1] + "</i><small>" + e[2] + "</small><b>" + short(D[e[0]] || 0) + "</b></div>"; }).join("") + "</div>" : '<p class="px-pdp">이번 달은 아직 봉투를 안 나눴어요.</p><button class="px-ghost sm" data-px="pdgo">✉️ 지금 나누기</button>') + "</div>";
+      (D ? '<div class="px-pdv-row">' + PDE.map(function (e) { return pdvHTML(e, short(D[e[0]] || 0) + "원", "", "button"); }).join("") + '</div><p class="px-pdvhint">봉투를 누르면 열어서 금액을 보여 줘요</p>' : '<p class="px-pdp">이번 달은 아직 봉투를 안 나눴어요.</p><button class="px-ghost sm" data-px="pdgo">✉️ 지금 나누기</button>') + "</div>";
   }
   function pdSetSheet() {
     var P = pdLoad(), d = P.day || 25, inc = pdInc();
@@ -721,7 +725,7 @@
     if (left < 0) warn = "⚠️ 봉투 합이 월급보다 " + won(-left) + " 많아요. 어딘가 줄여야 해요";
     sheet('<div class="title" style="font-size:20px">✉️ 월급날 봉투 나누기</div>' +
       '<div class="px-pdpile"><small>아직 안 나눈 월급</small><b id="pdPile" class="' + (left < 0 ? "neg" : "") + '">' + won(Math.max(st < 3 ? left : 0, left < 0 ? left : 0)) + '</b><span>실수령 ' + won(R.inc) + "</span></div>" +
-      '<div class="px-pdenv">' + PDE.map(function (x, i) { var v = i < 3 ? R[x[0]] : Math.max(0, left); return '<div class="' + x[0] + (i === Math.min(st, 3) ? " on" : "") + (i < st ? " done" : "") + '"><i>' + x[1] + "</i><small>" + x[2] + "</small><b>" + short(v) + "</b></div>"; }).join("") + "</div>" +
+      '<div class="px-pdv-row rit">' + PDE.map(function (x, i) { var v = i < 3 ? R[x[0]] : Math.max(0, left); return pdvHTML(x, short(v), (i === Math.min(st, 3) ? " on open" : "") + (i < st ? " done" : ""), "div", "<b>" + short(v) + "</b>"); }).join("") + "</div>" +
       '<p class="px-pdmsg">' + msg + "</p>" +
       (st < 3 ? '<div class="px-pdamt"><button data-px="pdadd" data-v="-10000">−1만</button><input id="pdAmt" inputmode="numeric" value="' + (cur ? num(cur) : "") + '" placeholder="0"><button data-px="pdadd" data-v="10000">+1만</button></div>' +
         (chips.length ? '<div class="px-pdchips">' + chips.map(function (c) { return '<button data-px="pdset1" data-v="' + c[1] + '">' + c[0] + " · " + short(c[1]) + "</button>"; }).join("") + "</div>" : "") : "") +
@@ -731,10 +735,10 @@
       '<div class="px-pdnav">' + (st ? '<button class="px-ghost" data-px="pdstep" data-v="-1">← 이전</button>' : "") +
       (st < 3 ? '<button class="px-primary" data-px="pdstep" data-v="1"' + (st === 0 && !R.sav ? " disabled" : "") + ">" + (st === 0 && !R.sav ? "저축 봉투를 먼저 채워요" : "다음 봉투 →") + "</button>" : '<button class="px-primary" data-px="pdseal"' + (left < 0 ? " disabled" : "") + ">🔒 봉투 봉인하기</button>") + "</div>" + closeBtn());
     var a = document.getElementById("pdAmt");
-    if (a) a.addEventListener("input", function () { var n = String(a.value).replace(/[^0-9]/g, "").slice(0, 10); a.value = n ? Number(n).toLocaleString("ko-KR") : ""; PDR[PDE[PDR.step][0]] = Number(n) || 0; var L = pdLeft(), pl = document.getElementById("pdPile"); if (pl) { pl.textContent = won(L); pl.classList.toggle("neg", L < 0); } var env = document.querySelector(".px-pdenv ." + PDE[PDR.step][0] + " b"); if (env) env.textContent = short(Number(n) || 0); var nb = document.querySelector('[data-px="pdstep"][data-v="1"]'); if (nb && PDR.step === 0) { nb.disabled = !PDR.sav; nb.textContent = PDR.sav ? "다음 봉투 →" : "저축 봉투를 먼저 채워요"; } });
+    if (a) a.addEventListener("input", function () { var n = String(a.value).replace(/[^0-9]/g, "").slice(0, 10); a.value = n ? Number(n).toLocaleString("ko-KR") : ""; PDR[PDE[PDR.step][0]] = Number(n) || 0; var L = pdLeft(), pl = document.getElementById("pdPile"); if (pl) { pl.textContent = won(L); pl.classList.toggle("neg", L < 0); } document.querySelectorAll(".px-pdv-row ." + PDE[PDR.step][0] + " b").forEach(function (env) { env.textContent = short(Number(n) || 0); }); var nb = document.querySelector('[data-px="pdstep"][data-v="1"]'); if (nb && PDR.step === 0) { nb.disabled = !PDR.sav; nb.textContent = PDR.sav ? "다음 봉투 →" : "저축 봉투를 먼저 채워요"; } });
   }
   function pdFly(key) {
-    var from = document.getElementById("pdPile"), to = document.querySelector(".px-pdenv ." + key); if (!from || !to) return;
+    var from = document.getElementById("pdPile"), to = document.querySelector(".px-pdv-row ." + key + " .pdv-env"); if (!from || !to) return;
     var a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     for (var i = 0; i < 4; i++) (function (i) { setTimeout(function () { var c = document.createElement("i"); c.className = "px-pdfly"; c.textContent = i % 2 ? "🪙" : "💵"; c.style.left = (a.left + a.width / 2) + "px"; c.style.top = a.top + "px"; c.style.setProperty("--dx", (b.left + b.width / 2 - a.left - a.width / 2) + "px"); c.style.setProperty("--dy", (b.top + 10 - a.top) + "px"); document.body.appendChild(c); setTimeout(function () { c.remove(); }, 700); }, i * 70); })(i);
   }
@@ -928,6 +932,7 @@
     if (a === "pdset") { pdSetSheet(); return; }
     if (a === "pdsave") { var P0 = pdLoad(); P0.day = +document.getElementById("pdDay").value || 25; if (document.getElementById("pdShift").checked) delete P0.shift; else P0.shift = false; var iv = Number(String(document.getElementById("pdInc").value).replace(/[^0-9]/g, "")) || 0; if (iv) P0.inc = iv; pdSave(P0); closeSheet(); renderApp(); var NX0 = pdNextC(); toast("💸 매달 " + P0.day + "일이 월급날이에요" + (NX0 && NX0.key !== NX0.raw ? " · 다음엔 휴일이라 " + (+NX0.key.slice(5, 7)) + "/" + (+NX0.key.slice(8)) + "에 미리" : "") + (pdDue() ? " · 오늘 봉투를 나눠요!" : "")); return; }
     if (a === "pdgo") { pdRitual(); return; }
+    if (a === "pdpeek") { b.classList.toggle("open"); b.setAttribute("aria-label", PDE.filter(function (e) { return b.classList.contains(e[0]); }).map(function (e) { return e[2]; })[0] + (b.classList.contains("open") ? " 봉투 닫기" : " 봉투 열기")); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} return; }
     if (a === "pdsnooze") { var P1 = pdLoad(); P1.snooze = TODAY; pdSave(P1); renderApp(); toast("🐶 내일 또 올게요. 진짜로요."); return; }
     if (a === "pdadd" || a === "pdset1") { if (!PDR) return; var key = PDE[PDR.step][0], nv = a === "pdadd" ? Math.max(0, (PDR[key] || 0) + +v) : +v; if (nv > (PDR[key] || 0)) pdFly(key); PDR[key] = nv; setTimeout(pdDraw, nv > 0 ? 260 : 0); return; }
     if (a === "pdstep") { if (!PDR) return; if (+v > 0 && PDR.step === 0 && !PDR.sav) { toast("🐶 저축 봉투가 비었어요. 선저축이 이 의식의 핵심이에요!"); return; } PDR.step = Math.max(0, Math.min(3, PDR.step + +v)); if (PDR.step === 3) { var cb = document.getElementById("pdBud"); } pdDraw(); return; }
@@ -1212,4 +1217,37 @@
     var off = function () { setTimeout(function () { b.classList.remove("lit"); }, 160); document.removeEventListener("pointerup", off, true); document.removeEventListener("pointercancel", off, true); };
     document.addEventListener("pointerup", off, true); document.addEventListener("pointercancel", off, true);
   }, { passive: true, capture: true });
+})();
+// ✉️ 봉투 디자인
+(function () {
+  var c = document.createElement("style");
+  c.textContent = [
+    ".px-pdv-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 2px;padding-top:24px}",
+    ".pdv{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;-webkit-tap-highlight-color:transparent;cursor:pointer}",
+    "div.pdv{cursor:default}",
+    ".pdv-env{position:relative;display:block;width:100%;aspect-ratio:1.45;perspective:340px;--paper:#f1e3c4;--paper2:#e7d2a8;--paper3:#d9be8c;--seal:#c63d3d;transition:transform .3s cubic-bezier(.2,.8,.2,1)}",
+    ".pdv.sav .pdv-env{--seal:#2f6fd6}.pdv.fix .pdv-env{--seal:#6b5b4b}.pdv.live .pdv-env{--seal:#2e9e5b}.pdv.free .pdv-env{--seal:#d94f8a}",
+    "@media (prefers-color-scheme: dark){.pdv-env{--paper:#d8c7a3;--paper2:#cbb58b;--paper3:#b59b6c}}",
+    ".pdv-back{position:absolute;inset:0;border-radius:5px;background:var(--paper3);box-shadow:0 1px 1.5px rgba(70,45,10,.22),0 8px 14px -8px rgba(70,45,10,.45)}",
+    ".pdv-letter{position:absolute;left:9%;right:9%;top:7%;height:86%;z-index:1;border-radius:3px;background:#fffdf6;box-shadow:0 1px 2px rgba(0,0,0,.14);display:flex;justify-content:center;padding-top:4px;",
+    "  background-image:repeating-linear-gradient(to bottom,transparent 0 22px,rgba(140,150,170,.22) 22px 23px,transparent 23px 29px);transition:transform .4s cubic-bezier(.2,.8,.2,1)}",
+    ".pdv-letter b{font-size:12.5px;font-weight:800;letter-spacing:-.4px;color:#2a2620;white-space:nowrap;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .2s}",
+    ".pdv-front{position:absolute;inset:0;z-index:2;border-radius:5px;background:var(--paper2);clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%)}",
+    ".pdv-front::after{content:'';position:absolute;inset:0;border-radius:0 0 5px 5px;background:linear-gradient(to bottom,var(--paper),color-mix(in srgb,var(--paper) 85%,#fff));clip-path:polygon(0 100%,50% 46%,100% 100%)}",
+    ".pdv-flap{position:absolute;left:0;right:0;top:0;height:60%;z-index:3;transform-origin:50% 0;border-radius:5px 5px 0 0;background:linear-gradient(to bottom,var(--paper2),var(--paper3));clip-path:polygon(0 0,100% 0,50% 100%);",
+    "  transition:transform .4s cubic-bezier(.2,.8,.2,1),z-index 0s .2s}",
+    ".pdv-seal{position:absolute;left:50%;top:58%;z-index:4;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12.5px;line-height:1;",
+    "  background:radial-gradient(circle at 34% 30%,color-mix(in srgb,var(--seal) 55%,#fff),var(--seal) 58%,color-mix(in srgb,var(--seal) 70%,#000));",
+    "  box-shadow:0 1px 2px rgba(0,0,0,.35),inset 0 0 0 2px color-mix(in srgb,var(--seal) 75%,#000),inset 0 0 0 3.5px color-mix(in srgb,var(--seal) 85%,#fff);transition:opacity .2s,transform .3s cubic-bezier(.2,.8,.2,1)}",
+    ".pdv.open .pdv-flap{transform:rotateX(180deg);z-index:0}",
+    ".pdv.open .pdv-seal{opacity:0;transform:scale(.5)}",
+    ".pdv.open .pdv-letter{transform:translateY(-46%)}.pdv.open .pdv-letter b{opacity:1;transition-delay:.12s}",
+    "button.pdv:active .pdv-env{transform:scale(.95)}",
+    ".pdv-lbl{font-size:12px;font-weight:700;color:var(--text2);text-align:center;line-height:1.3}.pdv-lbl b{display:block;font-size:13.5px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}",
+    ".px-pdvhint{font-size:12px;color:var(--text3);text-align:center;margin:8px 0 0}",
+    ".rit .pdv.on .pdv-env{transform:translateY(-2px)}.rit .pdv.on .pdv-lbl{color:var(--accent)}.rit .pdv.done .pdv-lbl b::after{content:' ✓';color:var(--good);font-size:12px}",
+    ".rit .pdv:not(.on) .pdv-env{opacity:.92}",
+    "@media (prefers-reduced-motion: reduce){.pdv-flap,.pdv-letter,.pdv-seal,.pdv-env{transition:none}}"
+  ].join("\n");
+  document.head.appendChild(c);
 })();
