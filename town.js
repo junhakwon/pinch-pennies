@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v284"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v285"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -5367,6 +5367,7 @@
     ".wander .wd-cd{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:1px;font-style:normal;font-size:9.5px;font-weight:800;line-height:1;color:#fff;background:rgba(25,31,40,.72);border-radius:999px;padding:2px 5px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}.wander .wd-cd.hot{background:#e53935}.wander.flip .wd-cd{transform:translateX(-50%)}",
     ".wander.wdflash span{animation:wdflash .14s steps(2) infinite!important}@keyframes wdflash{0%{filter:brightness(1)}50%{filter:brightness(2.6) drop-shadow(0 0 12px #fff) drop-shadow(0 0 4px #ff3d00);opacity:.55;scale:1.15}}",
     ".wander.clone{animation:wdclone .6s cubic-bezier(.2,1.6,.4,1)}@keyframes wdclone{0%{transform:scale(.2) rotate(-30deg);opacity:.2}100%{transform:scale(1);opacity:1}}",
+    "#wdlayer{position:fixed;inset:0;z-index:25;overflow:hidden;contain:strict;pointer-events:none}#wdlayer .wander:not(.lurk){pointer-events:auto}",
     ".wander{position:fixed;z-index:25;width:var(--wz,46px);height:var(--wz,46px);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}",
     ".wander span{display:block;font-size:calc(var(--wz,46px) * .85);line-height:1;animation:wdbob .6s ease-in-out infinite alternate}.wander.flip span{transform:scaleX(-1)}@keyframes wdbob{to{translate:0 -6px}}",
     ".wd-say.sage{max-width:min(260px,78vw);font-weight:700;font-size:12.5px;line-height:1.45;background:#fff8e1!important;color:#5b4300!important;box-shadow:0 0 0 2px #d4a017,0 4px 12px rgba(0,0,0,.2)!important;word-break:keep-all}",
@@ -5709,7 +5710,7 @@
     el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + "</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
     var amb = Math.random() < 0.55;   // 💥 절반은 숨어 있다가 빰! 하고 튀어나와요
     var x0 = Math.random() < 0.5 ? -60 : innerWidth + 10; el.style.left = x0 + "px"; el.style.top = (90 + Math.random() * (innerHeight - 260)) + "px";
-    document.body.appendChild(el); WD.el = el; WD.seen = Date.now(); wdDayHit();
+    wdLayer().appendChild(el); WD.el = el; WD.seen = Date.now(); wdDayHit();
     if (amb) wdBam(el, true, function () { wdWalk(); }); else wdWalk();
     wdArm(el, who); WD.tk = setTimeout(wdTalk, 4200 + Math.random() * 2500);
     var cn = Math.min(3, S.count || 1) - 1 - WDC.length;   // 🧬 지난번에 안 무찌른 만큼 복제본을 데리고 와요
@@ -5729,6 +5730,12 @@
     for (k in w) { r -= w[k]; if (r <= 0) return k; } return "walk";
   }
   // 💬 대사는 늘 화면 안에: 악마가 움직여도 말풍선이 화면 밖으로 나가면 안쪽으로 당겨요
+  // 화면 크기 그대로의 투명한 층: 악마가 가장자리에 걸쳐도 페이지가 옆으로 넓어지지 않아요 (아이폰 가로 스크롤 막대 방지)
+  function wdLayer() {
+    var L = document.getElementById("wdlayer");
+    if (!L) { L = document.createElement("div"); L.id = "wdlayer"; L.setAttribute("aria-live", "off"); document.body.appendChild(L); }
+    return L;
+  }
   function wdKeepIn() {
     var W = document.documentElement.clientWidth || innerWidth;
     document.querySelectorAll(".wander .wd-say, .wander .wd-bam, .wander .wd-name").forEach(function (b) {
@@ -5893,7 +5900,7 @@
     el.style.setProperty("--wz", (40 + ang * 7) + "px");
     el.innerHTML = "<span>" + who.e + '</span><b class="wd-name">' + esc(who.n) + " 🧬</b>" + (ang ? '<i class="wd-ang">' + "🔥".repeat(Math.min(3, ang)) + "</i>" : "");
     el.style.left = x + "px"; el.style.top = y + "px";
-    document.body.appendChild(el);
+    wdLayer().appendChild(el);
     // 🧬 복제 능력은 본체 + 먼저 태어난 복제본 2마리만 · 그 뒤로 생긴 복제본은 복제 못 해요
     var c = { el: el, who: who, mv: 0, tk: 0, cloner: WDC.filter(function (x) { return x.cloner; }).length < 2 }; WDC.push(c);
     if (c.cloner) wdArm(el, who); else { el.dataset.nodup = "1"; el.querySelector(".wd-name").textContent = who.n; }

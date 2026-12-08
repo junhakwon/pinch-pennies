@@ -1346,8 +1346,7 @@ html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}#sheet{overscroll-beh
 @keyframes pgin{from{opacity:.35}to{opacity:1}}
 nav#tabs button{position:relative;z-index:1}
 .tabpill{position:absolute;left:0;top:5px;width:58px;height:32px;margin-left:-29px;border-radius:16px;background:var(--fill);z-index:0;pointer-events:none}
-.tabpill.mv{transition:transform .5s cubic-bezier(.34,1.45,.5,1)}
-nav#tabs button.on.pop svg{animation:tabpop .28s cubic-bezier(.2,.8,.2,1)}
+
 @keyframes tabpop{from{transform:scale(.88)}to{transform:none}}
 @media (prefers-reduced-motion: reduce){.pg.tabin,.pg.tabin>*{animation:none!important}.tabpill.mv{transition:none}nav#tabs button.on.pop svg{animation:none}}
 
@@ -1363,7 +1362,7 @@ nav#tabs button.on.pop svg{animation:tabpop .28s cubic-bezier(.2,.8,.2,1)}
   --lg-gloss:radial-gradient(120% 90% at 50% -40%,rgba(255,255,255,.55),rgba(255,255,255,0) 62%);
   --lg-tint:color-mix(in srgb,var(--accent) 13%,rgba(255,255,255,.55));
   --surface-shadow:0 .5px 0 rgba(16,24,40,.03),0 1px 3px rgba(16,24,40,.04),0 10px 28px -14px rgba(16,24,40,.10);
-  --ease-spring:cubic-bezier(.34,1.32,.5,1);--ease-out:cubic-bezier(.2,.8,.2,1);--ease-sheet:cubic-bezier(.32,.72,0,1);
+  --ease-spring:cubic-bezier(.2,.8,.2,1);--ease-out:cubic-bezier(.2,.8,.2,1);--ease-sheet:cubic-bezier(.32,.72,0,1);
   --r-card:26px;--r-ctl:16px;--bg2:var(--fill);--blue:var(--accent);
   --nav-b:calc(max(env(safe-area-inset-bottom),18px) - 4px);
   --sheet-dim:rgba(15,20,30,.26)}
@@ -1413,8 +1412,8 @@ nav#tabs button:active{transform:none}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 .5px color-mix(in srgb,var(--accent) 22%,transparent),0 2px 8px -2px color-mix(in srgb,var(--accent) 30%,transparent);
   transition:scale .35s var(--ease-spring)}
 @media (prefers-color-scheme: dark){.tabpill{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 .5px color-mix(in srgb,var(--accent) 40%,transparent)}}
-.tabpill.mv{transition:transform .38s cubic-bezier(.25,1.05,.4,1),scale .3s var(--ease-out)}
-nav#tabs:has(button:active) .tabpill{scale:1.06 1.1}
+.tabpill.mv{transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+
 @media (min-width:560px){nav#tabs{border:0;border-radius:32px}}
 
 /* 5 · 아래쪽 스크롤 가장자리: 탭바 뒤로 콘텐츠가 스르르 사라져요 */
@@ -1436,7 +1435,7 @@ body.tabsw .top h1,body.tabsw .top::before{transition:none!important}
 .top .iconbtn:active,.top .mbtn:active{transform:scale(.92)}
 
 /* 7 · 누름 반응: 빨리 눌리고, 놓으면 살짝 튕기며 돌아와요 */
-button,.it[data-id],.wp,.hb{transition:transform .45s var(--ease-spring),background-color .2s,box-shadow .25s,opacity .2s,filter .2s}
+button,.it[data-id],.wp,.hb{transition:transform .22s var(--ease-out),background-color .2s,box-shadow .25s,opacity .2s,filter .2s}
 button:not(:disabled):active,.it[data-id]:active{transform:scale(.97);transition-duration:.09s,.09s,.12s,.12s,.09s}
 button:disabled{cursor:default}
 
@@ -1467,7 +1466,7 @@ button:disabled{cursor:default}
 /* 11 · 토스트: 어두운 유리 캡슐 */
 #toast{background-color:var(--toast);background-image:var(--lg-gloss);color:#fff;border-radius:22px;padding:13px 20px;bottom:calc(var(--nav-b) + 76px);
   box-shadow:0 12px 34px -8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 .5px rgba(255,255,255,.08);
-  transition:opacity .25s var(--ease-out),transform .5s var(--ease-spring)}
+  transition:opacity .25s var(--ease-out),transform .3s var(--ease-out)}
 #toast:not(.on){transform:translate(-50%,14px) scale(.94)}
 :root{--toast:rgba(32,36,44,.80)}
 
