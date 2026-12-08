@@ -313,15 +313,15 @@
     var end = TODAY, first = mondayOf(addDays(TODAY, -364)), cols = [], zero = 0, k = first, mons = [];
     while (k <= end) {
       var col = []; for (var d = 0; d < 7; d++) {
-        var kk = addDays(k, d), stt = kk > end ? "future" : dayState(kk, start, TODAY, by), a = by[kk] || 0, lv = stt === "spend" ? (a < 10000 ? 1 : a < 30000 ? 2 : 3) : 0;
+        var kk = addDays(k, d), stt = kk > end ? "future" : dayState(kk, start, TODAY, by), a = by[kk] || 0, lv = stt === "spend" ? (a < GOOD_DAY ? "g" : a < 10000 ? 1 : a < 30000 ? 2 : 3) : 0;
         if (stt === "zero") zero++;
-        col.push('<i class="' + (stt === "zero" ? "z" : stt === "spend" ? "s" + lv : "n") + '" data-tip="' + keyParts(kk).m + "/" + keyParts(kk).d + " · " + (stt === "zero" ? "무지출 ✓" : stt === "spend" ? won(a) : "기록 전") + '"></i>');
+        col.push('<i class="' + (stt === "zero" ? "z" : stt === "spend" ? "s" + lv : "n") + '" data-tip="' + keyParts(kk).m + "/" + keyParts(kk).d + " · " + (stt === "zero" ? "무지출 ✓" : stt === "spend" ? won(a) + (a < GOOD_DAY ? " · 잘한 날 👍" : "") : "기록 전") + '"></i>');
       }
       var pm = keyParts(k); mons.push(pm.d <= 7 ? pm.m + "월" : "");
       cols.push("<div>" + col.join("") + "</div>"); k = addDays(k, 7);
     }
     return '<div class="card px-heat"><div class="px-h"><b>🌱 1년 무지출 잔디</b><small>최근 1년 무지출 <b>' + zero + "일</b></small></div>" +
-      '<div class="px-hw"><div class="px-hg">' + cols.join("") + '</div></div><div class="px-hl"><span>적게</span><i class="z"></i>무지출 <i class="s1"></i><i class="s2"></i><i class="s3"></i>많이 씀</div></div>';
+      '<div class="px-hw"><div class="px-hg">' + cols.join("") + '</div></div><div class="px-hl"><span>적게</span><i class="z"></i>무지출 <i class="sg"></i>2천↓ <i class="s1"></i><i class="s2"></i><i class="s3"></i>많이 씀</div></div>';
   }
 
   // ───────── 8. 위시 저축 목표 ─────────
@@ -582,7 +582,7 @@
     ".px-cbe{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line, #f0f1f3)}.px-cbe span{font-weight:700;font-size:14px}.px-cbe small{display:block;font-weight:500;font-size:11.5px;color:var(--text2)}.px-cbe input{width:110px;border:1.5px solid var(--line, #e5e8eb);border-radius:10px;padding:8px 10px;font-size:15px;text-align:right;background:var(--bg);color:var(--text)}",
     ".px-fc{display:flex;flex-direction:column;gap:4px;padding:16px 18px}.px-fc b{font-size:15.5px}.px-fc em{font-style:normal}.px-fc.good em{color:var(--good)}.px-fc.bad em{color:var(--bad, #f04452)}.px-fc small{font-size:12.5px;color:var(--text2);line-height:1.5}.px-fc small b{font-size:12.5px;color:var(--text)}",
     ".px-cr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line, #f0f1f3);font-size:14px}.px-cr small{display:block;font-size:12px;color:var(--text2)}.px-cbtn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.px-mini{border:0;border-radius:10px;background:var(--bg);color:var(--text);font-weight:700;font-size:12.5px;padding:7px 10px;min-height:34px}.px-mini.good{background:var(--good-soft);color:var(--good)}",
-    ".px-hw{overflow-x:auto;direction:rtl}.px-hg{display:flex;gap:3px;direction:ltr;width:max-content}.px-hg>div{display:flex;flex-direction:column;gap:3px}.px-hg i,.px-hl i{display:block;width:11px;height:11px;border-radius:3px;background:var(--bg)}.px-hg i.z,.px-hl i.z{background:var(--good)}.px-hg i.s1,.px-hl i.s1{background:#ffd8cc}.px-hg i.s2,.px-hl i.s2{background:#ffa98f}.px-hg i.s3,.px-hl i.s3{background:#f2704c}.px-hl{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);margin-top:8px}.px-hl span{margin-right:auto}",
+    ".px-hw{overflow-x:auto;direction:rtl}.px-hg{display:flex;gap:3px;direction:ltr;width:max-content}.px-hg>div{display:flex;flex-direction:column;gap:3px}.px-hg i,.px-hl i{display:block;width:11px;height:11px;border-radius:3px;background:var(--bg)}.px-hg i.z,.px-hl i.z{background:var(--good)}.px-hg i.sg,.px-hl i.sg{background:var(--good);opacity:.4}.px-hg i.s1,.px-hl i.s1{background:#ffd8cc}.px-hg i.s2,.px-hl i.s2{background:#ffa98f}.px-hg i.s3,.px-hl i.s3{background:#f2704c}.px-hl{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);margin-top:8px}.px-hl span{margin-right:auto}",
     ".px-retro small{color:var(--text2);font-size:12px}.px-rbig{font-size:28px;font-weight:800;margin:2px 0}.px-rsub{font-size:13.5px;color:var(--text2)}.px-rsub b.up{color:var(--bad, #f04452)}.px-rsub b.down{color:var(--good)}.px-rtop{margin:10px 0;display:flex;flex-direction:column;gap:4px}.px-rtop div{display:flex;justify-content:space-between;font-size:14px}.px-rq{background:var(--accent-soft);color:var(--accent);border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:700}",
     ".px-bg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.px-bg div{background:var(--bg);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px}.px-bg i{font-style:normal;font-size:24px}.px-bg b{font-size:14px}.px-bg small{font-size:11.5px;color:var(--text2)}",
     ".px-dw{display:flex;gap:6px;height:80px;align-items:flex-end;margin-top:10px}.px-dw div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.px-dw i{display:block;width:100%;background:var(--fixed-soft, #d1d6db);border-radius:6px 6px 2px 2px;min-height:2px}.px-dw .hot i{background:var(--bad, #f04452)}.px-dw span{font-size:11px;color:var(--text2)}",

@@ -531,6 +531,8 @@ nav#tabs button.on{color:var(--text)}
 .cal .c.zero{background:var(--good-soft);color:var(--good-ink)}
 .cal .c small{font-size:9px;font-weight:700}
 .cal .c.zero small{font-size:10px;margin-top:0}
+.cal .c.good{background:var(--good-soft);color:var(--good-ink);box-shadow:inset 0 0 0 1.5px var(--good);opacity:.85}
+.cal .c.good small{font-size:10px;margin-top:0}
 .cal .c.before,.cal .c.future{color:var(--text4);opacity:1}
 .cal .c.today{box-shadow:inset 0 0 0 2px var(--today)}
 .legend{font-size:12px;color:var(--text3);margin-top:16px}
@@ -540,6 +542,7 @@ nav#tabs button.on{color:var(--text)}
 .week .dot{width:100%;max-width:38px;height:34px;background:transparent;color:var(--text4);box-shadow:inset 0 0 0 1.5px var(--line2)}
 .week .dot.zero{background:var(--good-soft);color:var(--good-ink);box-shadow:none;font-size:15px;font-weight:800}
 .week .dot.spend{background:var(--accent-soft);color:var(--accent-ink);box-shadow:none}
+.week .dot.spend.good{background:var(--good-soft);color:var(--good-ink);font-size:14px}
 .week .dot.today{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--today)}
 .status .ic{width:46px;height:46px;border-radius:50%;font-size:22px}
 .status .t{font-size:18px;letter-spacing:-0.5px}
@@ -1369,6 +1372,8 @@ function sumVarByDay(list) {
 
 function startKey(entries) { return entries.map(function (e) { return e.key; }).sort()[0] || null; }
 
+// 👍 잘한 날: 무지출은 아니어도 하루 2천 원 미만이면 잘 버틴 날로 쳐요
+var GOOD_DAY = 2000;
 // 하루 상태: future | before | zero(무지출) | spend
 function dayState(k, start, today, by) {
   if (k > today) return "future";
@@ -2363,6 +2368,7 @@ function calendar(s, interactive) {
   s.cal.forEach(function (c) {
     var cls = "c " + c.state + (c.isToday ? " today" : "") + (st.sel === c.key ? " sel" : ""), style = "", inner = c.d, tip;
     if (c.state === "zero") { inner = c.d + "<small>✓</small>"; tip = s.m + "월 " + c.d + "일 · 무지출 ✓" + (c.fixedOnly ? " (고정비 " + won(c.fixedOnly) + ")" : ""); }
+    else if (c.state === "spend" && c.amount < GOOD_DAY) { cls += " good"; inner = c.d + "<small>👍</small>"; tip = s.m + "월 " + c.d + "일 · " + won(c.amount) + " · 잘한 날 👍"; }
     else if (c.state === "spend") {
       var hx = heat(c.amount, max);
       style = ' style="background:var(--h' + hx + ");color:" + (hx >= 4 ? "#fff" : "var(--hi-ink)") + '"';
@@ -2371,7 +2377,7 @@ function calendar(s, interactive) {
     h += '<button class="' + cls + '"' + style + ' data-tip="' + esc(tip) + '"' + (interactive && c.state === "spend" ? ' data-day="' + c.key + '"' : "") + ">" + inner + "</button>";
   });
   var heatSw = [1, 2, 3, 4, 5, 6].map(function (i) { return '<i class="sw" style="background:var(--h' + i + ')"></i>'; }).join("");
-  return '<div class="cal">' + h + '</div><div class="legend"><span><i class="sw" style="background:var(--good-soft);box-shadow:inset 0 0 0 1.5px var(--good)"></i>✓ 무지출</span>' +
+  return '<div class="cal">' + h + '</div><div class="legend"><span><i class="sw" style="background:var(--good-soft);box-shadow:inset 0 0 0 1.5px var(--good)"></i>✓ 무지출</span><span><i class="sw" style="background:var(--good-soft);box-shadow:inset 0 0 0 1.5px var(--good);opacity:.6"></i>👍 2천 원 미만</span>' +
     '<span>적게 <span class="heat">' + heatSw + "</span> 많이</span>" + '<span><i class="sw" style="box-shadow:inset 0 0 0 2px var(--today)"></i>오늘</span></div>';
 }
 
@@ -2988,7 +2994,9 @@ function viewHome() {
     for (var i = 6; i >= 0; i--) {
       var k = addDays(TODAY, -i), stt = dayState(k, start, TODAY, by), txt = "";
       if (stt === "zero") txt = "✓"; else if (stt === "spend") txt = short(by[k]);
-      var tip = keyParts(k).m + "/" + keyParts(k).d + " · " + (stt === "zero" ? "무지출 ✓" : stt === "spend" ? won(by[k]) : "기록 전");
+      var gd = stt === "spend" && by[k] < GOOD_DAY;
+      var tip = keyParts(k).m + "/" + keyParts(k).d + " · " + (stt === "zero" ? "무지출 ✓" : stt === "spend" ? won(by[k]) + (gd ? " · 잘한 날 👍" : "") : "기록 전");
+      if (gd) { stt = "spend good"; txt = "👍"; }
       h += '<div class="d">' + DOW[dow(k)] + '<div class="dot ' + stt + (k === TODAY ? " today" : "") + '" data-tip="' + esc(tip) + '">' + txt + "</div></div>";
     }
     h += "</div>";
