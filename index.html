@@ -830,6 +830,17 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .sleg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
 .prec b.good{color:var(--accent)} .prec b.bad{color:var(--bad)}
 .savecard .pbig b.good{color:var(--accent)}
+.svbox{background:var(--fill);border-radius:16px;padding:14px;margin:0 0 16px}
+.svtop{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.svring{--sv:50;flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--card) 76%,transparent 78%),conic-gradient(var(--accent) calc(var(--sv) * 1%),var(--line) 0)}
+.svring b{font-size:22px;line-height:1;color:var(--text-strong)}.svring small{font-size:10px;color:var(--text3)}
+.svg{font-size:15px;font-weight:700;color:var(--text-strong)}.svg em{font-style:normal;display:inline-block;margin-left:4px;padding:1px 8px;border-radius:8px;background:var(--accent);color:#fff;font-size:13px}
+.svg em.gD,.svg em.gE{background:var(--bad)}.svg em.gC{background:var(--text3)}
+.svc{font-size:13px;color:var(--text2);margin-top:2px}
+.svrow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.svrow span{display:flex;flex-direction:column;color:var(--text-strong);font-weight:600}.svrow small{font-weight:500;font-size:12px;color:var(--text3);margin-top:1px}
+.svrow b{font-size:16px;color:var(--accent)}
+.more.svgo{margin:0 0 14px}
 /* 이번 달 분석 */
 .insight.ai .t{line-height:1.5}
 .insight.ai .tg{display:inline-block;font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
@@ -3250,10 +3261,31 @@ var PEER_SAVE = {
   young: { label: "20·30대 미혼 1인 직장인", inc: 3452000, cons: 1904000, nonc: 636000, sur: 912000 },
   mid: { label: "40·50대 미혼 1인 직장인", inc: 3429000, cons: 1832000, nonc: 713000, sur: 884000 }
 };
+// 🏅 저축 점수: 또래와 같으면 50점 · 2배면 약 74점 · 절반이면 약 26점 (월 저축 60% + 모은 돈 40%)
+function svSub(r) { r = Math.max(0.01, r); return Math.max(1, Math.min(99, Math.round(100 / (1 + Math.pow(1 / r, 1.5))))); }
+function saveScoreHTML(p, age) {
+  var S = age < 40 ? PEER_SAVE.young : PEER_SAVE.mid, peerRate = S.sur / (S.inc - S.nonc);
+  var dec = age < 30 ? 20 : age < 40 ? 30 : age < 50 ? 40 : age < 60 ? 50 : 60, A = MF_ASSET[dec], med = A && A.med;
+  if (!p.save && !p.assets) return '<button class="more svgo" data-act="profile">🏅 월 저축액·모은 돈을 넣으면 또래 대비 저축 점수를 알려드려요</button>';
+  var rows = "", sc = [], w = [];
+  if (p.save) {
+    var r1 = p.income ? (p.save / p.income) / peerRate : p.save / S.sur, s1 = svSub(r1); sc.push(s1); w.push(0.6);
+    rows += '<div class="svrow"><span>💰 월 저축<small>' + (p.income ? "실수령의 " + Math.round(p.save / p.income * 100) + "% · 또래 " + Math.round(peerRate * 100) + "%" : short(p.save) + "원 · 또래 " + short(S.sur) + "원") + '</small></span><b>' + s1 + "점</b></div>";
+  }
+  if (p.assets && med) {
+    var s2 = svSub(p.assets / med); sc.push(s2); w.push(0.4);
+    rows += '<div class="svrow"><span>🏦 모은 돈<small>' + short(p.assets) + "원 · " + A.lb + " 가구 중위 순자산 " + short(med) + '원</small></span><b>' + s2 + "점</b></div>";
+  } else if (p.assets) rows += '<div class="hint" style="margin:6px 0 0">🏦 ' + (A ? A.lb : "") + " 중위 순자산 통계가 없어서 모은 돈은 점수에서 빠졌어요</div>";
+  if (!sc.length) return rows ? '<div class="svbox">' + rows + "</div>" : "";
+  var tw = w.reduce(function (a, x) { return a + x; }, 0), T = Math.round(sc.reduce(function (a, x, k) { return a + x * w[k]; }, 0) / tw);
+  var G = T >= 85 ? ["S", "또래 상위권 저축러예요 🏆"] : T >= 70 ? ["A", "또래보다 확실히 잘 모으고 있어요"] : T >= 55 ? ["B", "또래보다 조금 더 모으고 있어요"] : T >= 45 ? ["C", "딱 또래 평균이에요"] : T >= 30 ? ["D", "또래보다 조금 덜 모아요"] : ["E", "또래보다 많이 덜 모아요 · 작게라도 자동이체부터"];
+  return '<div class="svbox"><div class="svtop"><div class="svring" style="--sv:' + T + '"><b>' + T + '</b><small>점</small></div><div><div class="svg">🏅 저축 점수 <em class="g' + G[0] + '">' + G[0] + "</em></div><div class=\"svc\">" + G[1] + "</div></div></div>" + rows +
+    '<div class="hint" style="margin-top:8px">또래 평균이면 50점 · 2배면 약 74점 · 절반이면 약 26점 · 월 저축 60% + 모은 돈 40%<br>또래 기준: 통계청 가계동향(미혼 1인 직장인이 남기는 돈) · 가계금융복지조사(가구주 나이별 중위 순자산, 집 포함)</div><button class="more" data-act="profile" style="margin-top:6px">✏️ 저축액 고치기</button></div>';
+}
 function saveCard(s) {
   var p = SET.profile; if (!p || !p.by || s.isFuture) return "";
   var age = profAge(p), S = age < 40 ? PEER_SAVE.young : age < 60 ? PEER_SAVE.mid : null;
-  var h = '<div class="card savecard"><div class="title">또래는 얼마나 모을까</div>';
+  var h = '<div class="card savecard"><div class="title">또래는 얼마나 모을까</div>' + saveScoreHTML(p, age);
   if (S) {
     var rate = Math.round(S.sur / (S.inc - S.nonc) * 100);
     h += '<div class="label">' + S.label + " 한 달 평균</div>" +
@@ -3448,7 +3480,7 @@ function perfNudge(s) {
   setTimeout(function () { toast("💳 " + ps.card + "카드 실적 " + short(ps.goal) + "원 채웠어요. 이제 신용카드는 서랍에, 체크카드만 쓰세요. 진심이에요", 4200); }, 700);
 }
 function openProfile() {
-  var p = Object.assign({ by: 0, bm: 0, sex: "", income: 0 }, SET.profile || {}), y = NOW.getFullYear(), yo = "", mo = "";
+  var p = Object.assign({ by: 0, bm: 0, sex: "", income: 0, save: 0, assets: 0 }, SET.profile || {}), y = NOW.getFullYear(), yo = "", mo = "";
   for (var yy = y - 15; yy >= 1945; yy--) yo += '<option value="' + yy + '"' + (yy === p.by ? " selected" : "") + ">" + yy + "년</option>";
   for (var mm = 1; mm <= 12; mm++) mo += '<option value="' + mm + '"' + (mm === p.bm ? " selected" : "") + ">" + mm + "월</option>";
   var sh = document.getElementById("sheet");
@@ -3459,15 +3491,17 @@ function openProfile() {
       '<div class="field"><label>태어난 해와 월</label><div class="pfrow"><select class="tin" id="pby"><option value="">연도</option>' + yo + '</select><select class="tin" id="pbm"><option value="">월</option>' + mo + "</select></div></div>" +
       '<div class="field"><label>성별</label><div class="pfseg"><button data-sex="m" class="' + (p.sex === "m" ? "on" : "") + '">남성</button><button data-sex="f" class="' + (p.sex === "f" ? "on" : "") + '">여성</button><button data-sex="x" class="' + (p.sex === "x" ? "on" : "") + '">선택 안 함</button></div></div>' +
       '<div class="field"><label>월 실수령액 <small style="font-weight:500;color:var(--text3)">(선택)</small></label><div class="inp"><input id="pinc" inputmode="numeric" placeholder="0" value="' + (p.income ? num(p.income) : "") + '"><span style="font-weight:700">원</span></div><div class="hint">넣으면 또래가 얼마나 모으는지와 나를 비교해 드려요</div></div>' +
+      '<div class="field"><label>월 저축액 <small style="font-weight:500;color:var(--text3)">(선택)</small></label><div class="inp"><input id="psave" inputmode="numeric" placeholder="0" value="' + (p.save ? num(p.save) : "") + '"><span style="font-weight:700">원</span></div><div class="hint">적금·예금·투자로 매달 따로 떼어 두는 돈</div></div>' +
+      '<div class="field"><label>지금까지 모은 돈 <small style="font-weight:500;color:var(--text3)">(선택)</small></label><div class="inp"><input id="passet" inputmode="numeric" placeholder="0" value="' + (p.assets ? num(p.assets) : "") + '"><span style="font-weight:700">원</span></div><div class="hint">예금·적금·투자·전세금 등에서 빚을 뺀 금액 · 넣으면 🏅 저축 점수가 나와요</div></div>' +
       '<div class="btnrow"><button class="ghost" id="pflater">나중에</button><button class="primary" id="pfsave">저장</button></div>';
     document.getElementById("pby").onchange = function (ev) { p.by = +ev.target.value || 0; };
     document.getElementById("pbm").onchange = function (ev) { p.bm = +ev.target.value || 0; };
-    var pin = document.getElementById("pinc"); pin.addEventListener("input", function () { var v = parseInt(pin.value.replace(/[^0-9]/g, ""), 10) || 0; p.income = v; pin.value = v ? num(v) : ""; });
+    [["pinc", "income"], ["psave", "save"], ["passet", "assets"]].forEach(function (f) { var el = document.getElementById(f[0]); el.addEventListener("input", function () { var v = parseInt(el.value.replace(/[^0-9]/g, ""), 10) || 0; p[f[1]] = v; el.value = v ? num(v) : ""; }); });
     document.getElementById("pflater").onclick = function () { LS.set("pp-profile-asked", "1"); closeSheet(); };
     document.getElementById("pfsave").onclick = function () {
       if (!p.by || !p.bm) { toast("태어난 해와 월을 골라 주세요"); return; }
       if (!p.sex) { toast("성별을 골라 주세요"); return; }
-      SET = Object.assign({}, SET, { profile: { by: p.by, bm: p.bm, sex: p.sex, income: p.income || 0 } }); send({ type: "settings", settings: SET });
+      SET = Object.assign({}, SET, { profile: { by: p.by, bm: p.bm, sex: p.sex, income: p.income || 0, save: p.save || 0, assets: p.assets || 0 } }); send({ type: "settings", settings: SET });
       LS.set("pp-profile-asked", "1"); closeSheet(); renderApp();
       toast("👤 만 " + profAge(p) + "세 또래와 비교할게요 · 분석 탭에서 볼 수 있어요");
     };
