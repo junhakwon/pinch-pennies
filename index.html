@@ -1294,6 +1294,10 @@ button.lg-it:active{background:var(--fill)}.lg-pen{font-style:normal;font-size:1
 .frov-kung::before{content:"💥";position:absolute;left:-46px;top:-14px;font-size:40px;-webkit-text-stroke:0}
 @keyframes frkung{0%{transform:translate(-50%,-50%) scale(.3) rotate(-12deg);opacity:0}60%{transform:translate(-50%,-50%) scale(1.25) rotate(4deg);opacity:1}100%{transform:translate(-50%,-50%) scale(1) rotate(-3deg);opacity:1}}
 #frov.out.bye{transition:opacity .2s}
+
+.fr-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:96px;margin:0 6px 8px;border:1.5px dashed rgba(110,160,200,.55);border-radius:20px;background:rgba(255,255,255,.35);color:#6d8fae;font:inherit}
+.fr-slot i{font-style:normal;font-size:22px;font-weight:300;line-height:1}.fr-slot small{font-size:11px}.fr-slot.off{border-color:transparent;background:none}
+.fr-cnt{position:relative;text-align:center;font-size:12px;font-weight:600;color:#5d7891;margin:-4px 0 10px}.fr-cnt.full{color:#c0392b}
 </style>
 </head>
 <body>
@@ -4330,9 +4334,9 @@ function fridgeSave(w) {
     after: function (amt) { w.saved = amt; saveWish(); } });
   setTimeout(function () { var sh = document.getElementById("sheet"); if (sh && !sh.querySelector(".fridgenote")) { var t = sh.querySelector(".title"); if (t) t.insertAdjacentHTML("afterend", '<p class="sub fridgenote" style="margin:-4px 0 12px">놓아줬어요 🍃 안 쓴 ' + won(w.price || 0) + "을 실제로 저축 통장·저금통에 옮기고 기록하면, 진짜 저축에 쌓여요. 나중에 해도 돼요.</p>"); } }, 30);
 }
-var FR_DOOR = true;
+var FR_DOOR = true, FR_CAP = 9;   // 냉장고는 3칸 × 3단 = 9칸
 // 🚪 위시 탭에 들어오면: 화면 가득 닫힌 냉장고 → 덜컹 → 문이 활짝 → ❄️💨 냉기가 와르르 → 안으로 쑥 들어가요 (화면을 누르면 건너뛰어요)
-var FR_PUFF = ["❄️", "💨", "🌬️", "🧊", "❄️", "💨", "✨", "☁️"];
+var FR_PUFF = ["❄️", "💨", "🌬️", "🧊", "❄️", "💨", "☁️", "❄️", "💨", "🍦", "🍧", "🍨", "🧊", "🥶", "🍡"];   // 냉기 + 냉동실 간식
 function frPuff(host, x, y, dx, dy, big, life) {
   var e = document.createElement("i"); e.className = "frpuff" + (big ? " big" : ""); e.textContent = FR_PUFF[Math.floor(Math.random() * FR_PUFF.length)];
   e.style.left = x + "px"; e.style.top = y + "px"; e.style.setProperty("--dx", dx + "px"); e.style.setProperty("--dy", dy + "px");
@@ -4417,8 +4421,9 @@ function frAmbient() {
   var tick = function () {
     var fr = document.querySelector(".fr"); if (!fr || st.tab !== "wish") { clearInterval(FR_AMB); return; }
     if (document.hidden || document.body.classList.contains("sheet-open")) return;
-    n++; if (n > 24 && n % 3) return;   // 처음 약 8초는 자주, 그 뒤엔 1초에 한 번쯤
-    if (n <= 24 && Math.random() < 0.5) setTimeout(tick2, 160);
+    n++; if (n > 30 && n % 2) return;   // 처음 약 10초는 와르르, 그 뒤에도 0.7초마다
+    if (n <= 30 ? Math.random() < 0.8 : Math.random() < 0.45) setTimeout(tick2, 160);
+    if (n <= 30 && Math.random() < 0.4) setTimeout(tick2, 260);
     var W = fr.clientWidth, H = fr.clientHeight, k = Math.floor(Math.random() * 4);
     if (k === 0) frPuff(fr, Math.random() * W * 0.8 + W * 0.1, H * (0.15 + Math.random() * 0.6), (Math.random() - 0.5) * 40, -60 - Math.random() * 60, false);   // 선반 위로 모락모락
     else if (k === 1) frPuff(fr, 6, H * (0.2 + Math.random() * 0.6), -40 - Math.random() * 30, (Math.random() - 0.5) * 30, false);                                  // 왼쪽 문틈
@@ -4473,7 +4478,15 @@ function viewWish() {
   var shelves = "";
   if (wst.filter !== "done") {
     if (!shelfL.length) shelves = '<div class="fr-shelf empty"><div class="fr-empty">' + (act.length ? "이 칸엔 해당하는 물건이 없어요" : "텅 빈 냉장고… 찬 바람만 불어요 🌬️<br><button class=\"fr-add\" data-act=\"wishadd\">＋ 사고 싶은 물건 넣기</button>") + "</div></div>";
-    for (var si = 0; si < shelfL.length; si += 3) shelves += '<div class="fr-shelf">' + shelfL.slice(si, si + 3).map(jar).join("") + "</div>";
+    // 🧊 선반은 3칸씩, 최대 3단(9칸)까지 · 물건이 늘면 아래로 한 단씩 생겨요 · 마지막 단의 빈 칸엔 ＋
+    var over = shelfL.length > FR_CAP ? shelfL.slice(FR_CAP) : []; shelfL = shelfL.slice(0, FR_CAP);
+    var slotN = shelfL.length ? Math.min(FR_CAP, Math.ceil(shelfL.length / 3) * 3) : 0, canAdd = wst.filter === "all" && act.length < FR_CAP;
+    for (var si = 0; si < slotN; si += 3) {
+      var row = shelfL.slice(si, si + 3).map(jar);
+      while (row.length < 3) row.push(canAdd ? '<button class="fr-slot" data-act="wishadd" aria-label="물건 넣기"><i>＋</i><small>빈 칸</small></button>' : '<span class="fr-slot off"></span>');
+      shelves += '<div class="fr-shelf">' + row.join("") + "</div>";
+    }
+    if (wst.filter === "all" && act.length) shelves += '<div class="fr-cnt' + (act.length >= FR_CAP ? " full" : "") + '">' + (act.length >= FR_CAP ? "🧊 냉장고가 꽉 찼어요 (" + Math.min(act.length, FR_CAP) + "/" + FR_CAP + "칸) · 하나를 결정해야 새로 넣을 수 있어요" : "🧊 " + act.length + "/" + FR_CAP + "칸 사용 중") + (over.length ? " · 칸 밖에 " + over.length + "개 더 있어요" : "") + "</div>";
   }
   var drawer = drawL.length ? '<div class="fr-drawer"><div class="fr-dlab">🥬 결정한 물건 칸 <small>' + gave.length + "개 놓아줌 · " + bought.length + "개 삼</small></div>" +
     '<div class="fr-dwin">' + drawL.map(function (w) { return '<button class="fr-dit" data-w="' + w.id + '">' + wishAv(w, 44, true) + "<small>" + esc(w.name) + "</small><em>" + (w.status === "gaveup" ? "🍃 놓아줌" : "🛍️ 삼") + "</em></button>"; }).join("") + "</div><i class=\"fr-dh\" aria-hidden=\"true\"></i></div>" : "";
@@ -4919,7 +4932,7 @@ document.addEventListener("click", function (ev) {
     if (act === "peer") { openPeerDetail(a.getAttribute("data-k")); return; }
     if (act === "goalset") { openSettings(); setTimeout(function () { var st = document.querySelector("#sheet .stepper"); if (st) st.scrollIntoView({ block: "center", behavior: "smooth" }); }, 120); return; }
     if (act === "tipnext") { nextTip(); renderApp(); return; }
-    if (act === "wishadd") openWishForm(null);
+    if (act === "wishadd") { if (WISH.filter(function (w) { return !wishState(w).done; }).length >= FR_CAP) { toast("🧊 냉장고가 꽉 찼어요 (9칸) · 숙성 완료된 물건부터 결정하면 자리가 생겨요"); return; } openWishForm(null); }
     if (act === "clipclose") { hideBar("clip"); CLIP.show = false; renderApp(); toast("5시간 동안 숨길게요 · 업데이트는 위쪽 ↻ 버튼으로"); return; }
     if (act === "democlose") { hideBar("demo"); renderApp(); toast("5시간 동안 숨길게요"); return; }
     if (act === "sync") runSync();

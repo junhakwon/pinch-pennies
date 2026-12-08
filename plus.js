@@ -702,7 +702,7 @@
     if (a === "scset") { scSheet(); return; }
     if (a === "scsave") { var nm = ((document.getElementById("pxScN") || {}).value || "").trim() || "Pinch Pennies 기록", on = (document.getElementById("pxScOn") || {}).checked; lsSet("pp-qsc", { on: on ? 1 : 0, name: nm }); closeSheet(); renderApp(); toast(on ? "🔗 이제 기록하면 메모에도 자동으로 적어요" : "메모 자동 저장을 껐어요"); return; }
     if (a === "qcam") { var ci = document.getElementById("pxCamIn"); if (ci) { ci.onchange = function () { receiptRun(ci.files && ci.files[0]); ci.value = ""; }; ci.click(); } return; }
-    if (a === "coolfridge") { var fa = +b.getAttribute("data-a"), fn = b.getAttribute("data-n"); WISH.push({ id: Date.now(), name: fn, price: fa, purpose: "", reasons: [], date: TODAY, status: "wait", img: "" }); saveWish(); var ea = document.getElementById("pxAmt"); if (ea) ea.value = ""; closeSheet(); renderApp(); toast("🧊 위시 냉장고에 넣었어요 · " + wishTier(fa).wl + " 뒤에 꺼내 봐요"); return; }
+    if (a === "coolfridge") { if (WISH.filter(function (w) { return !wishState(w).done; }).length >= 9) { toast("🧊 냉장고가 꽉 찼어요 (9칸) · 위시에서 하나를 결정하면 자리가 생겨요"); return; } var fa = +b.getAttribute("data-a"), fn = b.getAttribute("data-n"); WISH.push({ id: Date.now(), name: fn, price: fa, purpose: "", reasons: [], date: TODAY, status: "wait", img: "" }); saveWish(); var ea = document.getElementById("pxAmt"); if (ea) ea.value = ""; closeSheet(); renderApp(); toast("🧊 위시 냉장고에 넣었어요 · " + wishTier(fa).wl + " 뒤에 꺼내 봐요"); return; }
     if (a === "coolstart") { coolStart(+b.getAttribute("data-a"), b.getAttribute("data-n")); return; }
     if (a === "coolbought") { closeSheet(); quickAdd(true); return; }
     if (a === "coolno") { coolDone(id, "no"); return; }
