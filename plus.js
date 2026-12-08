@@ -777,7 +777,7 @@
   try { renderApp(); } catch (e) {}
 })();
 
-// 🦀 꼬집이: 이 앱의 마음. 장난스럽고, 얄밉고, 가끔은 아주아주 귀찮게 꼬집지만 —
+// 🦮 꼬집이(강아지): 이 앱의 마음. 장난스럽고, 얄밉고, 가끔은 아주아주 귀찮게 짖고 꼬집지만 —
 // 속은 다정하고, 돈 앞에서는 신중해요. 큰돈·예산 초과·후회 같은 순간엔 농담을 접고 다정하게 말해요.
 (function () {
   function gL(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -788,31 +788,31 @@
   var L = {
     spend: [
       "적었어요. 근데 그거… 꼭 필요했어요? 🤨 (대답 안 해도 돼요, 다 알아요)",
-      "기록 완료! 꼬집을까 말까 고민했는데… 꼬집! 🦀",
+      "기록 완료! 물까 말까 고민했는데… 앙! 🐶",
       "{amt} 슝~ 날아갔어요. 잘 가라 내 돈 👋",
       "솔직하게 적은 건 칭찬해요. 쓴 건… 칭찬 못 해요 😏",
-      "장부는 거짓말을 안 해요. 저도요 🦀",
+      "장부는 거짓말을 안 해요. 저도요 🐶",
       "오늘의 지갑: 살짝 아파요. 많이는 아니고요 🩹",
-      "적는 습관은 최고예요. 쓰는 습관은… 같이 고쳐 봐요 🦀"
+      "적는 습관은 최고예요. 쓰는 습관은… 같이 고쳐 봐요 🐶"
     ],
     tiny: [
-      "{amt}? 티끌인 척하는 거 다 알아요 🦀 티끌 모아 태산이에요",
-      "작은 돈도 꼬박꼬박 적는 거, 진짜 부자 습관이에요. (그래도 꼬집 🦀)",
+      "{amt}? 티끌인 척하는 거 다 알아요 🐶 티끌 모아 태산이에요",
+      "작은 돈도 꼬박꼬박 적는 거, 진짜 부자 습관이에요. (그래도 꼬집 🐶)",
       "{amt}… 귀엽네요. 근데 이런 게 모이면 안 귀여워요 😏"
     ],
     night: ["새벽 {h}시 소비 감지 🦉 내일 아침의 당신이 이 기록을 보게 될 거예요…", "이 시간에 결제라니… 혹시 야식? 🍗 꼬집! 그래도 적은 건 잘했어요"],
-    repeatCat: ["오늘 {cat}만 {n}번째예요. 혹시 {cat} 주주세요? 📈", "{cat} {n}번째… 꼬집꼬집꼬집 🦀🦀🦀", "{cat}, 오늘 {n}번 만났네요. 사귀는 사이예요? 😏"],
-    many: ["오늘 벌써 {n}번째 기록… 지갑이 숨 좀 쉬고 싶대요 😮‍💨", "{n}번째요?! 오늘 지갑 문 닫습니다 🚪🦀", "저 오늘 손가락 아파요. {n}번째 꼬집이에요 🦀"],
-    big: ["{amt}, 큰돈이네요. 필요한 곳에 쓴 거라면 잘한 거예요. 이번 주는 제가 옆에서 조금 더 챙길게요 🦀", "큰 결제는 마음도 무거워요. 괜찮아요, 남은 날은 같이 가볍게 가요."],
-    over: ["이번 달 생활비 한도를 넘었어요. 혼내려는 거 아니에요 🦀 남은 {d}일, 꼭 필요한 것만 같이 골라 봐요.", "한도는 넘었지만 기록을 멈추지 않은 게 제일 중요해요. 오늘부터 다시 조금씩 줄여 봐요."],
-    save: ["오~ {amt} 저금! 캡처해 뒀어요 📸 (진짜 칭찬이에요)", "저금했어요?! 꼬집으려고 왔는데 손이 안 나가네요 🦀💕", "{amt} 저축 완료. 미래의 당신이 고맙대요 🙇", "이 맛에 꼬집이 해요. 잘했어요 진짜로 🦀"],
-    wishadd: ["냉장고에 넣었어요. 근데 진짜 필요해요? 🤨 숙성되면 다시 물어볼 거예요. 끈질기게요.", "넣긴 넣었는데… 제가 문 앞에서 지키고 있을게요 🦀🧊", "좋아요, 일단 식혀요. 뜨거울 때 사면 대부분 후회해요 🧊"],
+    repeatCat: ["오늘 {cat}만 {n}번째예요. 혹시 {cat} 주주세요? 📈", "{cat} {n}번째… 왈! 왈! 왈!! 🐶", "{cat}, 오늘 {n}번 만났네요. 사귀는 사이예요? 😏"],
+    many: ["오늘 벌써 {n}번째 기록… 지갑이 숨 좀 쉬고 싶대요 😮‍💨", "{n}번째요?! 오늘 지갑 문 닫습니다 🚪🐶", "저 오늘 목 쉬었어요. {n}번째 짖는 중이에요 🐶"],
+    big: ["{amt}, 큰돈이네요. 필요한 곳에 쓴 거라면 잘한 거예요. 이번 주는 제가 옆에서 조금 더 챙길게요 🐶", "큰 결제는 마음도 무거워요. 괜찮아요, 남은 날은 같이 가볍게 가요."],
+    over: ["이번 달 생활비 한도를 넘었어요. 혼내려는 거 아니에요 🐶 남은 {d}일, 꼭 필요한 것만 같이 골라 봐요.", "한도는 넘었지만 기록을 멈추지 않은 게 제일 중요해요. 오늘부터 다시 조금씩 줄여 봐요."],
+    save: ["오~ {amt} 저금! 캡처해 뒀어요 📸 (진짜 칭찬이에요)", "저금했어요?! 짖으려고 왔는데 꼬리가 먼저 흔들려요 🐶💕", "{amt} 저축 완료. 미래의 당신이 고맙대요 🙇", "이 맛에 꼬집이 해요. 잘했어요 진짜로 🐾"],
+    wishadd: ["냉장고에 넣었어요. 근데 진짜 필요해요? 🤨 숙성되면 다시 물어볼 거예요. 끈질기게요.", "넣긴 넣었는데… 제가 냉장고 앞에서 지키고 있을게요 🐕🧊", "좋아요, 일단 식혀요. 뜨거울 때 사면 대부분 후회해요 🧊"],
     ping: ["또 생각났어요? {n}번째… 이 정도면 짝사랑이에요 💭", "{n}번째 ‘갖고 싶어요’ 접수. 꼬집이는 아직 의심 중이에요 🤨", "진심인가 봐요. 숙성 끝나면 제가 제일 먼저 알려 줄게요 🔔"],
-    gaveup: ["놓아줬어요. 쉽지 않았을 텐데, 진짜 멋져요 🍃", "지갑을 지켰어요. 오늘은 꼬집 대신 쓰담쓰담 🦀✋"],
+    gaveup: ["놓아줬어요. 쉽지 않았을 텐데, 진짜 멋져요 🍃", "지갑을 지켰어요. 오늘은 짖는 대신 쓰담쓰담 받을게요 🐶✋"],
     del: ["증거 인멸 시도 감지 🕵️ …농담이에요. 틀린 기록은 지우는 게 맞아요.", "지웠어요. 장부는 정확해야 하니까요. (아깝게 쓴 걸 지운 건 아니죠? 😏)"],
-    hi: ["또 왔네요? 오늘은 돈 안 쓴 거죠? 🦀", "출석 체크! 지갑 상태 점검하러 왔어요 🦀", "왔어요? 오늘도 옆에서 꼬집을게요. 애정이에요 🦀", "안녕하세요, 당신의 얄미운 가계부 꼬집이예요 🦀"],
-    hiZero: ["어제 무지출! 꼬집을 데가 없어서 심심했어요 🦀", "어제 0원… 저 할 일이 없었어요. 계속 심심하게 해 주세요 😌"],
-    nag: ["나 아직 할 말 남았는데? 🦀", "어딜! 끝까지 들어요 🦀", "흥, 무시하기예요? 😤 …알았어요 갈게요"]
+    hi: ["또 왔네요? 오늘은 돈 안 쓴 거죠? 🐶", "출석 체크! 지갑 상태 점검하러 왔어요 🐶", "왔어요? 오늘도 옆에서 꼬집을게요. 애정이에요 🐶", "안녕하세요, 당신의 얄미운 가계부 강아지 꼬집이예요 🐶"],
+    hiZero: ["어제 무지출! 짖을 일이 없어서 심심했어요 🐶", "어제 0원… 저 할 일이 없었어요. 계속 심심하게 해 주세요 😌"],
+    nag: ["왈! 나 아직 할 말 남았는데? 🐶", "어딜! (바짓가랑이 물기) 끝까지 들어요 🐶", "흥, 무시하기예요? 😤 …알았어요 갈게요"]
   };
   var ESC = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var cur = null, T = 0;
@@ -822,7 +822,7 @@
     if (cur) cur.remove(); clearTimeout(T);
     var el = document.createElement("div"); el.className = "kkj" + (o.kind ? " kind" : "") + (o.pinch ? " pinch" : "");
     el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
-    el.innerHTML = '<span class="kkj-crab">🦀</span><div class="kkj-b"><b>꼬집이</b>' + ESC(text) + "</div>";
+    el.innerHTML = '<span class="kkj-crab">🦮</span><div class="kkj-b"><b>꼬집이</b>' + ESC(text) + "</div>";
     document.body.appendChild(el); cur = el;
     var nagged = false, life = o.kind ? 6500 : 4600;
     var bye = function () { el.classList.add("bye"); setTimeout(function () { el.remove(); if (cur === el) cur = null; }, 280); };
@@ -861,7 +861,7 @@
   // 🤝 신중함: 큰 금액은 한 번 더 확인해요 (0 하나 더 붙는 실수 방지)
   window.pinchCareful = function (amt) {
     if (!(amt >= 500000)) return true;
-    return confirm(w(amt) + " 맞아요?\n0이 하나 더 붙진 않았나요? 🦀\n\n돈은 소중하니까 한 번만 더 확인할게요.");
+    return confirm(w(amt) + " 맞아요?\n0이 하나 더 붙진 않았나요? 🐶\n\n돈은 소중하니까 한 번만 더 확인할게요.");
   };
   // 👋 하루 한 번 인사 (홈에서만 · 다른 안내와 겹치지 않게 늦게)
   setTimeout(function () {
@@ -884,7 +884,7 @@
     ".kkj.pinch .kkj-crab{animation:kkjsnap .18s ease-in-out 6 alternate}",
     ".kkj.hop{animation:kkjhop .35s ease}.kkj.bye{animation:kkjout .28s ease forwards}",
     "@keyframes kkjin{from{opacity:0;transform:translateY(-16px) scale(.9)}}@keyframes kkjout{to{opacity:0;transform:translateY(-12px)}}",
-    "@keyframes kkjclaw{from{rotate:-10deg}to{rotate:10deg}}@keyframes kkjsnap{from{rotate:-18deg;scale:1}to{rotate:18deg;scale:1.2}}@keyframes kkjsoft{from{translate:0 0}to{translate:0 -3px}}",
+    "@keyframes kkjclaw{from{rotate:-6deg;translate:0 0}to{rotate:6deg;translate:0 -4px}}@keyframes kkjsnap{from{rotate:-18deg;scale:1}to{rotate:18deg;scale:1.2}}@keyframes kkjsoft{from{translate:0 0}to{translate:0 -3px}}",
     "@keyframes kkjhop{30%{transform:translateX(-8px)}60%{transform:translateX(8px)}}",
     "#app.kkj-shake{animation:kkjshake .4s ease}@keyframes kkjshake{20%{transform:translateX(-4px) rotate(-.4deg)}40%{transform:translateX(4px) rotate(.4deg)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}",
     "@media (prefers-reduced-motion: reduce){.kkj,.kkj-crab,#app.kkj-shake{animation:none!important}}"
