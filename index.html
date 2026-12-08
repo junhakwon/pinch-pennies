@@ -1526,7 +1526,7 @@ function challenge(entries, today, exclude) {
     b("🧾", "기록의 달인", "지출 50건 기록", entries.length, 50),
     b("🙅", "유혹 퇴치", "위시 하나 놓아주기", gave.length, 1),
     b("🍜", "짬뽕 지킴이", "놓아준 돈 차돌짬뽕 10그릇", Math.floor(saved / 8500), 10),
-    b("🍎", "인내의 열매", "위시를 다 숙성시켜서 사기", ripe.length, 1),
+    b("🍎", "인내의 열매", "위시를 숙성 완료까지 기다렸다 사기", ripe.length, 1),
     b("🎲", "티끌 타운 첫 승", "미니게임에서 악마들 모두 파산시키기", townWins, 1),
     b("🏘️", "동네 건물주", "티끌 타운 5승", townWins, 5)
   ];
@@ -4279,7 +4279,7 @@ function wishState(w) {
   var ready = wishReady(w.date, w.price), total = Math.max(1, dayDiff(w.date, ready)), left = dayDiff(TODAY, ready);
   var done = w.status === "bought" || w.status === "gaveup", ok = !done && left <= 0;
   var p = done ? 1 : Math.max(0, Math.min(1, 1 - left / total));
-  var stage = w.status === "bought" ? ["🛍️", "샀어요"] : w.status === "gaveup" ? ["🍃", "놓아줬어요"] : ok ? ["🔔", "다 숙성됐어요"] : p >= 0.67 ? ["⏳", "거의 다 숙성"] : p >= 0.34 ? ["❄️", "숙성 중"] : ["🧊", "막 넣었어요"];
+  var stage = w.status === "bought" ? ["🛍️", "샀어요"] : w.status === "gaveup" ? ["🍃", "놓아줬어요"] : ok ? ["🔔", "숙성 완료"] : p >= 0.67 ? ["⏳", "숙성 완료 임박"] : p >= 0.34 ? ["❄️", "숙성 중"] : ["🧊", "막 넣었어요"];
   return { ready: ready, left: left, done: done, ok: ok, p: p, stage: stage, total: total,
     waited: Math.max(0, dayDiff(w.date, done && w.doneAt ? w.doneAt : TODAY)), pings: (w.pings || []).length, pingedToday: (w.pings || []).indexOf(TODAY) >= 0 };
 }
@@ -4416,7 +4416,7 @@ function viewWish() {
     '<button class="iconbtn" data-act="wishadd" aria-label="물건 추가">' + I.plus + "</button>" +
     '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button></div></div>";
   if (!WISH.length) {
-    return h + '<div class="card"><div class="empty" style="padding:24px 8px 8px"><div class="e">🧊</div>사고 싶은 물건을 <b>냉장고</b>에 넣어 두고<br>값에 맞는 기간만큼 숙성시켜요.<br>다 숙성될 때까지 갖고 싶으면 사도 괜찮아요.<br><small>안 사기로 하면 그 돈은 진짜 저축으로 옮겨요</small></div>' +
+    return h + '<div class="card"><div class="empty" style="padding:24px 8px 8px"><div class="e">🧊</div>사고 싶은 물건을 <b>냉장고</b>에 넣어 두고<br>값에 맞는 기간만큼 숙성시켜요.<br>숙성이 완료될 때까지 갖고 싶으면 사도 괜찮아요.<br><small>안 사기로 하면 그 돈은 진짜 저축으로 옮겨요</small></div>' +
       '<button class="primary" data-act="wishadd">＋ 첫 물건 냉장고에 넣기</button></div>' + wishTierCard();
   }
   var act = WISH.filter(function (w) { return !wishState(w).done; });
@@ -4433,12 +4433,12 @@ function viewWish() {
     '<div class="frz-top"><div><div class="frz-l">냉장고 속 물건</div><div class="frz-big">' + act.length + '<span>개</span></div></div>' +
     '<div class="frz-lcd" aria-label="다음 꺼낼 물건"><small>' + (ready.length ? "꺼낼 때" : nextW ? "다음 꺼내는 날" : "숙성 모드") + "</small><b>" + (ready.length ? "🔔 " + ready.length + "개" : nextW ? "D-" + nextL : "-3°C") + "</b></div></div>" +
     '<div class="frz-sub">' + (act.length ? "모두 사면 " + won(sum(act)) : "지금은 냉장고가 비어 있어요") + (nextW ? " · 다음은 <b>" + esc(nextW.name) + "</b>" : "") + "</div>" +
-    (ready.length ? '<button class="frz-cta" data-w="' + ready[0].id + '"><span>🔔 다 숙성된 물건 ' + ready.length + "개 · 꺼내서 결정해요</span>" + I.chev + "</button>" : "") +
+    (ready.length ? '<button class="frz-cta" data-w="' + ready[0].id + '"><span>🔔 숙성 완료된 물건 ' + ready.length + "개 · 꺼내서 결정해요</span>" + I.chev + "</button>" : "") +
     '<div class="frz-mags"><div class="m1"><small>참아서 아낀 돈</small><b>' + (saved >= 10000 ? short(saved) + "원" : won(saved)) + '</b></div><div class="m2"><small>산 물건</small><b>' + bought.length + '개</b></div><div class="m3"><small>평균 고민</small><b>' + (doneW.length ? avgWait + "일" : "–") + "</b></div></div>" +
     (saved ? '<div class="frz-note">🧊 놓아준 물건 덕분에 ' + wishEquiv(saved) + "을 지켰어요" + (moved ? "<br>💰 그중 <b>" + won(moved) + "</b>은 진짜 저축으로 옮겼어요" : "") + "</div>" : "") +
     (function () { var un = gave.filter(function (w) { return !w.saved; }); return un.length && !BOOT.demo ? '<button class="frz-cta save" data-w="' + un[0].id + '" data-fridge="1"><span>💸 아직 저축 안 한 안 산 돈 ' + won(sum(un)) + " · 옮기기</span>" + I.chev + "</button>" : ""; })() + "</div>";
 
-  var F = [["all", "전체", WISH.length], ["wait", "숙성 중", waiting.length], ["ready", "다 숙성", ready.length], ["done", "결정함", doneW.length]];
+  var F = [["all", "전체", WISH.length], ["wait", "숙성 중", waiting.length], ["ready", "숙성 완료", ready.length], ["done", "결정함", doneW.length]];
   h += '<div class="chips">' + F.map(function (f) { return '<button class="chip' + (wst.filter === f[0] ? " on" : "") + '" data-wfil="' + f[0] + '">' + f[1] + " " + f[2] + "</button>"; }).join("") +
     '<button class="chip" data-wsort="1">↕ ' + WSORTS[wst.sort][0] + "</button></div>";
 
@@ -4450,7 +4450,7 @@ function viewWish() {
   var jar = function (w) {
     var s = wishState(w), tag = s.ok ? '<i class="fr-bell">🔔 꺼낼 때</i>' : "";
     return '<button class="fr-it' + (s.ok ? " ok" : "") + '" data-w="' + w.id + '">' + tag + '<span class="fr-jar">' + wishAv(w, 62) + '<i class="fr-frost" aria-hidden="true"></i></span>' +
-      '<span class="fr-tag"><b>' + esc(w.name) + "</b><small>" + won(w.price || 0) + " · " + (s.ok ? "다 숙성" : "D-" + s.left) + "</small></span></button>";
+      '<span class="fr-tag"><b>' + esc(w.name) + "</b><small>" + won(w.price || 0) + " · " + (s.ok ? "숙성 완료" : "D-" + s.left) + "</small></span></button>";
   };
   var shelves = "";
   if (wst.filter !== "done") {
@@ -4477,7 +4477,7 @@ function wishTierCard() {
       lo = t.max;
       return '<div class="wtier"><span class="e">' + t.e + '</span><span class="n">' + t.t + "<small>" + range + '</small></span><b>' + t.wl + "</b>" + (cnt[t.t] ? '<i>' + cnt[t.t] + "</i>" : "") + "</div>";
     }).join("") +
-    '<div class="hint" style="margin-top:10px">🌱 새싹 → 🌿 자라는 중 → 🍏 거의 다 → 🍎 다 익음 · 🔒 이 목록은 이 기기에만 저장돼요</div></div>';
+    '<div class="hint" style="margin-top:10px">🧊 막 넣음 → ❄️ 숙성 중 → ⏳ 숙성 완료 임박 → 🔔 숙성 완료 · 🔒 이 목록은 이 기기에만 저장돼요</div></div>';
 }
 
 // 작은 축하 효과
@@ -4503,7 +4503,7 @@ function openWish(id) {
   var s = wishState(w), g = wishTier(w.price), sh = document.getElementById("sheet"), avail = wishAvail(), P = w.price || 0;
   var no = WISH.slice().sort(function (a, b) { return a.id - b.id; }).indexOf(w) + 1, dd = wishDays(P), pct = avail > 0 ? Math.round(P / avail * 100) : 0;
   var row = function (l, v, cls) { return '<div class="rr' + (cls ? " " + cls : "") + '"><span>' + l + "</span><b>" + v + "</b></div>"; };
-  var stamp = w.status === "bought" ? ["paid", "구매 완료", fmtShortK(w.doneAt || TODAY)] : w.status === "gaveup" ? ["void", "안 사기로", short(P) + "원 아낌"] : s.ok ? ["ok", "결제 가능", "다 익었어요"] : ["wait", "숙성 중", "D-" + s.left];
+  var stamp = w.status === "bought" ? ["paid", "구매 완료", fmtShortK(w.doneAt || TODAY)] : w.status === "gaveup" ? ["void", "안 사기로", short(P) + "원 아낌"] : s.ok ? ["ok", "결제 가능", "숙성 완료"] : ["wait", "숙성 중", "D-" + s.left];
   var foot = w.status === "bought" ? "잘 숙성시켜서 샀어요. 오래오래 잘 써요 🎉" : w.status === "gaveup" ? "놓아준 덕분에 지갑을 지켰어요 🍃" : s.ok ? "잘 기다렸어요. 이제 결정할 차례예요 🍎" : fmtShortK(s.ready) + "에 다시 만나요 🌱";
   var h = '<div class="grab"></div><div class="rcw"><div class="rc">' +
     '<div class="rc-stamp ' + stamp[0] + '">' + stamp[1] + "<small>" + stamp[2] + "</small></div>" +
@@ -4645,7 +4645,7 @@ function openWishForm(id) {
     '<div class="wf"><div class="field"><label>물건 이름</label>' + inp("wname", "예) 에어팟 프로", d.name, ' autocomplete="off"') + "</div>" +
     '<div class="field"><label>가격 <small>비쌀수록 오래 고민해요</small></label>' + inp("wprice", "예) 359,000", d.price ? num(d.price) : "", ' inputmode="numeric" autocomplete="off"') + '<div class="wgp" id="wgp"></div></div>' +
     '<div class="field"><label>목적 <small>어디에 쓰려고요?</small></label>' + inp("wpurp", "예) 출퇴근길 노이즈 캔슬링", d.purpose) + "</div>" +
-    '<div class="field"><label>사고 싶은 이유 3가지 <small>다 익으면 다시 확인해요</small></label><div class="rwrap">' +
+    '<div class="field"><label>사고 싶은 이유 3가지 <small>숙성이 완료되면 다시 확인해요</small></label><div class="rwrap">' +
     [0, 1, 2].map(function (i) { return inp("wr" + i, ["첫 번째 이유", "두 번째 이유", "세 번째 이유"][i], d.reasons[i]); }).join("") + "</div></div>" +
     '<div class="field"><label>심은 날 <small>예전부터 갖고 싶었다면 그날로</small></label><input class="tin" type="date" id="wdate" max="' + TODAY + '" value="' + esc(d.date) + '"><div class="hint" id="wready"></div></div>' +
     '<button class="primary" id="wsave">' + (orig ? "저장" : "🧊 냉장고에 넣기") + "</button></div>";
@@ -4711,7 +4711,7 @@ function openWishForm(id) {
       if (!price) { toast("가격을 적어 주세요 · 고민 기간을 정할 때 써요"); $("wprice").focus(); return; }
       if (!purpose) { toast("목적을 적어 주세요"); $("wpurp").focus(); return; }
       var miss = reasons.indexOf("");
-      if (miss >= 0) { toast("이유 3가지를 모두 적어 주세요 · 다 익으면 다시 확인해요"); $("wr" + miss).focus(); return; }
+      if (miss >= 0) { toast("이유 3가지를 모두 적어 주세요 · 숙성이 완료되면 다시 확인해요"); $("wr" + miss).focus(); return; }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > TODAY) date = TODAY;
       var rec = { name: name, price: price, purpose: purpose, reasons: reasons, date: date, img: d.img || "", imgs: d.imgs.slice(0, 8), own: !!d.own };
       if (orig) Object.assign(orig, rec);
