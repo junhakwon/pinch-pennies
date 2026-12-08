@@ -1174,3 +1174,31 @@
   ].join("\n");
   document.head.appendChild(c);
 })();
+
+// 🫧 시트 안 내용이 바뀔 때(다음 단계·탭 전환) 높이는 부드럽게, 내용은 살짝 떠오르며
+(function () {
+  var sh = document.getElementById("sheet"); if (!sh || !window.MutationObserver || !sh.animate) return;
+  var calm = false; try { calm = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  if (calm) return;
+  var lastH = 0, wasOpen = false, lastAt = 0, anim = null;
+  function measure() { wasOpen = document.body.classList.contains("sheet-open"); lastH = wasOpen ? sh.getBoundingClientRect().height : 0; }
+  new MutationObserver(function (ms) {
+    var swap = ms.some(function (m) { return m.target === sh && m.type === "childList" && m.addedNodes.length > 1; });
+    var open = document.body.classList.contains("sheet-open"), now = Date.now();
+    if (swap && open && wasOpen && lastH && now - lastAt > 250 && !sh.classList.contains("drag")) {
+      lastAt = now;
+      var newH = sh.getBoundingClientRect().height;
+      if (anim) try { anim.cancel(); } catch (e) {}
+      if (Math.abs(newH - lastH) > 4) {
+        sh.style.overflow = "hidden";
+        anim = sh.animate([{ height: lastH + "px" }, { height: newH + "px" }], { duration: 380, easing: "cubic-bezier(.32,.72,0,1)" });
+        anim.onfinish = anim.oncancel = function () { sh.style.overflow = ""; anim = null; };
+      }
+      var kids = [].slice.call(sh.children).filter(function (c) { return !c.classList.contains("grab"); }).slice(0, 8);
+      kids.forEach(function (c, i) { try { c.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: i * 25, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }); } catch (e) {} });
+    }
+    requestAnimationFrame(measure);
+  }).observe(sh, { childList: true });
+  new MutationObserver(function () { requestAnimationFrame(measure); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (!anim) measure(); }).observe(sh);
+})();

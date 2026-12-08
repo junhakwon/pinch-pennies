@@ -1340,6 +1340,26 @@ html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}#sheet{overscroll-beh
 #paidov.bye{animation:pdout .42s ease forwards}#paidov.bye .pd-rc{transition:transform .42s ease-in!important;transform:translateY(-80vh) rotate(-14deg) scale(.8)!important}
 @keyframes pdout{to{opacity:0}}
 @media (prefers-reduced-motion: reduce){.pd-fly,.pd-rc,.pd-rc .rc-stamp{animation:none}}
+
+/* 🫧 매끄러운 움직임 */
+.pg.tabin>*{animation:pgin .46s cubic-bezier(.2,.8,.2,1) both}
+.pg.tabin>*:nth-child(2){animation-delay:.04s}.pg.tabin>*:nth-child(3){animation-delay:.08s}.pg.tabin>*:nth-child(4){animation-delay:.12s}.pg.tabin>*:nth-child(5){animation-delay:.16s}.pg.tabin>*:nth-child(6){animation-delay:.2s}.pg.tabin>*:nth-child(n+7){animation-delay:.24s}
+@keyframes pgin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+html:not([data-vt]) .pg.tabin.r{animation:pgr .34s cubic-bezier(.2,.8,.2,1) both}html:not([data-vt]) .pg.tabin.l{animation:pgl .34s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pgr{from{transform:translateX(28px)}to{transform:none}}@keyframes pgl{from{transform:translateX(-28px)}to{transform:none}}
+nav#tabs{view-transition-name:pp-tabs}
+::view-transition-old(pp-tabs){display:none}::view-transition-new(pp-tabs){animation:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.34s;animation-timing-function:cubic-bezier(.2,.8,.2,1);animation-fill-mode:both}
+html[data-vt=r]::view-transition-old(root){animation-name:vtoutl}html[data-vt=r]::view-transition-new(root){animation-name:vtinr}
+html[data-vt=l]::view-transition-old(root){animation-name:vtoutr}html[data-vt=l]::view-transition-new(root){animation-name:vtinl}
+@keyframes vtoutl{to{opacity:0;transform:translateX(-18%)}}@keyframes vtoutr{to{opacity:0;transform:translateX(18%)}}
+@keyframes vtinr{from{opacity:0;transform:translateX(22%)}}@keyframes vtinl{from{opacity:0;transform:translateX(-22%)}}
+nav#tabs button{position:relative;z-index:1}
+.tabpill{position:absolute;left:0;top:5px;width:58px;height:32px;margin-left:-29px;border-radius:16px;background:var(--fill);z-index:0;pointer-events:none}
+.tabpill.mv{transition:transform .5s cubic-bezier(.34,1.45,.5,1)}
+nav#tabs button.on.pop svg{animation:tabpop .5s cubic-bezier(.34,1.6,.5,1)}
+@keyframes tabpop{0%{transform:scale(.8) translateY(2px)}60%{transform:scale(1.12) translateY(-2px)}100%{transform:none}}
+@media (prefers-reduced-motion: reduce){.pg.tabin,.pg.tabin>*{animation:none!important}.tabpill.mv{transition:none}nav#tabs button.on.pop svg{animation:none}}
 </style>
 </head>
 <body>
@@ -4905,12 +4925,13 @@ function renderApp() {
   var app = document.getElementById("app");
   app.innerHTML = (CLIP.show && !barHidden("clip") ? '<button class="clipbar" data-act="clip"><span>📋</span><span><b>클립보드로 업데이트</b><small>' + (IS_AND ? "메모 앱에서 복사한 최신 메모 불러오기" : "단축어로 복사한 최신 메모 불러오기") + '</small></span><i data-act="clipclose" aria-label="닫기">✕</i></button>' : "") +
     (BOOT.demo && !barHidden("demo") ? '<div class="demo">예시 데이터로 둘러보는 중이에요 <button data-boot="exitdemo">내 메모 불러오기</button><i class="demox" data-act="democlose" role="button" aria-label="닫기"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></i></div>' : "") +
-    '<div class="fade">' + views[st.tab]() + "</div>" +
+    '<div class="pg' + (TAB_IN ? " tabin" + (TAB_IN === "up" ? "" : " " + TAB_IN) : "") + '">' + views[st.tab]() + "</div>" +
     (DATE_ISSUES.length ? '<div class="card warnbox">📅 날짜를 확인해 주세요 · 연도를 잘못 적었을 수 있어요<br>' + DATE_ISSUES.map(esc).join("<br>") + "</div>" : "") +
     (DATA.skipped.length ? '<div class="card warnbox">⚠️ 읽지 못한 줄 ' + DATA.skipped.length + "개<br>" + DATA.skipped.map(esc).join("<br>") + "</div>" : "");
   document.getElementById("tabs").innerHTML = TABS.map(function (t) {
-    return '<button class="' + (st.tab === t[0] ? "on" : "") + '" data-tab="' + t[0] + '" aria-label="' + t[1] + '"' + (st.tab === t[0] ? ' aria-current="page"' : "") + '>' + t[2] + t[1] + "</button>";
+    return '<button class="' + (st.tab === t[0] ? "on" + (TAB_IN ? " pop" : "") : "") + '" data-tab="' + t[0] + '" aria-label=""' + t[1] + '"' + (st.tab === t[0] ? ' aria-current="page"' : "") + '>' + t[2] + t[1] + "</button>";
   }).join("");
+  tabPill(); TAB_IN = "";
   if (ANIM) { ANIM = false; countUp(); if (st.tab === "history") flyIn(); }
   if (st.tab === "analysis") { drawCum(s); drawDaily(s); drawWeekday(s); }
   if (st.tab === "wish") setTimeout(wishAutoImages, 300);
@@ -4919,6 +4940,16 @@ function renderApp() {
 }
 
 var ANIM = true;
+// 🫧 매끄러운 움직임: 탭 방향 슬라이드 · 탭 알약 · 카드 순차 등장
+var TAB_IN = "up", TAB_PILL_X = null, VTX = null;
+function tabPill() {
+  var nav = document.getElementById("tabs"), on = nav && nav.querySelector("button.on"); if (!on) return;
+  var pill = document.createElement("i"); pill.className = "tabpill"; pill.setAttribute("aria-hidden", "true"); nav.insertBefore(pill, nav.firstChild);
+  var x = on.offsetLeft + on.offsetWidth / 2;
+  if (TAB_PILL_X != null && Math.abs(TAB_PILL_X - x) > 1) { pill.style.transform = "translateX(" + TAB_PILL_X + "px)"; void pill.offsetWidth; pill.classList.add("mv"); }
+  pill.style.transform = "translateX(" + x + "px)"; TAB_PILL_X = x;
+}
+window.addEventListener("resize", function () { TAB_PILL_X = null; var p = document.querySelector("#tabs .tabpill"), on = document.querySelector("#tabs button.on"); if (p && on) { p.classList.remove("mv"); TAB_PILL_X = on.offsetLeft + on.offsetWidth / 2; p.style.transform = "translateX(" + TAB_PILL_X + "px)"; } });
 // 남은 돈을 탭할 때마다 무작위로 한마디 (같은 말이 연달아 나오지 않게)
 var CHEERS = ["쓰지마","아껴","참아내","이겨내","버텨","멈춰","내려놔","지갑 닫아","카드 넣어","숨 쉬어","한 번 더 생각해","오늘은 참자","넌 할 수 있어","잘하고 있어","조금만 더","거의 다 왔어","흔들리지 마","유혹 금지","장바구니 비워","결제 금지","정말 필요해?","내일 다시 봐","그냥 걷자","집에 가자","물 마셔","냉장고 열어","참는 자가 이긴다","0원의 기적","오늘도 0원","지켜내","단단하게","흔들려도 괜찮아","오늘 또 한 번","포기하지 마","할 수 있다","멋져","대단해","최고야","지갑이 웃는다","통장이 고마워해","미래의 내가 고마워해","적금이 자란다","꾹 참아","눈 감아","쇼핑앱 닫아","알림 꺼","세일은 함정","1+1은 함정","배달 금지","택시 금지","편의점 패스","커피는 회사에서","오늘은 도시락","걸어가자","한 정거장 더","무지출 히어로","짠테크 장인","절약 천재","지갑 닌자","버티면 이긴다","이 순간만 넘겨","3초만 참아","10초만 버텨","없어도 돼","이미 충분해","있는 걸 써","위시에 심어","익을 때까지 기다려","스스로를 믿어","넌 강하다","오늘의 승리","한 걸음씩","습관이 된다","작은 돈이 큰 돈","티끌 모아 태산","아낀 만큼 자유","충동은 지나간다","꾹","참자","잘 참았어","브라보","파이팅","가보자고","다 왔어","금고가 응원 중","정신 줄 꽉","진정해","심호흡","내려놓기","비워내기","단호하게","안 사도 행복해","지름신 퇴치","통장을 지켜","나를 믿어","오늘만 버텨","지출 제로","미리보기만 하자","천천히","이길 수 있어","지갑은 잠금 중","오늘은 쉬는 날","돈은 잠들었다","그냥 지나쳐","뒤돌아 걷기","카트에서 빼","결제 창 닫아","할인 알림 무시","구경만 하자","눈으로만 쇼핑","그 돈이면 짜장면","아아 한 잔도 참자","배부르면 안 산다","배고플 땐 마트 금지","밤 쇼핑 금지","새벽 결제 금지","내일의 나를 믿어","어제의 나보다 낫다","오늘도 해냈다","끝까지 간다","흔들리면 숨 고르기","3번 생각하기","통장 잔고 봐","적금 생각해","목표를 떠올려","왜 아끼는지 기억해","꿈에 가까워진다","자유가 다가온다","부자는 참는다","부자 습관 장착","짠돌이 모드 ON","절약 모드","방어력 +10","인내력 만렙","의지력 충전 완료","레벨 업","새싹이 자란다","지갑 다이어트","소비 단식 중","무지출 수행 중","마음의 평화","미니멀하게","필요와 욕구 구분","사고 싶다 ≠ 필요하다","장바구니는 전시장","택배 상자 그만","포장지에 속지 마","광고는 광고일 뿐","한정판은 또 나온다","품절이 나를 구한다","할인도 지출이다","공짜 배송의 덫","포인트에 낚이지 마","쿠폰은 미끼","충동은 10분이면 끝","기다리면 식는다","생각보다 안 필요해","이미 비슷한 거 있어","집에 다 있어","빌려 쓰자","중고로 생각해","다음 달에 보자","월급날까지 버텨","월말의 나를 위해","휴대폰 내려놔","산책하고 와","샤워하고 생각해","양치하고 자자","일찍 자자","수다로 대신해","책 한 장 읽기","스트레칭 하자","물 한 잔 하고 다시","심장 진정","손 떼","놓아줘","보내줘","잊어버려","미련 버려","쿨하게 패스","노 땡큐","거절도 실력","단호박","오늘은 NO","내 돈은 소중해","한 푼도 소중해","동전도 모이면 태산","아낀 돈은 번 돈","저축은 미래 선물","돈 모으는 재미","잔고가 웃는다","통장 근육 키우기","재테크의 시작은 참기","부자 되는 중","절약왕 등극","오늘의 MVP","넌 이미 이기고 있어"];
 var CHEER_Q = [];
@@ -5006,7 +5037,19 @@ function go(tab) {
   if (st.tab === "wish" && tab !== "wish" && typeof frOutro === "function" && frOutro(function () { goNow(tab); })) return;
   goNow(tab);
 }
-function goNow(tab) { if (tab === "wish" && st.tab !== "wish") FR_DOOR = true; st.tab = tab; ANIM = true; try { localStorage.setItem("pp-tab", tab); } catch (e) {} window.scrollTo(0, 0); renderApp(); try { window.dispatchEvent(new Event("pp-tab")); } catch (e) {} }
+function goNow(tab) {
+  var idx = function (k) { for (var i = 0; i < TABS.length; i++) if (TABS[i][0] === k) return i; return 0; };
+  var dir = tab === st.tab ? "up" : idx(tab) > idx(st.tab) ? "r" : "l";
+  var run = function () { if (tab === "wish" && st.tab !== "wish") FR_DOOR = true; st.tab = tab; ANIM = true; TAB_IN = dir; try { localStorage.setItem("pp-tab", tab); } catch (e) {} window.scrollTo(0, 0); renderApp(); };
+  var calm = false; try { calm = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  if (document.startViewTransition && !calm && dir !== "up" && !document.body.classList.contains("sheet-open")) {
+    try { if (VTX) VTX.skipTransition(); } catch (e) {}
+    document.documentElement.setAttribute("data-vt", dir);
+    try { VTX = document.startViewTransition(run); VTX.finished.then(function () { VTX = null; document.documentElement.removeAttribute("data-vt"); }, function () { VTX = null; document.documentElement.removeAttribute("data-vt"); }); }
+    catch (e) { VTX = null; run(); }
+  } else run();
+  try { window.dispatchEvent(new Event("pp-tab")); } catch (e) {}
+}
 
 document.addEventListener("click", function (ev) {
   var t = ev.target.closest("[data-tab]"), a = ev.target.closest("[data-act]"), c = ev.target.closest("[data-cat]"), f = ev.target.closest("[data-filter]"), d = ev.target.closest("[data-day]");
