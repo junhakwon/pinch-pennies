@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v263"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v264"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -5641,7 +5641,7 @@
   function wdState() { try { return JSON.parse(LS.get("pp-wander") || "{}") || {}; } catch (e) { return {}; } }
   function wdSave(o) { try { LS.set("pp-wander", JSON.stringify(o)); } catch (e) {} }
   function wdBusy() { var c = document.body.classList; return c.contains("town-open") || c.contains("sheet-open") || document.hidden || !document.getElementById("app"); }
-  function wdSchedule(ms) { if (window.PP_RISKY) ms = Math.round(ms * 0.75); clearTimeout(WD.t); WD.t = setTimeout(wdSpawn, ms); }
+  function wdSchedule(ms) { if (window.PP_RISKY) ms = Math.round(ms * 0.75); clearTimeout(WD.t); WD.next = Date.now() + ms; WD.t = setTimeout(wdSpawn, ms); if (ms > 15000) { var S9 = wdState(); S9.next = WD.next; wdSave(S9); } }
   // 하루 출현 한도: 기본 3번 · 위험 요일엔 4번
   function wdDayOk() { var S = wdState(), d = (typeof TODAY !== "undefined" ? TODAY : new Date().toDateString()); return S.day !== d || (S.dayN || 0) < (window.PP_RISKY ? 8 : 6); }
   function wdDayHit() { var S = wdState(), d = (typeof TODAY !== "undefined" ? TODAY : new Date().toDateString()); if (S.day !== d) { S.day = d; S.dayN = 0; } S.dayN = (S.dayN || 0) + 1; wdSave(S); }
@@ -5936,9 +5936,16 @@
     });
   }
   try { if (typeof LEDGER_SRC !== "undefined") LEDGER_SRC.devil = "👹 악마 퇴치"; } catch (e) {}
-  wdSchedule(10000 + Math.random() * 15000);   // 앱을 켜고 10~25초 뒤 첫 등장 (폰에선 앱을 짧게 쓰니까)
-  // 📱 폰에서 앱을 다시 열면(백그라운드 → 화면) 타이머가 멈춰 있던 걸 다시 짧게 잡아요
-  var WD_HID = 0; document.addEventListener("visibilitychange", function () { if (document.hidden) { WD_HID = Date.now(); return; } if (!WD.el && WD_HID && Date.now() - WD_HID > 60000) wdSchedule(8000 + Math.random() * 12000); });
+  // ⏰ 등장 예정 시각을 기기에 저장해 둬요: 폰에서 앱을 짧게 여닫아도, 때가 지났으면 다음에 열 때 바로 나타나요
+  (function () {
+    var S0 = wdState(), now = Date.now();
+    if (S0.next && S0.next > now) wdSchedule(Math.max(6000, Math.min(S0.next - now, 10 * 60000)));
+    else wdSchedule(5000 + Math.random() * 7000);   // 때가 지났거나 처음이면 5~12초 뒤
+  })();
+  // 🐶 지킴이: 폰이 타이머를 멈추거나 잃어버려도 4초마다 확인해서 때가 되면 불러요
+  setInterval(function () { if (!WD.el && WD.next && Date.now() >= WD.next + 1500 && !wdBusy()) wdSpawn(); }, 4000);
+  // 📱 앱을 다시 열면(백그라운드 → 화면) 예정 시각이 지났는지 바로 확인해요
+  document.addEventListener("visibilitychange", function () { if (document.hidden || WD.el) return; var S1 = wdState(), nx = Math.max(WD.next || 0, S1.next || 0); if (!nx || Date.now() >= nx) wdSchedule(3000 + Math.random() * 5000); });
 
   try { if (typeof st !== "undefined" && (st.tab === "challenge" || st.tab === "home") && typeof PARSED !== "undefined" && PARSED && typeof renderApp === "function") renderApp(); } catch (e) {}
 })();
