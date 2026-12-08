@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v268"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v269"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -5400,6 +5400,17 @@
     ".wcu-btn{display:block;width:100%;margin:14px 0 6px;min-height:52px;border:0;border-radius:14px;background:linear-gradient(180deg,#8f1426,#5a0814);color:#fff3d6;font-size:16px;font-weight:900;font-family:inherit;box-shadow:0 4px 0 #36040b;cursor:pointer}.wcu-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #36040b}",
     ".wcu-s{display:block;font-size:12px;opacity:.7}",
     "body.cursed #app,body.cursed #tabs{filter:grayscale(1) brightness(.35);transition:filter .8s}",
+    ".wcu-party{position:absolute;inset:0;pointer-events:none;overflow:hidden}.wcu-party::before{content:'';position:absolute;inset:-50%;background:conic-gradient(from 0deg,rgba(255,60,140,.16),transparent 12%,rgba(80,160,255,.14) 25%,transparent 37%,rgba(255,220,60,.14) 50%,transparent 62%,rgba(140,255,120,.12) 75%,transparent 87%,rgba(255,60,140,.16));animation:wcudisco 6s linear infinite}@keyframes wcudisco{to{transform:rotate(360deg)}}",
+    ".wcu-dv{position:absolute;width:52px;height:52px;display:grid;place-items:center;filter:drop-shadow(0 0 8px rgba(255,80,160,.55))}.wcu-dv>span{font-size:38px;line-height:1;animation:wcudance .42s ease-in-out infinite alternate}.wcu-dv.flip>span{transform:scaleX(-1)}",
+    ".wcu-dv.d1>span{animation-name:wcuhop;animation-duration:.36s}.wcu-dv.d2>span{animation-name:wcuspin;animation-duration:1.1s;animation-timing-function:linear;animation-direction:normal}.wcu-dv.d3>span{animation-name:wcusway;animation-duration:.6s}",
+    "@keyframes wcudance{from{rotate:-14deg;translate:0 0}to{rotate:14deg;translate:0 -6px}}@keyframes wcuhop{from{translate:0 0;scale:1.06 .9}to{translate:0 -16px;scale:.94 1.06}}@keyframes wcuspin{to{rotate:360deg}}@keyframes wcusway{from{translate:-5px 0;rotate:-8deg}to{translate:5px -4px;rotate:8deg}}",
+    ".wcu-dv>i{position:absolute;right:-6px;top:-4px;font-style:normal;font-size:18px;animation:wcudance .5s ease-in-out infinite alternate-reverse}",
+    ".wcu-dv>b{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:9.5px;font-weight:800;color:#ffd6ec;background:rgba(40,0,30,.75);border-radius:7px;padding:1px 5px}",
+    ".wcu-dv .wcu-say{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:4px;width:max-content;max-width:min(180px,60vw);font-style:normal;font-size:12.5px;font-weight:900;line-height:1.3;text-align:center;color:#2a0a1e;background:#ffe36e;border-radius:11px;padding:4px 9px;box-shadow:0 0 14px rgba(255,220,80,.5);animation:wcupop .3s cubic-bezier(.2,1.6,.4,1);z-index:3}@keyframes wcupop{from{scale:.3;opacity:0}}",
+    ".wcu-dv.run>span{animation:wcuhop .18s ease-in-out infinite alternate}",
+    ".wcu-cf{position:absolute;top:-30px;font-style:normal;font-size:20px;animation:wcufall 3s linear forwards}@keyframes wcufall{to{transform:translateY(110vh) rotate(var(--r))}}",
+    "#wdcurse .wcu-scroll{z-index:5}",
+    "@media (prefers-reduced-motion: reduce){.wcu-party::before,.wcu-dv>span,.wcu-dv>i,.wcu-cf{animation:none}.wcu-cf{display:none}}",
     "#wdcurse.free{animation:wcuout 1.1s ease forwards}#wdcurse.free .wcu-paper{animation:wcuclose .55s ease forwards}#wdcurse.free .wcu-ring{display:none}",
     "@keyframes wcuclose{from{max-height:80vh}to{max-height:0}}@keyframes wcuout{0%,40%{opacity:1}100%{opacity:0;background:rgba(255,240,200,.6)}}",
     "@media (prefers-reduced-motion: reduce){#wdcurse,.wcu-ring i{animation:none}.wcu-ring i{opacity:.5}.wcu-paper{animation:none;max-height:80vh}}",
@@ -6023,18 +6034,73 @@
       '<button class="wcu-btn" type="button">저축했어, 이제 날 풀어줘</button>' +
       '<small class="wcu-s">누르면 진짜 저축 장부에 기록돼요</small>' +
       '</div></div><div class="wcu-rod b"></div></div>';
-    document.body.appendChild(ov); bc.add("cursed");
+    document.body.appendChild(ov); bc.add("cursed"); wdParty(ov, n);
     try { buzz([60, 80, 120]); } catch (e) {}
     if (SND) { tone(110, 0.9, "sawtooth", 0.06, 0, 55); tone(147, 0.9, "sawtooth", 0.04, 0.15, 70); }
     ov.querySelector(".wcu-btn").onclick = function () {
       var S2 = wdState(), c = S2.curse || { at: Date.now() };
       try { if (typeof ledgerAdd === "function" && !BOOT.demo) ledgerAdd({ src: "devil", amt: CURSE_AMT, desc: "악마의 저주 해제 저축", key: "curse-" + c.at }); } catch (e) {}
       delete S2.curse; wdSave(S2);
-      ov.classList.add("free"); bc.remove("cursed"); try { buzz([20, 40, 20]); } catch (e) {}
+      wdPartyEnd(ov); ov.classList.add("free"); bc.remove("cursed"); try { buzz([20, 40, 20]); } catch (e) {}
       if (SND) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, 0.12, "triangle", 0.06, k * 0.08); });
       setTimeout(function () { ov.remove(); if (typeof toast === "function") toast("✨ 저주가 풀렸어요 · " + CURSE_AMT.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : " · 진짜 저축에 기록했어요")); try { if (typeof renderApp === "function") renderApp(); } catch (e) {} }, 1100);
       wdSchedule(60000 + Math.random() * 60000);
     };
+  }
+  // 🎉 저주 파티: 티끌 타운 악마들이(최대 25마리) 검은 화면에 몰려와 파티를 벌여요
+  var PARTY_SAY = ["파티다~!! 🎉", "네 2만원으로 건배! 🥂", "저축 안 하면 밤새 논다~", "DJ 악마 등판 🎧", "오늘 밤은 텅장 파티!", "춤춰~ 💃", "치킨 시켰어? 🍗", "2차 가자 2차!", "이 집 통장 분위기 좋네~", "음악 더 크게!! 🔊", "저주 파티 최고야 😈", "건배~ 🍻", "막차 끊겼다~ 계속 놀자!", "누가 계산해? 너지? 😜"];
+  var PARTY_PROP = ["🥳", "🎈", "🍾", "🥂", "🎶", "🪩", "🎤", "🍕", "🍻", "🎸", "🎺", "🍗"];
+  function wdParty(ov, n) {
+    var layer = document.createElement("div"); layer.className = "wcu-party"; ov.insertBefore(layer, ov.firstChild);
+    var cnt = Math.min(25, 12 + n * 3), pool = DEVILS.slice().sort(function () { return Math.random() - 0.5; }), used = [], P = [];
+    var W = function () { return ov.clientWidth || innerWidth; }, H = function () { return ov.clientHeight || innerHeight; };
+    for (var k = 0; k < cnt; k++) {
+      var d = pool[k % pool.length], nm = ""; try { nm = devilName(d.id, used); } catch (e) { nm = d.n; } used.push(nm);
+      var el = document.createElement("div"); el.className = "wcu-dv d" + (k % 4);
+      el.innerHTML = "<span>" + (d.e || DEVIL_FACES[k % DEVIL_FACES.length]) + "</span><i>" + PARTY_PROP[k % PARTY_PROP.length] + "</i><b>" + esc(nm) + "</b>";
+      var fromL = k % 2;
+      el.style.left = (fromL ? -70 : W() + 20) + "px"; el.style.top = (20 + Math.random() * (H() - 90)) + "px";
+      el.style.animationDelay = (-Math.random() * 2) + "s";
+      layer.appendChild(el); P.push({ el: el, talk: d.talk || [] });
+    }
+    var move = function (pp, first) {
+      var w = W(), h = H(), x = 6 + Math.random() * (w - 70), y = 30 + Math.random() * (h - 110), cx = parseFloat(pp.el.style.left) || 0, dur = first ? 900 + Math.random() * 900 : 1400 + Math.random() * 1800;
+      pp.el.style.transition = "left " + dur + "ms ease-in-out, top " + dur + "ms ease-in-out";
+      pp.el.classList.toggle("flip", x > cx);
+      pp.el.style.left = x + "px"; pp.el.style.top = y + "px";
+      pp.t = setTimeout(function () { if (ov.isConnected && !ov.classList.contains("free")) move(pp); }, dur + 300 + Math.random() * 1500);
+    };
+    P.forEach(function (pp, k) { pp.t0 = setTimeout(function () { move(pp, true); }, 200 + k * 90); });
+    var say = function () {
+      if (!ov.isConnected || ov.classList.contains("free")) return;
+      var pp = P[Math.floor(Math.random() * P.length)], o = layer.querySelectorAll(".wcu-say");
+      if (o.length < 3 && pp) {
+        var t = Math.random() < 0.7 || !pp.talk.length ? PARTY_SAY[Math.floor(Math.random() * PARTY_SAY.length)] : pp.talk[Math.floor(Math.random() * pp.talk.length)];
+        var b = document.createElement("em"); b.className = "wcu-say"; b.textContent = t; pp.el.appendChild(b);
+        var keep = function () { if (!b.isConnected) return; var m = parseFloat(b.style.marginLeft) || 0, r = b.getBoundingClientRect(), l0 = r.left - m, r0 = r.right - m, w = innerWidth, dx = l0 < 6 ? 6 - l0 : r0 > w - 6 ? w - 6 - r0 : 0; b.style.marginLeft = dx ? dx + "px" : ""; requestAnimationFrame(keep); };
+        requestAnimationFrame(keep); setTimeout(function () { b.remove(); }, 2200);
+      }
+      ov._say = setTimeout(say, 700 + Math.random() * 900);
+    };
+    ov._say = setTimeout(say, 1500);
+    var conf = function () {
+      if (!ov.isConnected || ov.classList.contains("free")) return;
+      var c = document.createElement("i"); c.className = "wcu-cf"; c.textContent = ["🎉", "🎊", "✨", "🎶", "💸", "⭐", "🎈"][Math.floor(Math.random() * 7)];
+      c.style.left = Math.random() * 100 + "%"; c.style.animationDuration = (2.4 + Math.random() * 2) + "s"; c.style.setProperty("--r", (Math.random() * 720 - 360) + "deg");
+      layer.appendChild(c); setTimeout(function () { c.remove(); }, 4600);
+      ov._cf = setTimeout(conf, 160 + Math.random() * 260);
+    };
+    ov._cf = setTimeout(conf, 900);
+    if (SND) { var beat = 0; ov._bt = setInterval(function () { if (!ov.isConnected || ov.classList.contains("free") || document.hidden) return; var f = [196, 196, 262, 233][beat++ % 4]; tone(f, 0.08, "square", 0.025, 0, f * 0.5); }, 520); }
+    ov._P = P;
+  }
+  function wdPartyEnd(ov) {
+    clearTimeout(ov._say); clearTimeout(ov._cf); clearInterval(ov._bt);
+    (ov._P || []).forEach(function (pp, k) {
+      clearTimeout(pp.t); clearTimeout(pp.t0); var el = pp.el, left = (parseFloat(el.style.left) || 0) < innerWidth / 2;
+      el.classList.add("run"); el.classList.toggle("flip", !left);
+      el.style.transition = "left .7s ease-in, opacity .7s"; el.style.left = (left ? -90 : innerWidth + 30) + "px"; el.style.opacity = "0";
+    });
   }
   setTimeout(function () { if (wdState().curse) wdCurseShow(); }, 1500);   // 저주가 남아 있으면 열자마자 다시
   document.addEventListener("visibilitychange", function () { if (!document.hidden && wdState().curse) { clearTimeout(WD.cs); WD.cs = setTimeout(wdCurseShow, 600); } });
