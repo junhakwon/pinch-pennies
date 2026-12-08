@@ -1255,6 +1255,33 @@ button.lg-it:active{background:var(--fill)}.lg-pen{font-style:normal;font-size:1
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .fr{background:linear-gradient(180deg,#3a434d,#262d35);box-shadow:0 10px 28px rgba(0,0,0,.5)}:root:not([data-theme="light"]) .fr-in{--fi1:#e9f4fb;--fi2:#c3dceb}:root:not([data-theme="light"]) .frz{--fz1:#eef2f6;--fz2:#cdd6df}}
 :root[data-theme="dark"] .fr{background:linear-gradient(180deg,#3a434d,#262d35);box-shadow:0 10px 28px rgba(0,0,0,.5)}:root[data-theme="dark"] .fr-in{--fi1:#e9f4fb;--fi2:#c3dceb}:root[data-theme="dark"] .frz{--fz1:#eef2f6;--fz2:#cdd6df}
 @media (prefers-reduced-motion: reduce){.fr-bell{animation:none}}
+
+/* 🚪 들어올 때 닫힌 냉장고 → 열림 + ❄️ 냉기 */
+#frov{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;overflow:hidden;perspective:1400px;cursor:pointer}
+.frov-room{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 30%,#f3f7fb,#cfdbe6 70%,#b9c8d6);transition:opacity .45s}
+.frov-room::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16%;background:linear-gradient(180deg,#c9b79c,#b39c7c);box-shadow:inset 0 2px 0 rgba(255,255,255,.4)}
+.frov-box{position:relative;width:min(80vw,340px);height:min(72vh,600px);border-radius:30px;background:#dfe9f2;box-shadow:0 30px 60px rgba(40,60,90,.35),inset 0 0 0 3px #eef3f8;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.6,0,.4,1),opacity .5s}
+.frov-glow{position:absolute;inset:10px;border-radius:22px;background:radial-gradient(70% 55% at 50% 25%,#fffef3,#e6f5ff 55%,#bfe0f5);box-shadow:inset 0 0 40px rgba(120,190,240,.6)}
+.frov-door{position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(160deg,#fdfeff 0%,#e6edf4 55%,#d3dde7 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9),inset -1px 0 0 rgba(0,0,0,.06);backface-visibility:hidden;transition:transform 1s cubic-bezier(.5,.05,.25,1)}
+.frov-door::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 3px,rgba(255,255,255,.4) 3px 4px);opacity:.4;border-radius:inherit}
+.frov-door.l{left:0;border-radius:30px 2px 2px 30px;transform-origin:left center}.frov-door.r{right:0;border-radius:2px 30px 30px 2px;transform-origin:right center}
+.frov-h{position:absolute;top:26%;height:30%;width:9px;border-radius:6px;background:linear-gradient(90deg,#b9c4cf,#fbfcfd 45%,#9fadbb);box-shadow:0 3px 6px rgba(0,0,0,.18)}.frov-door.l .frov-h{right:12px}.frov-door.r .frov-h{left:12px}
+.frov-lcd{position:absolute;top:9%;left:14%;right:22%;padding:8px 6px;border-radius:12px;background:#0e1a24;text-align:center;font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700;color:#8fe3ff;text-shadow:0 0 8px rgba(110,210,255,.8);box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.frov-lcd small{display:block;font-family:inherit;font-size:10.5px;color:#7fc8ff;font-weight:600;text-shadow:none;margin-top:2px}
+.frov-mag{position:absolute;font-size:26px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}.frov-mag.m1{left:18%;top:62%;transform:rotate(-12deg)}.frov-mag.m2{left:44%;top:74%;transform:rotate(10deg)}.frov-mag.m3{right:22%;top:14%;transform:rotate(8deg)}.frov-mag.m4{right:40%;top:66%;transform:rotate(-8deg)}
+.frov-memo{position:absolute;left:14%;top:38%;padding:8px 10px;background:#fff7b8;color:#5a4a00;font-size:12px;font-weight:700;line-height:1.35;transform:rotate(-4deg);box-shadow:0 3px 6px rgba(0,0,0,.15)}
+.frov-feet{position:absolute;left:10%;right:10%;bottom:-10px;display:flex;justify-content:space-between}.frov-feet i{width:22px;height:10px;border-radius:0 0 6px 6px;background:#9aa8b6}
+.frov-skip{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12px;color:#5d6b7a;transition:opacity .3s}
+#frov.shake .frov-box{animation:frshake .45s ease-in-out}
+@keyframes frshake{0%,100%{transform:none}20%{transform:rotate(-1.2deg) translateX(-3px)}40%{transform:rotate(1.2deg) translateX(3px)}60%{transform:rotate(-.8deg)}80%{transform:rotate(.6deg)}}
+#frov.open .frov-door.l{transform:rotateY(-118deg)}#frov.open .frov-door.r{transform:rotateY(118deg)}#frov.open .frov-skip{opacity:0}
+#frov.dive .frov-box{transform:scale(2.6);opacity:0}#frov.dive .frov-room{opacity:0}
+#frov.bye{opacity:0;transition:opacity .4s}
+.frpuff{position:absolute;z-index:5;font-style:normal;pointer-events:none;font-size:22px;filter:drop-shadow(0 2px 3px rgba(60,120,170,.35));line-height:1;opacity:0;animation:frpuff 2s ease-out forwards;will-change:transform,opacity}
+.frpuff.big{font-size:32px}
+#frov .frpuff{z-index:9001;font-size:26px}#frov .frpuff.big{font-size:40px}
+@keyframes frpuff{0%{opacity:0;transform:translate(0,0) scale(.3) rotate(0)}15%{opacity:1}70%{opacity:.85}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--s)) rotate(var(--r))}}
+.fr{overflow:visible}.frz{overflow:hidden}
 </style>
 </head>
 <body>
@@ -4292,14 +4319,59 @@ function fridgeSave(w) {
   setTimeout(function () { var sh = document.getElementById("sheet"); if (sh && !sh.querySelector(".fridgenote")) { var t = sh.querySelector(".title"); if (t) t.insertAdjacentHTML("afterend", '<p class="sub fridgenote" style="margin:-4px 0 12px">놓아줬어요 🍃 안 쓴 ' + won(w.price || 0) + "을 실제로 저축 통장·저금통에 옮기고 기록하면, 진짜 저축에 쌓여요. 나중에 해도 돼요.</p>"); } }, 30);
 }
 var FR_DOOR = true;
-// 냉장고가 화면에 보일 때 문이 열려요 (아래쪽에 있으면 스크롤해서 보일 때까지 기다려요)
-function frArm() {
-  var el = document.querySelector(".fr.play"); if (!el) return;
-  var go2 = function () { el.classList.add("go"); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} };
-  if (!("IntersectionObserver" in window)) { go2(); return; }
-  var io = new IntersectionObserver(function (es) { if (es[0].intersectionRatio > 0.35) { io.disconnect(); go2(); } }, { threshold: [0, 0.35, 0.6] });
-  io.observe(el); setTimeout(function () { io.disconnect(); if (!el.classList.contains("go")) go2(); }, 12000);
-}   // 위시 탭에 들어올 때마다 냉장고 문이 한 번 열려요
+// 🚪 위시 탭에 들어오면: 화면 가득 닫힌 냉장고 → 덜컹 → 문이 활짝 → ❄️💨 냉기가 와르르 → 안으로 쑥 들어가요 (화면을 누르면 건너뛰어요)
+var FR_PUFF = ["❄️", "💨", "🌬️", "🧊", "❄️", "💨", "✨", "☁️"];
+function frPuff(host, x, y, dx, dy, big, life) {
+  var e = document.createElement("i"); e.className = "frpuff" + (big ? " big" : ""); e.textContent = FR_PUFF[Math.floor(Math.random() * FR_PUFF.length)];
+  e.style.left = x + "px"; e.style.top = y + "px"; e.style.setProperty("--dx", dx + "px"); e.style.setProperty("--dy", dy + "px");
+  e.style.setProperty("--r", (Math.random() * 120 - 60) + "deg"); e.style.setProperty("--s", (big ? 1.2 : 0.7) + Math.random() * 0.7);
+  e.style.animationDuration = (life || 1.6 + Math.random() * 1.2) + "s";
+  host.appendChild(e); setTimeout(function () { e.remove(); }, ((life || 2.8) + 0.2) * 1000);
+}
+function frIntro() {
+  var fr = document.querySelector(".fr.play"); if (!fr) return;
+  var old = document.getElementById("frov"); if (old) old.remove();
+  var ov = document.createElement("div"); ov.id = "frov"; ov.setAttribute("aria-hidden", "true");
+  ov.innerHTML = '<div class="frov-room"></div><div class="frov-box"><div class="frov-glow"></div>' +
+    '<div class="frov-door l"><div class="frov-lcd">-3°C<small>❄️ 위시 냉장고</small></div><i class="frov-h"></i><span class="frov-mag m1">🍎</span><span class="frov-mag m2">⭐</span><span class="frov-memo">사기 전에<br>한 번 더 ❄️</span></div>' +
+    '<div class="frov-door r"><i class="frov-h"></i><span class="frov-mag m3">🐷</span><span class="frov-mag m4">🧲</span></div>' +
+    '<div class="frov-feet"><i></i><i></i></div></div><div class="frov-skip">화면을 누르면 바로 열려요</div>';
+  document.body.appendChild(ov);
+  var done = false, T = [];
+  var finish = function () { if (done) return; done = true; T.forEach(clearTimeout); ov.classList.add("bye"); fr.classList.add("go"); setTimeout(function () { ov.remove(); }, 450); setTimeout(frAmbient, 500); };
+  ov.addEventListener("click", finish);
+  T.push(setTimeout(function () { ov.classList.add("shake"); }, 250));
+  T.push(setTimeout(function () {
+    ov.classList.add("open"); try { if (navigator.vibrate) navigator.vibrate([10, 40, 14]); } catch (e) {}
+    var box = ov.querySelector(".frov-box").getBoundingClientRect(), cx = box.left + box.width / 2, cy = box.top + box.height * 0.45;
+    for (var i = 0; i < 26; i++) (function (i) { T.push(setTimeout(function () {
+      var ang = Math.random() * Math.PI * 2, dist = 120 + Math.random() * Math.max(innerWidth, innerHeight) * 0.45;
+      frPuff(ov, cx + (Math.random() - 0.5) * 40, cy + (Math.random() - 0.5) * box.height * 0.6, Math.cos(ang) * dist, Math.sin(ang) * dist * 0.8, i % 3 === 0, 1.4 + Math.random() * 0.9);
+    }, i * 28)); })(i);
+  }, 750));
+  T.push(setTimeout(function () { ov.classList.add("dive"); }, 1550));
+  T.push(setTimeout(finish, 2150));
+}
+// ❄️ 열린 뒤에도 선반·문틈 여기저기서 냉기가 피어올라요 (처음 몇 초는 와르르, 그다음엔 가끔)
+var FR_AMB = null;
+function frAmbient() {
+  clearInterval(FR_AMB); if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var n = 0;
+  var tick = function () {
+    var fr = document.querySelector(".fr"); if (!fr || st.tab !== "wish") { clearInterval(FR_AMB); return; }
+    if (document.hidden || document.body.classList.contains("sheet-open")) return;
+    n++; if (n > 24 && n % 3) return;   // 처음 약 8초는 자주, 그 뒤엔 1초에 한 번쯤
+    if (n <= 24 && Math.random() < 0.5) setTimeout(tick2, 160);
+    var W = fr.clientWidth, H = fr.clientHeight, k = Math.floor(Math.random() * 4);
+    if (k === 0) frPuff(fr, Math.random() * W * 0.8 + W * 0.1, H * (0.15 + Math.random() * 0.6), (Math.random() - 0.5) * 40, -60 - Math.random() * 60, false);   // 선반 위로 모락모락
+    else if (k === 1) frPuff(fr, 6, H * (0.2 + Math.random() * 0.6), -40 - Math.random() * 30, (Math.random() - 0.5) * 30, false);                                  // 왼쪽 문틈
+    else if (k === 2) frPuff(fr, W - 22, H * (0.2 + Math.random() * 0.6), 40 + Math.random() * 30, (Math.random() - 0.5) * 30, false);                              // 오른쪽 문틈
+    else frPuff(fr, Math.random() * W * 0.8 + W * 0.1, H - 30, (Math.random() - 0.5) * 60, 30 + Math.random() * 20, false);                                       // 바닥으로 깔리는 냉기
+    var z = document.querySelector(".frz"); if (z && Math.random() < 0.25) frPuff(z, z.clientWidth - 40, 30 + Math.random() * (z.clientHeight - 60), -50, -25, false);   // 냉동실 문틈
+  };
+  var tick2 = function () { var fr = document.querySelector(".fr"); if (fr) frPuff(fr, Math.random() * fr.clientWidth * 0.8 + fr.clientWidth * 0.1, fr.clientHeight * (0.1 + Math.random() * 0.7), (Math.random() - 0.5) * 70, -50 - Math.random() * 80, Math.random() < 0.3); };
+  FR_AMB = setInterval(tick, 330);
+}
 function viewWish() {
   var h = '<div class="top"><h1>🧊 위시 냉장고</h1><div style="display:flex;align-items:center;gap:4px">' +
     '<button class="iconbtn" data-act="wishadd" aria-label="물건 추가">' + I.plus + "</button>" +
@@ -4349,8 +4421,8 @@ function viewWish() {
   var drawer = drawL.length ? '<div class="fr-drawer"><div class="fr-dlab">🥬 결정한 물건 칸 <small>' + gave.length + "개 놓아줌 · " + bought.length + "개 삼</small></div>" +
     '<div class="fr-dwin">' + drawL.map(function (w) { return '<button class="fr-dit" data-w="' + w.id + '">' + wishAv(w, 44, true) + "<small>" + esc(w.name) + "</small><em>" + (w.status === "gaveup" ? "🍃 놓아줌" : "🛍️ 삼") + "</em></button>"; }).join("") + "</div><i class=\"fr-dh\" aria-hidden=\"true\"></i></div>" : "";
   h += '<div class="fr' + (play ? " play" : "") + '"><div class="fr-in"><div class="fr-led"></div><div class="fr-cap">' + WSORTS[wst.sort][1] + " · 탭하면 청구서</div>" + shelves + drawer + "</div>" +
-    (play ? '<div class="fr-door l" aria-hidden="true"><i></i></div><div class="fr-door r" aria-hidden="true"><i></i></div><div class="fr-mist" aria-hidden="true"></div>' : "") + "</div>";
-  if (play) setTimeout(frArm, 30);
+    "</div>";
+  if (play) setTimeout(frIntro, 0); else setTimeout(frAmbient, 300);
   try { if (typeof ppxWish === "function") h += ppxWish(); } catch (e) { console.error(e); }
   h += wishTierCard();
   return h;
