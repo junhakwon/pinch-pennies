@@ -1342,23 +1342,14 @@ html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}#sheet{overscroll-beh
 @media (prefers-reduced-motion: reduce){.pd-fly,.pd-rc,.pd-rc .rc-stamp{animation:none}}
 
 /* 🫧 매끄러운 움직임 */
-.pg.tabin>*{animation:pgin .46s cubic-bezier(.2,.8,.2,1) both}
-.pg.tabin>*:nth-child(2){animation-delay:.04s}.pg.tabin>*:nth-child(3){animation-delay:.08s}.pg.tabin>*:nth-child(4){animation-delay:.12s}.pg.tabin>*:nth-child(5){animation-delay:.16s}.pg.tabin>*:nth-child(6){animation-delay:.2s}.pg.tabin>*:nth-child(n+7){animation-delay:.24s}
-@keyframes pgin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-html:not([data-vt]) .pg.tabin.r{animation:pgr .34s cubic-bezier(.2,.8,.2,1) both}html:not([data-vt]) .pg.tabin.l{animation:pgl .34s cubic-bezier(.2,.8,.2,1) both}
-@keyframes pgr{from{transform:translateX(28px)}to{transform:none}}@keyframes pgl{from{transform:translateX(-28px)}to{transform:none}}
-nav#tabs{view-transition-name:pp-tabs}
-::view-transition-old(pp-tabs){display:none}::view-transition-new(pp-tabs){animation:none}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.34s;animation-timing-function:cubic-bezier(.2,.8,.2,1);animation-fill-mode:both}
-html[data-vt=r]::view-transition-old(root){animation-name:vtoutl}html[data-vt=r]::view-transition-new(root){animation-name:vtinr}
-html[data-vt=l]::view-transition-old(root){animation-name:vtoutr}html[data-vt=l]::view-transition-new(root){animation-name:vtinl}
-@keyframes vtoutl{to{opacity:0;transform:translateX(-18%)}}@keyframes vtoutr{to{opacity:0;transform:translateX(18%)}}
-@keyframes vtinr{from{opacity:0;transform:translateX(22%)}}@keyframes vtinl{from{opacity:0;transform:translateX(-22%)}}
+.pg.tabin>:not(.top){animation:pgin .24s cubic-bezier(.25,.8,.3,1) both}
+.pg.tabin.r>:not(.top){--pgx:10px}.pg.tabin.l>:not(.top){--pgx:-10px}
+@keyframes pgin{from{opacity:0;transform:translate3d(var(--pgx,0),4px,0)}to{opacity:1;transform:none}}
 nav#tabs button{position:relative;z-index:1}
 .tabpill{position:absolute;left:0;top:5px;width:58px;height:32px;margin-left:-29px;border-radius:16px;background:var(--fill);z-index:0;pointer-events:none}
 .tabpill.mv{transition:transform .5s cubic-bezier(.34,1.45,.5,1)}
-nav#tabs button.on.pop svg{animation:tabpop .5s cubic-bezier(.34,1.6,.5,1)}
-@keyframes tabpop{0%{transform:scale(.8) translateY(2px)}60%{transform:scale(1.12) translateY(-2px)}100%{transform:none}}
+nav#tabs button.on.pop svg{animation:tabpop .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes tabpop{from{transform:scale(.88)}to{transform:none}}
 @media (prefers-reduced-motion: reduce){.pg.tabin,.pg.tabin>*{animation:none!important}.tabpill.mv{transition:none}nav#tabs button.on.pop svg{animation:none}}
 
 /* ═════════ 💧 Liquid Glass 레이어 (v282) ═════════
@@ -1411,7 +1402,7 @@ body::before{content:"";position:fixed;inset:-20vh -10vw;z-index:-1;pointer-even
 
 /* 4 · 떠 있는 탭바 캡슐 */
 nav#tabs{left:12px;right:12px;bottom:var(--nav-b);max-width:430px;margin:0 auto;border:0;border-radius:32px;padding:6px;
-  justify-content:space-between;transition:scale .45s var(--ease-spring),translate .45s var(--ease-spring);transform-origin:50% 100%}
+  justify-content:space-between;transition:scale .3s var(--ease-out),translate .3s var(--ease-out);transform-origin:50% 100%}
 nav#tabs::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;
   background:linear-gradient(170deg,var(--lg-rim),var(--lg-rim-lo) 35%,transparent 55%,var(--lg-rim-lo) 85%,var(--lg-rim));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.9}
@@ -1423,7 +1414,7 @@ nav#tabs button:active{transform:none}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 .5px color-mix(in srgb,var(--accent) 22%,transparent),0 2px 8px -2px color-mix(in srgb,var(--accent) 30%,transparent);
   transition:scale .35s var(--ease-spring)}
 @media (prefers-color-scheme: dark){.tabpill{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 .5px color-mix(in srgb,var(--accent) 40%,transparent)}}
-.tabpill.mv{transition:transform .55s cubic-bezier(.34,1.28,.5,1),scale .35s var(--ease-spring)}
+.tabpill.mv{transition:transform .38s cubic-bezier(.25,1.05,.4,1),scale .3s var(--ease-out)}
 nav#tabs:has(button:active) .tabpill{scale:1.06 1.1}
 body.navmin nav#tabs{scale:.93;translate:0 6px}
 @media (min-width:560px){nav#tabs{border:0;border-radius:32px}}
@@ -1439,7 +1430,8 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(96px +
   -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
   -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 body.scrolled .top::before{opacity:1}
-.top h1{font-size:28px;font-weight:800;letter-spacing:-.9px;transform-origin:0 50%;transition:transform .42s var(--ease-spring)}
+.top h1{font-size:28px;font-weight:800;letter-spacing:-.9px;transform-origin:0 50%;transition:transform .3s var(--ease-out)}
+body.tabsw .top h1,body.tabsw .top::before{transition:none!important}
 body.scrolled .top h1{transform:scale(.78)}
 .top .iconbtn{width:40px;height:40px;border-radius:50%;color:var(--text-strong);margin-left:6px}
 .top .iconbtn+.iconbtn{margin-left:6px}
@@ -5179,13 +5171,7 @@ function goNow(tab) {
   var idx = function (k) { for (var i = 0; i < TABS.length; i++) if (TABS[i][0] === k) return i; return 0; };
   var dir = tab === st.tab ? "up" : idx(tab) > idx(st.tab) ? "r" : "l";
   var run = function () { if (tab === "wish" && st.tab !== "wish") FR_DOOR = true; st.tab = tab; ANIM = true; TAB_IN = dir; try { localStorage.setItem("pp-tab", tab); } catch (e) {} window.scrollTo(0, 0); renderApp(); };
-  var calm = false; try { calm = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
-  if (document.startViewTransition && !calm && dir !== "up" && !document.body.classList.contains("sheet-open")) {
-    try { if (VTX) VTX.skipTransition(); } catch (e) {}
-    document.documentElement.setAttribute("data-vt", dir);
-    try { VTX = document.startViewTransition(run); VTX.finished.then(function () { VTX = null; document.documentElement.removeAttribute("data-vt"); }, function () { VTX = null; document.documentElement.removeAttribute("data-vt"); }); }
-    catch (e) { VTX = null; run(); }
-  } else run();
+  document.body.classList.add("tabsw"); run(); setTimeout(function () { document.body.classList.remove("tabsw"); }, 60);
   try { window.dispatchEvent(new Event("pp-tab")); } catch (e) {}
 }
 
