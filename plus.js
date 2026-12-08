@@ -155,6 +155,39 @@
       '<button class="px-primary" data-px="payread">읽어 오기</button>' + closeBtn());
   }
   window.ppxPayIs = payIs; window.ppxPayOpen = payOpen;
+  // ── 🔍 고정비 재계약 심사: 하루에 하나씩, 90일마다 고정비를 다시 불러 "이번 달도 유지?"를 물어요
+  var FXR_DAYS = 90;
+  function fxrLoad() { var o = ls("pp-fxrev", {}); return o && typeof o === "object" ? o : {}; }
+  function fxrPick(s) {
+    if (!s || !s.isCurrent || !(s.fixed || []).length) return null;
+    var R = fxrLoad(); if (R._day === TODAY && R._done) return null;
+    var cand = s.fixed.filter(function (f) { return !f.transfer && f.amount > 0 && !/저축|적금|청약|보험료?납입|투자|이체|용돈/.test(f.name); }).filter(function (f) {
+      var r = R[f.name]; return !r || (r.v === "keep" && r.at <= addDays(TODAY, -FXR_DAYS)) || (r.v !== "keep" && r.at <= addDays(TODAY, -30));
+    });
+    if (!cand.length) return null;
+    if (R._day === TODAY && R._pick) { var same = cand.filter(function (f) { return f.name === R._pick; })[0]; if (same) return same; }
+    cand.sort(function (a, b) { return b.amount - a.amount; });
+    var f = cand[0]; R._day = TODAY; R._pick = f.name; R._done = 0; lsSet("pp-fxrev", R); return f;
+  }
+  function fxrHTML(s) {
+    if (!NOTE_RAW || BOOT.demo) return "";
+    var f = fxrPick(s), R = fxrLoad(), cut = +(R._cut || 0);
+    if (!f) return cut ? '<div class="card px-fxr done"><div class="px-h"><b>🔍 고정비 심사</b><small>해지·절약으로 1년에 ' + short(cut) + "원 아껴요</small></div></div>" : "";
+    var yr = f.amount * 12, hrs = hm(yr / hourly() * 60), prev = R[f.name];
+    return '<div class="card px-fxr"><div class="px-h"><b>🔍 오늘의 고정비 심사</b>' + (cut ? "<small>지금까지 1년에 " + short(cut) + "원 절약</small>" : "") + "</div>" +
+      '<div class="px-fxq"><span class="i">' + icon(guessCat("", f.name)) + '</span><div><b>' + esc(f.name) + "</b> 매달 " + won(f.amount) + "<small>1년이면 <b>" + won(yr) + "</b> · 시급으로 " + hrs + " 일한 돈" + (prev ? " · 지난 심사: " + (prev.v === "keep" ? "유지" : prev.v === "down" ? "줄이기" : "해지") : "") + "</small></div></div>" +
+      '<p class="px-fxp">지난 한 달, 이 돈만큼 잘 썼나요? 오늘 새로 가입한다면 또 할 건가요?</p>' +
+      '<div class="px-fxb"><button data-px="fxr" data-v="keep" data-id="' + esc(f.name) + '">✅ 유지<small>꼭 필요해요</small></button><button data-px="fxr" data-v="down" data-id="' + esc(f.name) + '">🤏 줄이기<small>요금제를 낮출래요</small></button><button data-px="fxr" data-v="cut" data-id="' + esc(f.name) + '">✂️ 해지<small>이제 안 쓸래요</small></button></div></div>';
+  }
+  function fxrAnswer(name, v) {
+    var R = fxrLoad(), f = ((LAST_S && LAST_S.fixed) || []).filter(function (x) { return x.name === name; })[0], amt = f ? f.amount : 0;
+    R[name] = { at: TODAY, v: v, a: amt }; R._done = 1; R._day = TODAY;
+    if (v === "cut") R._cut = (+R._cut || 0) + amt * 12;
+    lsSet("pp-fxrev", R); renderApp();
+    if (v === "keep") toast("✅ " + name + " 유지 · 90일 뒤에 다시 물어볼게요");
+    else if (v === "down") toastAction("🤏 좋아요! 요금제를 바꾸면 고정비 금액도 고쳐 주세요", "고정비 고치기", function () { if (typeof openSettings === "function") openSettings(); }, 7000);
+    else toastAction("✂️ " + name + " 해지하면 1년에 " + won(amt * 12) + " 아껴요 · 해지한 뒤 고정비에서 빼 주세요", "고정비에서 빼기", function () { if (typeof openSettings === "function") openSettings(); }, 8000);
+  }
   // ── 🗓️ 계획 소비: 송년회·크리스마스처럼 미리 아는 지출을 날짜·성격·추정 금액으로 적어 두면, 그날이 지나면 그 금액대로 장부에 들어가요
   function planLoad() { var a = ls("pp-plan", []); return Array.isArray(a) ? a : []; }
   function planSave(a) { lsSet("pp-plan", a); }
@@ -593,8 +626,8 @@
   }
 
   // ───────── 15. 홈 편집 ─────────
-  var SEC = { remind: "🔔 기록 알림", budget: "💰 예산·쓴 돈", quick: "⚡ 빠른 기록", plan: "🗓️ 계획 소비", forecast: "📉 월말 예상", retro: "🧠 주간 회고", catbud: "🚦 카테고리 예산", cool: "⏳ 참는 중", wrap: "🏆 월말 결산", ledger: "💰 진짜 저축", upcoming: "🔁 예정 지출", fixed: "📌 고정비", unk: "🏷️ 분류 확인", today: "📅 오늘·최근 7일", cards: "💳 결제수단", cdchip: "🃏 카드 미션", recent: "🧾 최근 내역", habit: "🌱 좋은 습관" };
-  var DEF = ["remind", "budget", "quick", "plan", "forecast", "retro", "catbud", "cool", "wrap", "ledger", "upcoming", "fixed", "unk", "today", "cards", "cdchip", "recent", "habit"];
+  var SEC = { remind: "🔔 기록 알림", budget: "💰 예산·쓴 돈", quick: "⚡ 빠른 기록", plan: "🗓️ 계획 소비", fxr: "🔍 고정비 심사", forecast: "📉 월말 예상", retro: "🧠 주간 회고", catbud: "🚦 카테고리 예산", cool: "⏳ 참는 중", wrap: "🏆 월말 결산", ledger: "💰 진짜 저축", upcoming: "🔁 예정 지출", fixed: "📌 고정비", unk: "🏷️ 분류 확인", today: "📅 오늘·최근 7일", cards: "💳 결제수단", cdchip: "🃏 카드 미션", recent: "🧾 최근 내역", habit: "🌱 좋은 습관" };
+  var DEF = ["remind", "budget", "quick", "plan", "fxr", "forecast", "retro", "catbud", "cool", "wrap", "ledger", "upcoming", "fixed", "unk", "today", "cards", "cdchip", "recent", "habit"];
   function homePref() { var P = ls("pp-home", null) || {}; var o = (P.order || []).filter(function (k) { return SEC[k]; }); DEF.forEach(function (k, i) { if (o.indexOf(k) < 0) { var prev = DEF.slice(0, i).reverse().filter(function (x) { return o.indexOf(x) >= 0; })[0]; o.splice(prev ? o.indexOf(prev) + 1 : 0, 0, k); } }); return { order: o, hide: P.hide || {} }; }
   function homeSheet() {
     var P = homePref();
@@ -616,7 +649,7 @@
     var head = h.slice(0, SEG[0][1]), parts = {};
     SEG.forEach(function (sg, i) { parts[sg[0]] = h.slice(sg[1], i + 1 < SEG.length ? SEG[i + 1][1] : h.length); });
     var isCur = s.isCurrent; if (isCur) LAST_S = s;
-    parts.remind = isCur ? remindHTML() : ""; parts.quick = isCur ? quickHTML() : ""; parts.plan = isCur ? planHTML(s) : "";
+    parts.remind = isCur ? remindHTML() : ""; parts.quick = isCur ? quickHTML() : ""; parts.plan = isCur ? planHTML(s) : ""; parts.fxr = isCur ? fxrHTML(s) : "";
     if (planLoad().some(function (x) { return x.k < TODAY; })) setTimeout(planPostDue, 1800); parts.forecast = forecastHTML(s); parts.retro = isCur ? retroHTML() : "";
     parts.catbud = isCur ? catBudHTML() : ""; parts.cool = coolHTML(); parts.upcoming = isCur ? upcomingHTML() : "";
     var P = homePref();
@@ -643,6 +676,7 @@
     }
     if (a === "qadd") { quickAdd(false); return; }
     if (a === "paynew") { payPrompt(); return; }
+    if (a === "fxr") { fxrAnswer(id, v); return; }
     if (a === "payread") { var pt = (document.getElementById("payTxt") || {}).value || ""; if (!pt.trim()) { toast("알림 내용을 붙여 넣어 주세요"); return; } payOpen(pt); return; }
     if (a === "paycat") { if (PAY) PAY.cat = v; document.querySelectorAll('[data-px="paycat"]').forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); var pp = document.getElementById("payPause"); if (pp) pp.innerHTML = payPause() + "<p>이 돈, 다시 봐도 괜찮은 지출이었나요?</p>"; return; }
     if (a === "paysave") { paySave(); return; }
@@ -725,6 +759,8 @@
     ".px-steps{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.55;margin-bottom:8px}.px-steps ol{margin:6px 0;padding-left:20px}.px-steps li{margin:3px 0}.px-steps code{background:var(--card);border-radius:6px;padding:1px 5px;font-size:12.5px;word-break:break-all}.px-steps small{color:var(--text2)}",
     ".px-pl{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--line, #f0f1f3);background:none;color:var(--text);padding:10px 0;text-align:left;font:inherit}.px-pl .d{flex:none;width:72px;font-size:13px;font-weight:700;color:var(--accent)}.px-pl .t{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.px-pl b{font-size:14px;font-variant-numeric:tabular-nums}",
     ".px-paybtn{margin-top:8px}.px-pause{margin:14px 0 12px;padding:12px 14px;border-radius:14px;background:var(--fill, #f2f4f6);font-size:14px;line-height:1.6;color:var(--text)}.px-pause b{color:var(--text-strong, var(--text))}.px-pause small{color:var(--text3)}.px-pause p{margin:6px 0 0;font-weight:700;color:var(--accent)}#paySave:disabled{opacity:.55}",
+    ".px-fxq{display:flex;gap:12px;align-items:center}.px-fxq .i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--fill, #f2f4f6);display:grid;place-items:center;font-size:22px}.px-fxq b{font-size:16px}.px-fxq small{display:block;margin-top:2px;font-size:12.5px;color:var(--text2);line-height:1.45}.px-fxp{margin:12px 0 10px;font-size:13.5px;font-weight:600;color:var(--accent)}",
+    ".px-fxb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.px-fxb button{border:0;border-radius:12px;background:var(--fill, #f2f4f6);color:var(--text-strong, var(--text));font:inherit;font-size:14px;font-weight:700;padding:10px 4px}.px-fxb small{display:block;font-size:11px;font-weight:500;color:var(--text3);margin-top:2px}.px-fxr.done .px-h{margin:0}",
     ".px-pladd{margin-top:8px}.px-fl{font-size:13px;font-weight:700;color:var(--text2);margin:12px 0 6px}.px-fl em{font-style:normal;color:var(--accent);margin-left:6px}.px-plan .px-hint b{color:var(--text-strong, var(--text))}",
     ".px-edit{display:block;margin:4px auto 16px;border:0;background:none;color:var(--text2);font-size:13px;font-weight:700;padding:8px 12px}.px-retrobtn{display:block;width:100%;border:0;border-radius:16px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:15px;min-height:50px;margin-bottom:12px}"
   ].join("\n");
