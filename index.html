@@ -1286,6 +1286,14 @@ button.lg-it:active{background:var(--fill)}.lg-pen{font-style:normal;font-size:1
 #frov.out .frov-door{transition-duration:.6s;transition-timing-function:cubic-bezier(.6,0,.85,.4)}
 #frov.out .frov-box{transition:transform .55s cubic-bezier(.3,.7,.3,1),opacity .4s}
 #frov.out .frov-room{transition:opacity .4s}
+
+#frov.out .frov-door{transition-duration:.3s;transition-timing-function:cubic-bezier(.55,0,1,.45)}
+#frov.thud .frov-box{animation:frthud .32s ease-out}
+@keyframes frthud{0%{transform:none}20%{transform:translate(-5px,2px) rotate(-1.4deg)}40%{transform:translate(5px,-1px) rotate(1.2deg)}60%{transform:translate(-3px,1px) rotate(-.6deg)}80%{transform:translate(2px,0) rotate(.3deg)}100%{transform:none}}
+.frov-kung{position:absolute;left:52%;top:56%;z-index:5;transform:translate(-50%,-50%);font-size:64px;font-weight:900;color:#ff5b5b;letter-spacing:-2px;-webkit-text-stroke:3px #fff;paint-order:stroke;text-shadow:0 6px 14px rgba(0,0,0,.25);animation:frkung .4s cubic-bezier(.2,1.6,.4,1) forwards;pointer-events:none}
+.frov-kung::before{content:"💥";position:absolute;left:-46px;top:-14px;font-size:40px;-webkit-text-stroke:0}
+@keyframes frkung{0%{transform:translate(-50%,-50%) scale(.3) rotate(-12deg);opacity:0}60%{transform:translate(-50%,-50%) scale(1.25) rotate(4deg);opacity:1}100%{transform:translate(-50%,-50%) scale(1) rotate(-3deg);opacity:1}}
+#frov.out.bye{transition:opacity .2s}
 </style>
 </head>
 <body>
@@ -4356,14 +4364,29 @@ function frIntro() {
   T.push(setTimeout(function () { ov.classList.add("dive"); }, 1550));
   T.push(setTimeout(finish, 2150));
 }
-// 🚪 위시에서 다른 메뉴로 갈 때: 냉장고 밖으로 물러나고 → 문이 쾅 닫히고 → 문틈으로 냉기 푸슉 → 그다음 메뉴로 넘어가요
-var FR_CLOSING = false;
+// 🚪 위시에서 다른 메뉴로 갈 때: 냉장고 문이 닫히고 → 그다음 메뉴로 넘어가요
+var FR_CLOSING = false, FR_AC = null;
+function frThud() {   // 냉장고 문 닫히는 "쿵" 소리 (낮은 쿵 + 짧은 덜컥)
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    var ac = FR_AC || (FR_AC = new AC()); if (ac.state === "suspended") ac.resume();
+    var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.18);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.3);
+    var n = Math.floor(ac.sampleRate * 0.06), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g2 = ac.createGain();
+    src.buffer = buf; f.type = "lowpass"; f.frequency.value = 900; g2.gain.value = 0.35;
+    src.connect(f); f.connect(g2); g2.connect(ac.destination); src.start(t);
+  } catch (e) {}
+}
 function frOutro(next) {
   if (FR_CLOSING) return true;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || !document.querySelector(".fr")) return false;
   FR_CLOSING = true; clearInterval(FR_AMB);
   var old = document.getElementById("frov"); if (old) old.remove();
-  var ov = document.createElement("div"); ov.id = "frov"; ov.className = "open dive out"; ov.setAttribute("aria-hidden", "true");
+  var ov = document.createElement("div"); ov.id = "frov"; ov.className = "open out"; ov.setAttribute("aria-hidden", "true");
   ov.innerHTML = '<div class="frov-room"></div><div class="frov-box"><div class="frov-glow"></div>' +
     '<div class="frov-door l"><div class="frov-lcd">-3°C<small>❄️ 위시 냉장고</small></div><i class="frov-h"></i><span class="frov-mag m1">🍎</span><span class="frov-mag m2">⭐</span><span class="frov-memo">또 와요!<br>참은 돈은 그대로 ❄️</span></div>' +
     '<div class="frov-door r"><i class="frov-h"></i><span class="frov-mag m3">🐷</span><span class="frov-mag m4">🧲</span></div>' +
@@ -4376,19 +4399,14 @@ function frOutro(next) {
     FR_CLOSING = false; ov.classList.add("bye"); setTimeout(function () { ov.remove(); }, 450);
   };
   ov.addEventListener("click", finish);
-  void ov.offsetWidth;                                                   // 안쪽(확대된 상태)에서 시작
-  T.push(setTimeout(function () { ov.classList.remove("dive"); }, 30));  // 냉장고 밖으로 물러나요
-  T.push(setTimeout(function () { ov.classList.remove("open"); }, 620)); // 문이 닫혀요
-  T.push(setTimeout(function () {
-    ov.classList.add("shake"); try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
-    var box = ov.querySelector(".frov-box").getBoundingClientRect(), cx = box.left + box.width / 2;
-    for (var i = 0; i < 14; i++) (function (i) { T.push(setTimeout(function () {
-      var y = box.top + box.height * (0.1 + Math.random() * 0.8), side = i % 2 ? 1 : -1;
-      frPuff(ov, cx - 12, y, side * (60 + Math.random() * 120), (Math.random() - 0.5) * 60 - 20, i % 4 === 0, 1 + Math.random() * 0.6);   // 문틈으로 새어 나오는 냉기
-    }, i * 25)); })(i);
-    for (var j = 0; j < 6; j++) frPuff(ov, box.left + box.width * (0.15 + Math.random() * 0.7), box.bottom - 10, (Math.random() - 0.5) * 140, 20 + Math.random() * 30, false, 1.2);   // 바닥으로 깔리는 냉기
-  }, 1250));
-  T.push(setTimeout(finish, 1900));
+  void ov.offsetWidth;                                                   // 문이 열린 냉장고에서 시작
+  T.push(setTimeout(function () { ov.classList.remove("open"); }, 30));   // 문이 휙 닫히고
+  T.push(setTimeout(function () {                                         // 쿵! (소리 · 글자 · 흔들림 · 진동)
+    ov.classList.add("thud"); frThud();
+    try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+    var k = document.createElement("b"); k.className = "frov-kung"; k.textContent = "쿵!"; ov.querySelector(".frov-box").appendChild(k);
+  }, 330));
+  T.push(setTimeout(finish, 720));
   return true;
 }
 // ❄️ 열린 뒤에도 선반·문틈 여기저기서 냉기가 피어올라요 (처음 몇 초는 와르르, 그다음엔 가끔)
