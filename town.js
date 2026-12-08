@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v253"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v254"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -158,6 +158,11 @@
   var ME_COLOR = "#18a058";
   // 내 말: 짠테크 소품 중에서 골라요
   var TOKENS = [["🐷", "돼지저금통"], ["🪙", "동전"], ["🧦", "비상금 양말"], ["🍱", "도시락"], ["🚲", "자전거"], ["🦔", "짠돌이 고슴도치"], ["🐢", "느림보 거북이"], ["🧮", "주판"]];
+  // 🌊 부산 보드에선 부산 바닷가 말로 바뀌어요 (같은 자리끼리 짝: 보드를 바꾸면 말도 같이 바뀌어요)
+  var TOKENS_BS = [["🐟", "고등어"], ["🦀", "꽃게"], ["🐙", "문어"], ["🍢", "어묵"], ["🚢", "여객선"], ["🦭", "물개"], ["⚓", "닻"], ["⚾", "야구공"]];
+  function tokBase() { return isBusan() ? TOKENS_BS : TOKENS; }
+  function tokAll() { return TOKENS.concat(TOKENS_BS, XTOK); }
+  function tokSwap(to) { var from = to === "busan" ? TOKENS : TOKENS_BS, dest = to === "busan" ? TOKENS_BS : TOKENS, k = from.map(function (x) { return x[0]; }).indexOf(G.tok || "🐷"); if (k >= 0) G.tok = dest[k][0]; }
 
   // 🐷 해금 말: 하면서 모으는 특별한 말 (조건 · 설명)
   var XTOK = [
@@ -385,7 +390,7 @@
   var DEVIL_FACES = ["👹", "😈", "👺", "👿", "👻", "🤡", "👽", "🧛", "🧟", "🦹", "🐍", "🦂", "🦇", "💀", "🦖", "🐊"];
   function fresh(prev, devils, mode) {
     var wins = prev ? prev.wins || 0 : 0, tier = tierOf(prev), nd = devils || (prev && prev.nd) || 2, md = mode || (prev && prev.mode) || "normal", sc = START_CASH;   // ⚖️ 모두 25만 원 동일 출발 (지난 판 승자만 +3만)
-    var tok = (prev && prev.tok) || "🐷";
+    var tok = (prev && prev.tok) || (prev && prev.board === "busan" ? "🐟" : "🐷");
     var pl = [{ id: "me", n: "나", e: tok, c: ME_COLOR, cash: sc, pos: 0, jail: 0, out: false }];
     var lvT = LV_TITLES[Math.floor(Math.random() * LV_TITLES.length)];
     var face = DEVIL_FACES.slice().sort(function () { return Math.random() - 0.5; });
@@ -1807,7 +1812,7 @@
   // 📰 티끌 일보 호외: 판이 끝나면 이번 판 사건으로 신문 1면을 만들어요
   function paperData() {
     var g = G.gs || {}, hl = G.hl || [], win = G.over === "win", tok = G.tok || "🐷";
-    var tname = (TOKENS.concat(XTOK).filter(function (x) { return x[0] === tok; })[0] || TOKENS[0])[1];
+    var tname = (tokAll().filter(function (x) { return x[0] === tok; })[0] || TOKENS[0])[1];
     function find(re) { for (var k = hl.length - 1; k >= 0; k--) if (re.test(hl[k][1])) return hl[k][1]; return null; }
     function who(m) { var P = G.pl.slice(1).filter(function (p) { return m.indexOf(p.n) >= 0; })[0]; return P ? P.e + " " + P.n : "악마"; }
     var H = [], L = allyLeader(), dead = G.pl.slice(1).filter(function (p) { return p.out; });
@@ -3753,9 +3758,9 @@
     LOW = "";
     var left = rollsLeft(), h = nwHUD() + playersHTML();
     if (G.setup) {
-      var cur = G.tok || "🐷", tname = (TOKENS.concat(XTOK).filter(function (x) { return x[0] === cur; })[0] || TOKENS[0])[1];
+      var cur = G.tok || tokBase()[0][0], tname = (tokAll().filter(function (x) { return x[0] === cur; })[0] || TOKENS[0])[1];
       return '<div class="tw-setup"><b>1. 내 말 고르기</b><small>' + cur + " " + tname + '</small><div class="tok-grid">' +
-        TOKENS.concat(XTOK).map(function (x) { var lk = tokLocked(x); if (lk) return '<button class="tokb lock" data-town="toklock' + XTOK.indexOf(x) + '" aria-label="잠김: ' + x[1] + '"><span>' + x[0] + "</span><i>🔒</i></button>"; return '<button class="tokb' + (x[0] === cur ? " on" : "") + '" data-town="tok' + x[0] + '" aria-label="' + x[1] + '" aria-pressed="' + (x[0] === cur) + '">' + x[0] + "</button>"; }).join("") +
+        tokBase().concat(XTOK).map(function (x) { var lk = tokLocked(x); if (lk) return '<button class="tokb lock" data-town="toklock' + XTOK.indexOf(x) + '" aria-label="잠김: ' + x[1] + '"><span>' + x[0] + "</span><i>🔒</i></button>"; return '<button class="tokb' + (x[0] === cur ? " on" : "") + '" data-town="tok' + x[0] + '" aria-label="' + x[1] + '" aria-pressed="' + (x[0] === cur) + '">' + x[0] + "</button>"; }).join("") +
         '</div><b style="margin-top:6px">2. 판 길이</b><div class="seg2"><button class="' + (G.mode !== "quick" ? "on" : "") + '" data-town="mnormal">🗓️ 보통<small>느긋하게 · 하루 이틀</small></button><button class="' + (G.mode === "quick" ? "on" : "") + '" data-town="mquick">⚡ 빠른 판<small>한나절 · 임대료 1.5배</small></button></div>' +
         '<div class="seg2 bdsel"><button class="' + (CUR_BOARD === "seoul" ? "on" : "") + '" data-town="bseoul">🏙️ 서울 보드</button><button class="' + (CUR_BOARD === "busan" ? "on" : "") + '" data-town="bbusan">🌊 부산 보드</button></div>' +
         '<b style="margin-top:6px">3. 몇 명이서 할까요?</b>' +
@@ -4675,6 +4680,9 @@
     var root = document.getElementById("town");
     if (!root) { root = document.createElement("div"); root.id = "town"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "티끌 타운"); document.body.appendChild(root); }
     root.innerHTML = '<div id="twbody"></div><div id="twdice" aria-hidden="true"><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div><div class="dwrap">' + cubeHTML() + '<i class="dshadow"></i></div></div><div id="twstep" aria-hidden="true"></div><div id="twres" role="dialog" aria-label="판 결과"></div><div id="twnews" role="alertdialog" aria-label="긴급 속보"></div><div id="twfs" role="dialog"></div><div id="twturn" aria-hidden="true"></div><div id="twnoti" aria-live="polite"></div><div id="twsay" aria-live="polite"></div>';
+    // 💬 말풍선은 몸통(body)에 따로 둬요: 티끌 타운 안에 있으면 구매·경매·거래 시트(#sheet)에 가려져요
+    var oldSy = document.querySelectorAll("body > #twsay"); for (var q0 = 0; q0 < oldSy.length; q0++) oldSy[q0].remove();
+    var sy0 = document.getElementById("twsay"); if (sy0) document.body.appendChild(sy0);
     document.body.classList.add("town-open");
     draw();
     try { themeApply(); wxApply(); resumeSummary(); } catch (e) {}
@@ -4690,6 +4698,7 @@
   function closeTown() {
     open = false; building = false; trading = false; NOTI = []; AUTO = false; document.body.classList.remove("town-open");
     var root = document.getElementById("town"); if (root) root.innerHTML = "";
+    var sy1 = document.getElementById("twsay"); if (sy1) sy1.innerHTML = "";
     if (typeof renderApp === "function") renderApp();
   }
   function showHelp() {
@@ -4897,7 +4906,7 @@
     if (a === "build") { building = true; trading = false; draw(); return; }
     if (a === "buildoff") { building = false; draw(); return; }
     if (/^b\d+$/.test(a)) { doBuild(+a.slice(1)); return; }
-    if ((a === "bseoul" || a === "bbusan") && G.setup) { G.board = a === "bbusan" ? "busan" : "seoul"; applyBoard(G.board); save(); draw(); toast(G.board === "busan" ? "🌊 부산 보드 · 해운대·광안리·서면에서 한 판!" : "🏙️ 서울 보드로 돌아왔어요"); return; }
+    if ((a === "bseoul" || a === "bbusan") && G.setup) { G.board = a === "bbusan" ? "busan" : "seoul"; tokSwap(G.board); applyBoard(G.board); save(); draw(); toast(G.board === "busan" ? "🌊 부산 보드 · 해운대·광안리·서면에서 한 판!" : "🏙️ 서울 보드로 돌아왔어요"); return; }
     if (/^winsav\d+$/.test(a)) { winSave(+a.slice(6)); return; }
     if (a === "mnormal" || a === "mquick") { G.mode = a === "mquick" ? "quick" : "normal"; save(); draw(); return; }
     if (a === "snd") { SND = !SND; LS.set("pp-town-sound", SND ? "1" : "0"); draw(); if (SND) sfx("coin"); return; }
@@ -5566,7 +5575,8 @@
     ".sy-n{display:inline-block;font-style:normal;font-size:12px;font-weight:800;color:#fff;background:var(--pc);border-radius:999px;padding:2px 10px;margin-bottom:4px}",
     ".sy.talk .sy-bb b{display:block;font-size:clamp(19px,5.6vw,24px);font-weight:900;color:#141a2a;letter-spacing:-.6px;line-height:1.3;text-shadow:none;word-break:keep-all}",
     "@keyframes talkin{0%{opacity:0;transform:scale(.6) translateY(20px)}10%{opacity:1;transform:scale(1.06)}16%{transform:scale(1)}85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}",
-    "#twsay{position:fixed;inset:0;display:grid;place-items:end center;padding-bottom:calc(16vh + env(safe-area-inset-bottom));z-index:65;pointer-events:none}",
+    ".sheet-open #twsay{place-items:start center;padding:calc(64px + env(safe-area-inset-top)) 0 0}",
+    "#twsay{position:fixed;inset:0;display:grid;place-items:end center;padding-bottom:calc(16vh + env(safe-area-inset-bottom));z-index:88;pointer-events:none}",
     ".sy{text-align:center;animation:syin 2s ease forwards;padding:0 24px}",
     ".sy span{display:block;font-size:44px;filter:grayscale(.3)}",
     ".sy b{display:block;font-size:clamp(30px,10vw,48px);font-weight:900;color:rgba(170,175,188,.95);letter-spacing:-1.5px;line-height:1.15;text-shadow:0 3px 18px rgba(0,0,0,.45);word-break:keep-all}",
