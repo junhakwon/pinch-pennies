@@ -1330,6 +1330,25 @@ html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}#sheet{overscroll-beh
 @keyframes frwisp{0%{opacity:0;transform:translate(0,0) rotate(20deg) scale(.5)}20%{opacity:.95}55%{transform:translate(var(--sx),40px) rotate(60deg) scale(1)}100%{opacity:0;transform:translate(calc(var(--sx) * 2),95px) rotate(110deg) scale(1.3)}}
 .fr-wind b{width:3px;box-shadow:0 0 4px rgba(255,255,255,.9)}
 @media (prefers-reduced-motion: reduce){.fr-wind{display:none}.fr-vent{animation:none}}
+
+/* 🛎️ 구매 영수증 둥실 */
+#paidov{position:fixed;inset:0;z-index:9200;display:grid;place-items:center;padding:20px 16px calc(20px + env(safe-area-inset-bottom));background:rgba(12,16,24,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:pdin .3s ease both;overflow:hidden;touch-action:none}
+@keyframes pdin{from{opacity:0}}
+.pd-fly{width:min(330px,100%);animation:pdfloat 3.2s ease-in-out .9s infinite}.pd-fly.hold{animation-play-state:paused}
+@keyframes pdfloat{0%,100%{translate:0 0;rotate:-1.5deg}50%{translate:0 -12px;rotate:1.5deg}}
+.pd-rc{position:relative;cursor:grab;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 26px 30px rgba(0,0,0,.45));animation:pdprint .85s cubic-bezier(.2,1.3,.4,1) both}
+.pd-fly.hold .pd-rc{cursor:grabbing}
+@keyframes pdprint{0%{transform:translateY(70vh) rotate(8deg) scale(.7);opacity:0}60%{opacity:1}100%{transform:none}}
+.pd-rc .rc{max-height:calc(100vh - 110px);overflow:auto;padding-bottom:14px}
+.pd-rc .rc-stamp{animation:pdstamp .45s cubic-bezier(.2,1.6,.4,1) .75s both}@keyframes pdstamp{from{transform:scale(2.4) rotate(-30deg);opacity:0}}
+.pd-cpu{margin-top:6px}.pd-cpu b{color:var(--rcpt-ink)}
+.pd-say{margin:14px 0 12px;padding:12px 12px;border-radius:12px;background:rgba(49,130,246,.08);border:1px dashed var(--rcpt-line);text-align:center;font:13.5px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+.pd-say b{display:block;font-weight:800;color:var(--rcpt-ink)}.pd-say span{display:block;color:var(--rcpt-dim);margin-top:2px}
+.pd-ok{width:100%;height:52px;border-radius:14px;font-size:16px}
+.pd-hint{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-size:12.5px;font-weight:600;opacity:.8;transition:opacity .3s;pointer-events:none}
+#paidov.bye{animation:pdout .42s ease forwards}#paidov.bye .pd-rc{transition:transform .42s ease-in!important;transform:translateY(-80vh) rotate(-14deg) scale(.8)!important}
+@keyframes pdout{to{opacity:0}}
+@media (prefers-reduced-motion: reduce){.pd-fly,.pd-rc,.pd-rc .rc-stamp{animation:none}}
 </style>
 </head>
 <body>
@@ -4570,6 +4589,83 @@ function wishBurst(emojis) {
   setTimeout(function () { box.remove(); }, 1600);
 }
 
+// 🛎️ 샀을 때: 카칭! 소리와 함께 영수증이 공중에 둥실 · 잡고 흔들 수 있어요 · 맨 아래엔 구매 후회를 덜어 주는 한마디
+var PAID_AC = null;
+function caChing() {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    var ac = PAID_AC || (PAID_AC = new AC()); if (ac.state === "suspended") ac.resume();
+    var t = ac.currentTime, out = ac.createGain(); out.gain.value = 0.55; out.connect(ac.destination);
+    var noise = function (at, dur, freq, vol) {   // 서랍 '착' · 동전 '찰랑'
+      var n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+      var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 1.2; g.gain.value = vol;
+      src.connect(f); f.connect(g); g.connect(out); src.start(t + at);
+    };
+    var bell = function (at, f0, vol, dec) {   // '칭~' 벨
+      [1, 2.76, 5.4].forEach(function (m, k) {
+        var o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f0 * m;
+        g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(vol / (k + 1), t + at + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + at + dec / (k + 1));
+        o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + dec + 0.05);
+      });
+    };
+    noise(0, 0.07, 1800, 0.9); noise(0.05, 0.05, 900, 0.6);   // 카-
+    bell(0.11, 2093, 0.5, 1.3); bell(0.2, 2637, 0.45, 1.5);     // 칭~!
+    for (var c = 0; c < 6; c++) noise(0.25 + c * 0.045 + Math.random() * 0.02, 0.025, 5000 + Math.random() * 2500, 0.25);   // 찰랑찰랑
+  } catch (e) {}
+}
+var PAID_SAY = [
+  ["충분히 기다리고 따져 본 소비는 낭비가 아니라 선택이에요.", "이제 남은 일은 본전 뽑을 만큼 잘 쓰는 것뿐이에요."],
+  ["이미 낸 돈은 되돌릴 수 없는 ‘매몰비용’이에요.", "후회하는 대신, 자주 써서 1회 비용을 낮춰 봐요."],
+  ["좋은 소비의 기준은 가격이 아니라 쓰는 횟수예요.", "쓸수록 이 물건은 점점 더 싸져요."],
+  ["예산 안에서 계획하고 산 물건은 죄책감의 대상이 아니에요.", "돈은 삶을 더 낫게 하라고 버는 거예요."],
+  ["비교는 이미 끝났어요.", "산 뒤에 가격을 다시 검색하지 않는 것도 현명한 습관이에요."],
+  ["이유를 세 번 확인하고 원칙대로 샀어요.", "원칙을 지킨 소비라면 마음 편히 누려도 돼요."],
+  ["돈의 가치는 아끼는 데만 있지 않아요.", "오래 원했던 것을 제값에 누리는 것도 가치예요."]
+];
+var PAID_SAY_EARLY = [
+  ["이미 산 물건은 잘 쓰는 게 최선이에요.", "다음 큰 소비는 냉장고에서 조금 더 숙성시켜 봐요."],
+  ["후회는 다음 소비를 더 현명하게 만드는 수업료예요.", "자책보다는 오늘 산 물건을 알차게 써요."]
+];
+function wishPaid(w, ripe, done) {
+  var old = document.getElementById("paidov"); if (old) old.remove();
+  var P = w.price || 0, s = wishState(w), pool = ripe ? PAID_SAY : PAID_SAY_EARLY, say = pool[Math.floor(Math.random() * pool.length)];
+  var perDay = Math.max(1, Math.round(P / 365 / 10) * 10), now = new Date(), hm = ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2);
+  var ov = document.createElement("div"); ov.id = "paidov";
+  ov.innerHTML = '<div class="pd-fly"><div class="pd-rc"><div class="rc">' +
+    '<div class="rc-stamp paid">PAID<small>결제 완료</small></div>' +
+    '<div class="rc-head">' + wishAv(w, 64, true) + '<div class="rc-shop">PINCH PENNIES</div><div class="rc-sub">구매 영수증 · RECEIPT</div><div class="rc-meta">' + fmtShortK(TODAY) + " " + hm + "</div></div>" +
+    '<div class="rc-hr"></div><div class="rc-item"><span class="rc-name">' + esc(w.name) + "</span><span>" + num(P) + "</span></div>" +
+    '<div class="rc-note">고민한 날 ' + s.waited + "일" + (s.pings ? " · 다시 원한 횟수 " + s.pings + "번" : "") + "</div>" +
+    '<div class="rc-hr dbl"></div><div class="rc-total"><span>결제 금액</span><b>' + won(P) + "</b></div>" +
+    '<div class="rc-note pd-cpu">📆 1년 동안 쓰면 하루 약 <b>' + num(perDay) + "원</b>이에요</div>" +
+    '<div class="rc-bc" aria-hidden="true"></div>' +
+    '<div class="pd-say"><b>' + say[0] + "</b><span>" + say[1] + "</span></div>" +
+    '<button class="primary pd-ok" type="button">확인</button>' +
+    '</div></div></div><div class="pd-hint">영수증을 잡아서 흔들어 봐요 ✋</div>';
+  document.body.appendChild(ov);
+  caChing(); try { navigator.vibrate && navigator.vibrate([15, 40, 25]); } catch (e) {}
+  var fly = ov.querySelector(".pd-fly"), rc = ov.querySelector(".pd-rc"), drag = null, x = 0, y = 0;
+  var setPos = function (nx, ny, rot) { x = nx; y = ny; rc.style.transform = "translate(" + nx + "px," + ny + "px) rotate(" + rot + "deg)"; };
+  rc.addEventListener("pointerdown", function (e) {
+    if (e.target.closest(".pd-ok")) return;
+    drag = { sx: e.clientX - x, sy: e.clientY - y, lx: e.clientX }; fly.classList.add("hold"); rc.style.transition = "none";
+    try { rc.setPointerCapture(e.pointerId); } catch (e2) {}
+    ov.querySelector(".pd-hint").style.opacity = "0";
+  });
+  rc.addEventListener("pointermove", function (e) {
+    if (!drag) return; e.preventDefault();
+    var vx = e.clientX - drag.lx; drag.lx = e.clientX;
+    setPos(e.clientX - drag.sx, e.clientY - drag.sy, Math.max(-18, Math.min(18, vx * 1.6)));
+  });
+  var up = function () { if (!drag) return; drag = null; rc.style.transition = "transform .7s cubic-bezier(.2,1.5,.4,1)"; setPos(0, 0, 0); setTimeout(function () { fly.classList.remove("hold"); }, 500); };
+  rc.addEventListener("pointerup", up); rc.addEventListener("pointercancel", up);
+  ov.querySelector(".pd-ok").onclick = function () {
+    ov.classList.add("bye"); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {}
+    setTimeout(function () { ov.remove(); if (done) done(); }, 420);
+  };
+}
 function openWish(id) {
   var w = WISH.filter(function (x) { return x.id === id; })[0];
   if (!w) return;
@@ -4636,8 +4732,11 @@ function openWish(id) {
     if (a === "buy" || a === "early" || a === "gaveup") {
       var prev = { status: w.status, doneAt: w.doneAt };
       w.status = a === "gaveup" ? "gaveup" : "bought"; w.doneAt = TODAY; saveWish(); closeSheet(); renderApp();
-      if (a === "gaveup") { wishBurst(["🧊", "💸", "✨", "🐷"]); var wg = w; setTimeout(function () { fridgeSave(wg); }, 900); return; } else if (a === "buy") wishBurst(["🎉", "🛍️", "✨", "🔔"]);
+      if (a === "gaveup") { wishBurst(["🧊", "💸", "✨", "🐷"]); var wg = w; setTimeout(function () { fridgeSave(wg); }, 900); return; }
+      var wb = w; wishPaid(wb, a === "buy", function () {
+      if (a === "buy") wishBurst(["🎉", "🛍️", "✨", "🔔"]);
       toastAction(a === "gaveup" ? "놓아줬어요 · " + won(w.price || 0) + " 아꼈어요 🍃" : a === "buy" ? "잘 숙성시켜서 샀어요 🎉" : "산 것으로 기록했어요", "되돌리기", function () { w.status = prev.status; w.doneAt = prev.doneAt; saveWish(); renderApp(); });
+      });
       return;
     }
     if (a === "rewait") { w.status = "wait"; delete w.doneAt; saveWish(); closeSheet(); renderApp(); toast("다시 냉장고에 넣었어요 🧊"); }
