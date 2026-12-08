@@ -1055,7 +1055,11 @@
     payday0: ["저축 봉투가 좀 얇긴 한데… 0원보단 훨씬 나아요. 다음 달엔 1만 원만 더 🐶"],
     memBad: ["지난 일요일에 {cat} 아까웠다고 했잖아요 🐶 기억력 좋은 강아지예요", "{cat}… 지난주 심사에서 😣 받았던 그거 맞죠? 왈!"],
     memDow: ["{d}요일마다 지갑이 열리는 거 알아요? 오늘이 그 {d}요일이에요 🐶 조심!", "데이터가 말해요: {d}요일이 제일 위험해요. 오늘은 제가 옆에 붙어 있을게요 🐾"],
-    memDown: ["요즘 {cat}이 확 줄었어요(주 {a}번 → {b}번). 진짜 칭찬이에요 🐾", "{cat} 줄인 거 다 봤어요. 꼬리 흔드는 중 🐶💕"],
+    memDown: ["요즘 {cat}{ga} 확 줄었어요(주 {a}번 → {b}번). 진짜 칭찬이에요 🐾", "{cat} 줄인 거 다 봤어요. 꼬리 흔드는 중 🐶💕"],
+    // 💕 사람·마음에 쓰는 돈은 줄었다고 마냥 칭찬하지 않아요
+    memDownLove: ["{cat} 금액이 줄어든 건 좋은데, 사랑은 중요하죠! 멍멍! 🐶💕", "{cat}{ga} 줄었네요. 돈은 아끼되 마음은 아끼지 마요! 멍멍! 💕", "{cat} 비용 다이어트 성공! 근데 사랑까지 다이어트하면 안 돼요, 멍! 🐾"],
+    memDownCare: ["{cat}{ga} 줄었어요. 근데 몸은 하나뿐이에요! 필요할 땐 꼭 써요, 멍! 🐶", "{cat} 아낀 건 좋은데, 아플 때 참는 건 절약이 아니에요. 멍멍! 🐾"],
+    memBadLove: ["{cat}{ga} 아까웠다고요? 🐶 사랑은 그대로, 가격만 살짝 다듬어 봐요. 멍!", "지난주에 {cat} 아깝다고 했죠? 비싼 곳 말고 좋은 사람한테 집중해요 💕 멍멍!"],
     nag: ["왈! 나 아직 할 말 남았는데? 🐶", "어딜! (바짓가랑이 물기) 끝까지 들어요 🐶", "흥, 무시하기예요? 😤 …알았어요 갈게요"]
   };
   var ESC = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -1081,12 +1085,14 @@
   function todayList() { try { return (typeof ENTRIES !== "undefined" ? ENTRIES : []).filter(function (e) { return e.key === TODAY && !e.fixed && !e.isFixed && e.cat !== "고정"; }); } catch (e) { return []; } }
   function overBudget() { var s = window.PP_LAST_S; return s && s.budget && s.avail > 0 && s.variable > s.avail ? s : null; }
   function onceDay(k) { var d = typeof TODAY !== "undefined" ? TODAY : ""; if (gL("pp-kkj-" + k) === d) return false; sL("pp-kkj-" + k, d); return true; }
+  var LOVE_CAT = /데이트|연애|애인|커플|선물|사람|경조사|가족|부모|효도|친구|모임|축의|조의|기념일/, CARE_CAT = /건강|병원|의료|약국|약|치과|운동|헬스|필라테스|요가/;
+  function ga(w) { var c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? "이" : "가"; }
   function mem() { try { return window.ppMemory ? ppMemory() : null; } catch (e) { return null; } }
   function spend(d) {
     var amt = Number(d.amt) || 0, cat = d.cat || "기타", h = new Date().getHours(), T0 = todayList(), n = T0.length, nc = T0.filter(function (e) { return e.cat === cat; }).length, s = overBudget(), dd = { amt: w(amt), cat: cat, n: n, h: h };
     if (s && onceDay("over")) return say(fill(pick(L.over), { d: Math.max(1, s.remainDays || 1) }), { kind: true });
     if (amt >= 100000) return say(fill(pick(L.big), dd), { kind: true });
-    var M = mem(); if (M && M.badCats.indexOf(cat) >= 0 && onceDay("mb-" + cat)) return say(fill(pick(L.memBad), dd), { pinch: true });
+    var M = mem(); if (M && M.badCats.indexOf(cat) >= 0 && onceDay("mb-" + cat)) return LOVE_CAT.test(cat) ? say(fill(pick(L.memBadLove), Object.assign({ ga: ga(cat) }, dd)), { kind: true }) : say(fill(pick(L.memBad), dd), { pinch: true });
     if (h < 5) return say(fill(pick(L.night), dd), { pinch: true });
     if (nc >= 3) return say(fill(pick(L.repeatCat), { cat: cat, n: nc }), { pinch: true });
     if (n >= 5) return say(fill(pick(L.many), dd), { pinch: n % 2 === 1 });
@@ -1119,7 +1125,7 @@
       var M = mem();
       if (s) say(fill(pick(L.over), { d: Math.max(1, s.remainDays || 1) }), { kind: true });
       else if (M && M.dowHot && Math.random() < 0.7) say(fill(pick(L.memDow), { d: M.dowHot }), { pinch: true });
-      else if (M && M.down && Math.random() < 0.6) say(fill(pick(L.memDown), { cat: M.down[0], a: M.down[2], b: M.down[3] }), { kind: true });
+      else if (M && M.down && Math.random() < 0.6) say(fill(pick(LOVE_CAT.test(M.down[0]) ? L.memDownLove : CARE_CAT.test(M.down[0]) ? L.memDownCare : L.memDown), { cat: M.down[0], ga: ga(M.down[0]), a: M.down[2], b: M.down[3] }), { kind: true });
       else if (E.length && E.some(function (e) { return e.key < TODAY; }) && yN === 0) say(pick(L.hiZero));
       else say(pick(L.hi));
     } catch (e) {}
