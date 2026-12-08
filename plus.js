@@ -1203,21 +1203,9 @@
   if (window.ResizeObserver) new ResizeObserver(function () { if (!anim) measure(); }).observe(sh);
 })();
 
-// 💧 Liquid Glass 상호작용: 아래로 스크롤하면 탭바가 살짝 작아지고, 누른 자리에 빛이 맺혀요
+// 💧 Liquid Glass 상호작용: 누른 자리에 빛이 맺혀요
 (function () {
   var calm = false; try { calm = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
-  var lastY = window.scrollY, acc = 0, ticking = false;
-  if (!calm) window.addEventListener("scroll", function () {
-    if (ticking) return; ticking = true;
-    requestAnimationFrame(function () {
-      ticking = false; var y = window.scrollY, d = y - lastY; lastY = y;
-      acc = (d > 0) === (acc > 0) ? acc + d : d;
-      var B = document.body, max = document.documentElement.scrollHeight - innerHeight;
-      if (y < 80 || y > max - 40) B.classList.remove("navmin");
-      else if (acc > 24) B.classList.add("navmin");
-      else if (acc < -16) B.classList.remove("navmin");
-    });
-  }, { passive: true });
   document.addEventListener("pointerdown", function (ev) {
     var b = ev.target.closest && ev.target.closest(".primary,.px-primary"); if (!b || b.disabled) return;
     var r = b.getBoundingClientRect(); b.style.setProperty("--lx", (ev.clientX - r.left) + "px"); b.style.setProperty("--ly", (ev.clientY - r.top) + "px"); b.classList.add("lit");

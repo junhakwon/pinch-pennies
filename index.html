@@ -1342,9 +1342,8 @@ html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}#sheet{overscroll-beh
 @media (prefers-reduced-motion: reduce){.pd-fly,.pd-rc,.pd-rc .rc-stamp{animation:none}}
 
 /* 🫧 매끄러운 움직임 */
-.pg.tabin>:not(.top){animation:pgin .24s cubic-bezier(.25,.8,.3,1) both}
-.pg.tabin.r>:not(.top){--pgx:10px}.pg.tabin.l>:not(.top){--pgx:-10px}
-@keyframes pgin{from{opacity:0;transform:translate3d(var(--pgx,0),4px,0)}to{opacity:1;transform:none}}
+.pg.tabin>:not(.top){animation:pgin .18s ease-out both}
+@keyframes pgin{from{opacity:.35}to{opacity:1}}
 nav#tabs button{position:relative;z-index:1}
 .tabpill{position:absolute;left:0;top:5px;width:58px;height:32px;margin-left:-29px;border-radius:16px;background:var(--fill);z-index:0;pointer-events:none}
 .tabpill.mv{transition:transform .5s cubic-bezier(.34,1.45,.5,1)}
@@ -1382,7 +1381,7 @@ nav#tabs button.on.pop svg{animation:tabpop .28s cubic-bezier(.2,.8,.2,1)}
 /* 1 · 배경: 납작한 회색 대신 아주 옅은 주변광 */
 html{background:var(--bg)}
 body{background:transparent}
-body::before{content:"";position:fixed;inset:-20vh -10vw;z-index:-1;pointer-events:none;
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(55% 38% at 8% 2%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 72%),
     radial-gradient(45% 32% at 100% 22%,rgba(255,170,90,.07),transparent 72%),
     radial-gradient(70% 45% at 50% 108%,rgba(40,190,170,.06),transparent 72%)}
@@ -1416,7 +1415,6 @@ nav#tabs button:active{transform:none}
 @media (prefers-color-scheme: dark){.tabpill{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 .5px color-mix(in srgb,var(--accent) 40%,transparent)}}
 .tabpill.mv{transition:transform .38s cubic-bezier(.25,1.05,.4,1),scale .3s var(--ease-out)}
 nav#tabs:has(button:active) .tabpill{scale:1.06 1.1}
-body.navmin nav#tabs{scale:.93;translate:0 6px}
 @media (min-width:560px){nav#tabs{border:0;border-radius:32px}}
 
 /* 5 · 아래쪽 스크롤 가장자리: 탭바 뒤로 콘텐츠가 스르르 사라져요 */
@@ -1425,14 +1423,12 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(96px +
 
 /* 6 · 위쪽 헤더: 막대 대신 스크롤 가장자리 효과 + 큰 제목이 줄어들어요 */
 .top{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
-.top::before{content:"";position:absolute;inset:0 0 -22px;z-index:-1;pointer-events:none;opacity:0;transition:opacity .3s var(--ease-out);
-  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 88%,transparent) 30%,color-mix(in srgb,var(--bg) 0%,transparent));
-  -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
-  -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.top::before{content:"";position:absolute;inset:0 0 -18px;z-index:-1;pointer-events:none;opacity:0;transition:opacity .2s linear;
+  background:linear-gradient(to bottom,var(--bg) 40%,color-mix(in srgb,var(--bg) 0%,transparent));
+}
 body.scrolled .top::before{opacity:1}
-.top h1{font-size:28px;font-weight:800;letter-spacing:-.9px;transform-origin:0 50%;transition:transform .3s var(--ease-out)}
+.top h1{font-size:26px;font-weight:800;letter-spacing:-.8px}
 body.tabsw .top h1,body.tabsw .top::before{transition:none!important}
-body.scrolled .top h1{transform:scale(.78)}
 .top .iconbtn{width:40px;height:40px;border-radius:50%;color:var(--text-strong);margin-left:6px}
 .top .iconbtn+.iconbtn{margin-left:6px}
 .top .iconbtn svg{width:20px;height:20px}
@@ -5154,10 +5150,10 @@ function countUp() {
     var tn = el.firstChild; if (!tn || tn.nodeType !== 3) return;
     var m = tn.nodeValue.match(/^(-?)([\d,]+)$/); if (!m) return;
     var to = Number(m[2].replace(/,/g, "")); if (!to) return;
-    var t0 = performance.now(), D = Math.min(800, 380 + String(to).length * 50);
+    var t0 = performance.now(), D = 520, from = to < 10 ? 0 : Math.pow(10, String(to).length - 1);
     (function step(t) {
       var p = Math.min(1, Math.max(0, (t - t0) / D)), e = 1 - Math.pow(1 - p, 3);
-      tn.nodeValue = m[1] + Math.round(to * e).toLocaleString("ko-KR");
+      tn.nodeValue = m[1] + Math.round(from + (to - from) * e).toLocaleString("ko-KR");
       if (p < 1) requestAnimationFrame(step);
     })(t0);
   });
