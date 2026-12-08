@@ -3261,8 +3261,8 @@ var PEER_SAVE = {
   young: { label: "20·30대 미혼 1인 직장인", inc: 3452000, cons: 1904000, nonc: 636000, sur: 912000 },
   mid: { label: "40·50대 미혼 1인 직장인", inc: 3429000, cons: 1832000, nonc: 713000, sur: 884000 }
 };
-// 🏅 저축 점수: 또래와 같으면 50점 · 2배면 약 74점 · 절반이면 약 26점 (월 저축 60% + 모은 돈 40%)
-function svSub(r) { r = Math.max(0.01, r); return Math.max(1, Math.min(99, Math.round(100 / (1 + Math.pow(1 / r, 1.5))))); }
+// 🏅 저축 점수: 또래와 같으면 60점 · 2배면 약 79점 · 절반이면 약 38점 (월 저축 60% + 모은 돈 40%)
+function svSub(r) { r = Math.max(0.01, r); return Math.max(1, Math.min(99, Math.round(100 / (1 + Math.pow(0.732 / r, 1.3))))); }
 function saveScoreHTML(p, age) {
   var S = age < 40 ? PEER_SAVE.young : PEER_SAVE.mid, peerRate = S.sur / (S.inc - S.nonc);
   var dec = age < 30 ? 20 : age < 40 ? 30 : age < 50 ? 40 : age < 60 ? 50 : 60, A = MF_ASSET[dec], med = A && A.med;
@@ -3278,9 +3278,9 @@ function saveScoreHTML(p, age) {
   } else if (p.assets) rows += '<div class="hint" style="margin:6px 0 0">🏦 ' + (A ? A.lb : "") + " 중위 순자산 통계가 없어서 모은 돈은 점수에서 빠졌어요</div>";
   if (!sc.length) return rows ? '<div class="svbox">' + rows + "</div>" : "";
   var tw = w.reduce(function (a, x) { return a + x; }, 0), T = Math.round(sc.reduce(function (a, x, k) { return a + x * w[k]; }, 0) / tw);
-  var G = T >= 85 ? ["S", "또래 상위권 저축러예요 🏆"] : T >= 70 ? ["A", "또래보다 확실히 잘 모으고 있어요"] : T >= 55 ? ["B", "또래보다 조금 더 모으고 있어요"] : T >= 45 ? ["C", "딱 또래 평균이에요"] : T >= 30 ? ["D", "또래보다 조금 덜 모아요"] : ["E", "또래보다 많이 덜 모아요 · 작게라도 자동이체부터"];
+  var G = T >= 85 ? ["S", "또래 상위권 저축러예요 🏆"] : T >= 72 ? ["A", "또래보다 확실히 잘 모으고 있어요"] : T >= 60 ? ["B", "또래만큼, 또는 그 이상 모으고 있어요"] : T >= 48 ? ["C", "또래에 조금 못 미쳐요 · 거의 다 왔어요"] : T >= 35 ? ["D", "또래보다 덜 모아요"] : ["E", "또래보다 많이 덜 모아요 · 작게라도 자동이체부터"];
   return '<div class="svbox"><div class="svtop"><div class="svring" style="--sv:' + T + '"><b>' + T + '</b><small>점</small></div><div><div class="svg">🏅 저축 점수 <em class="g' + G[0] + '">' + G[0] + "</em></div><div class=\"svc\">" + G[1] + "</div></div></div>" + rows +
-    '<div class="hint" style="margin-top:8px">또래 평균이면 50점 · 2배면 약 74점 · 절반이면 약 26점 · 월 저축 60% + 모은 돈 40%<br>또래 기준: 통계청 가계동향(미혼 1인 직장인이 남기는 돈) · 가계금융복지조사(가구주 나이별 중위 순자산, 집 포함)</div><button class="more" data-act="profile" style="margin-top:6px">✏️ 저축액 고치기</button></div>';
+    '<div class="hint" style="margin-top:8px">또래 평균이면 60점 · 2배면 약 79점 · 절반이면 약 38점 · 월 저축 60% + 모은 돈 40%<br>또래 기준: 통계청 가계동향(미혼 1인 직장인이 남기는 돈) · 가계금융복지조사(가구주 나이별 중위 순자산, 집 포함)</div><button class="more" data-act="profile" style="margin-top:6px">✏️ 저축액 고치기</button></div>';
 }
 function saveCard(s) {
   var p = SET.profile; if (!p || !p.by || s.isFuture) return "";
