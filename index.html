@@ -2602,7 +2602,7 @@ function cdArt(p) {
 var CD_SCOLD = ["아직이라고요? 금고가 훌쩍이고 있어요 🥲", "카드는 기다려 줘요. 근데 오래는 못 기다려요 🤨", "변명은 압수입니다. 지금 하세요 🚨", "좋아요, 딜 🤝 금액 반만이라도 지금 해요", "1,000원부터 시작해도 쳐줄게요. 시작이 반이에요", "솔직히 30초면 끝나잖아요 ⏱️ 지금 이체 앱 열어요", "오늘 안 되면 내일 아침 첫 일로 해요. 약속?"];
 // 💰 통합 저축 장부: 진짜로 넣은 돈만 모아요 (카드 미션 · 티끌 타운 게임비 · 월말 결산 저금). 게임 속 돈과는 절대 섞지 않아요.
 //   항목: id · 시각 · 출처 · 종류 · 금액 · 설명 · 상태(confirmed / flagged) · 게임 id · 중복 방지 키
-var LEDGER_SRC = { fridge: "🧊 위시 냉장고", card: "🃏 카드 미션", town: "🎲 티끌 타운 게임비", win: "🏆 티끌 타운 승리 저금", devil: "⚔️ 텅장 악마 퇴치", wrap: "🏆 월말 결산 저금", etc: "✍️ 직접 기록" };
+var LEDGER_SRC = { payday: "💸 월급날 선저축", fridge: "🧊 위시 냉장고", card: "🃏 카드 미션", town: "🎲 티끌 타운 게임비", win: "🏆 티끌 타운 승리 저금", devil: "⚔️ 텅장 악마 퇴치", wrap: "🏆 월말 결산 저금", etc: "✍️ 직접 기록" };
 var LEDGER_CACHE = null;
 function ledgerLoad() {
   if (LEDGER_CACHE) return LEDGER_CACHE;

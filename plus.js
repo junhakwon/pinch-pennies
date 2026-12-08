@@ -480,9 +480,9 @@
   function retroHTML() {
     var d = dow(TODAY), h = new Date().getHours(); if (!((d === 0 && h >= 18) || d === 1)) return "";
     var mon = retroWeek(); if (LS.get("pp-retro-seen") === mon) return "";
-    return '<div class="card px-rc"><div class="px-h"><b>🧠 지난 한 주 돈 회고</b><button class="px-link" data-px="retrox" data-v="' + mon + '">닫기</button></div>' + retroBody(mon) + '<button class="px-ghost sm" data-px="retroshare" data-v="' + mon + '">📤 회고 카드 공유</button></div>';
+    return '<div class="card px-rc"><div class="px-h"><b>🧠 지난 한 주 돈 회고</b><button class="px-link" data-px="retrox" data-v="' + mon + '">닫기</button></div>' + retroBody(mon) + svBtnHTML(mon) + '<button class="px-ghost sm" data-px="retroshare" data-v="' + mon + '">📤 회고 카드 공유</button></div>';
   }
-  function retroSheet() { var mon = retroWeek(); sheet('<div class="title" style="font-size:20px">🧠 주간 돈 회고</div>' + retroBody(mon) + '<button class="px-primary" data-px="retroshare" data-v="' + mon + '">📤 공유하기</button>' + closeBtn()); }
+  function retroSheet() { var mon = retroWeek(); sheet('<div class="title" style="font-size:20px">🧠 주간 돈 회고</div>' + retroBody(mon) + svBtnHTML(mon) + '<button class="px-primary" data-px="retroshare" data-v="' + mon + '">📤 공유하기</button>' + closeBtn()); }
   function share(txt) { try { if (navigator.share) { navigator.share({ text: txt }).catch(function () {}); return; } } catch (e) {} try { navigator.clipboard.writeText(txt).then(function () { toast("📋 복사했어요"); }); } catch (e) { prompt("복사해 가요", txt); } }
 
   // ───────── 10. 월간 배지 · 11. 환산기 · 12. 요일 패턴 (분석 탭) ─────────
@@ -634,8 +634,8 @@
   }
 
   // ───────── 15. 홈 편집 ─────────
-  var SEC = { remind: "🔔 기록 알림", budget: "💰 예산·쓴 돈", quick: "⚡ 빠른 기록", plan: "🗓️ 계획 소비", fxr: "🔍 고정비 심사", forecast: "📉 월말 예상", retro: "🧠 주간 회고", catbud: "🚦 카테고리 예산", cool: "⏳ 참는 중", wrap: "🏆 월말 결산", ledger: "💰 진짜 저축", upcoming: "🔁 예정 지출", fixed: "📌 고정비", unk: "🏷️ 분류 확인", today: "📅 오늘·최근 7일", cards: "💳 결제수단", cdchip: "🃏 카드 미션", recent: "🧾 최근 내역", habit: "🌱 좋은 습관" };
-  var DEF = ["remind", "budget", "quick", "plan", "fxr", "forecast", "retro", "catbud", "cool", "wrap", "ledger", "upcoming", "fixed", "unk", "today", "cards", "cdchip", "recent", "habit"];
+  var SEC = { remind: "🔔 기록 알림", payday: "💸 월급날 의식", budget: "💰 예산·쓴 돈", quick: "⚡ 빠른 기록", plan: "🗓️ 계획 소비", efund: "🛟 비상금 수조", ystax: "🚦 연말정산 신호등", fxr: "🔍 고정비 심사", forecast: "📉 월말 예상", retro: "🧠 주간 회고", catbud: "🚦 카테고리 예산", cool: "⏳ 참는 중", wrap: "🏆 월말 결산", ledger: "💰 진짜 저축", upcoming: "🔁 예정 지출", fixed: "📌 고정비", unk: "🏷️ 분류 확인", today: "📅 오늘·최근 7일", cards: "💳 결제수단", cdchip: "🃏 카드 미션", recent: "🧾 최근 내역", habit: "🌱 좋은 습관" };
+  var DEF = ["remind", "payday", "budget", "quick", "plan", "efund", "fxr", "ystax", "forecast", "retro", "catbud", "cool", "wrap", "ledger", "upcoming", "fixed", "unk", "today", "cards", "cdchip", "recent", "habit"];
   function homePref() { var P = ls("pp-home", null) || {}; var o = (P.order || []).filter(function (k) { return SEC[k]; }); DEF.forEach(function (k, i) { if (o.indexOf(k) < 0) { var prev = DEF.slice(0, i).reverse().filter(function (x) { return o.indexOf(x) >= 0; })[0]; o.splice(prev ? o.indexOf(prev) + 1 : 0, 0, k); } }); return { order: o, hide: P.hide || {} }; }
   function homeSheet() {
     var P = homePref();
@@ -652,12 +652,208 @@
     lsSet("pp-home", P); homeSheet(); renderApp();
   }
 
+  // ───────── 💸 월급날 의식 · 🛟 비상금 수조 · 🚦 연말정산 신호등 · 👍 일요일 TOP3 심사 ─────────
+  function dIn(y, m) { return new Date(y, m, 0).getDate(); }
+  function ymOf(k) { return k.slice(0, 7); }
+  function pdLoad() { var o = ls("pp-payday", {}); return o && typeof o === "object" ? o : {}; }
+  function pdSave(o) { lsSet("pp-payday", o); }
+  function pdInc() { var P = pdLoad(); return P.inc || (SET.profile && SET.profile.income) || 0; }
+  function pdDateIn(y, m) { var P = pdLoad(); return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + Math.min(P.day || 25, dIn(y, m))).slice(-2); }
+  function pdNext() { var p = keyParts(TODAY), k = pdDateIn(p.y, p.m); if (k > TODAY) return k; var y = p.m === 12 ? p.y + 1 : p.y, m = p.m === 12 ? 1 : p.m + 1; return pdDateIn(y, m); }
+  function pdDays(a, b) { var A = keyParts(a), B = keyParts(b); return Math.round((new Date(B.y, B.m - 1, B.d) - new Date(A.y, A.m - 1, A.d)) / 864e5); }
+  function pdDue() { var P = pdLoad(); if (!P.day) return false; var p = keyParts(TODAY), k = pdDateIn(p.y, p.m); return TODAY >= k && !(P.done || {})[ymOf(TODAY)]; }
+  var PDE = [["sav", "🛟", "저축", "먼저 떼어 두는 돈"], ["fix", "📌", "고정비", "월세·통신·구독"], ["live", "🍚", "생활비", "한 달 동안 쓰는 돈"], ["free", "🎈", "자유", "죄책감 없이 써도 되는 돈"]];
+  function paydayHTML(s) {
+    if (BOOT.demo) return "";
+    var P = pdLoad();
+    if (!P.day) return '<div class="card px-pd"><div class="px-h"><b>💸 월급날 의식</b></div><p class="px-pdp">월급날을 알려 주면, 그날 월급을 <b>봉투 4개</b>로 나눠요. 저축 봉투부터 채우는 <b>선저축 후지출</b> 연습이에요.</p><button class="px-ghost sm" data-px="pdset">📅 월급날 정하기</button></div>';
+    if (pdDue()) {
+      var nag = P.snooze && P.snooze < TODAY;
+      return '<div class="card px-pd due"><div class="px-pdcoin" aria-hidden="true">💵</div><div class="px-h"><b>💸 월급 들어왔죠?</b></div><p class="px-pdp">' + (nag ? "어제 미뤘죠? 🐶 월급은 미룰수록 녹아요. 지금 봉투부터 나눠요." : "통장에 머무는 동안 월급은 조금씩 녹아요. <b>저축 봉투부터</b> 채우고, 남은 돈으로 한 달을 살아요.") + '</p><button class="px-primary" data-px="pdgo">✉️ 봉투 나누기 의식 시작</button>' + (P.snooze === TODAY ? "" : '<button class="px-link" data-px="pdsnooze" style="margin-top:6px">내일 할게요</button>') + "</div>";
+    }
+    var D = (P.done || {})[ymOf(TODAY)] || (P.done || {})[ymOf(addDays(TODAY, -31))], nx = pdNext(), dd = pdDays(TODAY, nx);
+    return '<div class="card px-pd"><div class="px-h"><b>💸 월급날 봉투</b><small>다음 월급날 ' + (dd ? "D-" + dd : "오늘") + '</small><button class="px-link" data-px="pdset">설정</button></div>' +
+      (D ? '<div class="px-pdenv sm">' + PDE.map(function (e) { return '<div class="' + e[0] + '"><i>' + e[1] + "</i><small>" + e[2] + "</small><b>" + short(D[e[0]] || 0) + "</b></div>"; }).join("") + "</div>" : '<p class="px-pdp">이번 달은 아직 봉투를 안 나눴어요.</p><button class="px-ghost sm" data-px="pdgo">✉️ 지금 나누기</button>') + "</div>";
+  }
+  function pdSetSheet() {
+    var P = pdLoad(), d = P.day || 25, inc = pdInc();
+    sheet('<div class="title" style="font-size:20px">💸 월급날 설정</div><p class="px-sub">월급날이 되면 홈에 봉투 나누기 의식이 떠요</p>' +
+      '<div class="field"><label>월급날</label><select class="tin" id="pdDay">' + Array.apply(null, Array(31)).map(function (_, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === d ? " selected" : "") + ">매달 " + (i + 1) + "일" + (i === 30 ? " (없으면 말일)" : "") + "</option>"; }).join("") + "</select></div>" +
+      '<div class="field"><label>월 실수령액 <small>세금 떼고 통장에 들어오는 돈</small></label><input class="tin" id="pdInc" inputmode="numeric" placeholder="예) 2,800,000" value="' + (inc ? num(inc) : "") + '"></div>' +
+      '<button class="px-primary" data-px="pdsave">저장</button>' + closeBtn());
+    var el = document.getElementById("pdInc"); el.addEventListener("input", function () { var n = String(el.value).replace(/[^0-9]/g, "").slice(0, 10); el.value = n ? Number(n).toLocaleString("ko-KR") : ""; });
+  }
+  var PDR = null;
+  function pdRitual() {
+    var inc = pdInc(); if (!inc) { pdSetSheet(); toast("실수령액부터 알려 주세요"); return; }
+    var s = LAST_S || {}, fix = Math.round((s.fixedPlan || 0) / 1000) * 1000, b = s.budget || 0;
+    PDR = { inc: inc, step: 0, sav: 0, fix: fix, live: 0, free: 0, setBud: true, sug: { sav: Math.round(inc * 0.2 / 10000) * 10000, live: b > fix ? b - fix : 0 } };
+    pdDraw();
+  }
+  function pdLeft() { var R = PDR; return R.inc - R.sav - R.fix - R.live; }
+  function pdDraw() {
+    var R = PDR; if (!R) return; var left = pdLeft(), st = R.step, e = PDE[Math.min(st, 3)];
+    var msg = [
+      "1단계 · <b>저축 봉투부터.</b> 쓰고 남은 돈을 모으는 게 아니라, 모으고 남은 돈으로 살아요. 실수령의 <b>20%</b>가 기본 목표예요.",
+      "2단계 · <b>고정비 봉투.</b> 월세·통신비·구독처럼 꼭 나가는 돈이에요. 장부의 이번 달 고정비로 채워 뒀어요.",
+      "3단계 · <b>생활비 봉투.</b> 한 달 동안 밥·교통·카페에 쓸 돈이에요. 이 금액이 이번 달 예산이 돼요.",
+      "마지막 · 남은 돈은 <b>자유 봉투</b>예요. 여기 있는 돈은 써도 꼬집이가 안 짖어요 🐶"
+    ][Math.min(st, 3)];
+    var chips = st === 0 ? [["10%", Math.round(R.inc * 0.1 / 10000) * 10000], ["20%", Math.round(R.inc * 0.2 / 10000) * 10000], ["30%", Math.round(R.inc * 0.3 / 10000) * 10000]] :
+      st === 2 && R.sug.live ? [["예산대로", R.sug.live], ["남은 돈의 80%", Math.round((R.inc - R.sav - R.fix) * 0.8 / 10000) * 10000]] : st === 2 ? [["남은 돈의 70%", Math.round((R.inc - R.sav - R.fix) * 0.7 / 10000) * 10000], ["80%", Math.round((R.inc - R.sav - R.fix) * 0.8 / 10000) * 10000]] : [];
+    var cur = st < 3 ? R[e[0]] : Math.max(0, left), warn = "";
+    if (st === 0 && R.sav > 0 && R.sav < R.inc * 0.1) warn = "🐶 10%는 넘겨 봐요… 그래도 0원보단 훨씬 나아요";
+    if (left < 0) warn = "⚠️ 봉투 합이 월급보다 " + won(-left) + " 많아요. 어딘가 줄여야 해요";
+    sheet('<div class="title" style="font-size:20px">✉️ 월급날 봉투 나누기</div>' +
+      '<div class="px-pdpile"><small>아직 안 나눈 월급</small><b id="pdPile" class="' + (left < 0 ? "neg" : "") + '">' + won(Math.max(st < 3 ? left : 0, left < 0 ? left : 0)) + '</b><span>실수령 ' + won(R.inc) + "</span></div>" +
+      '<div class="px-pdenv">' + PDE.map(function (x, i) { var v = i < 3 ? R[x[0]] : Math.max(0, left); return '<div class="' + x[0] + (i === Math.min(st, 3) ? " on" : "") + (i < st ? " done" : "") + '"><i>' + x[1] + "</i><small>" + x[2] + "</small><b>" + short(v) + "</b></div>"; }).join("") + "</div>" +
+      '<p class="px-pdmsg">' + msg + "</p>" +
+      (st < 3 ? '<div class="px-pdamt"><button data-px="pdadd" data-v="-10000">−1만</button><input id="pdAmt" inputmode="numeric" value="' + (cur ? num(cur) : "") + '" placeholder="0"><button data-px="pdadd" data-v="10000">+1만</button></div>' +
+        (chips.length ? '<div class="px-pdchips">' + chips.map(function (c) { return '<button data-px="pdset1" data-v="' + c[1] + '">' + c[0] + " · " + short(c[1]) + "</button>"; }).join("") + "</div>" : "") : "") +
+      (warn ? '<p class="px-pdwarn">' + warn + "</p>" : "") +
+      (st === 3 ? '<label class="px-pdchk"><input type="checkbox" id="pdBud"' + (R.setBud ? " checked" : "") + '> 고정비 + 생활비(' + short(R.fix + R.live) + '원)를 이번 달 예산으로 정하기</label>' +
+        '<label class="px-pdchk"><input type="checkbox" id="pdSv" checked> 저축 봉투 ' + won(R.sav) + "을 진짜 저축 통장으로 옮겼어요 · 저축 장부에 기록</label>" : "") +
+      '<div class="px-pdnav">' + (st ? '<button class="px-ghost" data-px="pdstep" data-v="-1">← 이전</button>' : "") +
+      (st < 3 ? '<button class="px-primary" data-px="pdstep" data-v="1"' + (st === 0 && !R.sav ? " disabled" : "") + ">" + (st === 0 && !R.sav ? "저축 봉투를 먼저 채워요" : "다음 봉투 →") + "</button>" : '<button class="px-primary" data-px="pdseal"' + (left < 0 ? " disabled" : "") + ">🔒 봉투 봉인하기</button>") + "</div>" + closeBtn());
+    var a = document.getElementById("pdAmt");
+    if (a) a.addEventListener("input", function () { var n = String(a.value).replace(/[^0-9]/g, "").slice(0, 10); a.value = n ? Number(n).toLocaleString("ko-KR") : ""; PDR[PDE[PDR.step][0]] = Number(n) || 0; var L = pdLeft(), pl = document.getElementById("pdPile"); if (pl) { pl.textContent = won(L); pl.classList.toggle("neg", L < 0); } var env = document.querySelector(".px-pdenv ." + PDE[PDR.step][0] + " b"); if (env) env.textContent = short(Number(n) || 0); var nb = document.querySelector('[data-px="pdstep"][data-v="1"]'); if (nb && PDR.step === 0) { nb.disabled = !PDR.sav; nb.textContent = PDR.sav ? "다음 봉투 →" : "저축 봉투를 먼저 채워요"; } });
+  }
+  function pdFly(key) {
+    var from = document.getElementById("pdPile"), to = document.querySelector(".px-pdenv ." + key); if (!from || !to) return;
+    var a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+    for (var i = 0; i < 4; i++) (function (i) { setTimeout(function () { var c = document.createElement("i"); c.className = "px-pdfly"; c.textContent = i % 2 ? "🪙" : "💵"; c.style.left = (a.left + a.width / 2) + "px"; c.style.top = a.top + "px"; c.style.setProperty("--dx", (b.left + b.width / 2 - a.left - a.width / 2) + "px"); c.style.setProperty("--dy", (b.top + 10 - a.top) + "px"); document.body.appendChild(c); setTimeout(function () { c.remove(); }, 700); }, i * 70); })(i);
+  }
+  function pdSeal() {
+    var R = PDR; if (!R || pdLeft() < 0) return;
+    var bud = (document.getElementById("pdBud") || {}).checked, sv = (document.getElementById("pdSv") || {}).checked, ym = ymOf(TODAY), P = pdLoad();
+    R.free = Math.max(0, pdLeft());
+    P.done = P.done || {}; P.done[ym] = { sav: R.sav, fix: R.fix, live: R.live, free: R.free, at: TODAY }; delete P.snooze; pdSave(P);
+    if (bud && R.fix + R.live > 0) { var bm = Object.assign({}, SET.budgetMonths || {}); bm[ym] = R.fix + R.live; SET = Object.assign({}, SET, { budgetMonths: bm }); send({ type: "settings", settings: SET }); reparse(); }
+    if (sv && R.sav > 0) { try { ledgerAdd({ src: "payday", amt: R.sav, desc: "월급날 선저축 (" + (+ym.slice(5)) + "월)", key: "payday-" + ym }); } catch (e) {} }
+    closeSheet(); PDR = null; renderApp();
+    try { caChing(); } catch (e) {}
+    if (typeof wishBurst === "function") wishBurst(["✉️", "💵", "🛟", "✨"]);
+    toast("🔒 봉투 봉인! 저축 " + short(R.sav) + "원 먼저 떼어 뒀어요" + (bud ? " · 이번 달 예산 " + short(R.fix + R.live) + "원" : ""));
+    if (window.pinchSay) pinchSay("payday", { amt: R.sav, pct: Math.round(R.sav / R.inc * 100), delay: 1600 });
+  }
+  // 🛟 비상금 수조: 진짜 저축(월급날 선저축·악마 퇴치·저주·위시 놓아주기…)이 모두 흘러들어요
+  function efLoad() { return ls("pp-efund", {}) || {}; }
+  function efBase() { var E = efLoad(), s = LAST_S || {}; if (E.base > 0) return E.base; var b = s.budget || s.prevTotal || pdInc() * 0.7; return Math.max(500000, Math.round((b || 1500000) / 10000) * 10000); }
+  function efTarget() { var E = efLoad(); return Math.round(efBase() * (E.months || 3) / 100000) * 100000; }
+  function efBal() { try { return ledgerLoad().entries.reduce(function (a, e) { return a + (e.type === "deposit" && e.src !== "town" && e.src !== "win" ? e.amt : 0); }, 0); } catch (e) { return 0; } }
+  function efundHTML() {
+    if (BOOT.demo) return "";
+    var E = efLoad(), T = efTarget(), B = efBal(), pct = Math.min(100, T ? B / T * 100 : 0), full = B >= T, mo = efBase(), monthsHave = B / mo;
+    var next = full ? "" : monthsHave < 1 ? "1개월치까지 " + short(mo - B) + "원" : monthsHave < (E.months || 3) ? Math.ceil(monthsHave + 0.0001) + "개월치까지 " + short(Math.ceil(monthsHave + 0.0001) * mo - B) + "원" : "";
+    if (full && !E.fullAt) { E.fullAt = TODAY; lsSet("pp-efund", E); setTimeout(function () { if (typeof wishBurst === "function") wishBurst(["🛟", "🎉", "💧"]); toast("🛟 비상금 수조가 가득 찼어요! 이제 급할 땐 카드론 말고 여기서 꺼내요"); }, 900); }
+    return '<div class="card px-ef' + (full ? " full" : "") + '"><div class="px-h"><b>🛟 비상금 수조</b><small>생활비 ' + (E.months || 3) + "개월치</small><button class=\"px-link\" data-px=\"efset\">목표</button></div>" +
+      '<div class="px-efrow"><div class="px-eftank"><div class="px-efw" style="height:' + pct.toFixed(1) + '%"><i></i><i></i></div><span class="px-effish">' + (pct > 8 ? "🐟" : "") + "</span>" +
+      [1, 2, 3, 4, 5, 6].slice(0, (E.months || 3) - 1).map(function (k) { return '<em style="bottom:' + (k / (E.months || 3) * 100) + '%">' + k + "개월</em>"; }).join("") + "</div>" +
+      '<div class="px-efinfo"><b>' + won(B) + '</b><small>목표 ' + won(T) + " · " + Math.floor(pct) + "%</small>" +
+      (full ? '<p>가득 찼어요! 🎉 급할 땐 <b>카드론·현금서비스 대신</b> 여기서 꺼내 써요. 넘치는 돈은 목표 저축·투자로 보내요.</p>' : '<p>' + (next ? "다음 눈금 · <b>" + next + "</b><br>" : "") + "급할 때 빚 대신 꺼내 쓰는 돈이에요. 진짜 저축이 모두 여기로 흘러와요.</p>") + "</div></div></div>";
+  }
+  function efSetSheet() {
+    var E = efLoad(), m = E.months || 3;
+    sheet('<div class="title" style="font-size:20px">🛟 비상금 목표</div><p class="px-sub">보통 생활비 3~6개월치를 권해요. 회사가 불안하거나 프리랜서면 6개월이 안전해요.</p>' +
+      '<div class="px-pdchips">' + [3, 6].map(function (k) { return '<button data-px="efm" data-v="' + k + '" class="' + (k === m ? "on" : "") + '">' + k + "개월치</button>"; }).join("") + "</div>" +
+      '<div class="field"><label>한 달 생활비 기준 <small>비워 두면 이번 달 예산(없으면 지난달 지출)으로 계산</small></label><input class="tin" id="efBase" inputmode="numeric" placeholder="자동 · ' + num(efBase()) + '" value="' + (E.base ? num(E.base) : "") + '"></div>' +
+      '<button class="px-primary" data-px="efsave">저장</button>' + closeBtn());
+    var el = document.getElementById("efBase"); el.addEventListener("input", function () { var n = String(el.value).replace(/[^0-9]/g, "").slice(0, 10); el.value = n ? Number(n).toLocaleString("ko-KR") : ""; });
+  }
+  // 🚦 연말정산 신호등: 카드 소득공제는 총급여의 25%를 넘게 쓴 돈부터. 문턱 전엔 혜택 좋은 신용카드, 넘으면 체크카드(30%) > 신용카드(15%)
+  function txLoad() { return ls("pp-ystax", {}) || {}; }
+  function txGross() { var T = txLoad(); return T.gross || (pdInc() ? Math.round(pdInc() / 0.85 * 12 / 1e6) * 1e6 : 0); }
+  function txUse() {
+    var y = TODAY.slice(0, 4), cr = 0, ck = 0, skip = /이체|저축|저금|적금|투자|보험/;
+    (typeof ENTRIES !== "undefined" ? ENTRIES : []).forEach(function (e) {
+      if (e.key.slice(0, 4) !== y || !e.card || skip.test(e.cat)) return;
+      var t = cardOf(e.card, CARDS).type; if (t === "신용") cr += e.amount; else if (t === "체크") ck += e.amount;
+    });
+    return { cr: cr, ck: ck };
+  }
+  function ystaxHTML() {
+    if (BOOT.demo) return "";
+    var G = txGross(), U = txUse(), used = U.cr + U.ck, th = Math.round(G * 0.25), mLeft = 12 - +TODAY.slice(5, 7);
+    if (!G) return '<div class="card px-tx"><div class="px-h"><b>🚦 연말정산 신호등</b></div><p class="px-pdp">연봉(총급여)을 알려 주면 <b>신용카드를 쓸 때인지, 체크카드로 바꿀 때인지</b> 알려 줘요.</p><button class="px-ghost sm" data-px="txset">💼 연봉 입력</button></div>';
+    var over = used - th, light = over >= 0 ? "g" : -over <= th * 0.1 ? "y" : "r";
+    var crO = Math.max(0, U.cr - th), ckO = Math.max(0, U.ck - Math.max(0, th - U.cr)), ded = Math.min(G <= 7e7 ? 3e6 : 2.5e6, crO * 0.15 + ckO * 0.3);
+    var tip = light === "g" ? "문턱 통과! 지금부터 쓰는 돈은 <b>체크카드(30%)</b>가 신용카드(15%)보다 공제가 2배예요. 남은 " + mLeft + "개월은 체크카드로." :
+      "문턱(총급여 25% · " + short(th) + "원)까지 <b>" + short(-over) + "원</b> 남았어요. 이 구간은 어느 카드든 공제가 0원이라, <b>포인트·할인 좋은 신용카드</b>로 실속을 챙겨요." + (light === "y" ? " 곧 넘어요!" : "");
+    return '<div class="card px-tx"><div class="px-h"><b>🚦 연말정산 신호등</b><small>' + TODAY.slice(0, 4) + '년</small><button class="px-link" data-px="txset">연봉</button></div>' +
+      '<div class="px-txrow"><div class="px-txl ' + light + '"><i class="r"></i><i class="y"></i><i class="g"></i></div><div><div class="px-txbar"><i style="width:' + Math.min(100, used / Math.max(1, th) * 100).toFixed(1) + '%"></i></div>' +
+      '<small>올해 카드 ' + short(used) + "원 (신용 " + short(U.cr) + " · 체크 " + short(U.ck) + ") / 문턱 " + short(th) + "원</small></div></div>" +
+      '<p class="px-pdp">' + tip + "</p>" + (ded > 0 ? '<p class="px-txded">예상 카드 공제 약 <b>' + short(ded) + "원</b> · 세금으로는 대략 " + short(ded * 0.15) + "원 안팎이 줄어요</p>" : "") +
+      '<small class="px-txnote">대략 안내예요 · 앱에 카드로 적은 돈 기준 · 전통시장·대중교통·문화비 추가공제와 현금영수증은 빠져 있어요. 정확한 건 홈택스 ‘연말정산 미리보기’로.</small></div>';
+  }
+  function txSetSheet() {
+    var g = txGross();
+    sheet('<div class="title" style="font-size:20px">💼 올해 연봉(총급여)</div><p class="px-sub">세전 연봉이에요. 비과세(식대 등)는 빼고 적으면 더 정확해요.' + (txLoad().gross ? "" : g ? " 지금은 실수령으로 대략 추정한 값이에요." : "") + '</p>' +
+      '<div class="field"><input class="tin" id="txG" inputmode="numeric" placeholder="예) 36,000,000" value="' + (g ? num(g) : "") + '"></div><button class="px-primary" data-px="txsave">저장</button>' + closeBtn());
+    var el = document.getElementById("txG"); el.addEventListener("input", function () { var n = String(el.value).replace(/[^0-9]/g, "").slice(0, 11); el.value = n ? Number(n).toLocaleString("ko-KR") : ""; });
+  }
+  // 👍👎 일요일 TOP3 심사: 이번 주 큰 지출 3개를 ‘잘 썼다 / 아까웠다’로 · 꼬집이가 기억해요
+  function svLoad() { return ls("pp-sunday", {}) || {}; }
+  function svTop(mon) {
+    var end = addDays(mon, 6), skip = /이체|저축|저금|적금|투자|고정/;
+    return (typeof ENTRIES !== "undefined" ? ENTRIES : []).filter(function (e) { return e.key >= mon && e.key <= end && !(e.fx >= 0) && !skip.test(e.cat); })
+      .sort(function (a, b) { return b.amount - a.amount; }).slice(0, 3).map(function (e) { return { k: e.key, cat: e.cat, item: e.item || "", amt: e.amount }; });
+  }
+  var SVR = null;
+  function svOpen(mon) {
+    var L = svTop(mon); if (!L.length) { toast("이번 주엔 심사할 지출이 없어요 · 대단해요 🐶"); return; }
+    SVR = { mon: mon, list: L, i: 0, v: [] }; svDraw();
+  }
+  function svDraw() {
+    var R = SVR; if (!R) return;
+    if (R.i >= R.list.length) return svDone();
+    var e = R.list[R.i], p = keyParts(e.k);
+    sheet('<div class="title" style="font-size:20px">👍👎 이번 주 TOP 3 심사</div><p class="px-sub">' + (R.i + 1) + " / " + R.list.length + " · 카드를 좌우로 밀거나 버튼을 눌러요</p>" +
+      '<div class="px-svstage"><div class="px-svcard" id="svCard"><span class="px-svrank">' + ["🥇", "🥈", "🥉"][R.i] + "</span><i>" + icon(e.cat) + "</i><b>" + won(e.amt) + "</b><small>" + esc(e.cat) + (e.item ? " · " + esc(e.item) : "") + "</small><em>" + p.m + "/" + p.d + " (" + DOW[dow(e.k)] + ")</em><u class=\"l\">😣 아까웠다</u><u class=\"r\">👍 잘 썼다</u></div></div>" +
+      '<div class="px-svbtn"><button data-px="svv" data-v="bad">😣 아까웠다</button><button data-px="svv" data-v="good">👍 잘 썼다</button></div>' + closeBtn());
+    var c = document.getElementById("svCard"), sx = 0, dx = 0, on = false;
+    c.addEventListener("pointerdown", function (ev) { on = true; sx = ev.clientX; c.style.transition = "none"; try { c.setPointerCapture(ev.pointerId); } catch (e2) {} });
+    c.addEventListener("pointermove", function (ev) { if (!on) return; dx = ev.clientX - sx; c.style.transform = "translateX(" + dx + "px) rotate(" + dx / 14 + "deg)"; c.classList.toggle("gl", dx < -40); c.classList.toggle("gr", dx > 40); });
+    var up = function () { if (!on) return; on = false; c.style.transition = ""; if (Math.abs(dx) > 90) svVote(dx > 0 ? "good" : "bad"); else { c.style.transform = ""; c.classList.remove("gl", "gr"); } dx = 0; };
+    c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+  }
+  function svVote(v) {
+    var R = SVR; if (!R) return; var c = document.getElementById("svCard");
+    R.v.push(Object.assign({ v: v }, R.list[R.i])); R.i++;
+    if (c) { c.style.transition = "transform .3s ease-in,opacity .3s"; c.style.transform = "translateX(" + (v === "good" ? 420 : -420) + "px) rotate(" + (v === "good" ? 24 : -24) + "deg)"; c.style.opacity = "0"; }
+    try { navigator.vibrate && navigator.vibrate(10); } catch (e) {}
+    setTimeout(svDraw, 280);
+  }
+  function svDone() {
+    var R = SVR, S = svLoad(), bad = R.v.filter(function (x) { return x.v === "bad"; });
+    S[R.mon] = { at: TODAY, v: R.v }; var ks = Object.keys(S).sort(); while (ks.length > 12) delete S[ks.shift()]; lsSet("pp-sunday", S);
+    var bc = {}; bad.forEach(function (x) { bc[x.cat] = (bc[x.cat] || 0) + x.amt; }); var worst = Object.keys(bc).sort(function (a, b) { return bc[b] - bc[a]; })[0];
+    var line = !bad.length ? "셋 다 잘 썼다고요? 🐶 믿어 볼게요. 대신 다음 주에 또 물어볼 거예요." : bad.length === 3 ? "셋 다 아까웠다니… 솔직해서 좋아요. 다음 주엔 <b>" + esc(worst) + "</b> 딱 한 번만 줄여 봐요." : "아까웠던 건 <b>" + esc(worst) + "</b>(" + short(bc[worst]) + "원). 다음 주에 " + esc(worst) + " 쓸 때 제가 옆에서 짖어 줄게요 🐶";
+    sheet('<div class="title" style="font-size:20px">📋 심사 끝!</div><div class="px-svsum">' + R.v.map(function (x) { return "<div><span>" + (x.v === "good" ? "👍" : "😣") + " " + icon(x.cat) + " " + esc(x.cat) + (x.item ? " · " + esc(x.item) : "") + "</span><b>" + short(x.amt) + "원</b></div>"; }).join("") + "</div>" +
+      '<p class="px-svline">🦮 ' + line + "</p>" + '<button class="px-primary" data-px="close">좋아요</button>');
+    SVR = null; renderApp();
+  }
+  function svBtnHTML(mon) { var S = svLoad(); return S[mon] ? '<div class="px-svdone">👍 ' + S[mon].v.filter(function (x) { return x.v === "good"; }).length + " · 😣 " + S[mon].v.filter(function (x) { return x.v === "bad"; }).length + " · 이번 주 TOP 3 심사 완료</div>" : '<button class="px-primary sm" data-px="svgo" data-v="' + mon + '">👍👎 이번 주 TOP 3 심사하기</button>'; }
+  // 🦮 꼬집이 기억력에 쓰는 재료: 지난 심사에서 아까웠던 카테고리 · 요일 패턴 · 줄어든 카테고리
+  window.ppMemory = function () {
+    var S = svLoad(), ks = Object.keys(S).sort(), last = ks.length ? S[ks[ks.length - 1]] : null, E = typeof ENTRIES !== "undefined" ? ENTRIES : [];
+    var badCats = last ? last.v.filter(function (x) { return x.v === "bad"; }).map(function (x) { return x.cat; }) : [];
+    var byDow = [0, 0, 0, 0, 0, 0, 0], nDow = [0, 0, 0, 0, 0, 0, 0], from = addDays(TODAY, -56);
+    var days = {}; E.forEach(function (e) { if (e.key < from || e.key >= TODAY || e.fx >= 0) return; days[e.key] = (days[e.key] || 0) + e.amount; });
+    for (var k = from; k < TODAY; k = addDays(k, 1)) { var d = dow(k); byDow[d] += days[k] || 0; nDow[d]++; }
+    var avg = byDow.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, nDow.reduce(function (a, b) { return a + b; }, 0));
+    var td = dow(TODAY), dowHot = nDow[td] >= 4 && avg > 0 && byDow[td] / nDow[td] > avg * 1.6;
+    var cnt = function (a, b) { var c = {}; E.forEach(function (e) { if (e.key >= a && e.key < b && !(e.fx >= 0)) c[e.cat] = (c[e.cat] || 0) + 1; }); return c; };
+    var now = cnt(addDays(TODAY, -7), TODAY), before = cnt(addDays(TODAY, -28), addDays(TODAY, -7)), down = null;
+    Object.keys(before).forEach(function (c) { var avgB = before[c] / 3, n = now[c] || 0; if (avgB >= 2 && n <= avgB / 2 && (!down || avgB - n > down[1])) down = [c, avgB - n, Math.round(avgB), n]; });
+    return { badCats: badCats, dowHot: dowHot ? DOW[td] : "", down: down };
+  };
+
   // ───────── 연결 ─────────
   window.ppxHome = function (h, SEG, s) {
     var head = h.slice(0, SEG[0][1]), parts = {};
     SEG.forEach(function (sg, i) { parts[sg[0]] = h.slice(sg[1], i + 1 < SEG.length ? SEG[i + 1][1] : h.length); });
     var isCur = s.isCurrent; if (isCur) { LAST_S = s; window.PP_LAST_S = s; }
-    parts.remind = isCur ? remindHTML() : ""; parts.quick = isCur ? quickHTML() : ""; parts.plan = isCur ? planHTML(s) : ""; parts.fxr = isCur ? fxrHTML(s) : "";
+    parts.remind = isCur ? remindHTML() : ""; parts.quick = isCur ? quickHTML() : ""; parts.plan = isCur ? planHTML(s) : ""; parts.fxr = isCur ? fxrHTML(s) : ""; parts.payday = isCur ? paydayHTML(s) : ""; parts.efund = isCur ? efundHTML() : ""; parts.ystax = isCur ? ystaxHTML() : "";
     if (planLoad().some(function (x) { return x.k < TODAY; })) setTimeout(planPostDue, 1800); parts.forecast = forecastHTML(s); parts.retro = isCur ? retroHTML() : "";
     parts.catbud = isCur ? catBudHTML() : ""; parts.cool = coolHTML(); parts.upcoming = isCur ? upcomingHTML() : "";
     var P = homePref();
@@ -712,6 +908,20 @@
     if (a === "cbedit") { catBudSheet(); return; }
     if (a === "cbsave") { catBudSave(); return; }
     if (a === "retro") { retroSheet(); return; }
+    if (a === "pdset") { pdSetSheet(); return; }
+    if (a === "pdsave") { var P0 = pdLoad(); P0.day = +document.getElementById("pdDay").value || 25; var iv = Number(String(document.getElementById("pdInc").value).replace(/[^0-9]/g, "")) || 0; if (iv) P0.inc = iv; pdSave(P0); closeSheet(); renderApp(); toast("💸 매달 " + P0.day + "일이 월급날이에요" + (pdDue() ? " · 오늘 봉투를 나눠요!" : "")); return; }
+    if (a === "pdgo") { pdRitual(); return; }
+    if (a === "pdsnooze") { var P1 = pdLoad(); P1.snooze = TODAY; pdSave(P1); renderApp(); toast("🐶 내일 또 올게요. 진짜로요."); return; }
+    if (a === "pdadd" || a === "pdset1") { if (!PDR) return; var key = PDE[PDR.step][0], nv = a === "pdadd" ? Math.max(0, (PDR[key] || 0) + +v) : +v; if (nv > (PDR[key] || 0)) pdFly(key); PDR[key] = nv; setTimeout(pdDraw, nv > 0 ? 260 : 0); return; }
+    if (a === "pdstep") { if (!PDR) return; if (+v > 0 && PDR.step === 0 && !PDR.sav) { toast("🐶 저축 봉투가 비었어요. 선저축이 이 의식의 핵심이에요!"); return; } PDR.step = Math.max(0, Math.min(3, PDR.step + +v)); if (PDR.step === 3) { var cb = document.getElementById("pdBud"); } pdDraw(); return; }
+    if (a === "pdseal") { pdSeal(); return; }
+    if (a === "efset") { efSetSheet(); return; }
+    if (a === "efm") { var E0 = efLoad(); E0.months = +v; lsSet("pp-efund", E0); efSetSheet(); return; }
+    if (a === "efsave") { var E1 = efLoad(); E1.base = Number(String(document.getElementById("efBase").value).replace(/[^0-9]/g, "")) || 0; if (!E1.base) delete E1.base; delete E1.fullAt; lsSet("pp-efund", E1); closeSheet(); renderApp(); toast("🛟 비상금 목표 " + won(efTarget()) + "으로 정했어요"); return; }
+    if (a === "txset") { txSetSheet(); return; }
+    if (a === "txsave") { var g0 = Number(String(document.getElementById("txG").value).replace(/[^0-9]/g, "")) || 0; var T0 = txLoad(); if (g0) T0.gross = g0; else delete T0.gross; lsSet("pp-ystax", T0); closeSheet(); renderApp(); toast("🚦 연봉을 저장했어요"); return; }
+    if (a === "svgo") { svOpen(v || retroWeek()); return; }
+    if (a === "svv") { svVote(v); return; }
     if (a === "retrox") { LS.set("pp-retro-seen", v); renderApp(); return; }
     if (a === "retroshare") { share(retroText(v || retroWeek())); return; }
     if (a === "backup") { backupSheet(); return; }
@@ -812,6 +1022,11 @@
     del: ["증거 인멸 시도 감지 🕵️ …농담이에요. 틀린 기록은 지우는 게 맞아요.", "지웠어요. 장부는 정확해야 하니까요. (아깝게 쓴 걸 지운 건 아니죠? 😏)"],
     hi: ["또 왔네요? 오늘은 돈 안 쓴 거죠? 🐶", "출석 체크! 지갑 상태 점검하러 왔어요 🐶", "왔어요? 오늘도 옆에서 꼬집을게요. 애정이에요 🐶", "안녕하세요, 당신의 얄미운 가계부 강아지 꼬집이예요 🐶"],
     hiZero: ["어제 무지출! 짖을 일이 없어서 심심했어요 🐶", "어제 0원… 저 할 일이 없었어요. 계속 심심하게 해 주세요 😌"],
+    payday: ["월급의 {pct}%를 먼저 떼어 뒀어요. 이게 부자들이 하는 순서예요 🐾", "선저축 완료! 남은 돈은 마음 편히 써요. 자유 봉투만큼은 안 짖을게요 🐶"],
+    payday0: ["저축 봉투가 좀 얇긴 한데… 0원보단 훨씬 나아요. 다음 달엔 1만 원만 더 🐶"],
+    memBad: ["지난 일요일에 {cat} 아까웠다고 했잖아요 🐶 기억력 좋은 강아지예요", "{cat}… 지난주 심사에서 😣 받았던 그거 맞죠? 왈!"],
+    memDow: ["{d}요일마다 지갑이 열리는 거 알아요? 오늘이 그 {d}요일이에요 🐶 조심!", "데이터가 말해요: {d}요일이 제일 위험해요. 오늘은 제가 옆에 붙어 있을게요 🐾"],
+    memDown: ["요즘 {cat}이 확 줄었어요(주 {a}번 → {b}번). 진짜 칭찬이에요 🐾", "{cat} 줄인 거 다 봤어요. 꼬리 흔드는 중 🐶💕"],
     nag: ["왈! 나 아직 할 말 남았는데? 🐶", "어딜! (바짓가랑이 물기) 끝까지 들어요 🐶", "흥, 무시하기예요? 😤 …알았어요 갈게요"]
   };
   var ESC = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -837,10 +1052,12 @@
   function todayList() { try { return (typeof ENTRIES !== "undefined" ? ENTRIES : []).filter(function (e) { return e.key === TODAY && !e.fixed && !e.isFixed && e.cat !== "고정"; }); } catch (e) { return []; } }
   function overBudget() { var s = window.PP_LAST_S; return s && s.budget && s.avail > 0 && s.variable > s.avail ? s : null; }
   function onceDay(k) { var d = typeof TODAY !== "undefined" ? TODAY : ""; if (gL("pp-kkj-" + k) === d) return false; sL("pp-kkj-" + k, d); return true; }
+  function mem() { try { return window.ppMemory ? ppMemory() : null; } catch (e) { return null; } }
   function spend(d) {
     var amt = Number(d.amt) || 0, cat = d.cat || "기타", h = new Date().getHours(), T0 = todayList(), n = T0.length, nc = T0.filter(function (e) { return e.cat === cat; }).length, s = overBudget(), dd = { amt: w(amt), cat: cat, n: n, h: h };
     if (s && onceDay("over")) return say(fill(pick(L.over), { d: Math.max(1, s.remainDays || 1) }), { kind: true });
     if (amt >= 100000) return say(fill(pick(L.big), dd), { kind: true });
+    var M = mem(); if (M && M.badCats.indexOf(cat) >= 0 && onceDay("mb-" + cat)) return say(fill(pick(L.memBad), dd), { pinch: true });
     if (h < 5) return say(fill(pick(L.night), dd), { pinch: true });
     if (nc >= 3) return say(fill(pick(L.repeatCat), { cat: cat, n: nc }), { pinch: true });
     if (n >= 5) return say(fill(pick(L.many), dd), { pinch: n % 2 === 1 });
@@ -852,6 +1069,7 @@
     setTimeout(function () {
       try {
         if (ctx === "spend") return spend(d);
+        if (ctx === "payday") return say(fill(pick(d.pct >= 10 ? L.payday : L.payday0), { pct: d.pct }), { kind: true });
         if (ctx === "save") return say(fill(pick(L.save), { amt: w(d.amt) }), { kind: true });
         if (ctx === "ping") return say(fill(pick(L.ping), { n: d.n || 1 }), { pinch: (d.n || 1) >= 3 });
         if (L[ctx]) return say(fill(pick(L[ctx]), d), { kind: ctx === "gaveup" });
@@ -869,7 +1087,10 @@
       if (typeof st === "undefined" || st.tab !== "home" || document.body.classList.contains("sheet-open") || !onceDay("hi")) return;
       var y = typeof addDays === "function" ? addDays(TODAY, -1) : "", E = typeof ENTRIES !== "undefined" ? ENTRIES : [];
       var yN = E.filter(function (e) { return e.key === y && !e.fixed && !e.isFixed; }).length, s = overBudget();
+      var M = mem();
       if (s) say(fill(pick(L.over), { d: Math.max(1, s.remainDays || 1) }), { kind: true });
+      else if (M && M.dowHot && Math.random() < 0.7) say(fill(pick(L.memDow), { d: M.dowHot }), { pinch: true });
+      else if (M && M.down && Math.random() < 0.6) say(fill(pick(L.memDown), { cat: M.down[0], a: M.down[2], b: M.down[3] }), { kind: true });
       else if (E.length && E.some(function (e) { return e.key < TODAY; }) && yN === 0) say(pick(L.hiZero));
       else say(pick(L.hi));
     } catch (e) {}
@@ -890,4 +1111,41 @@
     "@media (prefers-reduced-motion: reduce){.kkj,.kkj-crab,#app.kkj-shake{animation:none!important}}"
   ].join("\n");
   document.head.appendChild(css);
+})();
+(function () {
+  var c = document.createElement("style");
+  c.textContent = [
+    ".px-pd .px-pdp,.px-tx .px-pdp{font-size:14px;line-height:1.6;color:var(--text2);margin:6px 0 10px;word-break:keep-all}.px-pdp b{color:var(--text)}",
+    ".px-pd.due{position:relative;overflow:hidden;background:linear-gradient(160deg,#fff8e1,#ffe9b3);box-shadow:0 0 0 2px #ffd36b inset}.px-pd.due .px-pdp{color:#6b4a00}.px-pd.due b{color:#3d2a00}",
+    ".px-pdcoin{position:absolute;right:14px;top:10px;font-size:34px;animation:pdcoin 1.4s ease-in-out infinite alternate}@keyframes pdcoin{to{transform:translateY(-6px) rotate(8deg)}}",
+    ".px-pdenv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.px-pdenv>div{position:relative;border-radius:10px 10px 14px 14px;padding:16px 4px 8px;text-align:center;background:var(--fill);transition:transform .2s,box-shadow .2s}",
+    ".px-pdenv>div::before{content:'';position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(160deg,transparent 48%,rgba(0,0,0,.08) 50%,transparent 52%),linear-gradient(200deg,transparent 48%,rgba(0,0,0,.08) 50%,transparent 52%);border-radius:10px 10px 0 0}",
+    ".px-pdenv i{display:block;font-style:normal;font-size:22px}.px-pdenv small{display:block;font-size:11.5px;color:var(--text2);font-weight:700}.px-pdenv b{display:block;font-size:13.5px;margin-top:2px;font-variant-numeric:tabular-nums}",
+    ".px-pdenv>div.on{background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent) inset;transform:translateY(-3px)}.px-pdenv>div.done{opacity:.85}.px-pdenv>div.done::after{content:'✓';position:absolute;right:6px;top:2px;font-size:12px;color:var(--good);font-weight:900}",
+    ".px-pdenv.sm>div{padding:12px 2px 6px}.px-pdenv.sm i{font-size:18px}",
+    ".px-pdpile{text-align:center;margin:4px 0 6px}.px-pdpile small{display:block;font-size:12px;color:var(--text3)}.px-pdpile b{display:block;font-size:28px;font-weight:900;letter-spacing:-1px;font-variant-numeric:tabular-nums}.px-pdpile b.neg{color:var(--bad)}.px-pdpile span{font-size:12px;color:var(--text3)}",
+    ".px-pdmsg{font-size:14px;line-height:1.6;color:var(--text2);background:var(--fill);border-radius:12px;padding:10px 12px;margin:8px 0;word-break:keep-all}.px-pdmsg b{color:var(--text)}",
+    ".px-pdamt{display:flex;gap:8px;align-items:center;margin:10px 0 6px}.px-pdamt input{flex:1;min-width:0;height:50px;border:0;border-radius:14px;background:var(--fill);color:var(--text);text-align:center;font-size:20px;font-weight:800;font-family:inherit}.px-pdamt button{flex:none;height:50px;padding:0 14px;border:0;border-radius:14px;background:var(--fill);color:var(--text);font-weight:800;font-family:inherit}",
+    ".px-pdchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.px-pdchips button{border:0;border-radius:999px;padding:8px 12px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:13px;font-family:inherit}.px-pdchips button.on{background:var(--accent);color:#fff}",
+    ".px-pdwarn{font-size:13px;color:var(--bad);font-weight:700;margin:4px 0}.px-pdchk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.5;margin:8px 0;color:var(--text2)}.px-pdchk input{margin-top:3px;flex:none;width:18px;height:18px}",
+    ".px-pdnav{display:flex;gap:8px;margin-top:10px}.px-pdnav>*{flex:1}.px-pdnav .px-ghost{flex:0 0 32%}",
+    ".px-pdfly{position:fixed;z-index:9300;font-style:normal;font-size:22px;pointer-events:none;animation:pdfly .65s cubic-bezier(.5,0,.6,1) forwards}@keyframes pdfly{to{transform:translate(var(--dx),var(--dy)) scale(.5);opacity:.2}}",
+    ".px-efrow{display:flex;gap:14px;align-items:stretch;margin-top:8px}.px-eftank{position:relative;flex:none;width:86px;height:112px;border-radius:10px 10px 16px 16px;background:linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,.1) 30%,rgba(255,255,255,.35));box-shadow:inset 0 0 0 2.5px #9fc3e0,inset 0 -6px 0 rgba(90,140,190,.12);overflow:hidden;background-color:#eef6fc}",
+    ".px-efw{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#7cc4f5,#3b8fd9);transition:height 1.2s cubic-bezier(.2,.8,.2,1)}.px-efw i{position:absolute;left:-50%;top:-8px;width:200%;height:16px;border-radius:40%;background:#9ad3fa;opacity:.8;animation:efwave 3s linear infinite}.px-efw i+i{top:-6px;opacity:.5;animation-duration:4.4s;animation-direction:reverse}",
+    "@keyframes efwave{to{transform:translateX(25%)}}.px-effish{position:absolute;left:30%;bottom:12%;font-size:16px;animation:effish 5s ease-in-out infinite}@keyframes effish{50%{transform:translateX(26px) scaleX(-1)}}",
+    ".px-eftank em{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(60,110,160,.45);font-style:normal;font-size:9px;color:#3e6b92;text-align:right;padding-right:3px;line-height:1.2;font-weight:700}",
+    ".px-efinfo{flex:1;min-width:0}.px-efinfo>b{display:block;font-size:22px;font-weight:900;letter-spacing:-.5px}.px-efinfo>small{display:block;font-size:12px;color:var(--text3)}.px-efinfo p{font-size:13px;line-height:1.55;color:var(--text2);margin:6px 0 0;word-break:keep-all}.px-efinfo p b{color:var(--text)}",
+    ".px-ef.full .px-eftank{box-shadow:inset 0 0 0 2.5px #3b8fd9,0 0 16px rgba(59,143,217,.45)}",
+    ".px-txrow{display:flex;gap:12px;align-items:center;margin-top:8px}.px-txrow>div:last-child{flex:1;min-width:0}.px-txrow small{display:block;font-size:12px;color:var(--text3);margin-top:5px}",
+    ".px-txl{flex:none;display:flex;flex-direction:column;gap:4px;padding:6px 5px;border-radius:12px;background:#232a33}.px-txl i{width:16px;height:16px;border-radius:50%;background:#3a424c}.px-txl.r .r{background:#ff4d4d;box-shadow:0 0 10px #ff4d4d}.px-txl.y .y{background:#ffc93c;box-shadow:0 0 10px #ffc93c}.px-txl.g .g{background:#2ecc71;box-shadow:0 0 10px #2ecc71}",
+    ".px-txbar{height:10px;border-radius:6px;background:var(--fill);overflow:hidden}.px-txbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ffc93c,#2ecc71)}",
+    ".px-txded{font-size:13.5px;margin:-4px 0 6px;color:var(--text2)}.px-txded b{color:var(--good)}.px-txnote{display:block;font-size:11px;line-height:1.5;color:var(--text3)}",
+    ".px-svstage{position:relative;height:250px;display:grid;place-items:center;margin:6px 0}.px-svcard{position:relative;width:min(280px,82vw);padding:22px 16px 18px;border-radius:22px;background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.15),inset 0 0 0 1px var(--line);text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .25s}",
+    ".px-svcard i{display:block;font-style:normal;font-size:44px;line-height:1.2}.px-svcard b{display:block;font-size:28px;font-weight:900;margin-top:4px}.px-svcard small{display:block;font-size:14px;color:var(--text2);margin-top:2px;word-break:keep-all}.px-svcard em{display:block;font-style:normal;font-size:12px;color:var(--text3);margin-top:6px}",
+    ".px-svrank{position:absolute;left:12px;top:10px;font-size:22px}.px-svcard u{position:absolute;top:14px;text-decoration:none;font-weight:900;font-size:13px;padding:3px 8px;border-radius:8px;opacity:0;transition:opacity .15s}.px-svcard u.l{right:12px;color:#e5484d;border:2px solid #e5484d;rotate:12deg}.px-svcard u.r{left:44px;color:#15b36b;border:2px solid #15b36b;rotate:-12deg}.px-svcard.gl u.l,.px-svcard.gr u.r{opacity:1}",
+    ".px-svbtn{display:flex;gap:8px}.px-svbtn button{flex:1;height:52px;border:0;border-radius:14px;font-size:15px;font-weight:800;font-family:inherit;background:var(--fill);color:var(--text)}.px-svbtn button:last-child{background:var(--accent);color:#fff}",
+    ".px-svsum>div{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}.px-svline{font-size:14.5px;line-height:1.6;background:#fff4e6;color:#4a2a12;border-radius:14px;padding:12px;margin:12px 0;word-break:keep-all}",
+    ".px-svdone{font-size:13px;color:var(--text2);text-align:center;margin-top:10px;font-weight:700}.px-primary.sm{margin-top:10px;height:46px;font-size:14.5px}"
+  ].join("\n");
+  document.head.appendChild(c);
 })();
