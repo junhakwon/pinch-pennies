@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v267"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v268"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -5385,6 +5385,24 @@
     ".wander[data-mv=zig] span{animation:wdbob .2s ease-in-out infinite alternate}",
     ".wander[data-mv=look] span{animation:none}",
     ".wander.peeking span{rotate:18deg}",
+    "#wdcurse{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 45%,rgba(70,0,40,.92),rgba(0,0,0,.97) 70%);animation:wcuin .9s ease both;overflow:hidden;touch-action:none}",
+    "@keyframes wcuin{from{background-color:transparent;opacity:0}to{opacity:1}}",
+    ".wcu-ring{position:absolute;left:50%;top:50%;width:0;height:0}.wcu-ring i{position:absolute;font-style:normal;font-size:34px;line-height:1;transform:rotate(var(--a)) translateY(-46vh) rotate(calc(var(--a) * -1));opacity:.0;animation:wcuring 9s linear infinite,wcufade 1.2s .6s ease forwards;animation-delay:var(--d),.6s;filter:drop-shadow(0 0 10px rgba(255,40,80,.7))}",
+    "@keyframes wcuring{to{transform:rotate(calc(var(--a) + 360deg)) translateY(-46vh) rotate(calc((var(--a) + 360deg) * -1))}}@keyframes wcufade{to{opacity:.55}}",
+    ".wcu-scroll{position:relative;width:min(330px,88vw);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 18px 40px rgba(0,0,0,.6))}",
+    ".wcu-rod{position:relative;z-index:2;width:calc(100% + 26px);height:22px;border-radius:11px;background:linear-gradient(180deg,#8a5a2b,#5a3512 60%,#3b2208);box-shadow:inset 0 2px 0 rgba(255,255,255,.25)}",
+    ".wcu-rod::before,.wcu-rod::after{content:'';position:absolute;top:-4px;width:18px;height:30px;border-radius:8px;background:radial-gradient(circle at 40% 35%,#d9a441,#7a4b12)}.wcu-rod::before{left:-10px}.wcu-rod::after{right:-10px}",
+    ".wcu-paper{width:100%;overflow:hidden;max-height:0;background:linear-gradient(90deg,#d9c08f,#f3e3bd 12%,#f8ecd0 50%,#f3e3bd 88%,#d9c08f);color:#3b230d;animation:wcuopen 1.1s .9s cubic-bezier(.3,.9,.3,1) forwards}",
+    "@keyframes wcuopen{to{max-height:80vh}}",
+    ".wcu-in{padding:20px 22px 18px;text-align:center;font-family:'Nanum Myeongjo',Georgia,serif}.wcu-in p{margin:10px 0;font-size:15px;line-height:1.65;word-break:keep-all}",
+    ".wcu-h{font-size:22px;font-weight:900;letter-spacing:1px;color:#7a0d1d;margin-bottom:4px}",
+    ".wcu-seal{display:inline-block;margin:6px 0 2px;padding:8px 14px;border:2px dashed #7a0d1d;border-radius:12px;font-size:17px;font-weight:900;color:#7a0d1d;background:rgba(160,20,40,.06)}.wcu-seal b{font-size:20px}",
+    ".wcu-btn{display:block;width:100%;margin:14px 0 6px;min-height:52px;border:0;border-radius:14px;background:linear-gradient(180deg,#8f1426,#5a0814);color:#fff3d6;font-size:16px;font-weight:900;font-family:inherit;box-shadow:0 4px 0 #36040b;cursor:pointer}.wcu-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #36040b}",
+    ".wcu-s{display:block;font-size:12px;opacity:.7}",
+    "body.cursed #app,body.cursed #tabs{filter:grayscale(1) brightness(.35);transition:filter .8s}",
+    "#wdcurse.free{animation:wcuout 1.1s ease forwards}#wdcurse.free .wcu-paper{animation:wcuclose .55s ease forwards}#wdcurse.free .wcu-ring{display:none}",
+    "@keyframes wcuclose{from{max-height:80vh}to{max-height:0}}@keyframes wcuout{0%,40%{opacity:1}100%{opacity:0;background:rgba(255,240,200,.6)}}",
+    "@media (prefers-reduced-motion: reduce){#wdcurse,.wcu-ring i{animation:none}.wcu-ring i{opacity:.5}.wcu-paper{animation:none;max-height:80vh}}",
     ".wander.lurk{pointer-events:none}.wander.lurk>span,.wander.lurk .wd-name,.wander.lurk .wd-cd,.wander.lurk .wd-ang,.wander.lurk .wd-say{opacity:0!important;transition:opacity .25s}.wander.lurk::before{content:'👀';position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:calc(var(--wz,46px) * .42);opacity:.55;animation:wdlurk 1s ease-in-out infinite alternate}@keyframes wdlurk{from{translate:-3px 0}to{translate:3px 0}}",
     ".wander.bam .wd-say{visibility:hidden}.wander.bam>span{animation:wdbam .5s cubic-bezier(.2,1.6,.4,1)!important}@keyframes wdbam{0%{scale:.1;rotate:-25deg;opacity:0}55%{scale:1.45;rotate:8deg;opacity:1}100%{scale:1;rotate:0deg}}",
     ".wander .wd-bam{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);font-size:18px;font-weight:900;color:#fff;background:#e53935;border-radius:10px;padding:2px 9px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 10px rgba(0,0,0,.25);animation:wdbamt .9s ease-out forwards}.wander .wd-bam::before{content:'💥';margin-right:3px}@keyframes wdbamt{0%{scale:.2;opacity:0}25%{scale:1.25;opacity:1}70%{scale:1;opacity:1}100%{opacity:0;translate:0 -10px}}",
@@ -5643,7 +5661,7 @@
   var WD = { el: null, t: 0, mv: 0 }, WD_FACES = ["👹", "😈", "👺", "👿", "🤡", "🧛", "🦹", "🐍", "🦂", "🦇"];
   function wdState() { try { return JSON.parse(LS.get("pp-wander") || "{}") || {}; } catch (e) { return {}; } }
   function wdSave(o) { try { LS.set("pp-wander", JSON.stringify(o)); } catch (e) {} }
-  function wdBusy() { var c = document.body.classList; return c.contains("town-open") || c.contains("sheet-open") || document.hidden || !document.getElementById("app"); }
+  function wdBusy() { var c = document.body.classList; return !!document.getElementById("wdcurse") || !!wdState().curse || c.contains("town-open") || c.contains("sheet-open") || document.hidden || !document.getElementById("app"); }
   function wdSchedule(ms) { if (window.PP_RISKY && ms > 150000) ms = Math.round(ms * 0.75); clearTimeout(WD.t); WD.next = Date.now() + ms; WD.t = setTimeout(wdSpawn, ms); if (ms > 15000) { var S9 = wdState(); S9.next = WD.next; wdSave(S9); } }
   // 하루 출현 한도: 기본 3번 · 위험 요일엔 4번
   function wdDayOk() { var S = wdState(), d = (typeof TODAY !== "undefined" ? TODAY : new Date().toDateString()); return S.day !== d || (S.dayN || 0) < (window.PP_RISKY ? 60 : 45); }
@@ -5775,7 +5793,7 @@
     }
     WD.mv = setTimeout(wdWalk, dur + rest);
   }
-  function wdLeave() { var el = WD.el; if (!el) return; clearTimeout(WD.tk); var S0 = wdState(), mul = 2 + (Math.random() < 0.5 ? 1 : 0), n0 = wdTotal(); S0.count = Math.min(3, n0 + 1); wdSave(S0); wdcLeaveAll(); wdBubble(["친구 " + (S0.count - 1) + "명 데리고 다시 올게~ 👋", "다음엔 " + S0.count + "마리로 불어나서 온다! 😈", "안 무찔렀지? 복제돼서 돌아올게~ 🧬"][Math.floor(Math.random() * 3)], "happy", 2400); clearTimeout(WD.mv); clearTimeout(WD.life); el.classList.add("hold"); WD.el = null; setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); wdSchedule(60000 + Math.random() * 60000); }
+  function wdLeave() { var el = WD.el; if (!el) return; clearTimeout(WD.tk); var S0 = wdState(), mul = 2 + (Math.random() < 0.5 ? 1 : 0), n0 = wdTotal(); S0.count = Math.min(3, n0 + 1); wdSave(S0); wdCurse(n0); wdcLeaveAll(); wdBubble(["친구 " + (S0.count - 1) + "명 데리고 다시 올게~ 👋", "다음엔 " + S0.count + "마리로 불어나서 온다! 😈", "안 무찔렀지? 복제돼서 돌아올게~ 🧬"][Math.floor(Math.random() * 3)], "happy", 2400); clearTimeout(WD.mv); clearTimeout(WD.life); el.classList.add("hold"); WD.el = null; setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); wdSchedule(60000 + Math.random() * 60000); }
   function wdBubble(text, cls, ms) { var el = WD.el; if (!el) return; var o = el.querySelector(".wd-say"); if (o) o.remove(); var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b); var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px"; wdKeepIn(); if (!WD.raf) WD.raf = requestAnimationFrame(function lp() { wdKeepIn(); WD.raf = document.querySelector(".wander .wd-say, .wander .wd-bam") ? requestAnimationFrame(lp) : 0; }); setTimeout(function () { b.remove(); }, ms || 1800); }
   var WD_TALK = ["이 돈으로 떡볶이 시켜 먹어야지~ 🍢", "친구 데리고 와야겠다! 같이 털자 👯", "오~ 통장에 돈 있네? 치킨 각 🍗", "배달비 따위 상관없지! 주문 완료~", "이번 달 카드값? 몰라몰라~ 💳", "마라탕에 꿔바로우 추가요! 🌶️", "택시 타자 택시! 걷긴 무슨~ 🚕", "새벽 쇼핑은 못 참지 🛒", "구독 하나 더 해야겠다~ 📺", "편의점 털러 간다~ 🏪", "커피 두 잔 시켜야지, 한 잔은 심심하니까 ☕", "통장이 날 부른다… 쓰라고! 💸", "할부면 공짜나 마찬가지지? 히히", "다들 모여~ 오늘 이 통장으로 회식이다! 🍻"];
   var WD_TALK_MAD = ["친구들아 다 모여! 여기 통장 열려 있다!! 😈😈", "떡볶이로는 부족해, 오마카세 가자! 🍣", "어차피 안 막을 거잖아? 전부 다 쓴다~ 🔥", "월급날까지 버틸 수 있을까? 크크크"];
@@ -5832,7 +5850,7 @@
     if (SND) { tone(880, 0.3, "sawtooth", 0.06, 0, 110); tone(1400, 0.1, "square", 0.05, 0.25); }
     setTimeout(function () { el.remove(); }, 1500); WD.el = null; wdSchedule(60000 + Math.random() * 60000);   // 무찌르면 1~2분 뒤 다시
     // 본체는 무찔렀어도 복제본을 그냥 두면 떠나면서 또 불어나요
-    if (WDC.length) { clearTimeout(WD.cl); WD.cl = setTimeout(function clGo() { if (!WDC.length || WD.el) return; if (document.body.classList.contains("sheet-open")) { WD.cl = setTimeout(clGo, 5000); return; } var S2 = wdState(); S2.count = Math.min(3, WDC.length + 1); wdSave(S2); wdcBubble(WDC[0], "본체 복수는 다음에! " + S2.count + "마리로 돌아올게~ 🧬", "happy", 2400); wdcLeaveAll(); }, 40000); }
+    if (WDC.length) { clearTimeout(WD.cl); WD.cl = setTimeout(function clGo() { if (!WDC.length || WD.el) return; if (document.body.classList.contains("sheet-open")) { WD.cl = setTimeout(clGo, 5000); return; } var S2 = wdState(); S2.count = Math.min(3, WDC.length + 1); wdSave(S2); wdcBubble(WDC[0], "본체 복수는 다음에! " + S2.count + "마리로 돌아올게~ 🧬", "happy", 2400); wdCurse(WDC.length); wdcLeaveAll(); }, 40000); }
   }
   function wdIgnore() {
     document.body.classList.remove("sheet-open");
@@ -5983,6 +6001,43 @@
     });
   }
   try { if (typeof LEDGER_SRC !== "undefined") LEDGER_SRC.devil = "👹 악마 퇴치"; } catch (e) {}
+  // ☠️ 악마의 저주: 악마를 놓치면(무찌르지 않고 떠나면) 무조건 20,000원 저축으로만 풀려나요 · 앱을 껐다 켜도 저주는 남아요
+  var CURSE_AMT = 20000;
+  function wdCurse(n) {
+    n = Math.max(1, n || 1); var S = wdState();
+    if (S.curse) S.curse.n = (S.curse.n || 1) + n; else S.curse = { at: Date.now(), n: n };
+    wdSave(S); clearTimeout(WD.cs); WD.cs = setTimeout(wdCurseShow, 3400);   // 떠나는 모습을 본 뒤에
+  }
+  function wdCurseShow() {
+    var S = wdState(); if (!S.curse || document.getElementById("wdcurse")) return;
+    var bc = document.body.classList;
+    if (bc.contains("town-open") || bc.contains("sheet-open") || document.hidden || !document.getElementById("app")) { clearTimeout(WD.cs); WD.cs = setTimeout(wdCurseShow, 2500); return; }
+    var n = S.curse.n || 1, ov = document.createElement("div"); ov.id = "wdcurse"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    var faces = ""; for (var k = 0; k < 8; k++) faces += '<i style="--a:' + (k * 45) + 'deg;--d:' + (k * -0.7) + 's">' + ["👹", "😈", "👺", "👿"][k % 4] + "</i>";
+    ov.innerHTML = '<div class="wcu-ring">' + faces + "</div>" +
+      '<div class="wcu-scroll"><div class="wcu-rod t"></div><div class="wcu-paper"><div class="wcu-in">' +
+      '<div class="wcu-h">☠️ 악마의 저주 ☠️</div>' +
+      '<p>텅장 악마 <b>' + n + "마리</b>를 놓쳤어요.<br>떠나던 악마들이 당신의 통장에<br><b>저주</b>를 걸었습니다.</p>" +
+      '<div class="wcu-seal">💸 대가 <b>' + CURSE_AMT.toLocaleString("ko-KR") + "원</b> 저축</div>" +
+      "<p>저축 통장(또는 저금통)에 실제로<br>" + CURSE_AMT.toLocaleString("ko-KR") + "원을 넣어야 저주가 풀립니다.</p>" +
+      '<button class="wcu-btn" type="button">저축했어, 이제 날 풀어줘</button>' +
+      '<small class="wcu-s">누르면 진짜 저축 장부에 기록돼요</small>' +
+      '</div></div><div class="wcu-rod b"></div></div>';
+    document.body.appendChild(ov); bc.add("cursed");
+    try { buzz([60, 80, 120]); } catch (e) {}
+    if (SND) { tone(110, 0.9, "sawtooth", 0.06, 0, 55); tone(147, 0.9, "sawtooth", 0.04, 0.15, 70); }
+    ov.querySelector(".wcu-btn").onclick = function () {
+      var S2 = wdState(), c = S2.curse || { at: Date.now() };
+      try { if (typeof ledgerAdd === "function" && !BOOT.demo) ledgerAdd({ src: "devil", amt: CURSE_AMT, desc: "악마의 저주 해제 저축", key: "curse-" + c.at }); } catch (e) {}
+      delete S2.curse; wdSave(S2);
+      ov.classList.add("free"); bc.remove("cursed"); try { buzz([20, 40, 20]); } catch (e) {}
+      if (SND) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, 0.12, "triangle", 0.06, k * 0.08); });
+      setTimeout(function () { ov.remove(); if (typeof toast === "function") toast("✨ 저주가 풀렸어요 · " + CURSE_AMT.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : " · 진짜 저축에 기록했어요")); try { if (typeof renderApp === "function") renderApp(); } catch (e) {} }, 1100);
+      wdSchedule(60000 + Math.random() * 60000);
+    };
+  }
+  setTimeout(function () { if (wdState().curse) wdCurseShow(); }, 1500);   // 저주가 남아 있으면 열자마자 다시
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && wdState().curse) { clearTimeout(WD.cs); WD.cs = setTimeout(wdCurseShow, 600); } });
   // ⏰ 등장 예정 시각을 기기에 저장해 둬요: 폰에서 앱을 짧게 여닫아도, 때가 지났으면 다음에 열 때 바로 나타나요
   (function () {
     var S0 = wdState(), now = Date.now();
