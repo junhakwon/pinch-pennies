@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v275"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v276"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -369,14 +369,14 @@
   // 🪜 난이도 단계: 이기면 오르고 지면 조금 내려가요 (점수 = 승 − 패×0.5)
   // v221 난이도 상향: 새싹부터 악마가 영리하고, 단계가 빨리 오르고, 악마 땅 이용료·시작 자금·땅·연합이 앞당겨졌어요
   var TIERS = [
-    { n: "🌱 새싹", r: 0, d: "악마 실력 55% · 악마 땅 이용료 +5% · 악마마다 땅 1곳" },
-    { n: "🐣 견습", r: 1, d: "악마 실력 70% · 이용료 +10% · 땅 1곳 · 🐐 20%" },
-    { n: "🔨 숙련", r: 3, d: "악마 실력 85% · 이용료 +15% · 땅 1곳 · 🐐 35%" },
-    { n: "⚔️ 고수", r: 5, d: "악마 실력 100% · 이용료 +20% · 땅 1곳 · 🐐 50%" },
-    { n: "👑 달인", r: 8, d: "이용료 +25% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
-    { n: "🐉 전설", r: 11, d: "이용료 +30% · 땅 2곳 · 처음부터 연합 · 🐐 반드시" },
-    { n: "🌋 신화", r: 15, d: "이용료 +35% · 땅 3곳 · 처음부터 연합 · 🐐 반드시" },
-    { n: "🌌 초월", r: 20, d: "이용료 +40% · 땅 3곳 · 처음부터 연합 · 🐐 반드시" }
+    { n: "🌱 새싹", r: 0, d: "악마 실력 55% · 악마 땅 이용료 +5%" },
+    { n: "🐣 견습", r: 1, d: "악마 실력 70% · 이용료 +10% · 🐐 20%" },
+    { n: "🔨 숙련", r: 3, d: "악마 실력 85% · 이용료 +15% · 🐐 35%" },
+    { n: "⚔️ 고수", r: 5, d: "악마 실력 100% · 이용료 +20% · 🐐 50%" },
+    { n: "👑 달인", r: 8, d: "이용료 +25% · 처음부터 연합 · 🐐 반드시" },
+    { n: "🐉 전설", r: 11, d: "이용료 +30% · 처음부터 연합 · 🐐 반드시" },
+    { n: "🌋 신화", r: 15, d: "이용료 +35% · 처음부터 연합 · 🐐 반드시" },
+    { n: "🌌 초월", r: 20, d: "이용료 +40% · 처음부터 연합 · 🐐 반드시" }
   ];
   var DEVIL_CASH = [1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5], DEVIL_RENT = [1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4];
   function ratingOf(o) { return Math.max(0, (o && o.wins || 0) - 0.5 * (o && o.losses || 0)); }
@@ -1304,20 +1304,20 @@
   // 🎲 악마 연합 몰이: 한 칸만 남은 동네를 악마끼리 넘겨 독점을 만들어요
   function devilConsolidate() {
     if (G.over) return;
-    // 🐐 회장님은 다른 악마의 지역 장악을 위해 자기 땅도 흔쾌히 싸게(땅값 30%) 내놓아요
+    // 🐐 악마들의 행동 강령: 회장님께 몰아드린다. 회장님 지역의 마지막 한 칸을 가진 악마는 땅값 30%에 회장님께 바쳐요
     var MM = devilsAlive().filter(function (x) { return x.mm; })[0];
     if (MM) {
-      var mine = freeLand(pi(MM)).filter(function (x) { return !G.own[x].lv; });
-      for (var q = 0; q < mine.length; q++) {
-        var xi = mine[q], gt0 = groupTiles(TILES[xi].g), oth = gt0.filter(function (y) { return y !== xi; });
-        if (!oth.length) continue;
-        var ob = G.own[oth[0]] && G.own[oth[0]].by;
-        if (!ob || ob === pi(MM) || G.pl[ob].out || !oth.every(function (y) { return G.own[y] && G.own[y].by === ob; })) continue;
-        var A0 = G.pl[ob], pr0 = Math.round(TILES[xi].p * 0.3 / 1000) * 1000;
-        if (A0.cash < pr0 + 10000) continue;
-        A0.cash -= pr0; MM.cash += pr0; G.own[xi] = { by: ob, lv: 0, pay: pr0 }; deedFly(xi, pi(MM), ob);
-        log("🐐", "회장님이 " + TILES[xi].n + "을 " + nm(A0) + "에게 " + won(pr0) + "(땅값 30%)에 넘겨 " + GROUPS[TILES[xi].g].name + " 독점을 만들어 줬어요");
-        sayText(MM, "질서 있게 가세. 시장은 혼란을 벌하지."); return;
+      var kM = pi(MM), cand = [];
+      devilsAlive().forEach(function (D) { if (D === MM) return; freeLand(pi(D)).forEach(function (xi) { if (!G.own[xi].lv) cand.push([D, xi]); }); });
+      for (var q = 0; q < cand.length; q++) {
+        var D0 = cand[q][0], xi = cand[q][1], oth = groupTiles(TILES[xi].g).filter(function (y) { return y !== xi; });
+        if (!oth.length || !oth.every(function (y) { return G.own[y] && G.own[y].by === kM; })) continue;
+        var pr0 = Math.round(TILES[xi].p * 0.3 / 1000) * 1000;
+        if (MM.cash < pr0 + 10000) continue;
+        MM.cash -= pr0; D0.cash += pr0; G.own[xi] = { by: kM, lv: 0, pay: pr0 }; deedFly(xi, pi(D0), kM);
+        log("🐐", nm(D0) + "이 " + TILES[xi].n + "을 회장님께 " + won(pr0) + "(땅값 30%)에 바쳤어요 · " + GROUPS[TILES[xi].g].name + " 회장님 독점!");
+        sayText(D0, ["회장님 뜻대로! 🙇", "충성! 이 땅은 회장님 것", "회장님께 몰아드립니다~"][Math.floor(Math.random() * 3)]);
+        setTimeout(function () { sayText(MM, "질서 있게 가세. 시장은 혼란을 벌하지."); }, 900); return;
       }
     }
     if (skill() < 0.7) return;
@@ -1328,7 +1328,7 @@
       var ks = Object.keys(by); if (ks.length !== 2) continue;
       if (gt.some(function (x) { return !G.own[x] || G.own[x].by === 0; })) continue;
       var a = +(by[ks[0]].length >= by[ks[1]].length ? ks[0] : ks[1]), b = a === +ks[0] ? +ks[1] : +ks[0];
-      if (by[b].length !== 1) continue;
+      if (by[b].length !== 1 || G.pl[b].mm) continue;   // 회장님 땅은 아무도 못 가져가요
       var x = by[b][0], A = G.pl[a], B = G.pl[b], t = TILES[x];
       if (A.out || B.out || mortOf(x) || G.own[x].lv || A.cash < t.p + 20000) continue;
       A.cash -= t.p; B.cash += t.p; G.own[x] = { by: a, lv: 0, pay: t.p }; deedFly(x, b, a);
@@ -4163,7 +4163,7 @@
       "<li>📊 <b>공시지가</b>: 8번 굴릴 때마다 동네별 시세가 −12%~+15% 움직여요(호재·재난 동네는 더 크게). 빈 땅 값과 이용료에 반영되고, 칸 이름 옆 ▲▼로 보여요.</li>" +
       "<li>🃏 <b>판 규칙 카드</b>: 판을 시작할 때 엎어 둔 카드 3장 중 1장을 골라요. 월급 두 배, 건설 붐, 화끈한 판(이용료 1.5배), 땅 바겐세일, 더블 잭팟, 번개 호텔 등 그 판 내내 적용돼요.</li>" +
       "<li>🧩 <b>간단 모드</b>(기본): 땅 사기 → 이용료 → 호텔과 청약(3라운드마다)·경매·행운 카드·천재지변만 남기고, 공시지가·재산세·정기예금·엔젤·미션·아이템·저당 요청·맞교환 신청·호텔 유지비는 꺼요. 악마 성격도 처음부터 보여요. 화면 맨 아래 버튼으로 끄면 모든 규칙이 켜져요.</li>" +
-      "<li>🪜 <b>난이도 단계</b>: 🌱 새싹 → 🐣 견습 → 🔨 숙련 → ⚔️ 고수 → 👑 달인 → 🐉 전설. 이기면 오르고 지면 조금 내려가요(점수 = 승 − 패×0.5). 단계가 오르면 악마가 영리해지고, 고수부터는 땅 1곳씩 들고 시작하고, 달인부터는 악마 땅 이용료 +10%, 전설에선 🐐 마스터마인드가 꼭 나와요.</li>" +
+      "<li>🪜 <b>난이도 단계</b>: 🌱 새싹 → 🐣 견습 → 🔨 숙련 → ⚔️ 고수 → 👑 달인 → 🐉 전설. 이기면 오르고 지면 조금 내려가요(점수 = 승 − 패×0.5). 단계가 오르면 악마가 영리해지고(땅은 모두 맨손으로 시작해요), 달인부터는 악마 땅 이용료 +10%, 전설에선 🐐 마스터마인드가 꼭 나와요. 악마들은 회장님께 몰아드리는 게 행동 강령이라, 회장님 동네의 마지막 한 칸은 땅값 30%에 회장님께 바쳐요.</li>" +
       "<li>🕵️ <b>성격 단서</b>: 악마가 성격다운 행동(허세형이 비싼 땅만 산다든지)을 세 번쯤 하면 \'○○형 같아요\' 추측이 떠요. 확실히 알려면 두더지에게!</li>" +
       "<li>🐹 <b>두더지 흥신소</b>: 악마의 성격은 처음엔 몰라요(❓). 🐹 두더지 버튼이나 악마 프로필에서 물어보면 두더지가 500~5,000원 청구서를 내밀어요. 지불하면 사인하고 성격을 알려 줘요. 🐐 마스터마인드는 원래 티가 나요.</li>" +
       "<li>🔄 <b>땅 맞교환</b>: 🤝 거래에서 악마 땅을 고른 뒤 내 땅을 골라 맞바꾸자고 할 수 있어요. 모자라면 돈을 얹고, 악마가 \'조금 더 얹으면\' 하고 역제안도 해요. 악마가 먼저 맞교환을 신청하기도 하고, 악마끼리 서로 독점이 되게 바꾸기도 해요. 상대에게 독점을 만들어 주는 땅은 비싸게 쳐요.</li>" +
@@ -4741,11 +4741,7 @@
   function startGame(nd) {
     var prev = G;
     G = fresh(prev, nd, prev && prev.mode);
-    {   // 새싹부터: 악마마다 빈 땅을 들고 시작
-      var freeT = TILES.map(function (t, i) { return i; }).filter(function (i) { return TILES[i].t === "p"; }).sort(function () { return Math.random() - 0.5; });
-      var per = (G.tier || 0) >= 6 ? 3 : (G.tier || 0) >= 4 ? 2 : 1;   // 👑 달인부터 2곳, 🌋 신화부터 3곳
-      for (var rep2 = 0; rep2 < per; rep2++) G.pl.forEach(function (P, k) { if (!k) return; var i = freeT.filter(function (x) { return !G.own[x]; })[0]; if (i != null) G.own[i] = { by: k, lv: 0, pay: TILES[i].p }; });
-    }
+    // 🧹 모든 악마(회장님 포함)는 땅 없이 맨손으로 시작해요
     if ((G.tier || 0) >= 4 && devilsAlive().length >= 2) { formAlliance(true); }   // 👑 달인부터: 처음부터 악마 연합
     G.setup = false; if (FEE_GID) { G.gid = FEE_GID; FEE_GID = ""; }
     if (prev && prev.games === 0) G.games = 1;
