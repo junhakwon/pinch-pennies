@@ -461,6 +461,8 @@ nav#tabs button.on{color:var(--text)}
 .bbar i:first-child{border-radius:5px 0 0 5px}
 .bwrap>b{width:2px;top:-5px;bottom:-5px;background:var(--text-strong);opacity:.4}
 .bwrap>b::after{content:"오늘";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3px;font-size:10.5px;font-weight:700;line-height:1;color:var(--text-strong);white-space:nowrap}
+.bwrap.pover>b{opacity:.85;background:var(--bad)}.bwrap.pover>b::after{content:"오늘 · 주의!";color:var(--bad)}
+.pacewarn{margin:8px 0 10px;font-size:12.5px;font-weight:600;color:var(--bad)}.pacewarn b{font-weight:800}
 .lrows{margin-top:14px}
 .lrow{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:15px}
 .lrow i{width:8px;height:8px;border-radius:50%;flex:none}
@@ -2881,10 +2883,12 @@ function viewHome() {
       '<div class="sub">' + (s.isFuture ? "아직 시작 전이에요 · 생활비 한도 <b>" + won(s.avail) + "</b>" : (F ? "생활비 " + won(s.avail) + " 중 <b>" + won(V) + "</b> 썼어요" : "예산 " + won(s.budget) + " 중 <b>" + won(V) + "</b> 썼어요")) + "</div>";
     if (s.isCurrent && s.left <= 0) h += '<div class="perday over"><span>예산을 ' + won(-s.left) + ' 넘었어요<small>남은 ' + s.remainDays + '일은 0원 모드로 버텨요. 다음 달 예산에서 이만큼 먼저 빼 두면 안전해요</small></span><b>0원</b></div>';
     else if (s.isCurrent) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>' + keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일</small></span><b>" + won(s.perDay) + "</b></div>";
-    h += '<div class="bwrap"><div class="bbar">' +
+    var paceOver = s.isCurrent && s.avail > 0 && s.left >= 0 && V > s.avail * s.pace;   // ⚠️ 오늘까지 적정 사용선을 넘었어요
+    h += '<div class="bwrap' + (paceOver ? " pover" : "") + '"><div class="bbar">' +
       (F ? '<i class="fp" style="width:' + pw(F) + '" data-tip="고정비 ' + (s.isFuture ? "예정 " : "") + won(F) + '"></i>' : "") +
-      '<i class="vv' + (s.left < 0 ? " over" : "") + '" style="width:' + pw(V) + '" data-tip="생활비 ' + won(V) + '"></i></div>' +
-      (s.isCurrent && s.avail > 0 ? '<b style="left:calc(' + ((F + s.avail * s.pace) / scale * 100) + '% - 1px)" data-tip="오늘까지 적정 사용선"></b>' : "") + "</div>";
+      '<i class="vv' + (s.left < 0 || paceOver ? " over" : "") + '" style="width:' + pw(V) + '" data-tip="생활비 ' + won(V) + '"></i></div>' +
+      (s.isCurrent && s.avail > 0 ? '<b style="left:calc(' + ((F + s.avail * s.pace) / scale * 100) + '% - 1px)" data-tip="오늘까지 적정 사용선' + (paceOver ? " · " + won(V - s.avail * s.pace) + " 넘었어요" : "") + '"></b>' : "") + "</div>" +
+      (paceOver ? '<div class="pacewarn">⚠️ 주의! 오늘까지 적정 사용선을 <b>' + won(V - s.avail * s.pace) + "</b> 넘었어요</div>" : "");
     h += '<div class="lrows">' +
       (F ? lrow("var(--fixed)", "고정비", won(F), s.fixed.length ? (s.isFuture ? s.fixed.length + "개 예정" : (s.fixedNS && s.fixedNS.length ? s.fixedPaidNS + "/" + s.fixedNS.length : s.fixedPaidN + "/" + s.fixed.length) + " 납부") : "") : "") +
       lrow(s.left < 0 ? "var(--bad)" : "var(--accent)", "생활비", won(V)) +
