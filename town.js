@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v292"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v293"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -657,6 +657,20 @@
     return Math.round(r / 100) * 100;
   }
   // 🌗 실제 시간에 따라 보드가 새벽·낮·노을·밤으로 바뀌어요
+  // 🏮 가로등: 저녁 5:30부터 7시까지 보드 테두리 가로등이 월급날 칸부터 시계 방향으로 하나씩 켜지고, 새벽 5:30~6:30에 차례로 꺼져요
+  var LAMP_N = 34, LAMP_POS = (function () { var P = [], i;
+    P.push([0, 0]); for (i = 1; i < 7; i++) P.push([i / 7, 0]); P.push([1, 0]); for (i = 1; i < 10; i++) P.push([1, i / 10]);
+    P.push([1, 1]); for (i = 6; i > 0; i--) P.push([i / 7, 1]); P.push([0, 1]); for (i = 9; i > 0; i--) P.push([0, i / 10]); return P; })();
+  var LAMP_SEEN = 0, LAMP_T = 0;
+  function lampOn() { var d = new Date(), m = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60, f = m >= 1140 || m < 330 ? 1 : m >= 1050 ? (m - 1050) / 90 : m < 390 ? 1 - (m - 330) / 60 : 0, n = Math.round(f * LAMP_N);
+    return function (i) { return m < 390 && m >= 330 ? i >= LAMP_N - n : i < n; }; }
+  function lampsHTML() {
+    var on = lampOn(), first = !LAMP_SEEN; LAMP_SEEN = 1;
+    return '<div class="tw-lamps" aria-hidden="true">' + LAMP_POS.map(function (p, i) { var o = on(i);
+      return '<i class="' + (o ? "on" + (first ? " ig" : "") : "") + '" style="left:' + (p[0] * 100).toFixed(2) + "%;top:" + (p[1] * 100).toFixed(2) + "%;--d:" + i + '"></i>'; }).join("") + "</div>";
+  }
+  function lampTick() { var L = document.querySelector("#town .tw-lamps"); if (!L) return; var on = lampOn();
+    Array.prototype.forEach.call(L.children, function (x, i) { var o = on(i), was = x.classList.contains("on"); if (o && !was) { x.style.setProperty("--d", 0); x.className = "on ig"; } else if (!o && was) x.className = ""; }); }
   function tod() { var h = new Date().getHours(); return h >= 22 || h < 5 ? "night" : h < 7 ? "dawn" : h < 17 ? "day" : h < 19 ? "sunset" : "night"; }
   var TOD_NAME = { night: "🌙 밤 · 호텔에 불이 켜졌어요 (야간 할증 +10%)", dawn: "🌅 새벽 · 동네가 깨어나요", day: "☀️ 낮", sunset: "🌇 노을 · 퇴근길 동네" };
   // 호텔을 지을 수 있는 땅: 같은 색 지역을 모두 가졌고 아직 호텔이 없는 땅
@@ -3978,7 +3992,7 @@
     var tw0 = document.getElementById("town"); if (tw0 && tw0.dataset.tod !== tod()) tw0.dataset.tod = tod();
     var rs = rollStats();
     var bld3 = V3D && !G.setup ? Object.keys(G.own).filter(function (i) { return G.own[i].lv; }).map(function (i) { var p0 = rc(+i), ow = G.pl[G.own[i].by]; return '<div class="bld3" style="grid-row:' + p0[0] + ";grid-column:" + p0[1] + ";--oc:" + (ow ? ow.c : "#888") + '" aria-hidden="true"><i class="htl">' + hotelSVG(TILES[i].g) + "</i><b></b></div>"; }).join("") : "";
-    var board = '<div class="tw-stage' + (V3D ? " on" : "") + '"><div class="tw-board' + (trading || building ? " picking" : "") + '" role="list" aria-label="티끌 타운 게임판">' + TILES.map(function (t, i) { return tileHTML(i); }).join("") + bld3 + meMarker() + '<div class="tw-center">' + panelHTML() + "</div></div></div>" + (LOW ? '<div class="tw-below">' + LOW + "</div>" : "");
+    var board = '<div class="tw-stage' + (V3D ? " on" : "") + '"><div class="tw-board' + (trading || building ? " picking" : "") + '" role="list" aria-label="티끌 타운 게임판">' + lampsHTML() + TILES.map(function (t, i) { return tileHTML(i); }).join("") + bld3 + meMarker() + '<div class="tw-center">' + panelHTML() + "</div></div></div>" + (LOW ? '<div class="tw-below">' + LOW + "</div>" : "");
     root.innerHTML = '<div class="tw-top"><button class="iconbtn" data-town="close" aria-label="닫기">' + XSVG + '</button><div><b>티끌 타운</b><small>' + (G.setup ? "새 판 준비 · " + (G.wins || 0) + "승 " + (G.losses || 0) + "패" : (!G.over ? (roundsUsed() + 1) + "/" + roundLimit() + "라운드" + (roundsLeft() <= 5 ? '⏰' : "") + " · " : "") + (G.nd + 1) + "인전" + (G.daily ? " 🗓️도전" : G.mode === "quick" ? " ⚡" : "") + (CUR_BOARD !== "seoul" ? " · " + BOARDS[CUR_BOARD].e + BOARDS[CUR_BOARD].n : "") + " · " + WX[wx()][0] + (tod() === "night" ? "🌙" : "") + (G.rule ? " · " + RULES.filter(function (r) { return r.id === G.rule; }).map(function (r) { return r.e; })[0] : "")) + "</small></div>" +
       '<div class="tw-tb"><button class="iconbtn sndb" data-town="snd" aria-pressed="' + SND + '" aria-label="효과음">' + (SND ? "🔊" : "🔇") + "</button>" + '<button class="iconbtn fastb' + (FAST ? " on" : "") + '" data-town="fast" aria-pressed="' + FAST + '" aria-label="빨리 감기">⏩</button><button class="iconbtn v3db' + (V3D ? " on" : "") + '" data-town="v3d" aria-pressed="' + V3D + '" aria-label="3D 보기">3D</button><button class="iconbtn" data-town="help" aria-label="규칙">?</button></div></div>' + newsHTML() + board + legendHTML() +
       portfolioHTML() + shelfHTML() +
@@ -4675,6 +4689,7 @@
   }
 
   function openTown() {
+    LAMP_SEEN = 0; clearInterval(LAMP_T); LAMP_T = setInterval(lampTick, 30000);
     load(); syncReal(); open = true; dice = [0, 0]; building = false;
     if (G.newsDay !== TODAY && !G.over && !G.setup) { var ev = todayEvent(); G.newsDay = TODAY; log("📰", "오늘의 동네 소식 · " + ev.n + " (" + ev.d + ")"); save(); }
     var root = document.getElementById("town");
@@ -4696,6 +4711,7 @@
     if (LS.get("pp-town-tod") !== TODAY + tod()) { LS.set("pp-town-tod", TODAY + tod()); if (tod() !== "day") setTimeout(function () { toast(TOD_NAME[tod()]); }, 900); }   // 결과(와 아직 안 본 호외)를 놓쳤으면 다시 보여 줘요
   }
   function closeTown() {
+    clearInterval(LAMP_T);
     open = false; building = false; trading = false; NOTI = []; AUTO = false; document.body.classList.remove("town-open");
     var root = document.getElementById("town"); if (root) root.innerHTML = "";
     var sy1 = document.getElementById("twsay"); if (sy1) sy1.innerHTML = "";
@@ -5195,8 +5211,16 @@
     "#town[data-tod] .tw-board::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:30;transition:background 1s}",
     "#town[data-tod=night]{background:radial-gradient(1.5px 1.5px at 12% 6%,#fff,transparent),radial-gradient(1px 1px at 30% 3%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 8%,#fff,transparent),radial-gradient(1px 1px at 72% 4%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 9%,#fff,transparent),radial-gradient(1px 1px at 45% 2%,#fff,transparent),radial-gradient(130% 70% at 50% 0%,#141c48 0%,#0a0f2a 55%,#05070f 100%)}",
     "#town[data-tod=night] .tw-t{filter:brightness(.62) saturate(.8) hue-rotate(-8deg)}#town[data-tod=night] .tw-board{background:linear-gradient(160deg,#141a3d,#070a1c)}",
-    "#town[data-tod=sunset] .tw-board::after{background:linear-gradient(180deg,rgba(255,140,60,.2),rgba(200,60,120,.14))}",
-    "#town[data-tod=dawn] .tw-board::after{background:linear-gradient(180deg,rgba(255,190,210,.18),rgba(120,160,255,.12))}",
+    ".tw-lamps{position:absolute;inset:0;pointer-events:none;z-index:31}",
+    ".tw-lamps i{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffdf6,#d9d3c6 55%,#9a9384);box-shadow:0 0 0 1px rgba(40,30,10,.22),0 1px 1.5px rgba(0,0,0,.25);opacity:.7;transition:opacity .6s,background .6s}",
+    ".tw-lamps i::after{content:'';position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,120,.6),rgba(255,180,70,.2) 40%,transparent 70%);opacity:0;transition:opacity .8s}",
+    ".tw-lamps i.on{opacity:1;background:radial-gradient(circle at 40% 35%,#fff,#fff0b8 35%,#ffc94d 70%,#f59f1f);box-shadow:0 0 0 1px rgba(120,70,0,.25),0 0 5px 2px rgba(255,214,110,.95)}",
+    ".tw-lamps i.on::after{opacity:1;animation:lampbr 3.4s ease-in-out infinite;animation-delay:calc(var(--d) * -.41s)}",
+    "@keyframes lampbr{0%,100%{opacity:.75}50%{opacity:1}}",
+    ".tw-lamps i.ig{animation:lampig .7s steps(1,end) both;animation-delay:calc(var(--d) * 45ms)}.tw-lamps i.ig::after{animation:lampig .7s steps(1,end) both,lampbr 3.4s ease-in-out .7s infinite;animation-delay:calc(var(--d) * 45ms),calc(var(--d) * 45ms + .7s)}",
+    "@keyframes lampig{0%{opacity:.35}20%{opacity:1}32%{opacity:.4}46%{opacity:1}58%{opacity:.6}70%,100%{opacity:1}}",
+    "#town[data-tod=night] .tw-lamps i.on::after{width:50px;height:50px;margin:-25px 0 0 -25px}",
+    "@media (prefers-reduced-motion: reduce){.tw-lamps i,.tw-lamps i::after{animation:none!important}}",
     "#town[data-tod=night] .htl svg{filter:brightness(1.5) drop-shadow(0 0 3px #ffe27a) drop-shadow(0 0 9px rgba(255,200,60,1))}",
     "#town[data-tod=night] .tw-board{box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08),0 -30px 60px -30px rgba(120,140,255,.35)}",
     "#town.shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97)}@keyframes shake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-7px,3px)}40%,60%{transform:translate(7px,-3px)}}",
