@@ -5279,7 +5279,7 @@ setTimeout(function () {
   openProfile();
 }, 900);
 cdMission(false);
-function cdAuto() { if (BOOT.demo) return; if (!PARSED || !ENTRIES || !ENTRIES.length) return; if (document.body.classList.contains("sheet-open") || document.body.classList.contains("town-open") || document.getElementById("cdov")) return; if (cdReady(cdLoad())) openCardDraw(); }
+function cdAuto() { if (BOOT.demo || document.body.classList.contains("guide-on")) return; if (!PARSED || !ENTRIES || !ENTRIES.length) return; if (document.body.classList.contains("sheet-open") || document.body.classList.contains("town-open") || document.getElementById("cdov")) return; if (cdReady(cdLoad())) openCardDraw(); }
 setTimeout(cdAuto, 1500);
 // 장부 모드 백업 알림: 7일 넘게 백업이 없으면 하루 한 번 토스트로
 function backupNag(tries) {

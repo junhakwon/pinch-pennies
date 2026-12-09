@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v295"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v296"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -5706,7 +5706,8 @@
   var WD = { el: null, t: 0, mv: 0 }, WD_FACES = ["👹", "😈", "👺", "👿", "🤡", "🧛", "🦹", "🐍", "🦂", "🦇"];
   function wdState() { try { return JSON.parse(LS.get("pp-wander") || "{}") || {}; } catch (e) { return {}; } }
   function wdSave(o) { try { LS.set("pp-wander", JSON.stringify(o)); } catch (e) {} }
-  function wdBusy() { var c = document.body.classList; return !!document.getElementById("wdcurse") || !!wdState().curse || c.contains("town-open") || c.contains("sheet-open") || document.hidden || !document.getElementById("app"); }
+  function wdBusy() { var c = document.body.classList; return !!document.getElementById("wdcurse") || !!wdState().curse || c.contains("town-open") || c.contains("guide-on") || c.contains("sheet-open") || document.hidden || !document.getElementById("app"); }
+  window.ppWdSchedule = function (ms) { wdSchedule(ms); };
   function wdSchedule(ms) { if (window.PP_RISKY && ms > 150000) ms = Math.round(ms * 0.75); clearTimeout(WD.t); WD.next = Date.now() + ms; WD.t = setTimeout(wdSpawn, ms); if (ms > 15000) { var S9 = wdState(); S9.next = WD.next; wdSave(S9); } }
   // 하루 출현 한도: 기본 3번 · 위험 요일엔 4번
   function wdDayOk() { var S = wdState(), d = (typeof TODAY !== "undefined" ? TODAY : new Date().toDateString()); return S.day !== d || (S.dayN || 0) < (window.PP_RISKY ? 60 : 45); }

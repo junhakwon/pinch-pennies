@@ -1084,6 +1084,79 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) ntWake(); });
   window.addEventListener("online", ntWake);
 
+  // ───────── 🧭 처음 사용 가이드 ─────────
+  // 꼬집이가 한 번에 하나씩 미션을 줘요. 설명은 짧게, 직접 해 보면 다음 단계로. 가이드 중엔 악마·카드 뽑기가 안 나와요.
+  var GD_STEPS = [
+    { id: "hi", t: "🐶 안녕하세요, 꼬집이예요", b: "돈이 새는 곳을 같이 꼬집어 볼게요. 한 번에 하나씩, 짧게만 알려 줄게요.", ok: "좋아요" },
+    { id: "rec", tab: "home", t: "✍️ 오늘 쓴 돈 하나만 적어 봐요", b: "홈의 ⚡ 빠른 기록에서 카테고리 → 금액 → 기록. 커피 한 잔도 좋아요.", sel: ".px-quick", done: function (G) { return ENTRIES.length > (G.n0 || 0); } },
+    { id: "bud", t: "💰 한 달 예산 정하기", b: "예산을 넣으면 하루에 쓸 수 있는 돈을 매일 계산해 줘요. 오른쪽 위 ⚙️에서 넣어 봐요.", sel: '.top [data-act="settings"]', skip: function () { return SET.budget > 0; }, done: function () { return SET.budget > 0; } },
+    { id: "wish", t: "🧊 사고 싶은 게 생기면", b: "바로 사지 말고 위시 탭 냉장고에 넣어 둬요. 며칠 식히면 진짜 필요한지 보여요.", sel: '[data-tab="wish"]', done: function () { return st.tab === "wish"; } },
+    { id: "wadd", tab: "wish", t: "🧊 냉장고에 하나 넣어 볼래요?", b: "요즘 눈에 밟히는 물건 아무거나. 나중에 지워도 돼요.", sel: '[data-act="wishadd"]', ok: "구경만 할게요", done: function (G) { return WISH.length > (G.w0 || 0); } },
+    { id: "ana", t: "📊 돈이 어디서 새는지", b: "기록이 쌓이면 분석 탭이 범인을 찾아 줘요. 한번 눌러 봐요.", sel: '[data-tab="analysis"]', done: function () { return st.tab === "analysis"; } },
+    { id: "chal", t: "🌱 놀면서 아끼기", b: "챌린지 탭엔 무지출 챌린지랑 보드게임 ‘티끌 타운’이 있어요. 구경 가 봐요.", sel: '[data-tab="challenge"]', done: function () { return st.tab === "challenge"; } },
+    { id: "ntfy", t: "📣 앱을 닫아도 꼬집이가", b: "폰 알림을 켜면 아침마다 오늘 쓸 돈을 알려 주고, 가끔 잔소리도 해요. 설정 → 📣 폰 알림.", ok: "나중에 할래요", go: "지금 켜 볼래요" },
+    { id: "end", t: "🎉 기본은 여기까지!", b: "나머지는 쓰다 보면 하나씩 발견할 거예요. 이제 악마들도 슬슬 나타나요… 😈 보이면 눌러서 쫓아내요.", ok: "알겠어요" }
+  ];
+  function gdLoad() { return ls("pp-guide", null); }
+  function gdSave(G) { if (!BOOT.demo) LS.set("pp-guide", JSON.stringify(G)); }
+  function gdActive() { var G = gdLoad(); return !!(G && G.on && !BOOT.demo); }
+  var GD_T = 0, GD_CHEER = 0;
+  function gdStart(i) { var G = { on: 1, i: i || 0 }; gdPrep(G); gdSave(G); gdTick(); clearInterval(GD_T); GD_T = setInterval(gdTick, 900); }
+  function gdPrep(G) { G.n0 = ENTRIES.length; G.w0 = typeof WISH !== "undefined" ? WISH.length : 0; }
+  function gdNext(G, cheer) {
+    G.i++; while (G.i < GD_STEPS.length && GD_STEPS[G.i].skip && GD_STEPS[G.i].skip()) G.i++;
+    gdPrep(G); gdSave(G);
+    if (G.i >= GD_STEPS.length) return gdEnd();
+    if (cheer) { GD_CHEER = Date.now(); gdDraw(G, "멍! 잘했어요 👏"); setTimeout(gdTick, 1300); } else gdTick();
+  }
+  function gdEnd(quiet) {
+    lsSet("pp-guide", { on: 0, done: TODAY }); clearInterval(GD_T); document.body.classList.remove("guide-on");
+    var el = document.getElementById("ppguide"); if (el) el.remove(); gdSpot(null);
+    if (window.ppWdSchedule) window.ppWdSchedule(90000);
+    try { var W = JSON.parse(LS.get("pp-wander") || "{}") || {}; W.next = Date.now() + 90000; LS.set("pp-wander", JSON.stringify(W)); } catch (e) {}
+    if (quiet) toast("🧭 가이드를 껐어요 · 설정에서 언제든 다시 볼 수 있어요");
+  }
+  function gdSpot(sel) {
+    document.querySelectorAll(".gd-spot").forEach(function (x) { if (!sel || !x.matches(sel)) x.classList.remove("gd-spot"); });
+    if (!sel) return null; var L = document.querySelectorAll(sel); L.forEach(function (t) { t.classList.add("gd-spot"); }); return L[L.length - 1] || null;
+  }
+  function gdDraw(G, cheer) {
+    var S = GD_STEPS[G.i], el = document.getElementById("ppguide");
+    if (!el) { el = document.createElement("div"); el.id = "ppguide"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "처음 사용 가이드"); document.body.appendChild(el); }
+    var key = G.i + "|" + (cheer || "") + "|" + st.tab; if (el.dataset.k === key) return; el.dataset.k = key;
+    var needTab = S.tab && st.tab !== S.tab;
+    el.className = cheer ? "cheer" : "";
+    el.innerHTML = '<span class="gd-dog">🐶</span><div class="gd-box"><div class="gd-top"><small>' + GD_STEPS.slice(0, G.i + 1).length + " / " + GD_STEPS.length + '</small><button class="gd-x" data-px="gdoff" aria-label="가이드 끄기">✕</button></div>' +
+      (cheer ? "<b>" + cheer + "</b>" : "<b>" + S.t + "</b><p>" + (needTab ? "먼저 아래 <em>" + { home: "홈", wish: "위시" }[S.tab] + "</em> 탭으로 가요. " : "") + S.b + "</p>" +
+      (S.ok || S.go ? '<div class="gd-btns">' + (S.go ? '<button class="gd-go" data-px="gdgo">' + S.go + "</button>" : "") + (S.ok ? '<button class="' + (S.done ? "gd-skip" : "gd-go") + '" data-px="gdok">' + S.ok + "</button>" : "") + "</div>" : '<div class="gd-btns"><button class="gd-skip" data-px="gdok">이건 건너뛸래요</button></div>')) + "</div>";
+  }
+  function gdTick() {
+    var G = gdLoad(); if (!G || !G.on || BOOT.demo) { clearInterval(GD_T); document.body.classList.remove("guide-on"); return; }
+    document.body.classList.add("guide-on");
+    if (!PARSED || Date.now() - GD_CHEER < 1200) return;
+    var S = GD_STEPS[G.i]; if (!S) return gdEnd();
+    if (S.done && S.done(G)) return gdNext(G, 1);
+    gdDraw(G);
+    var nv = document.getElementById("tabs"); if (nv) document.body.style.setProperty("--gdb", Math.max(16, innerHeight - nv.getBoundingClientRect().top + 10) + "px");
+    var el = document.getElementById("ppguide"), cover = document.body.classList.contains("sheet-open") || document.body.classList.contains("town-open");
+    el.classList.toggle("hide", cover);
+    var sel = S.tab && st.tab !== S.tab ? '[data-tab="' + S.tab + '"]' : S.sel || null, t = cover ? gdSpot(null) : gdSpot(sel);
+    if (t && G.sc !== G.i + sel) { G.sc = G.i + sel; gdSave(G); var r = t.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 220) t.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  }
+  function gdAction(a) {
+    var G = gdLoad(); if (!G) return;
+    if (a === "gdoff") { gdEnd(1); return; }
+    if (a === "gdgo") { gdNext(G, 0); setTimeout(ntSheet, 200); return; }
+    if (a === "gdok") gdNext(G, 0);
+  }
+  // 새로 시작한 사람(기록 3건 이하)에게만 자동으로 · 예전부터 쓰던 사람은 설정에서 볼 수 있어요
+  (function () {
+    if (BOOT.demo || !PARSED) return;
+    var G = gdLoad();
+    if (!G) { if (ENTRIES.length <= 3) gdStart(0); else lsSet("pp-guide", { on: 0, old: 1 }); }
+    else if (G.on) { GD_T = setInterval(gdTick, 900); setTimeout(gdTick, 600); }
+  })();
+
   // ───────── 연결 ─────────
   window.ppxHome = function (h, SEG, s) {
     var head = h.slice(0, SEG[0][1]), parts = {};
@@ -1101,7 +1174,7 @@
   window.ppxWish = function () { return wishGoalHTML(); };
   window.ppxAnalysis = function (s) { return '<button class="px-retrobtn" data-px="retro">🧠 주간 돈 회고 보기</button>' + badgesHTML(s) + convHTML(s) + riskHTML(); };
   window.ppxBackup = backupSheet; window.ppxSettingsRows = function () {
-    return '' + (appMode() ? '<button class="rowbtn" data-px="export">📤 텍스트로 내보내기 · 가져오기</button>' : IS_AND ? "" : '<button class="rowbtn" data-px="scset">🔗 빠른 기록 → 메모 자동 저장</button>') + '<button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="ntfy">📣 폰 알림 (ntfy)</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서·숨기기</button><button class="rowbtn" data-px="backup">💾 백업 · 복원</button>';
+    return '' + (appMode() ? '<button class="rowbtn" data-px="export">📤 텍스트로 내보내기 · 가져오기</button>' : IS_AND ? "" : '<button class="rowbtn" data-px="scset">🔗 빠른 기록 → 메모 자동 저장</button>') + '<button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="ntfy">📣 폰 알림 (ntfy)</button><button class="rowbtn" data-px="guide">🧭 처음 사용 가이드</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서·숨기기</button><button class="rowbtn" data-px="backup">💾 백업 · 복원</button>';
   };
 
   document.addEventListener("click", function (ev) {
@@ -1110,6 +1183,8 @@
     ev.stopPropagation();
     if (a === "close") { closeSheet(); return; }
     if (/^nt(fy|copy|save|test|new|rec|drop)$/.test(a)) { ntAction(a, v); return; }
+    if (/^gd(off|go|ok)$/.test(a)) { gdAction(a); return; }
+    if (a === "guide") { closeSheet(); go("home"); setTimeout(function () { gdStart(0); }, 300); return; }
     if (a === "qcat" || a === "qcard" || a === "qday") {
       if (a === "qcat") { PXQ.cat = v; document.querySelectorAll('[data-px="qcat"]').forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); return; }
       if (a === "qcard") PXQ.card = v; else PXQ.day = +v;
@@ -1218,6 +1293,17 @@
     ".px-bg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.px-bg div{background:var(--bg);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px}.px-bg i{font-style:normal;font-size:24px}.px-bg b{font-size:14px}.px-bg small{font-size:11.5px;color:var(--text2)}",
     ".px-dw{display:flex;gap:6px;height:80px;align-items:flex-end;margin-top:10px}.px-dw div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.px-dw i{display:block;width:100%;background:var(--fixed-soft, #d1d6db);border-radius:6px 6px 2px 2px;min-height:2px}.px-dw .hot i{background:var(--bad, #f04452)}.px-dw span{font-size:11px;color:var(--text2)}",
     ".px-rm{display:flex;flex-direction:column;gap:4px;background:var(--accent-soft)!important}.px-rm b{font-size:15.5px}.px-rm small{font-size:12.5px;color:var(--text2)}.px-rm .px-cbtn{justify-content:flex-start;margin-top:6px}",
+    "#ppguide{position:fixed;left:10px;right:10px;bottom:var(--gdb,96px);z-index:40;display:flex;align-items:flex-end;gap:6px;max-width:500px;margin:0 auto;animation:gdin .35s cubic-bezier(.2,.8,.2,1) both;transition:opacity .2s}#ppguide.hide{opacity:0;pointer-events:none}",
+    "@keyframes gdin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}",
+    ".gd-dog{font-size:34px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.2));animation:gddog 2.4s ease-in-out infinite}@keyframes gddog{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-2px)}}",
+    ".gd-box{flex:1;min-width:0;background:var(--card);color:var(--text);border-radius:18px 18px 18px 6px;padding:11px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18),0 0 0 1px var(--line, rgba(0,0,0,.06))}",
+    ".gd-top{display:flex;justify-content:space-between;align-items:center;margin:-2px -6px 2px 0}.gd-top small{font-size:11.5px;font-weight:700;color:var(--accent)}.gd-x{border:0;background:none;color:var(--text2);font-size:15px;min-width:32px;min-height:28px}",
+    ".gd-box b{display:block;font-size:15.5px;line-height:1.35}.gd-box p{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:var(--text2)}.gd-box em{font-style:normal;font-weight:700;color:var(--accent)}",
+    ".gd-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}.gd-btns button{border:0;border-radius:12px;font-weight:700;font-size:13.5px;min-height:36px;padding:0 14px}.gd-go{background:var(--accent);color:#fff}.gd-skip{background:none;color:var(--text2);padding:0 4px!important;font-weight:600!important}",
+    "#ppguide.cheer .gd-box{background:var(--accent);color:#fff}#ppguide.cheer .gd-top small,#ppguide.cheer .gd-x{color:rgba(255,255,255,.8)}#ppguide.cheer .gd-dog{animation:gdhop .5s ease 2}@keyframes gdhop{50%{transform:translateY(-10px) rotate(-8deg)}}",
+    ".gd-spot{outline:3px solid var(--accent)!important;outline-offset:3px;animation:gdpulse 1.3s ease-in-out infinite;position:relative;z-index:2}@keyframes gdpulse{0%,100%{outline-color:var(--accent)}50%{outline-color:transparent}}",
+    "nav#tabs .gd-spot{outline-offset:-2px;border-radius:999px}",
+    "@media (prefers-reduced-motion: reduce){#ppguide,.gd-dog,.gd-spot{animation:none!important}}",
     ".px-ntb .px-h{flex-wrap:wrap}.px-ntb .px-h small{flex-basis:100%;font-size:12.5px;color:var(--text2)}.px-ntrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line, #f0f1f3)}.px-ntrow>span{flex:1;min-width:0;display:flex;flex-direction:column}.px-ntrow>span small{font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.px-ntrow .px-ntx{background:none!important;color:var(--text2)!important;min-width:36px}.px-ntk{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:12px;padding:8px 8px 8px 12px;margin:6px 0}.px-ntk code{flex:1;min-width:0;font-size:13px;word-break:break-all;user-select:all}.px-tg span small{display:block;font-weight:500;font-size:12px;color:var(--text2);margin-top:2px}.px-ntd{margin:12px 0;border-radius:12px;background:var(--bg);padding:10px 12px}.px-ntd summary{font-weight:700;font-size:14px;cursor:pointer}.px-ntd ol{margin:8px 0 4px 18px;padding:0;font-size:13px;line-height:1.6}.px-ntd .px-in{margin-top:8px;width:100%;box-sizing:border-box}",
     ".px-tg{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line, #f0f1f3);font-weight:700}.px-tg input[type=checkbox]{width:22px;height:22px}.px-tg select{font-size:15px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--line, #e5e8eb);background:var(--bg);color:var(--text)}",
     ".px-hs>div{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line, #f0f1f3)}.px-hs>div span{flex:1;font-weight:700;font-size:14px}.px-hs>div.off span{opacity:.4}.px-hs button{border:0;background:var(--bg);color:var(--text);border-radius:8px;min-width:36px;min-height:34px;font-size:12.5px;font-weight:700}.px-hs button[disabled]{opacity:.3}",
