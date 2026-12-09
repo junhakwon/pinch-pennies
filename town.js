@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v294"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v295"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -1594,7 +1594,7 @@
       var rows = order.map(function (b, k) { return { P: b.P, v: b.v, top: k === 0 }; });
       ps.forEach(function (P) { if (!bids.some(function (b) { return b.P === P; })) rows.push({ P: P, none: 1 }); });
       return '<div class="envs envs-rank">' + rows.map(function (o, k) {
-        return '<div class="env opened' + (o.top ? " top" : "") + '" style="animation-delay:' + k * 70 + 'ms"><span>' + (o.none ? "🚫" : o.top ? "👑" : "📄") + "</span><small>" + (o.none ? "" : k + 1 + "위 · ") + o.P.e + " " + o.P.n + "</small><b>" + (o.none ? "안 냄" : won(o.v)) + "</b></div>";
+        return '<div class="env opened' + (o.top ? " rk1" : "") + '" style="animation-delay:' + k * 70 + 'ms"><span>' + (o.none ? "🚫" : o.top ? "👑" : "📄") + "</span><small>" + (o.none ? "" : k + 1 + "위 · ") + o.P.e + " " + o.P.n + "</small><b>" + (o.none ? "안 냄" : won(o.v)) + "</b></div>";
       }).join("") + "</div>";
     }
     if (order.length) {
@@ -5573,7 +5573,7 @@
     ".auc-now{text-align:center;background:rgba(255,211,77,.12);border-radius:14px;padding:10px;margin:8px 0}.auc-now span{display:block;font-size:13px;color:#ffe08a}.auc-now b{font-size:30px;color:#ffd34d;font-variant-numeric:tabular-nums}",
     ".auc-log{font-size:13.5px;line-height:1.6;min-height:60px}.auc-log div{border-bottom:1px solid rgba(255,255,255,.07);padding:3px 0}.auc-log div:last-child{color:#ffd34d;font-weight:700}.auc-log small{color:#9aa3b8}",
     ".envs{display:flex;justify-content:center;gap:10px;margin:10px 0}.env{display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px;min-width:74px}",
-    ".env b{font-size:12.5px;color:#fff;margin-top:2px;font-variant-numeric:tabular-nums}.env.top{background:rgba(255,211,77,.25);box-shadow:0 0 0 2px #ffd34d}.env.top b{color:#ffd34d}",
+    ".env b{font-size:12.5px;color:#fff;margin-top:2px;font-variant-numeric:tabular-nums}.env.rk1{background:rgba(255,211,77,.25);box-shadow:0 0 0 2px #ffd34d}.env.rk1 b{color:#ffd34d}",
     ".env span{font-size:30px;animation:envb 1.2s ease-in-out infinite}.env small{font-size:11px;color:#c3cadb}.env.opened span{animation:none}.env.opened span::after{content:'';}",
     "@keyframes envb{50%{transform:translateY(-4px) rotate(-4deg)}}",
     ".aucin{display:flex;gap:8px;margin-top:12px}.aucin input{flex:1;min-width:0;height:52px;border:0;border-radius:14px;background:rgba(255,255,255,.12);color:#fff;font-size:18px;font-weight:700;padding:0 14px}.aucin input::placeholder{color:rgba(255,255,255,.5);font-size:14px;font-weight:500}.aucin .primary{width:auto;padding:0 20px;margin:0;height:52px;border-radius:14px;font-size:16px}",
