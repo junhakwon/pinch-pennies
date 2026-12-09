@@ -890,7 +890,7 @@
     o.topic = N.topic;
     return fetch(N.server + "/", { method: "POST", headers: ntHdr(N, 1), body: JSON.stringify(o) }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r; });
   }
-  function ntDel(N, seq) { return fetch(N.server + "/" + N.topic + "/" + seq, { method: "DELETE", headers: ntHdr(N) }).catch(function () {}); }
+  function ntDel(N, seq) { return fetch(N.server + "/" + N.topic + "/" + seq, { method: "DELETE", headers: ntHdr(N) }).then(function (r) { return r.ok || r.status === 404; }).catch(function () { return false; }); }
   function ntAt(k, h, m) { var p = keyParts(k); return new Date(p.y, p.m - 1, p.d, h, m || 0).getTime(); }
   function ntHash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   function ntBtn(N, label, body) {
@@ -948,7 +948,7 @@
     var run = ops.reduce(function (pr, op) {
       return pr.then(function () {
         if (fail) return;
-        if (op[0] === "del") return ntDel(N, op[2]).then(function () { delete S[op[1]]; });
+        if (op[0] === "del") return ntDel(N, op[2]).then(function (ok) { if (ok) delete S[op[1]]; else fail = 1; });
         var w = op[2], seq = "pp" + op[1] + op[3];
         var body = { title: w.title, message: w.message, tags: w.tags, priority: w.priority, delay: String(Math.round(w.at / 1000)), sequence_id: seq };
         if (w.actions) body.actions = w.actions;
