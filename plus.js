@@ -872,7 +872,7 @@
   // ───────── 📣 폰 알림 (ntfy) ─────────
   // 앱이 닫혀 있어도 ntfy 앱으로 알림이 와요. 앱을 열 때마다 앞으로 3일 안의 알림을 ntfy 서버에 예약하고(바뀌면 취소·재예약),
   // 알림 버튼·카드 문자는 ‘받는 토픽(-in)’에 쌓였다가 앱을 열 때 가져와요. 기본은 금액·가게 이름을 알림에 안 써요.
-  var NT_PREF = [["payday", "💸 월급날 아침", "월급 들어오는 날 9시"], ["wish", "🧊 위시 숙성 완료", "숙성 끝난 날 10시 · [살래요]/[놓아줄래요]"], ["fixed", "📌 고정비 하루 전", "빠져나가기 전날 저녁 8시"],
+  var NT_PREF = [["morning", "☀️ 아침 8시 오늘 쓸 돈", "매일 아침 · 이 알림은 금액이 보여요"], ["payday", "💸 월급날 아침", "월급 들어오는 날 9시"], ["wish", "🧊 위시 숙성 완료", "숙성 끝난 날 10시 · [살래요]/[놓아줄래요]"], ["fixed", "📌 고정비 하루 전", "빠져나가기 전날 저녁 8시"],
     ["sunday", "👍 일요일 TOP3 심사", "일요일 저녁 8시 · 아직 안 했으면"], ["night", "🌙 저녁 기록 확인", "기록 없는 날 · [무지출 맞아] 버튼"], ["devil", "😈 악마 출장", "이틀 동안 앱을 안 열면 (하루 한 번까지)"],
     ["report", "🛟 비상금·월말 결산", "비상금 눈금 돌파 · 말일 저녁 9시"], ["sms", "💳 카드 문자 받기", "단축어로 보낸 문자를 앱에서 검토"]];
   function ntRand(n) { var c = "abcdefghijkmnpqrstuvwxyz23456789", a = new Uint8Array(n), s = ""; (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (x, i) { a[i] = Math.random() * 256; }); a.forEach(function (x) { s += c[x % c.length]; }); return s; }
@@ -904,6 +904,13 @@
     var P = N.prefs, now = Date.now(), lim = now + 71 * 3600e3, W = {}, sa = N.showAmt;
     var add = function (key, at, o) { if (at > now + 60e3 && at < lim) { o.at = at; W[key] = o; } };
     var day = function (n) { return addDays(TODAY, n); };
+    if (P.morning) { var sm = cur(); if (sm && sm.isCurrent && sm.budget > 0 && sm.remainDays > 0) {
+      var tSp = nowE().filter(function (e) { return e.key === TODAY && !(e.fx >= 0) && !SAV_CAT.test(e.cat); }).reduce(function (a, e) { return a + Math.max(0, vAmt(e)); }, 0);
+      [0, 1, 2].forEach(function (n) { var k = day(n), rd = sm.remainDays - n; if (rd <= 0 || ymOf(k) !== ymOf(TODAY)) return;
+        var left = n ? sm.left : sm.left + tSp, pd = left > 0 ? Math.floor(left / rd / 100) * 100 : 0;
+        add("am" + k.replace(/-/g, ""), ntAt(k, 8), pd > 0 ? { title: "☀️ 오늘 쓸 수 있는 돈 " + won(pd), tags: ["sunny"], priority: 3, message: "남은 생활비 " + won(left) + " ÷ " + rd + "일" + (n ? " (앱을 마지막으로 연 때 기준)" : "") + "\n이것만 넘지 않으면 이번 달은 무사해요 🐶" }
+          : { title: "☀️ 오늘은 0원 모드", tags: ["sunny"], priority: 3, message: "이번 달 생활비를 이미 다 썼어요. 남은 " + rd + "일은 무지출로 버텨 봐요. 꼬집이가 응원할게요 🐶" });
+      }); } }
     if (P.payday) { var PD = pdLoad(); if (PD.day) pdCands().filter(function (x) { return x.key >= TODAY && !(PD.done || {})[x.ym]; }).slice(0, 1).forEach(function (c) {
       add("pd" + c.key.replace(/-/g, ""), ntAt(c.key, 9), { title: "💸 오늘 월급날!", tags: ["moneybag"], priority: 4, message: "쓰기 전에 봉투부터 봉인해요. 앱 열고 저축 먼저 떼어 두기 ✉️" + (c.key !== c.raw ? "\n(휴일이라 하루 이상 당겨 들어왔어요)" : "") });
     }); }
