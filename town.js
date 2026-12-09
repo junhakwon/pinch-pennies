@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v293"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v294"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -658,19 +658,31 @@
   }
   // 🌗 실제 시간에 따라 보드가 새벽·낮·노을·밤으로 바뀌어요
   // 🏮 가로등: 저녁 5:30부터 7시까지 보드 테두리 가로등이 월급날 칸부터 시계 방향으로 하나씩 켜지고, 새벽 5:30~6:30에 차례로 꺼져요
-  var LAMP_N = 34, LAMP_POS = (function () { var P = [], i;
-    P.push([0, 0]); for (i = 1; i < 7; i++) P.push([i / 7, 0]); P.push([1, 0]); for (i = 1; i < 10; i++) P.push([1, i / 10]);
-    P.push([1, 1]); for (i = 6; i > 0; i--) P.push([i / 7, 1]); P.push([0, 1]); for (i = 9; i > 0; i--) P.push([0, i / 10]); return P; })();
+  // 보드 = 700×1000 좌표 · 테두리 길(3.4%) 위에 전봇대 30개: 위 6 · 오른쪽 9 · 아래 6 · 왼쪽 9 (시계 방향)
+  var LAMP_P = 24, LAMP_POS = (function () { var P = [], i, cw = (700 - 2 * LAMP_P) / 7, rh = (1000 - 2 * LAMP_P) / 10;
+    for (i = 1; i < 7; i++) P.push([LAMP_P + i * cw, LAMP_P, 0]); for (i = 1; i < 10; i++) P.push([700 - LAMP_P, LAMP_P + i * rh, 90]);
+    for (i = 6; i > 0; i--) P.push([LAMP_P + i * cw, 1000 - LAMP_P, 180]); for (i = 9; i > 0; i--) P.push([LAMP_P, LAMP_P + i * rh, 270]); return P; })(), LAMP_N = LAMP_POS.length;
   var LAMP_SEEN = 0, LAMP_T = 0;
   function lampOn() { var d = new Date(), m = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60, f = m >= 1140 || m < 330 ? 1 : m >= 1050 ? (m - 1050) / 90 : m < 390 ? 1 - (m - 330) / 60 : 0, n = Math.round(f * LAMP_N);
     return function (i) { return m < 390 && m >= 330 ? i >= LAMP_N - n : i < n; }; }
   function lampsHTML() {
-    var on = lampOn(), first = !LAMP_SEEN; LAMP_SEEN = 1;
-    return '<div class="tw-lamps" aria-hidden="true">' + LAMP_POS.map(function (p, i) { var o = on(i);
-      return '<i class="' + (o ? "on" + (first ? " ig" : "") : "") + '" style="left:' + (p[0] * 100).toFixed(2) + "%;top:" + (p[1] * 100).toFixed(2) + "%;--d:" + i + '"></i>'; }).join("") + "</div>";
+    var on = lampOn(), first = !LAMP_SEEN, L = LAMP_P - 3; LAMP_SEEN = 1;
+    // 전선: 같은 변의 이웃 전봇대 가로대 끝끼리 처지게 이어요
+    var wire = "", side = function (a, b) { return LAMP_POS[a][2] === LAMP_POS[b][2]; };
+    var tip = function (p, dx, up) { var r = p[2] * Math.PI / 180, lx = dx, ly = -up; return [p[0] + lx * Math.cos(r) - ly * Math.sin(r), p[1] + lx * Math.sin(r) + ly * Math.cos(r)]; };
+    for (var i = 0; i + 1 < LAMP_N; i++) if (side(i, i + 1)) [[L - 4, 0], [L - 8, 1]].forEach(function (w) {
+      var a = tip(LAMP_POS[i], 0, w[0]), b = tip(LAMP_POS[i + 1], 0, w[0]), r = LAMP_POS[i][2] * Math.PI / 180, sg = 7 + w[1] * 2, mx = (a[0] + b[0]) / 2 - Math.sin(r) * sg, my = (a[1] + b[1]) / 2 + Math.cos(r) * sg;
+      wire += "M" + a[0].toFixed(1) + " " + a[1].toFixed(1) + "Q" + mx.toFixed(1) + " " + my.toFixed(1) + " " + b[0].toFixed(1) + " " + b[1].toFixed(1);
+    });
+    var pole = '<path class="lp-cone" d="M9 ' + (-L + 9) + 'L-7 16L25 16Z"/><circle class="lp-halo" cx="9" cy="' + (-L + 8) + '" r="30"/>' +
+      '<path class="lp-pole" d="M0 0V' + (-L) + 'M-6 ' + (-L + 4) + 'H6M0 ' + (-L + 2) + 'Q0 ' + (-L - 1) + ' 8 ' + (-L + 4) + '"/><ellipse class="lp-head" cx="9" cy="' + (-L + 6) + '" rx="4.4" ry="2.9"/>';
+    return '<svg class="tw-lamps" viewBox="0 0 700 1000" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="lpG"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".95"/><stop offset=".35" stop-color="#ffc85a" stop-opacity=".45"/><stop offset="1" stop-color="#ffb040" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="lpC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a" stop-opacity=".75"/><stop offset="1" stop-color="#ffcf6a" stop-opacity="0"/></linearGradient></defs>' +
+      '<path class="lp-wire" d="' + wire + '"/>' + LAMP_POS.map(function (p, i) { var o = on(i);
+        return '<g class="lp' + (o ? " on" + (first ? " ig" : "") : "") + '" style="--d:' + i + '" transform="translate(' + p[0].toFixed(1) + " " + p[1].toFixed(1) + ") rotate(" + p[2] + ')">' + pole + "</g>"; }).join("") + "</svg>";
   }
   function lampTick() { var L = document.querySelector("#town .tw-lamps"); if (!L) return; var on = lampOn();
-    Array.prototype.forEach.call(L.children, function (x, i) { var o = on(i), was = x.classList.contains("on"); if (o && !was) { x.style.setProperty("--d", 0); x.className = "on ig"; } else if (!o && was) x.className = ""; }); }
+    Array.prototype.forEach.call(L.querySelectorAll("g.lp"), function (x, i) { var o = on(i), was = x.classList.contains("on"); if (o && !was) { x.style.setProperty("--d", 0); x.setAttribute("class", "lp on ig"); } else if (!o && was) x.setAttribute("class", "lp"); }); }
   function tod() { var h = new Date().getHours(); return h >= 22 || h < 5 ? "night" : h < 7 ? "dawn" : h < 17 ? "day" : h < 19 ? "sunset" : "night"; }
   var TOD_NAME = { night: "🌙 밤 · 호텔에 불이 켜졌어요 (야간 할증 +10%)", dawn: "🌅 새벽 · 동네가 깨어나요", day: "☀️ 낮", sunset: "🌇 노을 · 퇴근길 동네" };
   // 호텔을 지을 수 있는 땅: 같은 색 지역을 모두 가졌고 아직 호텔이 없는 땅
@@ -5211,16 +5223,17 @@
     "#town[data-tod] .tw-board::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:30;transition:background 1s}",
     "#town[data-tod=night]{background:radial-gradient(1.5px 1.5px at 12% 6%,#fff,transparent),radial-gradient(1px 1px at 30% 3%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 8%,#fff,transparent),radial-gradient(1px 1px at 72% 4%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 9%,#fff,transparent),radial-gradient(1px 1px at 45% 2%,#fff,transparent),radial-gradient(130% 70% at 50% 0%,#141c48 0%,#0a0f2a 55%,#05070f 100%)}",
     "#town[data-tod=night] .tw-t{filter:brightness(.62) saturate(.8) hue-rotate(-8deg)}#town[data-tod=night] .tw-board{background:linear-gradient(160deg,#141a3d,#070a1c)}",
-    ".tw-lamps{position:absolute;inset:0;pointer-events:none;z-index:31}",
-    ".tw-lamps i{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffdf6,#d9d3c6 55%,#9a9384);box-shadow:0 0 0 1px rgba(40,30,10,.22),0 1px 1.5px rgba(0,0,0,.25);opacity:.7;transition:opacity .6s,background .6s}",
-    ".tw-lamps i::after{content:'';position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,120,.6),rgba(255,180,70,.2) 40%,transparent 70%);opacity:0;transition:opacity .8s}",
-    ".tw-lamps i.on{opacity:1;background:radial-gradient(circle at 40% 35%,#fff,#fff0b8 35%,#ffc94d 70%,#f59f1f);box-shadow:0 0 0 1px rgba(120,70,0,.25),0 0 5px 2px rgba(255,214,110,.95)}",
-    ".tw-lamps i.on::after{opacity:1;animation:lampbr 3.4s ease-in-out infinite;animation-delay:calc(var(--d) * -.41s)}",
-    "@keyframes lampbr{0%,100%{opacity:.75}50%{opacity:1}}",
-    ".tw-lamps i.ig{animation:lampig .7s steps(1,end) both;animation-delay:calc(var(--d) * 45ms)}.tw-lamps i.ig::after{animation:lampig .7s steps(1,end) both,lampbr 3.4s ease-in-out .7s infinite;animation-delay:calc(var(--d) * 45ms),calc(var(--d) * 45ms + .7s)}",
-    "@keyframes lampig{0%{opacity:.35}20%{opacity:1}32%{opacity:.4}46%{opacity:1}58%{opacity:.6}70%,100%{opacity:1}}",
-    "#town[data-tod=night] .tw-lamps i.on::after{width:50px;height:50px;margin:-25px 0 0 -25px}",
-    "@media (prefers-reduced-motion: reduce){.tw-lamps i,.tw-lamps i::after{animation:none!important}}",
+    "#town .tw-board{padding:3.4%}",
+    ".tw-lamps{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:31;overflow:visible}",
+    ".lp-wire{fill:none;stroke:rgba(205,215,255,.32);stroke-width:1.1}",
+    ".lp-pole{fill:none;stroke:#d6cfbf;stroke-width:3;stroke-linecap:round}.lp-head{fill:#8f8a80;stroke:#5b574f;stroke-width:.8;transition:fill .6s}",
+    ".lp-halo{fill:url(#lpG);opacity:0;transition:opacity .8s}.lp-cone{fill:url(#lpC);opacity:0;transition:opacity .8s}",
+    ".lp.on .lp-head{fill:#fff3c2;stroke:#f2a733}.lp.on .lp-halo{opacity:1;animation:lampbr 3.4s ease-in-out infinite;animation-delay:calc(var(--d) * -.41s)}.lp.on .lp-cone{opacity:1}",
+    "@keyframes lampbr{0%,100%{opacity:.72}50%{opacity:1}}",
+    ".lp.ig .lp-head,.lp.ig .lp-cone{animation:lampig .7s steps(1,end) both;animation-delay:calc(var(--d) * 45ms)}.lp.ig .lp-halo{animation:lampig .7s steps(1,end) both,lampbr 3.4s ease-in-out infinite;animation-delay:calc(var(--d) * 45ms),calc(var(--d) * 45ms + .7s)}",
+    "@keyframes lampig{0%{opacity:.25}20%{opacity:1}32%{opacity:.3}46%{opacity:1}58%{opacity:.55}70%,100%{opacity:1}}",
+    "#town[data-tod=night] .lp-halo{transform:scale(1.25);transform-box:fill-box;transform-origin:center}",
+    "@media (prefers-reduced-motion: reduce){.lp-halo,.lp-head,.lp-cone{animation:none!important}}",
     "#town[data-tod=night] .htl svg{filter:brightness(1.5) drop-shadow(0 0 3px #ffe27a) drop-shadow(0 0 9px rgba(255,200,60,1))}",
     "#town[data-tod=night] .tw-board{box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08),0 -30px 60px -30px rgba(120,140,255,.35)}",
     "#town.shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97)}@keyframes shake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-7px,3px)}40%,60%{transform:translate(7px,-3px)}}",
