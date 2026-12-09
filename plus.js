@@ -872,7 +872,7 @@
   // ───────── 📣 폰 알림 (ntfy) ─────────
   // 앱이 닫혀 있어도 ntfy 앱으로 알림이 와요. 앱을 열 때마다 앞으로 3일 안의 알림을 ntfy 서버에 예약하고(바뀌면 취소·재예약),
   // 알림 버튼·카드 문자는 ‘받는 토픽(-in)’에 쌓였다가 앱을 열 때 가져와요. 기본은 금액·가게 이름을 알림에 안 써요.
-  var NT_PREF = [["morning", "☀️ 아침 8시 오늘 쓸 돈", "매일 아침 · 이 알림은 금액이 보여요"], ["payday", "💸 월급날 아침", "월급 들어오는 날 9시"], ["wish", "🧊 위시 숙성 완료", "숙성 끝난 날 10시 · [살래요]/[놓아줄래요]"], ["fixed", "📌 고정비 하루 전", "빠져나가기 전날 저녁 8시"],
+  var NT_PREF = [["pinch", "🐶 꼬집이 잔소리", "아침 7시~밤 10시 · 30분마다 (하루 31번)"], ["morning", "☀️ 아침 8시 오늘 쓸 돈", "매일 아침 · 이 알림은 금액이 보여요"], ["payday", "💸 월급날 아침", "월급 들어오는 날 9시"], ["wish", "🧊 위시 숙성 완료", "숙성 끝난 날 10시 · [살래요]/[놓아줄래요]"], ["fixed", "📌 고정비 하루 전", "빠져나가기 전날 저녁 8시"],
     ["sunday", "👍 일요일 TOP3 심사", "일요일 저녁 8시 · 아직 안 했으면"], ["night", "🌙 저녁 기록 확인", "기록 없는 날 · [무지출 맞아] 버튼"], ["devil", "😈 악마 출장", "이틀 동안 앱을 안 열면 (하루 한 번까지)"],
     ["report", "🛟 비상금·월말 결산", "비상금 눈금 돌파 · 말일 저녁 9시"], ["sms", "💳 카드 문자 받기", "단축어로 보낸 문자를 앱에서 검토"]];
   function ntRand(n) { var c = "abcdefghijkmnpqrstuvwxyz23456789", a = new Uint8Array(n), s = ""; (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (x, i) { a[i] = Math.random() * 256; }); a.forEach(function (x) { s += c[x % c.length]; }); return s; }
@@ -899,6 +899,15 @@
     return a;
   }
   var NT_DEVIL = ["안 오시네요? 그럼 제가 지갑 열어 볼게요 😈", "이틀째 기록이 없어요… 장부가 심심해서 제가 대신 쓰는 중 😈", "보고 싶어서 출장 왔어요. 결제 알림 쌓였죠? 😈", "앱 안 열면 쓴 돈이 사라진다고 믿는 거 아니죠? 😈", "택배 상자 소리 들렸는데… 기분 탓인가? 😈"];
+  var NT_PINCH = {
+    first: ["좋은 아침! 꼬집이 출근했어요. 오늘도 지갑은 제가 지킬게요 🐶"],
+    last: ["오늘 잔소리 끝! 고생했어요. 내일 아침 7시에 또 올게요 🐶💤"],
+    am: ["일어났어요? 지갑도 깨어 있는지 확인해요. 오늘은 커피 한 잔까지만 ☕", "출근길 편의점은 함정이에요. 그냥 지나가요 멍!", "아침부터 장바구니 열면 물어요 🐾", "오늘 목표는 어제보다 덜 쓰기. 쉽죠? 멍", "알람 끄듯이 충동구매도 꺼 봐요 ⏰", "어제 쓴 돈 다 적었어요? 꼬집이는 까먹어요. 적어 줘요 🐶", "커피 집에서 타 오면 4,500원 굳어요. 굳은 돈은 수조로 🐟"],
+    lunch: ["점심 메뉴 고르는 중이죠? 가격표도 같이 봐요 🍚", "디저트는 배가 아니라 지갑이 부르는 거예요 멍", "점심 먹고 쇼핑앱 켜는 거 다 보여요 👀", "배달비 3,000원이면 걸어서 5분이에요 🐾", "점심 얼마 썼어요? 지금 적으면 칭찬해 줄게요 🐶", "후식 커피는 회사 커피로! 멍멍"],
+    pm: ["오후 3시는 충동구매 위험 시간이에요. 장바구니 닫아요 🐶", "간식 사러 가는 발걸음 멈춰! 멍멍", "‘오늘만 세일’은 내일도 해요. 진짜로요", "할인해도 사면 지출이에요. 아끼는 게 아니에요 🐾", "물 한 잔 마셔요. 공짜예요 💧", "사고 싶은 게 생겼으면 위시 냉장고에 넣어요. 식으면 진짜 필요한지 알아요 🧊", "택배 상자 소리 상상하는 중이죠? 꼬집이는 다 알아요 📦", "지금 쓰려는 돈, 몇 시간 일한 돈인지 계산해 봐요 ⏱️"],
+    eve: ["퇴근했어요? 수고했어요. 보상 소비는 딱 하나만 🐶", "배달앱 열기 전에 냉장고부터 열어요 🍳", "오늘 쓴 돈 적어 두면 꼬집이가 꼬리 흔들어요 🐕", "‘수고한 나에게 선물’은 어제도 했잖아요 멍", "한 잔이 두 잔 되고, 두 잔이 택시 되는 거 알죠? 🚕", "저녁 장보기는 목록 들고 가요. 목록에 없으면 안 사요 🛒"],
+    night: ["자기 전 쇼핑앱 금지! 밤 결제는 후회 1순위예요 🌙", "오늘 무지출이었으면 앱에서 자랑해 줘요 🐶", "오늘 기록 다 했어요? 빠진 거 있으면 지금 적어요 ✍️", "침대에서 ‘구매하기’ 누르면 꼬집이가 울어요 🥺"]
+  };
   // 앞으로 71시간 안에 울려야 할 알림 목록
   function ntWant(N) {
     var P = N.prefs, now = Date.now(), lim = now + 71 * 3600e3, W = {}, sa = N.showAmt;
@@ -937,6 +946,13 @@
       add("dv" + k2.replace(/-/g, ""), ntAt(k2, hh, 13), { title: "😈 악마 출장 왔어요", tags: ["smiling_imp"], priority: 3, message: NT_DEVIL[parseInt(ntHash(k2), 36) % NT_DEVIL.length] }); }
     if (P.report) { var p2 = keyParts(TODAY), last = dkey(p2.y, p2.m, dIn(p2.y, p2.m)), s1 = cur();
       add("me" + last.replace(/-/g, ""), ntAt(last, 21), { title: "🏆 이번 달 마지막 날", tags: ["trophy"], priority: 3, message: (sa && s1 && s1.isCurrent ? "오늘 아침까지 쓴 돈 " + won(s1.total || 0) + ".\n" : "") + "자정 전에 월말 결산 보고 다음 달 봉투 준비해요 ✉️" }); }
+    if (P.pinch) { var lim2 = now + 24 * 3600e3, ats = Object.keys(W).map(function (x) { return W[x].at; });
+      [0, 1].forEach(function (n) { var k = day(n); for (var i = 0; i <= 30; i++) {
+        var j = i === 0 || i === 30 ? 0 : parseInt(ntHash(k + ":" + i + N.topic), 36) % 9, mn = 420 + 30 * i + j, at = ntAt(k, Math.floor(mn / 60), mn % 60);
+        if (at > lim2 || ats.some(function (t) { return Math.abs(t - at) < 10 * 60e3; })) continue;
+        var hr = Math.floor(mn / 60), pool = i === 0 ? NT_PINCH.first : i === 30 ? NT_PINCH.last : NT_PINCH[hr < 11 ? "am" : hr < 14 ? "lunch" : hr < 18 ? "pm" : hr < 21 ? "eve" : "night"];
+        add("pz" + k.replace(/-/g, "") + (i < 10 ? "0" : "") + i, at, { title: "🐶 꼬집이", tags: ["dog"], priority: 3, message: pool[(parseInt(ntHash(k + N.topic), 36) + i) % pool.length] });
+      } }); }
     return W;
   }
   var NT_BUSY = 0, NT_T = 0;
