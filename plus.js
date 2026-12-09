@@ -321,8 +321,8 @@
   }
 
   // ───────── 2. 반복 지출 예측 ─────────
-  function upcoming() {
-    var s = cur(); if (!s.isCurrent) return [];
+  function upcoming(s0) {
+    var s = s0 || cur(); if (!s.isCurrent) return [];
     var fixedN = (s.fixed || []).map(function (f) { return String(f.name || "").replace(/\s/g, ""); });
     var thisYM = ymOf(TODAY), months = [-1, -2, -3].map(function (n) { var p = keyParts(TODAY), d = new Date(p.y, p.m - 1 + n, 1); return d.getFullYear() + "-" + pad2(d.getMonth() + 1); });
     var g = {};
@@ -911,9 +911,10 @@
   // 앞으로 71시간 안에 울려야 할 알림 목록
   function ntWant(N) {
     var P = N.prefs, now = Date.now(), lim = now + 71 * 3600e3, W = {}, sa = N.showAmt;
+    var nowS = monthStats(ENTRIES, +TODAY.slice(0, 4), +TODAY.slice(5, 7), TODAY, SET, CARDS);
     var add = function (key, at, o) { if (at > now + 60e3 && at < lim) { o.at = at; W[key] = o; } };
     var day = function (n) { return addDays(TODAY, n); };
-    if (P.morning) { var sm = cur(); if (sm && sm.isCurrent && sm.budget > 0 && sm.remainDays > 0) {
+    if (P.morning) { var sm = nowS; if (sm && sm.isCurrent && sm.budget > 0 && sm.remainDays > 0) {
       var tSp = nowE().filter(function (e) { return e.key === TODAY && !(e.fx >= 0) && !SAV_CAT.test(e.cat); }).reduce(function (a, e) { return a + Math.max(0, vAmt(e)); }, 0);
       [0, 1, 2].forEach(function (n) { var k = day(n), rd = sm.remainDays - n; if (rd <= 0 || ymOf(k) !== ymOf(TODAY)) return;
         var left = n ? sm.left : sm.left + tSp, pd = left > 0 ? Math.floor(left / rd / 100) * 100 : 0;
@@ -929,9 +930,9 @@
         message: (sa ? "‘" + w.name + "’ (" + won(w.price || 0) + ")" : "냉장고 속 물건 하나가") + " 다 익었어요. 지금도 정말 갖고 싶어요?", actions: [ntBtn(N, "살래요", "wish:buy:" + w.id), ntBtn(N, "놓아줄래요", "wish:let:" + w.id)] });
     });
     if (P.fixed) {
-      var G = {}, s0 = cur();
+      var G = {}, s0 = nowS;
       if (s0 && s0.isCurrent) (s0.fixed || []).forEach(function (f) { if (f.actual || f.sav || !f.at) return; var p = keyParts(TODAY), k = dkey(p.y, p.m, f.at); if (k > TODAY) (G[k] = G[k] || []).push([f.name, f.amount]); });
-      upcoming().forEach(function (u) { if (u.k > TODAY) (G[u.k] = G[u.k] || []).push([u.n, u.amt]); });
+      upcoming(nowS).forEach(function (u) { if (u.k > TODAY) (G[u.k] = G[u.k] || []).push([u.n, u.amt]); });
       Object.keys(G).forEach(function (k) { var L = G[k], tot = L.reduce(function (a, x) { return a + (x[1] || 0); }, 0);
         add("fx" + k.replace(/-/g, ""), ntAt(addDays(k, -1), 20), { title: "📌 내일 빠져나가요", tags: ["pushpin"], priority: 3,
           message: (sa ? L.slice(0, 2).map(function (x) { return x[0] + " " + won(x[1]); }).join(", ") + (L.length > 2 ? " 외 " + (L.length - 2) + "건 · 합계 " + won(tot) : "") : "고정비·정기 결제 " + L.length + "건") + "\n통장 잔고 미리 확인해요. 잔고 부족 수수료는 제일 아까운 돈이에요 🐶" });
@@ -944,7 +945,7 @@
     }); }
     if (P.devil) { var k2 = day(2), hh = 12 + parseInt(ntHash(k2 + N.topic), 36) % 10;
       add("dv" + k2.replace(/-/g, ""), ntAt(k2, hh, 13), { title: "😈 악마 출장 왔어요", tags: ["smiling_imp"], priority: 3, message: NT_DEVIL[parseInt(ntHash(k2), 36) % NT_DEVIL.length] }); }
-    if (P.report) { var p2 = keyParts(TODAY), last = dkey(p2.y, p2.m, dIn(p2.y, p2.m)), s1 = cur();
+    if (P.report) { var p2 = keyParts(TODAY), last = dkey(p2.y, p2.m, dIn(p2.y, p2.m)), s1 = nowS;
       add("me" + last.replace(/-/g, ""), ntAt(last, 21), { title: "🏆 이번 달 마지막 날", tags: ["trophy"], priority: 3, message: (sa && s1 && s1.isCurrent ? "오늘 아침까지 쓴 돈 " + won(s1.total || 0) + ".\n" : "") + "자정 전에 월말 결산 보고 다음 달 봉투 준비해요 ✉️" }); }
     if (P.pinch) { var lim2 = now + 24 * 3600e3, ats = Object.keys(W).map(function (x) { return W[x].at; });
       [0, 1].forEach(function (n) { var k = day(n); for (var i = 0; i <= 30; i++) {
@@ -1067,7 +1068,7 @@
       var old = ntLoad(), N = ntRead(ntLoad()), chg = old.server !== N.server || old.token !== N.token;
       var go = function () { ntSave(N); closeSheet(); if (!N.on) { toast("🔕 폰 알림을 껐어요"); return; }
         if (N.efLv == null) { N.efLv = Math.min(efLoad().months || 3, Math.floor(efBal() / efBase())); ntSave(N); }
-        toast("📣 예약하는 중…"); ntSync(true).then(function () { var M = ntLoad(); toast(M.err ? "⚠️ 일부 예약이 실패했어요 · 토픽·서버를 확인하거나 잠시 뒤 다시 열어 주세요" : "📣 알림 " + Object.keys(M.sched).length + "개를 예약했어요 · ntfy 앱에서 이 토픽을 구독했는지 확인해요"); }); };
+        toast("📣 예약하는 중…"); ntSync().then(function () { var M = ntLoad(); toast(M.err ? "⚠️ 일부 예약이 실패했어요 · 토픽·서버를 확인하거나 잠시 뒤 다시 열어 주세요" : "📣 알림 " + Object.keys(M.sched).length + "개를 예약했어요 · ntfy 앱에서 이 토픽을 구독했는지 확인해요"); }); };
       if ((!N.on || chg) && Object.keys(old.sched || {}).length) ntCancelAll(old).then(function () { N.sched = {}; go(); }); else go();
       return;
     }
