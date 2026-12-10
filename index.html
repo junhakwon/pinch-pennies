@@ -2374,7 +2374,7 @@ function onboardingHTML() {
 var NOW = new Date(), TODAY = dkey(NOW.getFullYear(), NOW.getMonth() + 1, NOW.getDate());
 var CARDS = DATA.cards, ICONS = DATA.icons, ENTRIES = DATA.entries, SET = DATA.settings;
 var st = { tab: "home", mk: null, q: "", filter: "all", cat: null, sel: null };
-try { var saved = localStorage.getItem("pp-tab"); if (saved) st.tab = saved; } catch (e) {}
+// 앱을 열면 항상 홈부터 (마지막 탭을 기억하지 않아요)
 
 // 월 목록
 function monthKeys() {
