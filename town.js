@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v305"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v306"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -151,6 +151,7 @@
   function shownTag(P) { return (P && P.id !== "me" ? GRADE_N[gradeOf(P)] + " · " : "") + shownTag0(P); }
   function shownTag0(P) { return knownType(P) ? (DEVIL_TAG[P.id] || "") : guessTag(P) ? "🤔 " + guessTag(P) + " 같아요 (추측)" : "❓ 성격 모름"; }
   var MM_CHANCE = 0.08;   // 🐐 마스터마인드 등장 확률 (판마다)
+  var MM_GONE_N = 10, MM_GONE_P = 0.05;   // 🐐 우승 뒤 은둔: 다음 10판은 5% 확률로만 재참가
   function devilName(id, used) {
     var pool = (DEVIL_NAMES[id] || []).filter(function (n) { return used.indexOf(n) < 0; });
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : (DEVILS.filter(function (d) { return d.id === id; })[0] || {}).n;
@@ -187,6 +188,7 @@
     var R = rivalGet(); if (!R || G.pl.length < 2) return;
     var d = DEVILS.filter(function (x) { return x.id === R.id; })[0]; if (!d) return;
     var mm0 = G.pl.filter(function (p, k) { return k > 0 && p.mm; })[0], slot;
+    if (R.id === "mm" && !mm0) return;                                       // 🐐 우승한 회장님은 라이벌로 돌아오지 않아요 (유유히 사라짐)
     if (R.id === "mm" && mm0) slot = mm0;                                   // 🐐 회장님은 단 한 명: 이미 있으면 그 회장님이 챔피언
     else { slot = G.pl.filter(function (p, k) { return k > 0 && !p.mm; }).pop(); if (!slot) return; }
     slot.id = R.id; slot.n = R.n; slot.e = R.e; slot.c = d.c; slot.rival = R.w || 1;
@@ -201,6 +203,10 @@
   }
   function rivalSet() {   // 내가 졌을 때: 가장 부자인 악마가 다음 판 라이벌
     var al = G.pl.filter(function (p, k) { return k > 0 && !p.out; }).sort(function (a, b) { return netWorth(b) - netWorth(a); })[0]; if (!al) return;
+    if (al.mm) {   // 🐐 회장님은 한 번 우승하면 유유히 모습을 감춰요 · 다음 10판은 5% 확률로만 다시 나타나요
+      LS.set("pp-town-rival", "null"); LS.set("pp-town-mmgone", String(MM_GONE_N)); G.mmGone = 1; G.rivalNext = "";
+      log("🐐", "회장님은 우승 트로피를 챙겨 유유히 모습을 감췄어요…"); return;
+    }
     var old = rivalGet(), w = old && old.n === al.n ? (old.w || 1) + 1 : 1;
     LS.set("pp-town-rival", JSON.stringify({ id: al.id, n: al.n, e: al.e, w: w }));
     G.rivalNext = al.e + " " + al.n + (w > 1 ? " (" + w + "연속)" : "");
@@ -396,6 +402,7 @@
     var face = DEVIL_FACES.slice().sort(function () { return Math.random() - 0.5; });
     var usedN = [], picks = pickDevils(nd, tier);
     var mmP = [MM_CHANCE, 0.2, 0.35, 0.5, 1, 1, 1, 1][Math.min(7, tier)];
+    if (Number(LS.get("pp-town-mmgone") || 0) > 0) mmP = MM_GONE_P;
     if (Math.random() < mmP) picks[picks.length - 1] = DEVILS.filter(function (d) { return d.id === "mm"; })[0];
     picks.forEach(function (d, k) {
       var n = d.rare ? d.n : devilName(d.id, usedN); usedN.push(n);
@@ -2005,6 +2012,7 @@
     box.innerHTML = '<div class="rcard ' + (win ? "win" : "lose") + '"><button class="rclose" data-town="resclose" aria-label="닫기">✕</button><div class="rbig">' + (win ? "🏆" : "😵") + "</div>" +
       "<h2>" + (G.timeUp ? (win ? "⏰ 시간 종료 · 순자산 1등!" : "⏰ 시간 종료 · 순자산 " + G.timeUp.rank + "등") : win ? "악마들을 모두 파산시켰어요!" : "이번엔 악마들이 이겼어요") + "</h2>" +
       (G.tierMsg ? '<div class="tiermsg' + (/승급/.test(G.tierMsg) ? " up" : "") + '">' + G.tierMsg + "</div>" : "") +
+      (G.mmGone ? '<div class="tiermsg">🐐 회장님은 우승 트로피를 챙겨 유유히 모습을 감췄어요 · 다음 10판은 아주 가끔(5%)만 나타나요</div>' : "") +
       (G.rivalNext ? '<div class="tiermsg">👑 다음 판에 ' + esc(G.rivalNext) + "이 챔피언으로 돌아와요 · 복수하세요!</div>" : G.revenge ? '<div class="tiermsg up">⚔️ 복수 성공! 라이벌을 쓰러뜨렸어요</div>' : "") +
       ((g.rin || 0) > 0 ? '<div class="rtot"><small>🪙 이번 판 총 임대 수입</small><b id="rtotv" data-v="' + (g.rin || 0) + '">0원</b></div>' : "") +
       "<p>" + (win ? "티끌 모아 태산 · 통산 " + G.wins + "승" : (L ? "👑 " + nm(L) + "의 연합에게 졌어요" : "다음 판엔 대장부터 노려 봐요")) + "</p>" +
@@ -4168,7 +4176,7 @@
       "<li><b>😰 조심</b> 경매에서 땅값보다 비싸게 산 악마는 그 판 내내 돈을 덜 써요</li>" +
       "<li><b>🎲 주사위</b>: 개수 제한 없이 언제든 굴려요. 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
       "<li>😈 악마는 판마다 성격 8가지 중에서 뽑히고 이름도 새로 지어져요(리볼빙신, 마통백작, 커피흡혈귀님…). 🛍️ 충동구매형은 웬만하면 사고, 💳 빚부터 쓰는 형은 돈이 없어도 사고, 🛵 티끌 새는 형은 핫플을 노리고 침착해요. 💎 허세형은 비싼 땅만 사고 호텔부터 짓고, 📈 FOMO형은 호재에 올인하고 피해 나면 던져요. 🎰 욜로형은 반은 그냥 지르고, 📺 구독 중독형은 매 턴 구독료가 새고, 🧾 가성비 착각형은 싼 땅만 줍줍해요.</li>" +
-      "<li>🐐 <b>레어 악마 마스터마인드 회장</b>: 가끔(약 8%) 돈관리계의 GOAT가 나타나요. 매 턴 복리 이자를 받고, 빚을 지지 않고, 독점이 보이면 과감하게 사요. 파산시키면 업적 🐐 GOAT 격파!</li>" +
+      "<li>🐐 <b>레어 악마 마스터마인드 회장</b>: 가끔(약 8%) 돈관리계의 GOAT가 나타나요. 매 턴 복리 이자를 받고, 빚을 지지 않고, 독점이 보이면 과감하게 사요. 파산시키면 업적 🐐 GOAT 격파! 한 번 우승하면 유유히 모습을 감추고, 다음 10판은 5% 확률로만 다시 나타나요.</li>" +
       "<li>🧠 <b>판매 심리</b>: 피해 지역·현금 바닥이면 팔고 싶어하고, 호재·독점·대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
       "<li>🔨 <b>경매 (비공개 봉투 입찰)</b>: 빈 땅에 서서 안 사면 경매가 열려요. 봉투를 내려면 참가비 3,000원(돌려받지 못하고 🐷 티끌 저금통으로)을 내요. 모두 봉투에 금액을 한 번만 적어 내고, 남이 얼마를 냈는지는 끝까지 몰라요. 마감 뒤 봉투를 작은 금액부터 한 장씩 열고, 가장 높게 쓴 사람이 자기 금액을 내고 가져가요. 내 땅도 🔨 버튼으로 경매에 붙일 수 있어요.</li>" +
       "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. <b>한 판에 딱 한 번</b>만 빌릴 수 있어서 돌려막기는 안 돼요. 만기에 못 갚으면 <b>내 땅과 호텔을 전부</b> 반값에 강제 매각하고 연체료 30%까지 떼어 가요. 그래도 모자라면 파산!</li>" +
@@ -4775,6 +4783,8 @@
     if (prev && prev.games === 0) G.games = 1;
     G.needOrder = true;
     applyRival();
+    var mg = Number(LS.get("pp-town-mmgone") || 0);
+    if (mg > 0) { LS.set("pp-town-mmgone", String(mg - 1)); if (G.pl.some(function (p) { return p.mm; })) setTimeout(function () { log("🐐", "은둔하던 회장님이 홀연히 돌아왔어요!"); }, 400); }
     try { leagueReward(); saveBonus(); rivalMemory(); } catch (e) {}
     // ⚖️ 동일 출발: 모두 25만 원, 지난 판 승자만 +3만 원 · 예전 '시작 돈' 보상은 티끌 코인으로 바꿔 드려요
     var nc = Number(LS.get("pp-town-nextcash") || 0); if (nc) { LS.set("pp-town-nextcash", "0"); coinAdd(Math.round(nc / 1000)); setTimeout(function () { log("🪙", "시작 돈 보상 " + won(nc) + "은 동일 출발 규칙이라 티끌 코인 " + Math.round(nc / 1000) + "개로 바꿨어요"); }, 2000); }
