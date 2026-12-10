@@ -277,6 +277,7 @@ textarea#pastebox{width:100%;height:220px;border:0;border-radius:14px;background
 .wtier i{font-style:normal;font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 7px}
 .wping{display:block;width:100%;border:0;border-radius:14px;background:var(--fill);color:var(--text);font-size:15px;font-weight:600;padding:13px;margin:8px 0 0}
 .wping.on{background:var(--accent-soft);color:var(--accent)}
+.wbought.armed{color:var(--bad);font-size:14px}
 .wping:active{transform:scale(.98)}
 .wreasons.chk{list-style:none;padding:0}
 .wreasons.chk li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--fill);margin:5px 0;cursor:pointer;transition:background-color .15s}
@@ -4835,8 +4836,8 @@ function openWish(id) {
     '<div class="rc-bc" aria-hidden="true"></div><div class="rc-foot">' + foot + "</div></div></div>";
   if (!s.done && !s.ok) h += '<button class="wping' + (s.pingedToday ? " on" : "") + '" data-wa="ping">' + (s.pingedToday ? "💭 오늘도 갖고 싶다고 체크했어요 · " + s.pings + "번째" : "💭 오늘도 갖고 싶어요" + (s.pings ? " · 지금까지 " + s.pings + "번" : "")) + "</button>";
   if (!s.done) {
-    if (s.ok) h += '<button class="primary" data-wa="buy" id="wbuy" disabled>이유 0 / 3 확인</button><button class="ghost" data-wa="gaveup">🍃 이제 안 사도 돼요</button>';
-    else h += '<button class="ghost" data-wa="gaveup">🍃 열기가 식었어요 · 안 살래요</button><button class="link" data-wa="early" style="width:100%;color:var(--text2);font-size:14px">기다리지 않고 샀어요</button>';
+    if (s.ok) h += '<button class="primary" data-wa="buy" id="wbuy" disabled>이유 0 / 3 확인</button><button class="ghost" data-wa="gaveup">🍃 이제 안 사도 돼요</button><button class="ghost wbought" data-wa="had">🛍️ 이미 샀어요!</button>';
+    else h += '<button class="ghost" data-wa="gaveup">🍃 열기가 식었어요 · 안 살래요</button><button class="ghost wbought" data-wa="early">🛍️ 이미 샀어요!</button>';
   } else h += (w.status === "gaveup" && !w.saved && !BOOT.demo ? '<button class="primary" data-wa="fsave">💸 안 산 돈 진짜 저축하기</button>' : "") + '<button class="ghost" data-wa="rewait">🧊 다시 냉장고에</button>';
   h += '<div class="suggest" style="margin-top:10px"><button class="no" data-wa="edit" style="flex:1">✏️ 수정</button><button class="no" data-wa="del" style="flex:1;color:var(--bad)">삭제</button></div>';
   sh.innerHTML = h;
@@ -4866,7 +4867,8 @@ function openWish(id) {
       toastAction("‘" + w.name + "’ 삭제했어요", "되돌리기", function () { WISH = copy; saveWish(); renderApp(); });
       return;
     }
-    if (a === "early" && !earlyArmed) { earlyArmed = true; b.textContent = "아직 숙성 중이에요. 한 번 더 누르면 산 것으로 기록해요"; b.style.color = "var(--bad)"; return; }
+    if (a === "early" && !earlyArmed) { earlyArmed = true; b.textContent = "앗, 아직 숙성 중! 한 번 더 누르면 산 걸로 기록"; b.classList.add("armed"); return; }
+    if (a === "had") a = "buy";
     if (a === "buy" || a === "early" || a === "gaveup") {
       var prev = { status: w.status, doneAt: w.doneAt };
       w.status = a === "gaveup" ? "gaveup" : "bought"; w.doneAt = TODAY; saveWish(); closeSheet(); renderApp();
