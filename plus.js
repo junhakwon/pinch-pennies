@@ -634,8 +634,8 @@
   }
 
   // ───────── 15. 홈 편집 ─────────
-  var SEC = { ntfybox: "📩 카드 문자 (ntfy)", remind: "🔔 기록 알림", payday: "💸 월급날 의식", budget: "💰 예산·쓴 돈", quick: "⚡ 빠른 기록", plan: "🗓️ 계획 소비", efund: "🛟 비상금 수조", ystax: "🚦 연말정산 신호등", fxr: "🔍 고정비 심사", forecast: "📉 월말 예상", retro: "🧠 주간 회고", catbud: "🚦 카테고리 예산", cool: "⏳ 참는 중", wrap: "🏆 월말 결산", ledger: "💰 진짜 저축", upcoming: "🔁 예정 지출", fixed: "📌 고정비", unk: "🏷️ 분류 확인", today: "📅 오늘·최근 7일", cards: "💳 결제수단", cdchip: "🃏 카드 미션", recent: "🧾 최근 내역", habit: "🌱 좋은 습관" };
-  var DEF = ["ntfybox", "remind", "payday", "budget", "quick", "plan", "efund", "fxr", "ystax", "forecast", "retro", "catbud", "cool", "wrap", "ledger", "upcoming", "fixed", "unk", "today", "cards", "cdchip", "recent", "habit"];
+  var SEC = { quote: "🏅 기록 명언", ntfybox: "📩 카드 문자 (ntfy)", remind: "🔔 기록 알림", payday: "💸 월급날 의식", budget: "💰 예산·쓴 돈", quick: "⚡ 빠른 기록", plan: "🗓️ 계획 소비", efund: "🛟 비상금 수조", ystax: "🚦 연말정산 신호등", fxr: "🔍 고정비 심사", forecast: "📉 월말 예상", retro: "🧠 주간 회고", catbud: "🚦 카테고리 예산", cool: "⏳ 참는 중", wrap: "🏆 월말 결산", ledger: "💰 진짜 저축", upcoming: "🔁 예정 지출", fixed: "📌 고정비", unk: "🏷️ 분류 확인", today: "📅 오늘·최근 7일", cards: "💳 결제수단", cdchip: "🃏 카드 미션", recent: "🧾 최근 내역", habit: "🌱 좋은 습관" };
+  var DEF = ["ntfybox", "remind", "payday", "budget", "quick", "quote", "plan", "efund", "fxr", "ystax", "forecast", "retro", "catbud", "cool", "wrap", "ledger", "upcoming", "fixed", "unk", "today", "cards", "cdchip", "recent", "habit"];
   function homePref() { var P = ls("pp-home", null) || {}; var o = (P.order || []).filter(function (k) { return SEC[k]; }); DEF.forEach(function (k, i) { if (o.indexOf(k) < 0) { var prev = DEF.slice(0, i).reverse().filter(function (x) { return o.indexOf(x) >= 0; })[0]; o.splice(prev ? o.indexOf(prev) + 1 : 0, 0, k); } }); return { order: o, hide: P.hide || {} }; }
   function homeSheet() {
     var P = homePref();
@@ -1158,12 +1158,32 @@
     else if (G.on) { GD_T = setInterval(gdTick, 900); setTimeout(gdTick, 600); }
   })();
 
+  // ───────── 🏅 기록 명언 황금 명판 ─────────
+  var QT = [
+    ["독서는 풍부한 사람을, 토론은 준비된 사람을, 그리고 쓰기는 정확한 사람을 만든다.", "프랜시스 베이컨", "「학문에 대하여」"],
+    ["측정해서 숫자로 나타낼 수 있을 때, 비로소 그것에 대해 무언가를 안다고 할 수 있다.", "켈빈 경", "1883년 강연"],
+    ["한 줄도 긋지 않고 보내는 날은 없게 하라.", "화가 아펠레스", "플리니우스 『박물지』"],
+    ["가장 흐린 잉크가 가장 좋은 기억보다 낫다.", "중국 속담", "好記性不如爛筆頭"],
+    ["둔한 붓이 총명한 머리를 이긴다.", "옛말", "鈍筆勝聰"],
+    ["작은 지출을 조심하라. 작은 구멍 하나가 큰 배를 가라앉힌다.", "벤저민 프랭클린", "『부자가 되는 길』"],
+    ["연 수입 20파운드에 지출 19파운드 19실링 6펜스면 행복, 지출 20파운드 6펜스면 불행.", "찰스 디킨스", "『데이비드 코퍼필드』"],
+    ["성찰하지 않는 삶은 살 가치가 없다.", "소크라테스", "플라톤 『변론』"],
+    ["유능한 사람은 일에서 시작하지 않는다. 시간이 실제로 어디로 가는지 알아내는 데서 시작한다.", "피터 드러커", "『자기경영노트』"],
+    ["나는 내가 무엇을 생각하는지 알아내기 위해 쓴다.", "조앤 디디온", "「나는 왜 쓰는가」"]
+  ];
+  var QT_OFF = 0;
+  function quoteHTML() {
+    var d = Math.floor(new Date(TODAY + "T00:00:00").getTime() / 864e5), q = QT[((d + QT_OFF) % QT.length + QT.length) % QT.length];
+    return '<div class="px-plq" data-px="qtnext" role="button" aria-label="다음 명언 보기"><i class="sc"></i><i class="sc"></i><i class="sc"></i><i class="sc"></i><div class="px-plq-in">' +
+      '<small>— 기록의 힘 —</small><p>' + esc(q[0]) + '</p><b>' + esc(q[1]) + "</b><em>" + esc(q[2]) + "</em></div></div>";
+  }
+
   // ───────── 연결 ─────────
   window.ppxHome = function (h, SEG, s) {
     var head = h.slice(0, SEG[0][1]), parts = {};
     SEG.forEach(function (sg, i) { parts[sg[0]] = h.slice(sg[1], i + 1 < SEG.length ? SEG[i + 1][1] : h.length); });
     var isCur = s.isCurrent; if (isCur) { LAST_S = s; window.PP_LAST_S = s; }
-    parts.ntfybox = ntboxHTML(); parts.remind = isCur ? remindHTML() : ""; if (ntOn()) ntSoon(); parts.quick = isCur ? quickHTML() : ""; parts.plan = isCur ? planHTML(s) : ""; parts.fxr = isCur ? fxrHTML(s) : ""; parts.payday = isCur ? paydayHTML(s) : ""; parts.efund = isCur ? efundHTML() : ""; parts.ystax = isCur ? ystaxHTML() : "";
+    parts.quote = quoteHTML(); parts.ntfybox = ntboxHTML(); parts.remind = isCur ? remindHTML() : ""; if (ntOn()) ntSoon(); parts.quick = isCur ? quickHTML() : ""; parts.plan = isCur ? planHTML(s) : ""; parts.fxr = isCur ? fxrHTML(s) : ""; parts.payday = isCur ? paydayHTML(s) : ""; parts.efund = isCur ? efundHTML() : ""; parts.ystax = isCur ? ystaxHTML() : "";
     if (planLoad().some(function (x) { return x.k < TODAY; })) setTimeout(planPostDue, 1800); parts.forecast = forecastHTML(s); parts.retro = isCur ? retroHTML() : "";
     parts.catbud = isCur ? catBudHTML() : ""; parts.cool = coolHTML(); parts.upcoming = isCur ? upcomingHTML() : "";
     var P = homePref();
@@ -1185,6 +1205,7 @@
     if (a === "close") { closeSheet(); return; }
     if (/^nt(fy|copy|save|test|new|rec|drop)$/.test(a)) { ntAction(a, v); return; }
     if (/^gd(off|go|ok)$/.test(a)) { gdAction(a); return; }
+    if (a === "qtnext") { QT_OFF++; b.outerHTML = quoteHTML(); var nq = document.querySelector(".px-plq"); if (nq) nq.classList.add("shine"); return; }
     if (a === "guide") { closeSheet(); go("home"); setTimeout(function () { gdStart(0); }, 300); return; }
     if (a === "qcat" || a === "qcard" || a === "qday") {
       if (a === "qcat") { PXQ.cat = v; document.querySelectorAll('[data-px="qcat"]').forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); return; }
@@ -1294,6 +1315,15 @@
     ".px-bg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.px-bg div{background:var(--bg);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px}.px-bg i{font-style:normal;font-size:24px}.px-bg b{font-size:14px}.px-bg small{font-size:11.5px;color:var(--text2)}",
     ".px-dw{display:flex;gap:6px;height:80px;align-items:flex-end;margin-top:10px}.px-dw div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.px-dw i{display:block;width:100%;background:var(--fixed-soft, #d1d6db);border-radius:6px 6px 2px 2px;min-height:2px}.px-dw .hot i{background:var(--bad, #f04452)}.px-dw span{font-size:11px;color:var(--text2)}",
     ".px-rm{display:flex;flex-direction:column;gap:4px;background:var(--accent-soft)!important}.px-rm b{font-size:15.5px}.px-rm small{font-size:12.5px;color:var(--text2)}.px-rm .px-cbtn{justify-content:flex-start;margin-top:6px}",
+    ".px-plq{position:relative;margin:0 0 12px;padding:9px;border-radius:14px;cursor:pointer;-webkit-tap-highlight-color:transparent;background:linear-gradient(135deg,#7a5410 0%,#c99a2e 18%,#f7e08a 34%,#d4a73a 50%,#fbe9a6 66%,#b98a24 82%,#6e4a0c 100%);box-shadow:0 8px 20px rgba(110,74,12,.28),0 2px 0 rgba(255,255,255,.35) inset,0 -2px 0 rgba(0,0,0,.25) inset;overflow:hidden}",
+    ".px-plq::after{content:'';position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);pointer-events:none;opacity:0}.px-plq.shine::after{animation:plqsh .9s ease-out}@keyframes plqsh{0%{left:-60%;opacity:1}100%{left:130%;opacity:1}}",
+    ".px-plq-in{position:relative;border-radius:8px;padding:16px 20px 14px;text-align:center;background:linear-gradient(160deg,#e9c766,#d8ad45 45%,#efd27c 70%,#c99a33);box-shadow:inset 0 0 0 1.5px rgba(92,60,8,.55),inset 0 0 0 4px rgba(255,236,170,.45),inset 0 0 0 5.5px rgba(92,60,8,.35),inset 0 2px 6px rgba(0,0,0,.2);font-family:'AppleMyungjo','Nanum Myeongjo','Noto Serif KR','Batang',serif;color:#4a3105}",
+    ".px-plq-in small{display:block;font-size:10.5px;letter-spacing:3px;font-weight:700;opacity:.75;margin-bottom:8px;text-shadow:0 1px 0 rgba(255,240,190,.7)}",
+    ".px-plq-in p{margin:0;font-size:16px;line-height:1.6;font-weight:700;letter-spacing:-.2px;word-break:keep-all;text-shadow:0 1px 0 rgba(255,244,200,.75),0 -1px 0 rgba(70,44,0,.35)}",
+    ".px-plq-in b{display:block;margin-top:10px;font-size:13px;letter-spacing:1px;text-shadow:0 1px 0 rgba(255,240,190,.7)}.px-plq-in em{display:block;font-style:normal;font-size:11px;opacity:.7;margin-top:1px}",
+    ".px-plq .sc{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6cf,#a77b1c 60%,#5a3c08);box-shadow:0 1px 1px rgba(0,0,0,.35);z-index:1}.px-plq .sc::after{content:'';position:absolute;left:1px;right:1px;top:3px;height:1px;background:rgba(60,38,4,.7);transform:rotate(35deg)}",
+    ".px-plq .sc:nth-child(1){left:7px;top:7px}.px-plq .sc:nth-child(2){right:7px;top:7px}.px-plq .sc:nth-child(3){left:7px;bottom:7px}.px-plq .sc:nth-child(4){right:7px;bottom:7px}",
+    "@media (prefers-reduced-motion: reduce){.px-plq.shine::after{animation:none}}",
     "#ppguide{position:fixed;left:10px;right:10px;bottom:var(--gdb,96px);z-index:40;display:flex;align-items:flex-end;gap:6px;max-width:500px;margin:0 auto;animation:gdin .35s cubic-bezier(.2,.8,.2,1) backwards;transition:opacity .2s,visibility .2s}#ppguide.hide{opacity:0;visibility:hidden;pointer-events:none}",
     "@keyframes gdin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}",
     ".gd-dog{font-size:34px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.2));animation:gddog 2.4s ease-in-out infinite}@keyframes gddog{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-2px)}}",
