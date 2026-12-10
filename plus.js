@@ -1312,10 +1312,30 @@
     ["시작이 전체의 절반이라고들 한다.", "아리스토텔레스", "『정치학』"]
   ];
   var QT_OFF = 0;
+  // 줄바꿈 다듬기: 문장 끝 → 쉼표 → 단어 순으로 자연스러운 곳에서 넘기고, 3줄을 넘으면 한 단계씩 풀어요
+  var QT_CUR = "";
+  // 한 글자 낱말(백 번·좋은 일·할 수)과 '것·때·뿐'은 앞뒤 낱말과 붙여서 혼자 떨어지지 않게
+  function qtGlue(x) {
+    var y;
+    do { y = x; x = x.replace(/(^|[\s\u00a0])([가-힣])[ ](?=\S)/g, "$1$2\u00a0").replace(/(\S)[ ]([가-힣])(?=[\s\u00a0,.?!]|$)/g, "$1\u00a0$2"); } while (x !== y);
+    return x.replace(/[ ](?=(것|때|뿐|만큼|데서|줄)[^가-힣]?|않|아니)/g, "\u00a0");
+  }
+  function qtBody(t, lv) {
+    t = qtGlue(t);
+    if (lv >= 2) return esc(t);
+    var S = t.replace(/([.?!])\s+/g, "$1\u0001").split("\u0001");
+    var C = function (x) { return x.replace(/,\s+/g, ",\u0002").split("\u0002").map(function (c) { return '<span class="qc">' + esc(c) + "</span>"; }).join(" "); };
+    return lv === 0 ? S.map(C).join("<br>") : S.map(C).join(" ");
+  }
+  function qtWrap() {
+    var el = document.querySelector(".px-plq-in .qt"); if (!el || !QT_CUR) return;
+    for (var lv = 0; lv < 3; lv++) { el.innerHTML = qtBody(QT_CUR, lv); if (el.offsetHeight <= 81) break; }
+  }
+  window.addEventListener("resize", function () { qtWrap(); });
   function quoteHTML() {
-    var d = Math.floor(new Date(TODAY + "T00:00:00").getTime() / 864e5), q = QT[((d + QT_OFF) % QT.length + QT.length) % QT.length];
+    var d = Math.floor(new Date(TODAY + "T00:00:00").getTime() / 864e5), q = QT[((d + QT_OFF) % QT.length + QT.length) % QT.length]; QT_CUR = q[0];
     return '<div class="px-plq" data-px="qtnext" role="button" aria-label="다음 명언 보기"><i class="sc"></i><i class="sc"></i><i class="sc"></i><i class="sc"></i><div class="px-plq-in">' +
-      '<small>기록의 힘</small><p>' + esc(q[0]) + '</p><i class="orn"></i><b>' + esc(q[1]) + "</b><em>" + (q[2] ? esc(q[2]) : "&nbsp;") + "</em>" + '</div><i class="gl"></i><i class="sw"></i></div>';
+      '<small>기록의 힘</small><p><span class="qt">' + qtBody(q[0], 0) + '</span></p><i class="orn"></i><b>' + esc(q[1]) + "</b><em>" + (q[2] ? esc(q[2]) : "&nbsp;") + "</em>" + '</div><i class="gl"></i><i class="sw"></i></div>';
   }
 
   // ───────── 연결 ─────────
@@ -1323,7 +1343,7 @@
     var head = h.slice(0, SEG[0][1]), parts = {};
     SEG.forEach(function (sg, i) { parts[sg[0]] = h.slice(sg[1], i + 1 < SEG.length ? SEG[i + 1][1] : h.length); });
     var isCur = s.isCurrent; if (isCur) { LAST_S = s; window.PP_LAST_S = s; }
-    parts.quote = quoteHTML(); parts.ntfybox = ntboxHTML(); parts.remind = isCur ? remindHTML() : ""; if (ntOn()) ntSoon(); parts.quick = isCur ? quickHTML() : ""; parts.plan = isCur ? planHTML(s) : ""; parts.fxr = isCur ? fxrHTML(s) : ""; parts.payday = isCur ? paydayHTML(s) : ""; parts.efund = isCur ? efundHTML() : ""; parts.ystax = isCur ? ystaxHTML() : "";
+    parts.quote = quoteHTML(); setTimeout(qtWrap, 0); parts.ntfybox = ntboxHTML(); parts.remind = isCur ? remindHTML() : ""; if (ntOn()) ntSoon(); parts.quick = isCur ? quickHTML() : ""; parts.plan = isCur ? planHTML(s) : ""; parts.fxr = isCur ? fxrHTML(s) : ""; parts.payday = isCur ? paydayHTML(s) : ""; parts.efund = isCur ? efundHTML() : ""; parts.ystax = isCur ? ystaxHTML() : "";
     if (planLoad().some(function (x) { return x.k < TODAY; })) setTimeout(planPostDue, 1800); parts.forecast = forecastHTML(s); parts.retro = isCur ? retroHTML() : "";
     parts.catbud = isCur ? catBudHTML() : ""; parts.cool = coolHTML(); parts.upcoming = isCur ? upcomingHTML() : "";
     var P = homePref();
@@ -1345,7 +1365,7 @@
     if (a === "close") { closeSheet(); return; }
     if (/^nt(fy|copy|save|test|new|rec|drop)$/.test(a)) { ntAction(a, v); return; }
     if (/^gd(off|go|ok)$/.test(a)) { gdAction(a); return; }
-    if (a === "qtnext") { QT_OFF++; b.outerHTML = quoteHTML(); var nq = document.querySelector(".px-plq"); if (nq) nq.classList.add("shine"); return; }
+    if (a === "qtnext") { QT_OFF++; b.outerHTML = quoteHTML(); qtWrap(); var nq = document.querySelector(".px-plq"); if (nq) nq.classList.add("shine"); return; }
     if (a === "guide") { closeSheet(); go("home"); setTimeout(function () { gdStart(0); }, 300); return; }
     if (a === "qcat" || a === "qcard" || a === "qday") {
       if (a === "qcat") { PXQ.cat = v; document.querySelectorAll('[data-px="qcat"]').forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); return; }
@@ -1460,7 +1480,7 @@
     ".px-plq-in{position:relative;z-index:1;border-radius:7px;padding:17px 22px 15px;text-align:center;color:#3d2905;font-family:'AppleMyungjo','Nanum Myeongjo','Noto Serif KR','Batang',serif;background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,rgba(70,45,5,.035) 1px 2px,transparent 2px 3px),linear-gradient(178deg,#e9d08f 0%,#d8b66b 40%,#e6ca86 62%,#c9a456 100%);box-shadow:inset 0 0 0 1px rgba(78,51,8,.62),inset 0 0 0 3px rgba(255,242,204,.42),inset 0 0 0 4px rgba(78,51,8,.32),inset 0 4px 9px rgba(62,40,4,.26),inset 0 -2px 5px rgba(255,246,214,.38)}",
     ".px-plq-in small{display:flex;align-items:center;justify-content:center;gap:9px;font-size:10px;letter-spacing:4px;font-weight:700;opacity:.72;margin-bottom:10px;text-shadow:0 1px 0 rgba(255,244,206,.65)}",
     ".px-plq-in small::before,.px-plq-in small::after{content:'';width:34px;height:1px;background:linear-gradient(90deg,transparent,rgba(61,41,5,.6))}.px-plq-in small::after{transform:scaleX(-1)}",
-    ".px-plq-in p{margin:0;height:80px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1.65;font-weight:700;letter-spacing:-.2px;word-break:keep-all;text-shadow:0 1px 0 rgba(255,246,216,.7),0 -.5px 0 rgba(58,37,3,.3)}",
+    ".px-plq-in p{margin:0;height:80px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1.65;font-weight:700;letter-spacing:-.2px;word-break:keep-all;text-shadow:0 1px 0 rgba(255,246,216,.7),0 -.5px 0 rgba(58,37,3,.3)}.px-plq-in p .qt{display:block;width:100%;text-align:center;text-wrap:balance}.px-plq-in p .qc{display:inline-block;text-wrap:balance}",
     ".px-plq-in .orn{display:block;width:7px;height:7px;margin:11px auto 8px;transform:rotate(45deg);background:linear-gradient(135deg,#f4e2a6,#9b7428);box-shadow:0 0 0 1px rgba(78,51,8,.45),-16px 16px 0 -2.5px rgba(78,51,8,.35),16px -16px 0 -2.5px rgba(78,51,8,.35)}",
     ".px-plq-in b{display:block;font-size:13px;letter-spacing:1.5px;text-shadow:0 1px 0 rgba(255,244,206,.65)}.px-plq-in em{display:block;height:15px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:normal;font-size:11px;opacity:.68;margin-top:2px;letter-spacing:.3px}",
     ".px-plq .sc{position:absolute;z-index:2;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff7d6 0,#e2c37a 30%,#9a7228 66%,#4f3507 100%);box-shadow:0 1px 1.5px rgba(40,25,2,.45),0 0 0 .5px rgba(40,25,2,.35)}",
