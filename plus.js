@@ -27,7 +27,14 @@
   function parseWon(v) { var s = String(v || "").replace(/[^\d.만천]/g, ""); if (!s) return 0; var m = s.match(/^([\d.]+)만([\d.]*)천?$/); if (m) return Math.round(+m[1] * 10000 + (+m[2] || 0) * (/천/.test(s) ? 1000 : 1)); if (/천$/.test(s)) return Math.round(parseFloat(s) * 1000); return Math.round(+s.replace(/[^\d]/g, "")) || 0; }
 
   // ───────── 1. 빠른 기록 ─────────
-  var PXQ = { cat: "", card: "", day: 0, more: 0 };
+  var PXQ = { cat: "", card: "", day: 0, more: 0, inst: 1 };
+  try { var pxis = document.createElement("style"); pxis.textContent = ".px-inst{display:flex;align-items:center;gap:8px;margin:8px 0 2px}.px-inst select{flex:none;padding:8px 10px;border-radius:12px;font-size:14px}.px-inst small{color:var(--text3,#999);font-size:12px}"; document.head.appendChild(pxis); } catch (e) {}
+  document.addEventListener("change", function (ev) { if (ev.target && ev.target.id === "pxInst") PXQ.inst = +ev.target.value || 1; });
+  function quickInstHTML() {
+    var cc = PXQ.card ? cardOf(PXQ.card, CARDS) : null; if (!appMode() || !cc || cc.type !== "신용") return "";
+    var o = '<option value="1">일시불</option>'; if (cc.inst) for (var n = 2; n <= 12; n++) o += '<option value="' + n + '"' + (PXQ.inst === n ? " selected" : "") + ">" + n + "개월 할부 (무이자)</option>";
+    return '<div class="px-inst"><select id="pxInst" aria-label="결제 방식">' + o + "</select><small>" + (cc.dueDay ? "💳 매달 " + cc.dueDay + "일 결제일에 합산돼요" : "결제일을 정하면 결제일에 합산돼요") + "</small></div>";
+  }
   function recentCards() {
     var seen = {}, out = [];
     ENTRIES.slice().sort(function (a, b) { return a.key < b.key ? 1 : -1; }).forEach(function (e) { if (e.card && e.card !== "기타" && !seen[e.card] && out.length < 4) { seen[e.card] = 1; out.push(e.card); } });
@@ -43,7 +50,7 @@
       '<div class="px-qrow"><input id="pxAmt" inputmode="numeric" autocomplete="off" placeholder="얼마 썼어요?" aria-label="금액"><span class="px-won">원</span><button class="px-cam" data-px="qcam" aria-label="영수증 사진으로 읽기">📷</button></div>' +
       '<div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PXQ.cat, function (k) { return 'data-px="qcat" data-v="' + esc(k) + '"'; }, -1) + "</div>" +
       '<input id="pxItem" class="px-in" autocomplete="off" placeholder="내용 (선택) · 예: 아메리카노" aria-label="내용">' +
-      (cards.length ? '<div class="px-chips sm" id="pxCards">' + cards.map(function (k) { var c = cardOf(k, CARDS); return '<button class="' + (k === PXQ.card ? "on" : "") + '" data-px="qcard" data-v="' + esc(k) + '">💳 ' + esc(c.label) + "</button>"; }).join("") + "</div>" : "") +
+      (cards.length ? '<div class="px-chips sm" id="pxCards">' + cards.map(function (k) { var c = cardOf(k, CARDS); return '<button class="' + (k === PXQ.card ? "on" : "") + '" data-px="qcard" data-v="' + esc(k) + '">💳 ' + esc(c.label) + "</button>"; }).join("") + "</div>" : "") + quickInstHTML() +
       '<button class="px-primary" data-px="qadd">기록하기</button><button class="px-ghost px-paybtn" data-px="paynew">📩 결제 알림 붙여 넣어 기록</button>' +
       (appMode() ? '<div class="px-hint">📒 장부에 바로 저장돼요 · 고치거나 지우려면 내역을 눌러요</div>' : Q.length ? '<div class="px-hint">📱 <button class="px-link" data-px="qlist" style="padding:0;color:inherit;font-weight:500">아직 메모에 없는 기록 <b>' + Q.length + '건</b> ›</button> · ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요 · 메모에 같은 날·같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
       '<input type="file" id="pxCamIn" accept="image/*" capture="environment" hidden></div>';
@@ -62,7 +69,10 @@
     if (amt >= 30000 && !force) { coolAsk(amt, item); return; }
     var k = PXQ.day ? addDays(TODAY, -1) : TODAY;
     if (appMode()) {
-      var cat0 = PXQ.cat || "기타", cd0 = PXQ.card ? cardOf(PXQ.card, CARDS).label : "", ln0 = bookAdd(k, cat0, item.trim(), amt, cd0);
+      var si0 = document.getElementById("pxInst"); if (si0) PXQ.inst = +si0.value || 1;
+      var ni0 = PXQ.inst > 1 && PXQ.card && cardOf(PXQ.card, CARDS).type === "신용" ? PXQ.inst : 0, tg0 = ni0 ? newTag() : null;
+      var cat0 = PXQ.cat || "기타", cd0 = PXQ.card ? cardOf(PXQ.card, CARDS).label : "", ln0 = bookAdd(k, cat0, item.trim(), amt, cd0, tg0);
+      if (tg0) { txmSet(tg0, { inst: { n: ni0, kind: "free", apr: 0 } }); reparse(); } PXQ.inst = 1;
       renderApp(); if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
       toastAction("✍️ " + cat0 + " " + won(amt) + " 장부에 적었어요", "되돌리기", function () { bookSetLine(k, ln0, null, null); renderApp(); toast("기록을 지웠어요"); }, 5000);
       catWarnCheck(cat0); if (window.pinchSay) pinchSay("spend", { amt: amt, cat: cat0 }); return;
@@ -759,7 +769,7 @@
   function efLoad() { return ls("pp-efund", {}) || {}; }
   function efBase() { var E = efLoad(), s = LAST_S || {}; if (E.base > 0) return E.base; var b = s.budget || s.prevTotal || pdInc() * 0.7; return Math.max(500000, Math.round((b || 1500000) / 10000) * 10000); }
   function efTarget() { var E = efLoad(); return Math.round(efBase() * (E.months || 3) / 100000) * 100000; }
-  function efBal() { var F = efLoad().from || 0; try { return ledgerLoad().entries.reduce(function (a, e) { return a + (e.type === "deposit" && e.src !== "town" && e.src !== "win" && (e.ts || 0) > F ? e.amt : 0); }, 0); } catch (e) { return 0; } }
+  function efBal() { var F = efLoad().from || 0; try { return ledgerLoad().entries.reduce(function (a, e) { return a + (e.type === "deposit" && (e.ts || 0) > F ? e.amt : 0); }, 0); } catch (e) { return 0; } }
   function efFromTxt() { var F = efLoad().from; if (!F) return ""; var d = new Date(F); return (d.getMonth() + 1) + "/" + d.getDate() + "부터 · "; }
   function efundHTML() {
     if (BOOT.demo) return "";
