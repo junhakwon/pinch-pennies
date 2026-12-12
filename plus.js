@@ -235,7 +235,7 @@
     var h = '<div class="card px-plan"><div class="px-h"><b>🗓️ 계획 소비</b>' + (mSum ? "<small>이번 달 " + short(mSum) + "원 예정</small>" : "") + "</div>";
     if (!L.length) h += '<div class="px-hint" style="margin:0 0 4px">' + planEv().join("/") + '처럼 미리 아는 지출을 적어 두면, 그날이 지나면 그 금액대로 장부에 들어가요</div>';
     h += L.map(function (x) { return '<button class="px-pl" data-px="pledit" data-id="' + esc(x.id) + '"><span class="d">' + planDay(x.k) + '</span><span class="t">' + icon(x.cat) + " " + esc(x.item || x.cat) + '</span><b>' + won(x.amt) + "</b></button>"; }).join("");
-    if (mSum && s && s.isCurrent && s.remainDays > 0 && s.left > 0) { var pd = Math.max(0, (s.left - mSum) / s.remainDays); h += '<div class="px-hint">계획까지 빼면 하루에 쓸 수 있는 돈 <b>' + won(Math.floor(pd / 10) * 10) + "</b></div>"; }
+    if (mSum && s && s.isCurrent && s.remainDays > 0 && s.left > 0) { var pd = Math.max(0, (s.left + (s.todayVar || 0) - mSum) / s.remainDays); h += '<div class="px-hint">계획까지 빼면 하루에 쓸 수 있는 돈 <b>' + won(Math.floor(pd / 10) * 10) + "</b></div>"; }
     return h + '<button class="px-ghost px-pladd" data-px="pladd">＋ 계획 추가</button></div>';
   }
   function planSheet(id) {
@@ -961,7 +961,7 @@
     if (P.morning) { var sm = nowS; if (sm && sm.isCurrent && sm.budget > 0 && sm.remainDays > 0) {
       var tSp = nowE().filter(function (e) { return e.key === TODAY && !(e.fx >= 0) && !SAV_CAT.test(e.cat); }).reduce(function (a, e) { return a + Math.max(0, vAmt(e)); }, 0);
       [0, 1, 2].forEach(function (n) { var k = day(n), rd = sm.remainDays - n; if (rd <= 0 || ymOf(k) !== ymOf(TODAY)) return;
-        var left = n ? sm.left : sm.left + tSp, pd = left > 0 ? Math.floor(left / rd / 100) * 100 : 0;
+        var left = n ? sm.left : sm.left + (sm.todayVar != null ? sm.todayVar : tSp), pd = left > 0 ? Math.floor(left / rd / 10) * 10 : 0;
         add("am" + k.replace(/-/g, ""), ntAt(k, 8), pd > 0 ? { title: "☀️ 오늘 쓸 수 있는 돈 " + won(pd), tags: ["sunny"], priority: 3, message: "남은 생활비 " + won(left) + " ÷ " + rd + "일" + (n ? " (앱을 마지막으로 연 때 기준)" : "") + "\n이것만 넘지 않으면 이번 달은 무사해요 🐶" }
           : { title: "☀️ 오늘은 0원 모드", tags: ["sunny"], priority: 3, message: "이번 달 생활비를 이미 다 썼어요. 남은 " + rd + "일은 무지출로 버텨 봐요. 꼬집이가 응원할게요 🐶" });
       }); } }
