@@ -783,7 +783,7 @@
     var next = full ? "" : monthsHave < 1 ? "1개월치까지 " + short(mo - B) + "원" : monthsHave < (E.months || 3) ? Math.ceil(monthsHave + 0.0001) + "개월치까지 " + short(Math.ceil(monthsHave + 0.0001) * mo - B) + "원" : "";
     if (full && !E.fullAt) { E.fullAt = TODAY; lsSet("pp-efund", E); setTimeout(function () { if (typeof wishBurst === "function") wishBurst(["🛟", "🎉", "💧"]); toast("🛟 비상금 수조가 가득 찼어요! 이제 급할 땐 카드론 말고 여기서 꺼내요"); }, 900); }
     return '<div class="card px-ef' + (full ? " full" : "") + '"><div class="px-h"><b>🛟 비상금 수조</b><small>생활비 ' + (E.months || 3) + "개월치</small><button class=\"px-link\" data-px=\"efset\">목표·금액</button></div>" +
-      '<div class="px-efrow"><div class="px-eftw"><b class="px-efcap"></b><div class="px-eftank"><div class="px-efw" style="height:' + pct.toFixed(1) + '%"><i></i><i></i></div><span class="px-effish">' + (pct > 8 ? "🐟" : "") + "</span>" +
+      '<div class="px-efrow"><div class="px-eftw"><b class="px-efcap"></b><div class="px-eftank"><div class="px-efw" style="height:' + pct.toFixed(1) + '%"><div class="wvb w2"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 2.8 37.5 2.8 50 6 S 87.5 9.2 100 6 S 137.5 2.8 150 6 S 187.5 9.2 200 6 V 12 H 0 Z"/></svg></div><div class="wvb w1"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 3.6 37.5 3.6 50 6 S 87.5 8.4 100 6 S 137.5 3.6 150 6 S 187.5 8.4 200 6 V 12 H 0 Z"/></svg></div></div><span class="px-effish">' + (pct > 8 ? "🐟" : "") + "</span>" +
       [1, 2, 3, 4, 5, 6].slice(0, (E.months || 3) - 1).map(function (k) { return '<em style="bottom:' + (k / (E.months || 3) * 100) + '%">' + k + "개월</em>"; }).join("") + '<u class="px-efband" style="top:30%"></u><u class="px-efband" style="top:68%"></u></div><s class="px-eftap"></s><i class="px-efleg l"></i><i class="px-efleg r"></i></div>' +
       '<div class="px-efinfo"><b>' + won(B) + '</b><button class="px-link px-efman" data-px="efset" data-v="man">✏️ 지금 금액 직접 적기</button><small>' + efFromTxt() + "목표 " + won(T) + " · " + Math.floor(pct) + "%</small>" +
       (full ? '<p>가득 찼어요! 🎉 급할 땐 <b>카드론·현금서비스 대신</b> 여기서 꺼내 써요. 넘치는 돈은 목표 저축·투자로 보내요.</p>' : '<p>' + (next ? "다음 눈금 · <b>" + next + "</b><br>" : "") + "급할 때 빚 대신 꺼내 쓰는 돈이에요. 진짜 저축이 모두 여기로 흘러와요.</p>") + "</div></div></div>";
@@ -1366,7 +1366,7 @@
       '<div class="gbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
       '<span class="gs">' + (done ? "🎉 목표에 닿았어요! 정말 해냈어요" : won(sv) + " · " + Math.floor(pct) + "% · " + (mo > 0 ? "남은 " + mo + "개월, 매달 " + short(need) + "원" : "기한이 지났어요 · 날짜를 다시 정해 봐요")) + "</span>" +
       (g.why ? '<em class="gy">“' + esc(g.why) + "”</em>" : "") + "</div>" +
-      '<button class="px-svedit" data-px="goalset">고치기</button></div>';
+      '<button class="px-svedit" data-px="goalset" aria-label="목표 고치기">✎</button><button class="px-svedit px-svupd" data-px="goalupd" aria-label="모은 돈 업데이트">＋</button></div>';
   }
   function goalSheet() {
     var g = goalLoad() || {}, p = (typeof SET !== "undefined" && SET.profile) || {};
@@ -1386,6 +1386,27 @@
     ["glAmt", "glStart", "glMon"].forEach(function (id) { var el = document.getElementById(id); el.addEventListener("input", function () { var n = String(el.value).replace(/[^0-9]/g, "").slice(0, 11); el.value = n ? Number(n).toLocaleString("ko-KR") : ""; goalCheck(); }); });
     document.getElementById("glDue").addEventListener("change", goalCheck); document.getElementById("glDue").addEventListener("input", goalCheck);
     goalCheck();
+  }
+  var GU_MODE = "add";
+  function goalUpdSheet() {
+    var g = goalLoad(); if (!g) { goalSheet(); return; }
+    var sv = goalSaved(g), pct = Math.min(100, sv / g.amount * 100);
+    var sh = sheet('<div class="title" style="font-size:20px">💰 ' + esc(g.what) + ' 업데이트</div><p class="px-sub">지금 ' + won(sv) + " · " + Math.floor(pct) + "% · 목표 " + won(g.amount) + "</p>" +
+      '<div class="px-pdchips"><button data-px="gumode" data-v="add" class="' + (GU_MODE === "add" ? "on" : "") + '">이번에 모은 돈 더하기</button><button data-px="gumode" data-v="set" class="' + (GU_MODE === "set" ? "on" : "") + '">지금 총액으로 맞추기</button></div>' +
+      '<div class="px-fl" style="margin-top:14px">' + (GU_MODE === "add" ? "이번에 모은 돈" : "지금까지 모은 총액") + '</div><div class="px-qrow"><input id="guAmt" inputmode="numeric" autocomplete="off" placeholder="' + (GU_MODE === "add" ? "얼마를 넣었나요?" : num(sv)) + '" value="' + (GU_MODE === "set" ? num(sv) : "") + '"><span class="px-won">원</span></div>' +
+      (GU_MODE === "add" ? '<div class="px-glchips">' + [10000, 50000, 100000, 300000, 500000].map(function (v) { return '<button data-px="guadd" data-v="' + v + '">+' + short(v) + "</button>"; }).join("") + "</div>" : "") +
+      '<div class="px-glchk" id="guPrev"></div>' +
+      '<button class="px-primary" data-px="gusave">명판에 반영하기</button>' + closeBtn());
+    if (!sh) return;
+    var el = document.getElementById("guAmt");
+    el.addEventListener("input", function () { var n = String(el.value).replace(/[^0-9]/g, "").slice(0, 11); el.value = n ? Number(n).toLocaleString("ko-KR") : ""; guPreview(); });
+    guPreview(); if (GU_MODE === "add") setTimeout(function () { el.focus(); }, 300);
+  }
+  function guTotal() { var g = goalLoad(), v = glNum("guAmt"); if (!g) return 0; return GU_MODE === "add" ? goalSaved(g) + v : v; }
+  function guPreview() {
+    var box = document.getElementById("guPrev"), g = goalLoad(); if (!box || !g) return;
+    var tot = guTotal(), pct = Math.min(100, tot / g.amount * 100), left = Math.max(0, g.amount - tot), mo = monthsTo(g.due);
+    box.innerHTML = tot >= g.amount ? "🎉 반영하면 <b>목표 달성</b>이에요!" : "반영하면 <b>" + won(tot) + " · " + Math.floor(pct) + "%</b><br>남은 " + won(left) + (mo > 0 ? " · 매달 " + short(Math.ceil(left / mo / 1000) * 1000) + "원이면 " + ymLabel(g.due) + "에 닿아요" : "");
   }
   function glNum(id) { var el = document.getElementById(id); return el ? Number(String(el.value).replace(/[^0-9]/g, "")) || 0 : 0; }
   // A(달성 가능성) 확인: 매달 필요한 돈 vs 매달 모을 수 있는 돈 · 월급 대비 비율
@@ -1480,6 +1501,21 @@
       return;
     }
     if (a === "goalset" || a === "goalyes") { goalSheet(); return; }
+    if (a === "goalupd") { goalUpdSheet(); return; }
+    if (a === "gumode") { GU_MODE = v === "set" ? "set" : "add"; goalUpdSheet(); return; }
+    if (a === "guadd") { var ga = document.getElementById("guAmt"); if (ga) { ga.value = (glNum("guAmt") + +v).toLocaleString("ko-KR"); guPreview(); } return; }
+    if (a === "gusave") {
+      var g0 = goalLoad(); if (!g0) return; var before = goalSaved(g0), tot = guTotal();
+      if (GU_MODE === "add" && !glNum("guAmt")) { toast("💰 이번에 모은 금액을 적어 주세요"); return; }
+      if (tot === before) { closeSheet(); return; }
+      var G1 = Object.assign({}, g0, { start: Math.max(0, Math.min(tot, 99999999999)), at: Date.now() }); G1.log = (g0.log || []).concat([{ t: Date.now(), total: G1.start }]).slice(-60);
+      lsSet("pp-goal", G1); closeSheet(); QT_FLIP = true; renderApp();
+      setTimeout(function () { var s2 = document.querySelector(".px-flip .px-plq.silver"); if (s2) { s2.classList.remove("shine"); void s2.offsetWidth; s2.classList.add("shine"); } var fl = document.querySelector(".px-flip"); if (fl) fl.scrollIntoView({ block: "center", behavior: "smooth" }); }, 120);
+      var pc = Math.floor(Math.min(100, tot / g0.amount * 100));
+      if (tot >= g0.amount && before < g0.amount) { if (typeof wishBurst === "function") wishBurst(["🎯", "🏆", "✨"]); toast("🏆 " + g0.what + " 목표 달성! 정말 해냈어요"); }
+      else toast("🎯 " + g0.what + " " + pc + "% · " + (tot > before ? "+" + short(tot - before) + "원 반영했어요" : "총액을 " + short(tot) + "원으로 맞췄어요"));
+      return;
+    }
     if (a === "goallater") { LS.set("pp-goal-asked", "1"); closeSheet(); toast("🙂 괜찮아요 · 금색 명판을 누르면 뒷면에서 언제든 목표를 세울 수 있어요"); return; }
     if (a === "glchip") { var gw = document.getElementById("glWhat"); if (gw) gw.value = v; return; }
     if (a === "glfix") { var gd = document.getElementById("glDue"); if (gd) { gd.value = v; goalCheck(); } return; }
@@ -1639,7 +1675,8 @@
     ".px-sm{display:flex;gap:10px;align-items:center;margin:16px 0 7px}.px-sm b{flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(180deg,#6b7580,#2f363e)}.px-sm span{display:block;font-size:11px;font-weight:700;letter-spacing:.3px;color:var(--text3)}.px-sm label{display:block;font-size:15px;font-weight:700;color:var(--text)}",
     ".px-glchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.px-glchips button{border:0;border-radius:999px;padding:6px 11px;font:600 12.5px/1.2 inherit;background:var(--fill);color:var(--text2);cursor:pointer}",
     ".px-glchk{margin:16px 0 4px;padding:12px 14px;border-radius:12px;background:var(--fill);font-size:13.5px;line-height:1.6;color:var(--text2);word-break:keep-all}.px-glchk b{color:var(--text)}.px-glchk .ok{color:var(--good,#18a058);font-weight:700}.px-glchk .wn{color:#d97706;font-weight:700}.px-glchk .mut{color:var(--text3)}",
-    "#glAmt,#glStart,#glMon{font-size:22px!important}",
+    "#glAmt,#glStart,#glMon,#guAmt{font-size:22px!important}",
+    ".px-svedit{width:28px;height:28px;padding:0!important;top:12px!important;right:13px!important;border-radius:50%!important;display:flex;align-items:center;justify-content:center;font-size:14px!important;line-height:1!important}.px-svedit.px-svupd{right:auto!important;left:13px;font-size:17px!important;font-weight:600!important}",
     ".px-glfix{display:block;margin-top:8px;border:0;border-radius:10px;padding:8px 12px;font:700 13px/1.2 inherit;background:var(--accent-soft);color:var(--accent-ink);cursor:pointer}",
     "@media (prefers-reduced-motion: reduce){.px-flip .px-flipin{animation:none!important;transition:none}.px-plq.silver .sv1{animation:none!important;opacity:0}}",
     ".px-plq-in{position:relative;z-index:1;border-radius:7px;padding:17px 22px 15px;text-align:center;color:#3d2905;font-family:'AppleMyungjo','Nanum Myeongjo','Noto Serif KR','Batang',serif;background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,rgba(70,45,5,.035) 1px 2px,transparent 2px 3px),linear-gradient(178deg,#e9d08f 0%,#d8b66b 40%,#e6ca86 62%,#c9a456 100%);box-shadow:inset 0 0 0 1px rgba(78,51,8,.62),inset 0 0 0 3px rgba(255,242,204,.42),inset 0 0 0 4px rgba(78,51,8,.32),inset 0 4px 9px rgba(62,40,4,.26),inset 0 -2px 5px rgba(255,246,214,.38)}",
@@ -1835,8 +1872,8 @@
     ".px-pdnav{display:flex;gap:8px;margin-top:10px}.px-pdnav>*{flex:1}.px-pdnav .px-ghost{flex:0 0 32%}",
     ".px-pdfly{position:fixed;z-index:9300;font-style:normal;font-size:22px;pointer-events:none;animation:pdfly .65s cubic-bezier(.5,0,.6,1) forwards}@keyframes pdfly{to{transform:translate(var(--dx),var(--dy)) scale(.5);opacity:.2}}",
     ".px-efrow{display:flex;gap:14px;align-items:stretch;margin-top:8px}.px-eftank{position:relative;flex:none;width:86px;height:112px;border-radius:10px 10px 16px 16px;background:linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,.1) 30%,rgba(255,255,255,.35));box-shadow:inset 0 0 0 2.5px #9fc3e0,inset 0 -6px 0 rgba(90,140,190,.12);overflow:hidden;background-color:#eef6fc}",
-    ".px-efw{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#7cc4f5,#3b8fd9);transition:height 1.2s cubic-bezier(.2,.8,.2,1)}.px-efw i{position:absolute;left:-50%;top:-8px;width:200%;height:16px;border-radius:40%;background:#9ad3fa;opacity:.8;animation:efwave 3s linear infinite}.px-efw i+i{top:-6px;opacity:.5;animation-duration:4.4s;animation-direction:reverse}",
-    "@keyframes efwave{to{transform:translateX(25%)}}.px-effish{position:absolute;left:30%;bottom:12%;font-size:16px;animation:effish 5s ease-in-out infinite}@keyframes effish{50%{transform:translateX(26px) scaleX(-1)}}",
+    ".px-efw{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#7cc4f5,#3b8fd9);transition:height 1.2s cubic-bezier(.2,.8,.2,1)}.px-efw .wvb{position:absolute;left:0;right:0;top:-9px;height:11px;overflow:hidden;animation:efbob 3.4s ease-in-out infinite alternate}.px-efw .wvb svg{display:block;width:200%;height:100%;animation:efwave 3.6s linear infinite}.px-efw .w1 path{fill:#7cc4f5}.px-efw .w2{top:-11px;height:13px;animation-duration:4.6s;animation-delay:-1.7s}.px-efw .w2 path{fill:#b4e0fb;opacity:.75}.px-efw .w2 svg{animation-duration:6.2s;animation-direction:reverse}",
+    "@keyframes efwave{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes efbob{0%{transform:translateY(0)}100%{transform:translateY(1.6px)}}.px-effish{position:absolute;left:30%;bottom:12%;font-size:16px;animation:effish 5s ease-in-out infinite}@keyframes effish{50%{transform:translateX(26px) scaleX(-1)}}",
     ".px-eftank em{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(60,110,160,.45);font-style:normal;font-size:9px;color:#3e6b92;text-align:right;padding-right:3px;line-height:1.2;font-weight:700}",
     ".px-efinfo{flex:1;min-width:0}.px-efinfo>b{display:block;font-size:22px;font-weight:900;letter-spacing:-.5px}.px-efinfo>small{display:block;font-size:12px;color:var(--text3)}.px-efinfo p{font-size:13px;line-height:1.55;color:var(--text2);margin:6px 0 0;word-break:keep-all}.px-efinfo p b{color:var(--text)}",
     ".px-efreset{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.px-efreset b{font-size:14.5px}.px-efreset p{font-size:12.5px;line-height:1.5;color:var(--text2);margin:4px 0 8px;word-break:keep-all}.px-efreset .px-ghost{color:var(--bad)}.px-efreset .px-ghost.warn{background:var(--bad);color:#fff}",

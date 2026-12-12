@@ -1300,6 +1300,8 @@ button.lg-it:active{background:var(--fill)}.lg-pen{font-style:normal;font-size:1
 #frov .frpuff{z-index:9001;font-size:26px}#frov .frpuff.big{font-size:40px}
 @keyframes frpuff{0%{opacity:0;transform:translate(0,0) scale(.3) rotate(0)}15%{opacity:1}70%{opacity:.85}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--s)) rotate(var(--r))}}
 .fr{overflow:visible}.frz{overflow:hidden}
+.ss{display:inline-block;max-width:100%;text-indent:0}
+p,.hint,.px-hint,.px-sub,.sub{text-wrap:pretty}
 html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}#sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-x:hidden}#sheet .tin{max-width:100%}.wgp:empty{display:none}.wf input[type=date].tin{min-width:0;width:100%}
 
 #frov.out .frov-door{transition-duration:.6s;transition-timing-function:cubic-bezier(.6,0,.85,.4)}
@@ -2534,6 +2536,45 @@ function openPaste() {
   document.body.classList.add("sheet-open");
 }
 
+// 문장 경계(". ", "! ", "? ", " · ")마다 문장을 한 덩어리(inline-block)로 묶어서, 줄이 넘치면 문장 중간이 아니라 다음 문장부터 새 줄에 놓여요
+var SW_RE = /([.!?…])\s+(?=\S)|\s+·\s+(?=\S)/g, SW_INLINE = { B: 1, STRONG: 1, EM: 1, I: 1, SMALL: 1, SPAN: 1, A: 1, BR: 1, U: 1, S: 1, MARK: 1, SUB: 1, SUP: 1 };
+function swOne(el) {
+  if (!el || el.nodeType !== 1 || el.dataset.sw === "1" || el.closest("[data-nosw],.px-plq,svg,.cal,.chips,.tabs,input,textarea,select")) return;
+  var kids = el.childNodes, txt = el.textContent || "";
+  if (txt.length < 18 || !(/[.!?…]\s+\S|\s·\s+\S/.test(txt))) return;
+  for (var i = 0; i < kids.length; i++) { var k = kids[i]; if (k.nodeType === 1 && (!SW_INLINE[k.tagName] || (k.className && /\bss\b/.test(k.className)) || k.querySelector("div,p,button,input,ul,ol,table,svg,img"))) return; }
+  var cs = getComputedStyle(el); if (!/^(block|inline-block|list-item|table-cell|flow-root)$/.test(cs.display) || cs.whiteSpace !== "normal" || cs.textOverflow === "ellipsis") return;
+  var segs = [[]], nodes = Array.prototype.slice.call(kids);
+  nodes.forEach(function (n) {
+    if (n.nodeType === 3) {
+      var s = n.nodeValue, last = 0, m; SW_RE.lastIndex = 0;
+      while ((m = SW_RE.exec(s))) { var cut = m[1] ? m.index + 1 : m.index + m[0].indexOf("·") + 1; segs[segs.length - 1].push(document.createTextNode(s.slice(last, cut))); segs.push([]); last = m.index + m[0].length; }
+      segs[segs.length - 1].push(document.createTextNode(s.slice(last)));
+    } else if (n.nodeType === 1 && n.tagName === "BR") { segs[segs.length - 1].push(n); segs.push([]); }
+    else segs[segs.length - 1].push(n);
+  });
+  segs = segs.filter(function (g) { return g.some(function (n) { return n.nodeType !== 3 || /\S/.test(n.nodeValue); }); });
+  if (segs.length < 2) return;
+  var frag = document.createDocumentFragment();
+  segs.forEach(function (g, i) { var sp = document.createElement("span"); sp.className = "ss"; g.forEach(function (n) { sp.appendChild(n); }); frag.appendChild(sp); if (i < segs.length - 1 && g[g.length - 1].tagName !== "BR") frag.appendChild(document.createTextNode(" ")); });
+  el.dataset.sw = "1"; el.textContent = ""; el.appendChild(frag);
+}
+function swScan(root) {
+  if (!root || root.nodeType !== 1) return;
+  var list = root.querySelectorAll("p,small,div,span,em,label,b"), n = 0;
+  swOne(root);
+  for (var i = 0; i < list.length && n < 1500; i++) { var e = list[i]; if (e.children.length > 12) continue; n++; swOne(e); }
+}
+var SW_Q = [], SW_T = 0;
+function swFlush() { SW_T = 0; var q = SW_Q; SW_Q = []; q.forEach(function (r) { if (r.isConnected) { try { swScan(r); } catch (e) {} } }); }
+if (window.MutationObserver) new MutationObserver(function (ms) {
+  ms.forEach(function (m) {
+    var t = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (!t) return;
+    if (m.type === "characterData" || m.type === "childList") { if (t.dataset && t.dataset.sw === "1" && !t.querySelector(":scope > .ss")) delete t.dataset.sw; }
+    SW_Q.push(m.type === "childList" ? t : t);
+  });
+  if (!SW_T) SW_T = requestAnimationFrame(swFlush);
+}).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 function toast(msg) {
   var el = document.getElementById("toast");
   el.textContent = msg; el.classList.remove("act"); el.classList.add("on");
