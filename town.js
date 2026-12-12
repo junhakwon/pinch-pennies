@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v307"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v308"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0·6·15·21 ──
@@ -5910,7 +5910,7 @@
     try { cdexAdd("wander", (WD.who || {}).mm ? "mm" : (WD.who || {}).id); spAdd(10); } catch (e) {}
     var el = WD.el, S = wdState(); S.kills = (S.kills || 0) + 1; S.anger = Math.max(0, (S.anger || 0) - 1); S.count = Math.max(1, (S.count || 1) - 1); wdSave(S);
     if (!off) try { if (typeof ledgerAdd === "function" && !BOOT.demo) ledgerAdd({ src: "devil", amt: wamt, desc: "텅장 악마 퇴치 저축", key: "devil-" + (WD.sid || Date.now()) }); } catch (e) {}
-    if (typeof toast === "function") toast(off ? "👊 데빌을 잡았습니다! · 저축 기능이 꺼져 있어 기록은 없어요" + (WDC.length ? " · 남은 복제 " + WDC.length + "마리" : "") : "⚔️ 데빌을 잡았습니다! 작은 저축 하나 추가 완료! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : " · 진짜 저축에 기록했어요") + (WDC.length ? " · 복제 악마 " + WDC.length + "마리 남았어요" : ""));
+    if (typeof toast === "function") toast(off ? "👊 악마를 잡았습니다! · 저축 기능이 꺼져 있어 기록은 없어요" + (WDC.length ? " · 남은 복제 " + WDC.length + "마리" : "") : "⚔️ 악마를 잡았습니다! 작은 저축 하나 추가 완료! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : " · 진짜 저축에 기록했어요") + (WDC.length ? " · 복제 악마 " + WDC.length + "마리 남았어요" : ""));
     if (!el) return; clearTimeout(WD.mv); clearTimeout(WD.life); clearTimeout(WD.tk);
     wdBubble(["안 돼애애애!!", "으아악 내 텅장이…!", "저축이라니… 끄아악!"][Math.floor(Math.random() * 3)], "scream");
     el.classList.add("die"); buzz([30, 40, 60]);
@@ -5933,7 +5933,7 @@
   }
 
   // 🧬 복제 악마: 외면하거나 그냥 두면 2~3마리로 불어나요 (화면에 최대 WD_MAX마리) · 한 마리씩 무찔러야 해요
-  var WDC = [], WD_MAX = 6, WDC_CUR = null, DEVIL_AMT = 1000, WD_OFF_MAX = 10;   // 💰 데빌 저축 기본 금액은 여기 한 곳에서만
+  var WDC = [], WD_MAX = 6, WDC_CUR = null, DEVIL_AMT = 1000, WD_OFF_MAX = 10;   // 💰 악마 저축 기본 금액은 여기 한 곳에서만
   function wdSaveOn() { return typeof saveOn !== "function" || saveOn(); }
   function wdMaxN() { return wdSaveOn() ? WD_MAX : WD_OFF_MAX; }
   // 저축 기능이 꺼져 있을 때: 10마리까지 불어나면 다 같이 사라져요 (저주·저축 없음)
@@ -5943,7 +5943,7 @@
     if (el) { clearTimeout(WD.mv); clearTimeout(WD.life); clearTimeout(WD.tk); wdBubble(WD_OFF_MAX + "마리 달성! 오늘은 다 같이 사라질게~ 👋", "happy", 2000); el.classList.add("hold"); WD.el = null;
       setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); }
     wdcLeaveAll();
-    if (typeof toast === "function") toast("👋 데빌 " + WD_OFF_MAX + "마리가 모두 사라졌어요 · 저축 기능이 꺼져 있어 저주는 없어요");
+    if (typeof toast === "function") toast("👋 악마 " + WD_OFF_MAX + "마리가 모두 사라졌어요 · 저축 기능이 꺼져 있어 저주는 없어요");
     wdSchedule(60000 + Math.random() * 60000);
   }
   function wdOffCard(face, name, clone) {
@@ -6067,7 +6067,7 @@
     var S = wdState(); S.kills = (S.kills || 0) + 1; S.count = Math.max(1, (S.count || 1) - 1); wdSave(S);
     if (!off) try { if (typeof ledgerAdd === "function" && !BOOT.demo) ledgerAdd({ src: "devil", amt: wamt, desc: "텅장 악마(복제) 퇴치 저축", key: "devil-" + (c.sid || (c.sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6))) }); } catch (e) {}
     wdcDrop(c); var el = c.el, rest = wdTotal();
-    toast(off ? "👊 복제 데빌을 잡았습니다! · 기록 없음" + (rest ? " · 남은 " + rest + "마리" : "") : "⚔️ 데빌을 잡았습니다! 작은 저축 하나 추가 완료! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : "") + (rest ? " · 남은 악마 " + rest + "마리" : " · 악마를 모두 물리쳤어요! 🎉"));
+    toast(off ? "👊 복제 악마를 잡았습니다! · 기록 없음" + (rest ? " · 남은 " + rest + "마리" : "") : "⚔️ 악마를 잡았습니다! 작은 저축 하나 추가 완료! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : "") + (rest ? " · 남은 악마 " + rest + "마리" : " · 악마를 모두 물리쳤어요! 🎉"));
     wdcBubble(c, ["안 돼애애!!", "복제본도 아프다고오!", "끄아악 내 통장…!"][Math.floor(Math.random() * 3)], "scream");
     el.classList.add("die"); buzz([30, 40, 60]); if (SND) tone(880, 0.3, "sawtooth", 0.06, 0, 110);
     setTimeout(function () { el.remove(); }, 1500);

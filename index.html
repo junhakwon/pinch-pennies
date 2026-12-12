@@ -856,6 +856,8 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .perfl i{position:absolute;left:0;bottom:0;height:3px;background:#f5a623}
 .perfl.done{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
 .perfl.done i{background:var(--accent)}
+.perfl small{color:var(--text3);font-weight:400}.perfl+.perfl{margin-top:6px}
+.pfl{display:flex;flex-direction:column;gap:6px}.pfrow2{display:flex;align-items:center;gap:8px}.pfrow2 span{flex:none;min-width:72px;font-size:14px;font-weight:600}.pfrow2 input{flex:1;min-width:0}.pfrow2 em{font-style:normal;color:var(--text3)}
 /* R1 */
 .pfprev{background:var(--fill);border-radius:16px;padding:14px;margin:0 0 18px}
 .pfprev .l{font-size:12px;color:var(--text3);margin-bottom:4px}
@@ -1139,11 +1141,13 @@ body.has-msn #app{padding-bottom:90px}
 .msn .mcfb{display:flex;gap:6px;flex:none}.msn .mcfb button{padding:9px 11px;border-radius:12px;font-size:13px;font-weight:700;background:var(--fill,#eee);color:inherit}.msn .mcfb button.on{background:var(--accent,#3182f6);color:#fff}
 .msn .emgpm{flex:none;max-width:84px;padding:6px 4px;border-radius:10px;font-size:13px}
 .cdc.face.emg{background:repeating-linear-gradient(135deg,#ffe082 0 16px,#fff7d6 16px 32px)!important}.cdc.face.emg .fl{color:#b71c1c;border-color:#b71c1c}
+.it.billg{width:100%;text-align:left;font:inherit;background:none;border:0;cursor:pointer}.it.billg .av{background:var(--accent-soft)}.it.billg .bchev{display:inline-block;font-style:normal;margin-left:6px;color:var(--text3);transition:transform .2s}.it.billg.open .bchev{transform:rotate(90deg)}
+.billsub{margin:0 0 6px 18px;padding-left:10px;border-left:2px solid var(--line,#eee)}.billsub .it{padding-top:8px;padding-bottom:8px}.billsub .av{transform:scale(.82)}
 .it.pend .a,.it.pend .n{color:var(--text3,#999)}.it.pend .av{opacity:.5}.it .bn{display:block;font-size:11.5px;color:var(--text3,#999);margin-top:2px;line-height:1.35;white-space:normal;word-break:keep-all}
 .txrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.txrow select,.txrow input{flex:1;min-width:70px}.txbills{display:flex;flex-direction:column;gap:3px;margin-top:4px}.txbills div{display:flex;justify-content:space-between;font-size:13px}.txbills small{color:var(--text3,#999)}
 .txl,.pml{margin:10px 0}.pmrow{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}.pmrow.off{opacity:.55}.pmft small{flex:1;color:var(--text3,#999)}
 .svsw{display:flex!important;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}.svsw small{display:block;color:var(--text3,#888);font-size:12px;font-weight:400;margin-top:2px}
-.tg{width:48px;height:28px;border-radius:14px;background:var(--fill,#ddd);position:relative;flex:none;transition:background .2s}.tg:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}.tg.on{background:#34c759}.tg.on:after{transform:translateX(20px)}
+.tgsw{width:48px;height:28px;border-radius:14px;background:var(--fill,#ddd);position:relative;flex:none;transition:background .2s}.tgsw:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}.tgsw.on{background:#34c759}.tgsw.on:after{transform:translateX(20px)}
 .svl.off{opacity:.5}.svr{padding:10px 0;border-bottom:1px solid var(--line,rgba(0,0,0,.06))}.svr b{display:block;font-size:15px}.svr small{display:block;color:var(--text3,#888);font-size:12.5px;line-height:1.45;margin-top:2px}
 .txrow select,.pmrow select,.px-inst select,.msn .emgpm,#rbSt{appearance:none;-webkit-appearance:none;border:0;background:var(--fill,#f2f3f5) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23999' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--text,#111);border-radius:12px;padding:10px 30px 10px 12px;font-size:15px;font-family:inherit;min-height:42px}
 .txrow input:not(.tin){border:0;background:var(--fill,#f2f3f5);color:var(--text,#111);border-radius:12px;padding:10px 12px;font-size:15px;font-family:inherit;min-height:42px}.rbl .it{align-items:center;gap:6px}
@@ -1686,6 +1690,54 @@ function dayState(k, start, today, by) {
   return by[k] ? "spend" : "zero";
 }
 
+// 🏅 배지 재료: 기록·예산·진짜 저축·비상금·위시·생활 습관
+function badgeFacts(entries, today, exclude, start, by) {
+  var X = { mondays: 0, recs: 0, recDays: 0, months: 0, hasBudget: 0, under: 0, under90: 0, under80: 0, less: 0, less10: 0, noBig: 0, check70: 0, small: 0,
+    dep: 0, sav: 0, bigDep: 0, src: {}, efMan: 0, ef: 0, efFull: 0, wish: 0, noDeliv: 0, noConv: 0, noTaxi: 0, plan: 0 };
+  if (!start) return X;
+  var real = entries.filter(function (e) { return !e.synth; }), days = {}, mon = {};
+  X.recs = real.length;
+  real.forEach(function (e) { days[e.key] = 1; mon[e.key.slice(0, 7)] = 1; if (/\(계획\)/.test(e.item || "")) X.plan++; });
+  X.recDays = Object.keys(days).length; X.months = Object.keys(mon).length;
+  var hits = { d: {}, c: {}, t: {} };
+  counted(entries, exclude).forEach(function (e) { var s = (e.cat || "") + " " + (e.item || ""); if (/배달/.test(s)) hits.d[e.key] = 1; if (/편의점/.test(s)) hits.c[e.key] = 1; if (/택시/.test(s)) hits.t[e.key] = 1; });
+  var run = { d: 0, c: 0, t: 0 }, best = { d: 0, c: 0, t: 0 };
+  for (var k = start; k <= today; k = addDays(k, 1)) {
+    if (k < today && dow(k) === 1 && !by[k]) X.mondays++;
+    if (by[k] > 0 && by[k] <= 10000) X.small++;
+    ["d", "c", "t"].forEach(function (z) { run[z] = hits[z][k] ? 0 : run[z] + 1; if (run[z] > best[z]) best[z] = run[z]; });
+  }
+  X.noDeliv = best.d; X.noConv = best.c; X.noTaxi = best.t;
+  // 지난 달들: 예산·지난달 대비·큰 지출·체크카드
+  var S = typeof SET !== "undefined" ? SET : {}, CD = typeof CARDS !== "undefined" ? CARDS : [];
+  X.hasBudget = (S.budget > 0 || Object.keys(S.budgetMonths || {}).some(function (m) { return S.budgetMonths[m] > 0; })) ? 1 : 0;
+  var sp = keyParts(start), tp = keyParts(today), y = sp.y, m = sp.m, prev = null;
+  for (var guard = 0; guard < 120 && (y < tp.y || (y === tp.y && m < tp.m)); guard++) {
+    try {
+      var ms = monthStats(entries, y, m, today, S, CD), bud = budgetFor(S, y, m), tot = ms.total;
+      if (bud > 0 && tot > 0) { if (tot <= bud) X.under++; if (tot <= bud * 0.9) X.under90++; if (tot <= bud * 0.8) X.under80++; }
+      if (prev != null && prev > 0 && tot > 0) { if (tot < prev) X.less++; if (tot <= prev * 0.9) X.less10++; }
+      var ml = counted(entries, exclude).filter(function (e) { return e.y === y && e.m === m && !e.excl; }), big = false, chk = 0, all = 0;
+      ml.forEach(function (e) { var v = e.varAmt != null ? e.varAmt : e.amount; if (v > 100000) big = true; var a = e.synth ? 0 : (e.billBase || e.amount); all += a; if (cardOf(e.card, CD).type === "체크") chk += a; });
+      if (ml.length && !big) X.noBig++;
+      if (all > 0 && chk / all >= 0.7) X.check70++;
+      prev = tot;
+    } catch (er) {}
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  // 진짜 저축 장부 · 비상금 수조 · 위시
+  if (!BOOT.demo) {
+    try {
+      var L = ledgerLoad().entries.filter(function (e) { return e.type === "deposit" && e.status !== "void"; });
+      X.dep = L.length; L.forEach(function (e) { X.sav += e.amt; if (e.amt >= 100000) X.bigDep = 1; X.src[e.src] = (X.src[e.src] || 0) + 1; });
+      var E = JSON.parse(LS.get("pp-efund") || "{}") || {}, F = E.from || 0;
+      X.efMan = E.man != null ? 1 : 0; X.efFull = E.fullAt ? 1 : 0;
+      X.ef = (+E.man || 0) + L.reduce(function (a, e) { return a + ((e.ts || 0) > F ? e.amt : 0); }, 0);
+    } catch (er2) {}
+  }
+  X.wish = (typeof WISH !== "undefined" ? WISH : []).length;
+  return X;
+}
 function challenge(entries, today, exclude) {
   var start = startKey(entries), by = sumVarByDay(counted(entries, exclude));
   var r = { start: start, current: 0, longest: 0, zeroDays: 0, trackedDays: 0, weekend: false, monthZero: {}, todayZero: false, badges: [], weekZero: 0 };
@@ -1723,6 +1775,7 @@ function challenge(entries, today, exclude) {
   var townWins = 0;
   try { townWins = (BOOT.demo ? 0 : (JSON.parse(LS.get("pp-town") || "{}") || {}).wins) || 0; } catch (e) {}
   function b(icon, name, desc, v, t) { return { id: name, icon: icon, name: name, desc: desc, v: Math.min(v, t), t: t, got: v >= t }; }
+  var X = badgeFacts(entries, today, exclude, start, by);
   r.badges = [
     b("🌱", "새싹 저축러", "첫 무지출 하루", r.zeroDays, 1),
     b("🌱", "새싹 돋음", "한 달에 무지출 3일", lv(3, 3), 3),
@@ -1743,7 +1796,94 @@ function challenge(entries, today, exclude) {
     b("🍜", "짬뽕 지킴이", "놓아준 돈 차돌짬뽕 10그릇", Math.floor(saved / 8500), 10),
     b("🍎", "인내의 열매", "위시를 숙성 완료까지 기다렸다 사기", ripe.length, 1),
     b("🎲", "티끌 타운 첫 승", "미니게임에서 악마들 모두 파산시키기", townWins, 1),
-    b("🏘️", "동네 건물주", "티끌 타운 5승", townWins, 5)
+    b("🏘️", "동네 건물주", "티끌 타운 5승", townWins, 5),
+    // ── 무지출 연속 · 누적
+    b("✌️", "이틀 연속", "무지출 2일 연속", r.longest, 2),
+    b("🍀", "사흘 버티기", "무지출 3일 연속", r.longest, 3),
+    b("🖐️", "다섯 손가락", "무지출 5일 연속", r.longest, 5),
+    b("🗓️", "일주일 완주", "무지출 7일 연속", r.longest, 7),
+    b("🔟", "열흘의 기적", "무지출 10일 연속", r.longest, 10),
+    b("🧱", "2주 철벽", "무지출 14일 연속", r.longest, 14),
+    b("🌿", "3주면 습관", "무지출 21일 연속", r.longest, 21),
+    b("🗿", "한 달 석상", "무지출 30일 연속", r.longest, 30),
+    b("🪴", "누적 50일", "무지출 누적 50일", r.zeroDays, 50),
+    b("🏔️", "누적 200일", "무지출 누적 200일", r.zeroDays, 200),
+    b("🌏", "1년치 무지출", "무지출 누적 365일", r.zeroDays, 365),
+    b("🛡️", "주말 수비대", "토·일 무지출 3번", weekends, 3),
+    b("🏰", "주말 요새", "토·일 무지출 5번", weekends, 5),
+    b("🌙", "불금 탈출 3회", "금요일 무지출 3번", fridays, 3),
+    b("🌝", "금요일의 주인", "금요일 무지출 10번", fridays, 10),
+    b("☕", "월요병 면역", "월요일 무지출 5번", X.mondays, 5),
+    // ── 기록 습관
+    b("✏️", "기록 시작", "지출 10건 기록", X.recs, 10),
+    b("📒", "가계부 100", "지출 100건 기록", X.recs, 100),
+    b("🗄️", "기록 장인", "지출 500건 기록", X.recs, 500),
+    b("🏺", "천 줄의 역사", "지출 1,000건 기록", X.recs, 1000),
+    b("📆", "한 달 기록", "기록한 날 30일", X.recDays, 30),
+    b("🍂", "한 분기", "3달 동안 기록", X.months, 3),
+    b("🧭", "반년 항해", "6달 동안 기록", X.months, 6),
+    b("🎂", "가계부 1주년", "12달 동안 기록", X.months, 12),
+    // ── 예산
+    b("🎯", "예산 세우기", "한 달 예산 정하기", X.hasBudget, 1),
+    b("✅", "예산 지킴이", "예산 안에서 한 달 마치기", X.under, 1),
+    b("🥉", "예산 3관왕", "예산 지킨 달 3번", X.under, 3),
+    b("🥈", "예산 반년", "예산 지킨 달 6번", X.under, 6),
+    b("🥇", "예산 1년", "예산 지킨 달 12번", X.under, 12),
+    b("✂️", "10% 남기기", "예산의 90% 안에서 한 달 마치기", X.under90, 1),
+    b("🪒", "20% 남기기", "예산의 80% 안에서 한 달 마치기", X.under80, 1),
+    b("📉", "지난달보다 덜", "지난달보다 적게 쓴 달", X.less, 1),
+    b("🪂", "10% 다이어트", "지난달보다 10% 넘게 줄인 달", X.less10, 1),
+    b("🐘", "큰 지출 참기", "10만 원 넘는 지출 없이 한 달 마치기", X.noBig, 1),
+    b("💳", "체크카드 생활", "한 달 지출의 70% 이상을 체크카드로", X.check70, 1),
+    b("🍱", "만원의 행복", "만 원 이하로 쓴 날 10일", X.small, 10),
+    // ── 진짜 저축
+    b("🪙", "첫 저축", "진짜 저축 첫 기록", X.dep, 1),
+    b("🐖", "저축 10번", "진짜 저축 10번", X.dep, 10),
+    b("🏦", "저축 100번", "진짜 저축 100번", X.dep, 100),
+    b("💧", "만 원의 물방울", "진짜 저축 누적 1만 원", X.sav, 10000),
+    b("🫙", "10만 원 항아리", "진짜 저축 누적 10만 원", X.sav, 100000),
+    b("🪣", "30만 원 양동이", "진짜 저축 누적 30만 원", X.sav, 300000),
+    b("💰", "백만 원 클럽", "진짜 저축 누적 100만 원", X.sav, 1000000),
+    b("💎", "300만 원 클럽", "진짜 저축 누적 300만 원", X.sav, 3000000),
+    b("🏆", "500만 원 클럽", "진짜 저축 누적 500만 원", X.sav, 5000000),
+    b("🌊", "천만 원 바다", "진짜 저축 누적 1,000만 원", X.sav, 10000000),
+    b("🎁", "한 방 저축", "한 번에 10만 원 이상 저축", X.bigDep, 1),
+    b("💸", "월급날 선저축", "월급날 의식으로 먼저 떼어 두기", X.src.payday || 0, 1),
+    b("📅", "선저축 3달", "월급날 선저축 3번", X.src.payday || 0, 3),
+    b("🏅", "선저축 1년", "월급날 선저축 12번", X.src.payday || 0, 12),
+    b("🏁", "월말 결산", "남은 예산을 저축으로 옮기기", X.src.wrap || 0, 1),
+    b("👿", "악마 퇴치", "떠다니는 악마 처음 잡기", X.src.devil || 0, 1),
+    b("⚔️", "악마 사냥꾼", "악마 10마리 퇴치", X.src.devil || 0, 10),
+    b("🃏", "카드 미션 성공", "6시간 카드 미션 저축", X.src.card || 0, 1),
+    b("🎴", "카드 미션 10회", "카드 미션 저축 10번", X.src.card || 0, 10),
+    b("🎟️", "타운 입장료", "티끌 타운 게임비 저축", X.src.town || 0, 1),
+    b("🎪", "타운 단골", "티끌 타운 게임비 저축 10번", X.src.town || 0, 10),
+    b("🧊", "냉장고 저축", "참은 위시를 냉장고에 넣어 저축", X.src.fridge || 0, 1),
+    // ── 비상금
+    b("🔎", "비상금 점검", "비상금 수조 금액을 직접 맞추기", X.efMan, 1),
+    b("🛟", "비상금 100만", "비상금 100만 원", X.ef, 1000000),
+    b("⛑️", "비상금 300만", "비상금 300만 원", X.ef, 3000000),
+    b("🚤", "비상금 500만", "비상금 500만 원", X.ef, 5000000),
+    b("🐳", "수조 가득", "비상금 목표 채우기", X.efFull, 1),
+    // ── 위시
+    b("📝", "위시 적기", "사고 싶은 것 위시에 적기", X.wish, 1),
+    b("📋", "위시 10개", "위시 10개 적고 생각하기", X.wish, 10),
+    b("🍃", "놓아주기 3번", "위시 3개 놓아주기", gave.length, 3),
+    b("🕊️", "놓아주기 달인", "위시 10개 놓아주기", gave.length, 10),
+    b("🧧", "10만 원 아낌", "놓아준 위시 10만 원", saved, 100000),
+    b("💼", "50만 원 아낌", "놓아준 위시 50만 원", saved, 500000),
+    b("👜", "백만 원 아낌", "놓아준 위시 100만 원", saved, 1000000),
+    b("🍇", "숙성 3번", "위시 3개를 숙성 완료까지 기다렸다 사기", ripe.length, 3),
+    // ── 생활 습관
+    b("🫖", "홈카페 일주일", "카페 없이 7일 연속", cafeBest, 7),
+    b("🫗", "홈카페 한 달", "카페 없이 30일 연속", cafeBest, 30),
+    b("🍳", "집밥 2주", "배달 없이 14일 연속", X.noDeliv, 14),
+    b("👨‍🍳", "집밥 한 달", "배달 없이 30일 연속", X.noDeliv, 30),
+    b("🚶", "편의점 패스", "편의점 없이 14일 연속", X.noConv, 14),
+    b("🚇", "택시 대신 지하철", "택시 없이 30일 연속", X.noTaxi, 30),
+    b("🗓️", "계획 소비", "계획 소비로 미리 적어 둔 지출 1번", X.plan, 1),
+    b("🧠", "계획파", "계획 소비 5번", X.plan, 5),
+    b("🏙️", "티끌 타운 10승", "티끌 타운 10승", townWins, 10)
   ];
   return r;
 }
@@ -2032,7 +2172,7 @@ function parseConfig(text) {
       return;
     }
     if (/^고정비\s*시작$/.test(m[1])) { var ym = m[2].match(/(\d{4})\D+(\d{1,2})/); if (ym) cfg.fixedFrom = ym[1] + "-" + pad2(+ym[2]); return; }
-    if (m[1] === "실적") { var pm2 = m[2].trim().match(/^(.*?)\s*([\d,]+)\s*원?\s*$/); if (pm2 && pm2[1]) cfg.perf = { card: pm2[1].replace(/카드$/, "").trim(), amount: parseInt(pm2[2].replace(/,/g, ""), 10) || 0 }; return; }
+    if (m[1] === "실적") { var pm2 = m[2].trim().match(/^(.*?)\s*([\d,]+)\s*원?\s*$/); if (pm2 && pm2[1]) { cfg.perf = { card: pm2[1].replace(/카드$/, "").trim(), amount: parseInt(pm2[2].replace(/,/g, ""), 10) || 0 }; (cfg.perfs = cfg.perfs || []).push(cfg.perf); } return; }
     if (m[1] === "예산") cfg.budget = parseAmount(m[2]);
     if (m[1] === "목표") cfg.goal = parseInt(m[2].replace(/[^0-9]/g, ""), 10) || undefined;
     if (m[1] === "제외") cfg.exclude = m[2].split(/[,，·]/).map(function (x) { return x.trim(); }).filter(Boolean);
@@ -2228,7 +2368,7 @@ function annotateFixed(entries, set) {
 }
 
 // ───────── 🐷 저축 기능 전체 스위치 · 💳 결제 수단 · 🧾 할부/결제일 합산/환급 (v307) ─────────
-// 저축 기능 전체 활성화를 끄면: 6시간 카드가 안 뜨고, 데빌을 잡아도 저축이 없고, 티끌 타운 입장 저축이 없어요. 지금까지의 기록은 그대로예요.
+// 저축 기능 전체 활성화를 끄면: 6시간 카드가 안 뜨고, 악마를 잡아도 저축이 없고, 티끌 타운 입장 저축이 없어요. 지금까지의 기록은 그대로예요.
 function saveCfg() { var o = null; try { o = JSON.parse(LS.get("pp-savecfg") || "null"); } catch (e) { o = null; } return o && typeof o === "object" ? o : { v: 1, master: true }; }
 function saveOn() { return saveCfg().master !== false; }
 function setSaveOn(on) { var o = saveCfg(); o.v = 1; o.master = !!on; o.at = Date.now(); if (!(typeof BOOT !== "undefined" && BOOT.demo)) LS.set("pp-savecfg", JSON.stringify(o)); }
@@ -2719,6 +2859,8 @@ function openMonthPicker() {
   SHEET_AT = Date.now(); document.body.classList.add("sheet-open");
 }
 function fixDay(name) { var d = null, k = ""; ENTRIES.forEach(function (e) { if (e.fxName === name && e.key > k) { k = e.key; d = e.d; } }); return d; }
+// 💸 고정비는 금액 높은 순으로 보여 줘요 (s.fixed 순서는 계산용이라 그대로 두고 보여 줄 때만 정렬)
+function fxByAmt(list) { return list.slice().sort(function (a, b) { return (+b.amount || 0) - (+a.amount || 0); }); }
 function fixedPlans(s) {
   if (!(s.isFuture || s.isCurrent)) return [];
   return s.fixed.map(function (f, i) {
@@ -3284,8 +3426,11 @@ function incWarn(s) {
   return r;
 }
 function perfLine(s) {
-  var ps = perfStat(s); if (!ps || !s.isCurrent) return "";
-  return '<div class="perfl' + (ps.done ? " done" : "") + '">' + (ps.done ? "✅ " + esc(ps.card) + "카드 실적 달성 · 이제 체크카드만 써요" : "💳 " + esc(ps.card) + "카드 실적까지 <b>" + short(ps.left) + "원</b> 남았어요") + '<i style="width:' + Math.min(100, ps.spent / ps.goal * 100).toFixed(0) + '%"></i></div>';
+  if (!s.isCurrent) return ""; var P = perfStats(s); if (!P.length) return "";
+  var all = P.every(function (p) { return p.done; });
+  return P.map(function (ps) {
+    return '<div class="perfl' + (ps.done ? " done" : "") + '">' + (ps.done ? "✅ " + esc(ps.card) + "카드 실적 달성" + (all ? " · 이제 체크카드만 써요" : " · 이 카드는 이번 달 그만 써도 돼요") : "💳 " + esc(ps.card) + "카드 실적까지 <b>" + short(ps.left) + "원</b> 남았어요 <small>(" + short(ps.spent) + " / " + short(ps.goal) + "원)</small>") + '<i style="width:' + Math.min(100, ps.spent / ps.goal * 100).toFixed(0) + '%"></i></div>';
+  }).join("");
 }
 function viewHome() {
   try { perfNudge(stats()); } catch (e) {}
@@ -3361,7 +3506,7 @@ function viewHome() {
     if (s.fxOver && !s.isFuture) fxBs.push('<em class="fxb bad">⛽+' + short(s.fxOver) + '<span class="sr">원 주유 계획 초과</span></em>');
     if (s.fixedSyncN && !s.isFuture) fxBs.push('<em class="fxb">📝' + s.fixedSyncN + '<span class="sr">개 반영 필요</span></em>');
     var fxB = OPEN.fixed ? "" : fxBs.slice(0, 2).join("");
-    h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", s.locked ? "고정비 🔒" : "고정비", s.fixed.map(fxIcon).join(""), (fxB ? short(s.fixedPlan - (s.savFx || 0)) + "원" + (s.savFx ? " + 적금 " + short(s.savFx) : "") : (s.isFuture ? s.fixed.length + "개 예정" : (s.fixedNS && s.fixedNS.length ? s.fixedPaidNS + "/" + s.fixedNS.length : s.fixedPaidN + "/" + s.fixed.length) + " 납부") + " · " + short(s.fixedPlan - (s.savFx || 0)) + "원" + (s.savFx ? " + 적금 " + short(s.savFx) : "")), fxB);
+    h += '<div class="card fold' + (OPEN.fixed ? " open" : "") + '">' + foldHead("fixed", s.locked ? "고정비 🔒" : "고정비", fxByAmt(s.fixed).map(fxIcon).join(""), (fxB ? short(s.fixedPlan - (s.savFx || 0)) + "원" + (s.savFx ? " + 적금 " + short(s.savFx) : "") : (s.isFuture ? s.fixed.length + "개 예정" : (s.fixedNS && s.fixedNS.length ? s.fixedPaidNS + "/" + s.fixedNS.length : s.fixedPaidN + "/" + s.fixed.length) + " 납부") + " · " + short(s.fixedPlan - (s.savFx || 0)) + "원" + (s.savFx ? " + 적금 " + short(s.savFx) : "")), fxB);
     if (OPEN.fixed) {
     if (s.budget && (s.fixedPlan - s.savFx) / s.budget >= 0.6) h += '<div class="fxwarn">⚠️ 고정비가 예산의 <b>' + Math.round((s.fixedPlan - s.savFx) / s.budget * 100) + '%</b>예요. 60%를 넘으면 생활비가 늘 빠듯해요' + (function () {
       var big = s.fixed.filter(function (x) { return !x.transfer && x.amount > 0; }).sort(function (a, b) { return b.amount - a.amount; })[0];
@@ -3374,7 +3519,7 @@ function viewHome() {
       : '<div class="lockrow slim"><span><b>🔓 ' + (appMode() ? "기록이" : "메모가") + ' 바뀌어도 ' + s.m + '월은 그대로</b></span><button class="pill blue" data-act="fxlock">고정하기</button></div>';
     if (s.fixedSyncN && !s.isFuture) h += '<div class="lockrow slim fxsync"><span><b>📝 메모와 금액·날짜가 다른 고정비 ' + s.fixedSyncN + '개</b><small>목록에 반영하면 다음 달부터 이 금액·날짜로 잡혀요</small></span><button class="pill blue" data-act="fxsync">반영하기</button></div>';
       h += '<div class="list">';
-      s.fixed.forEach(function (f, fi) {
+      fxByAmt(s.fixed).forEach(function (f) {
         var pd = f.transfer ? f.day || 1 : fixDay(f.name) || f.day;
         var done = f.ok, part = !done && f.memo > 0, lp = f.last ? keyParts(f.last) : null;
         var lds = f.ln.map(function (l) { return s.m + "/" + l.d; });
@@ -3581,7 +3726,7 @@ function viewChallenge() {
     if (fresh.length) {
       var first = !Object.keys(seen).length;
       got.forEach(function (x) { seen[x.id] = TODAY; }); LS.set("pp-badges-seen", JSON.stringify(seen));
-      if (!first) setTimeout(function () { toast("🎉 새 배지! " + fresh.map(function (x) { return x.icon + " " + x.name; }).join(", ")); if (typeof wishBurst === "function") wishBurst([fresh[0].icon, "🎉", "✨"]); }, 350);
+      if (!first) setTimeout(function () { toast("🎉 새 배지! " + fresh.slice(0, 3).map(function (x) { return x.icon + " " + x.name; }).join(", ") + (fresh.length > 3 ? " 외 " + (fresh.length - 3) + "개" : "")); if (typeof wishBurst === "function") wishBurst([fresh[0].icon, "🎉", "✨"]); }, 350);
     }
   }
 
@@ -3683,8 +3828,8 @@ var PEER_SAVE = {
   young: { label: "20·30대 미혼 1인 직장인", inc: 3452000, cons: 1904000, nonc: 636000, sur: 912000 },
   mid: { label: "40·50대 미혼 1인 직장인", inc: 3429000, cons: 1832000, nonc: 713000, sur: 884000 }
 };
-// 🏅 저축 점수: 또래와 같으면 60점 · 2배면 약 79점 · 절반이면 약 38점 (월 저축 80% + 모은 돈 20%)
-function svSub(r) { r = Math.max(0.01, r); return Math.max(1, Math.min(99, Math.round(100 / (1 + Math.pow(0.732 / r, 1.3))))); }
+// 🏅 저축 점수 (후하게): 또래와 같으면 76점 · 2배면 약 87점 · 절반이면 약 63점 · 저축을 적기만 해도 40점부터 (월 저축 80% + 모은 돈 20%)
+function svSub(r) { r = Math.max(0.01, r); var raw = 100 / (1 + Math.pow(0.732 / r, 1.3)); return Math.max(40, Math.min(99, Math.round(40 + 0.6 * raw))); }
 function saveScoreHTML(p, age) {
   var S = age < 40 ? PEER_SAVE.young : PEER_SAVE.mid, peerRate = S.sur / (S.inc - S.nonc);
   var dec = age < 30 ? 20 : age < 40 ? 30 : age < 50 ? 40 : age < 60 ? 50 : 60, A = MF_ASSET[dec], med = A && A.med;
@@ -3701,9 +3846,9 @@ function saveScoreHTML(p, age) {
   if (!sc.length) return rows ? '<div class="svbox">' + rows + "</div>" : "";
   var tw = w.reduce(function (a, x) { return a + x; }, 0), T = Math.round(sc.reduce(function (a, x, k) { return a + x * w[k]; }, 0) / tw);
   if (p.save) T = Math.max(T, sc[0] - 5);   // 모은 돈 기준은 '가구'(집 포함)라, 월 저축 점수에서 최대 5점까지만 깎아요
-  var G = T >= 85 ? ["S", "또래 상위권 저축러예요 🏆"] : T >= 72 ? ["A", "또래보다 확실히 잘 모으고 있어요"] : T >= 60 ? ["B", "또래만큼, 또는 그 이상 모으고 있어요"] : T >= 48 ? ["C", "또래에 조금 못 미쳐요 · 거의 다 왔어요"] : T >= 35 ? ["D", "또래보다 덜 모아요"] : ["E", "또래보다 많이 덜 모아요 · 작게라도 자동이체부터"];
+  var G = T >= 86 ? ["S", "또래 상위권 저축러예요 🏆 정말 대단해요"] : T >= 75 ? ["A", "또래보다 확실히 잘 모으고 있어요 👏 이 페이스 그대로!"] : T >= 62 ? ["B", "또래만큼 든든하게 모으고 있어요 👍 잘하고 있어요"] : T >= 52 ? ["C", "모으는 습관이 자리 잡았어요 · 조금만 더하면 또래 평균이에요 💪"] : T >= 45 ? ["D", "저축을 시작한 것만으로도 멋져요 🌱 한 걸음씩 늘려 봐요"] : ["E", "가계부를 쓰기 시작했으니 반은 왔어요 🌱 작은 자동이체부터 같이 해요"];
   return '<div class="svbox"><div class="svtop"><div class="svring" style="--sv:' + T + '"><b>' + T + '</b><small>점</small></div><div><div class="svg">🏅 저축 점수 <em class="g' + G[0] + '">' + G[0] + "</em></div><div class=\"svc\">" + G[1] + "</div></div></div>" + rows +
-    '<div class="hint" style="margin-top:8px">또래 평균이면 60점 · 2배면 약 79점 · 절반이면 약 38점 · 월 저축 80% + 모은 돈 20% (모은 돈은 최대 5점까지만 깎아요)<br>또래 기준: 통계청 가계동향(미혼 1인 직장인이 남기는 돈) · 가계금융복지조사(가구주 나이별 중위 순자산, 집 포함)</div><button class="more" data-act="profile" style="margin-top:6px">✏️ 저축액 고치기</button></div>';
+    '<div class="hint" style="margin-top:8px">또래 평균이면 76점 · 2배면 약 87점 · 절반이면 약 63점 · 월 저축 80% + 모은 돈 20% (모은 돈은 최대 5점까지만 깎아요)<br>또래 기준: 통계청 가계동향(미혼 1인 직장인이 남기는 돈) · 가계금융복지조사(가구주 나이별 중위 순자산, 집 포함)</div><button class="more" data-act="profile" style="margin-top:6px">✏️ 저축액 고치기</button></div>';
 }
 function saveCard(s) {
   var p = SET.profile; if (!p || !p.by || s.isFuture) return "";
@@ -3885,22 +4030,33 @@ function peerCard(s, vlist) {
     '<button class="more" data-act="profile">내 정보 바꾸기</button></div>';
   return h;
 }
-function perfConf() { var pc = (NOTE_CFG && NOTE_CFG.perf) || SET.perf; return pc && pc.card && pc.amount ? pc : null; }
-function perfStat(s) {
-  var pc = perfConf(); if (!pc) return null;
-  var key = String(pc.card).replace(/카드$/, "").trim(), spent = 0, label = key;
-  var cs = (s.cards || []), hit = cs.filter(function (c) { return c.key === key || String(c.label) === key; });
-  if (!hit.length) hit = cs.filter(function (c) { return c.type !== "체크" && !/체크/.test(String(c.label)) && (String(c.label).indexOf(key) >= 0 || key.indexOf(String(c.label)) >= 0); }).slice(0, 1);
-  hit.forEach(function (c) { spent += c.amount; label = c.label; });
-  return { card: label, goal: pc.amount, spent: spent, done: spent >= pc.amount, left: Math.max(0, pc.amount - spent) };
+// 💳 신용카드 실적: 카드마다 [{card, amount}] · 장부의 "실적:" 줄이 있으면 그게 우선 · 예전 한 장짜리 설정(SET.perf)도 그대로 읽어요
+function perfConfs() {
+  var L = (NOTE_CFG && (NOTE_CFG.perfs || (NOTE_CFG.perf ? [NOTE_CFG.perf] : null))) || SET.perfs || (SET.perf ? [SET.perf] : []);
+  var seen = {}; return (L || []).filter(function (p) { if (!p || !p.card || !(+p.amount > 0) || seen[p.card]) return false; seen[p.card] = 1; return true; });
 }
+function perfConf() { return perfConfs()[0] || null; }
+function perfCardOf(name) {
+  var key = String(name).replace(/카드$/, "").trim(), L = CARDS || [];
+  var hit = L.filter(function (c) { return c.key === key || String(c.label) === key; })[0];
+  if (!hit) hit = L.filter(function (c) { return c.type !== "체크" && (String(c.label).indexOf(key) >= 0 || key.indexOf(String(c.label)) >= 0); })[0];
+  return hit || { key: key, label: key };
+}
+function perfStats(s) {
+  return perfConfs().map(function (pc) {
+    var c = perfCardOf(pc.card), spent = 0;
+    (s.entries || []).forEach(function (e) { if (!e.synth && !e.excl && e.card === c.key) spent += (e.amtOrig != null ? e.amtOrig : e.amount); });
+    return { card: c.label, key: c.key, goal: +pc.amount, spent: spent, done: spent >= +pc.amount, left: Math.max(0, +pc.amount - spent) };
+  });
+}
+function perfStat(s) { return perfStats(s)[0] || null; }
 function perfNudge(s) {
   if (BOOT.demo || !s.isCurrent) return;
-  var ps = perfStat(s); if (!ps || !ps.done) return;
-  var last = +LS.get("pp-perf-toast") || 0;
+  var P = perfStats(s), ps = P.filter(function (p) { return p.done; })[0]; if (!ps) return;
+  var all = P.every(function (p) { return p.done; }), last = +LS.get("pp-perf-toast") || 0;
   if (Date.now() - last < 3 * 86400000) return;
   LS.set("pp-perf-toast", String(Date.now()));
-  setTimeout(function () { toast("💳 " + ps.card + "카드 실적 " + short(ps.goal) + "원 채웠어요. 이제 신용카드는 서랍에, 체크카드만 쓰세요. 진심이에요", 4200); }, 700);
+  setTimeout(function () { toast(all ? "💳 신용카드 실적을 모두 채웠어요. 이제 신용카드는 서랍에, 체크카드만 쓰세요. 진심이에요" : "💳 " + ps.card + "카드 실적 " + short(ps.goal) + "원 채웠어요. 이 카드는 이번 달 그만 써도 돼요", 4200); }, 700);
 }
 function openProfile() {
   var p = Object.assign({ by: 0, bm: 0, sex: "", income: 0, save: 0, assets: 0 }, SET.profile || {}), y = NOW.getFullYear(), yo = "", mo = "";
@@ -3943,7 +4099,7 @@ function viewAnalysis() {
   // 인사이트
   var ins = [];
   // 요약은 생활비 기준 (고정비는 미리 정한 돈이라 빼요)
-  var vlist = s.entries.filter(function (e) { return !(e.fx >= 0 && !e.varAmt); }), vcat = {};
+  var vlist = s.entries.filter(function (e) { return e.amount > 0 && !(e.fx >= 0 && !e.varAmt); }), vcat = {};
   function vAmt(e) { return e.fx >= 0 ? (e.varAmt || 0) : e.amount; }
   vlist.forEach(function (e) { vcat[e.cat] = (vcat[e.cat] || 0) + vAmt(e); });
   var vtot = vlist.reduce(function (a, e) { return a + vAmt(e); }, 0);
@@ -3960,7 +4116,7 @@ function viewAnalysis() {
     ins.push(["집중도", "🎯", "큰 지출 3건이 생활비의 <b>" + t3p + "%</b> · " + vsorted.slice(0, 3).map(function (e) { return esc(dispName(e)); }).join(", ") + (t3p >= 50 ? " — 몇 번의 큰 결정이 한 달을 좌우해요" : " — 자잘한 지출이 고르게 쌓이는 달이에요")]);
   }
   // ③ 소액 결제(라떼 효과)
-  var small = vlist.filter(function (e) { return e.amount < 10000; });
+  var small = vlist.filter(function (e) { return e.amount > 0 && e.amount < 10000; });
   if (small.length >= 3) { var ss = small.reduce(function (a, e) { return a + e.amount; }, 0); ins.push(["습관", "☕", "1만원 미만 결제 <b>" + small.length + "건</b>, 합치면 <b>" + short(ss) + "원</b> (" + Math.round(ss / Math.max(1, vtot) * 100) + "%) · 한 달이면 " + (s.isCurrent ? "약 " + short(ss / Math.max(1, s.elapsed) * s.days) + "원" : short(ss) + "원")]); }
   // ④ 주말 vs 평일 (기록된 날 하루 평균)
   var wkS = 0, wkN = 0, wdS = 0, wdN = 0, vbd = {};
@@ -4005,6 +4161,25 @@ function viewAnalysis() {
   return h;
 }
 
+// 💳 결제일 묶음: 같은 날 같은 카드로 청구되는 항목이 2건 이상이면 "청구서" 한 줄로 · 탭하면 펼쳐요
+var BILL_OPEN = {};
+function billRows(g) {
+  var byCard = {}, order = [];
+  g.items.forEach(function (e) {
+    if (e.synth) { var k = e.card || "?"; if (!byCard[k]) { byCard[k] = []; order.push({ bill: k }); } byCard[k].push(e); }
+    else order.push({ e: e });
+  });
+  return order.map(function (o) {
+    if (o.e) return entryRow(o.e, false);
+    var L = byCard[o.bill];
+    if (L.length < 2) return entryRow(L[0], false);
+    var c = cardOf(o.bill, CARDS), fut = L.some(function (e) { return e.fut; }), sum = L.reduce(function (a, e) { return a + (e.amtOrig || 0); }, 0);
+    var nI = L.filter(function (e) { return e.synth.n > 1; }).length, k = g.key + "|" + o.bill, open = !!BILL_OPEN[k];
+    var bits = []; if (L.length - nI) bits.push("일시불 " + (L.length - nI) + "건"); if (nI) bits.push("할부 " + nI + "건");
+    return '<button class="it billg' + (fut ? " pend" : "") + (open ? " open" : "") + '" data-bill="' + esc(k) + '" aria-expanded="' + open + '"><div class="av">💳</div><div class="main"><div class="n">' + esc(c.label) + "카드 " + (fut ? "결제 예정" : "결제") + '</div><div class="m"><span class="mt">' + bits.join(" · ") + (open ? " · 접기" : " · 눌러서 보기") + '</span></div></div><div class="a">-' + num(sum) + '원<i class="bchev">›</i></div></button>' +
+      (open ? '<div class="billsub">' + L.map(function (e) { return entryRow(e, false); }).join("") + "</div>" : "");
+  }).join("");
+}
 // ── 내역 ──
 function viewHistory() {
   var s = stats(), h = header("내역", true);
@@ -4028,7 +4203,7 @@ function viewHistory() {
   var futureView = s.isFuture && plans.length;
   h += '<div class="card hsum"><div><div class="label">' + (st.sel ? esc(dateLabel(st.sel)) : st.cat ? esc(st.cat) + " · " + s.m + "월" : futureView ? s.m + "월에 나갈 돈 (예정)" : s.m + "월에 쓴 돈") + '</div><div class="mid num">' + won(total + (futureView ? planSum : 0)) + "</div>" +
     (function () { var fxl = list.reduce(function (a, e) { return a + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); }, 0); return fxl ? '<div class="hplan">생활비 ' + won(total - fxl) + " · 고정비 " + won(fxl) + " (따로 계산)</div>" : ""; })() +
-    (plans.length && !futureView ? '<div class="hplan">+ 남은 고정비 ' + won(planSum) + " 예정</div>" : "") + "</div>" +
+    (plans.length && !futureView ? '<div class="hplan">+ 남은 고정비 ' + won(planSum) + " 예정</div>" : "") + (function () { var bd = list.reduce(function (a, e) { return a + (e.synth && e.fut ? e.amtOrig || 0 : 0); }, 0); return bd ? '<div class="hplan">💳 카드 결제 예정 ' + won(bd) + " (결제일에 더해져요)</div>" : ""; })() + "</div>" +
     '<div class="hcnt">' + (futureView && !list.length ? "예정 " + plans.length + "건" : list.filter(function (e) { return !e.synth; }).length + "건" + (plans.length ? " · 예정 " + plans.length : "")) + (st.sel ? '<button class="pill" data-sel-clear="1">전체 보기</button>' : "") + "</div></div>";
   if (plans.length) h += planCard(s, plans);
   if (!list.length) return h + (plans.length ? "" : '<div class="card"><div class="empty"><div class="e">🔍</div>조건에 맞는 내역이 없어요</div></div>');
@@ -4036,7 +4211,7 @@ function viewHistory() {
   list.forEach(function (e) { if (!cur || cur.key !== e.key) { cur = { key: e.key, items: [], sum: 0 }; groups.push(cur); } cur.items.push(e); cur.sum += e.fx >= 0 ? (e.varAmt || 0) : e.amount; cur.fx = (cur.fx || 0) + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); });
   h += '<div class="card hist">' + groups.map(function (g) {
     return '<div class="dsec"><div class="dhd"><span>' + dateLabel(g.key) + '</span><span class="num">' + (g.sum ? "-" + num(g.sum) + "원" : "") + (g.fx ? '<small class="fxs">' + (g.sum ? " + " : "") + "고정비 " + num(g.fx) + "원</small>" : "") + '</span></div><div class="list">' +
-      g.items.map(function (e) { return entryRow(e, false); }).join("") + "</div></div>";
+      billRows(g) + "</div></div>";
   }).join("") + '</div><div class="presshint">내역을 꾹 누르면 삭제할 수 있어요</div>';
   return h;
 }
@@ -4175,7 +4350,7 @@ function openSettings() {
   var bmList = Object.keys(bmKeys).map(Number).sort(function (a, b) { return a - b; });
   function bmKey(k) { return Math.floor(k / 12) + "-" + pad2(k % 12 + 1); }
   var draft = { budget: bsrc.v || 0, goal: SET.goal || 10, exclude: (SET.exclude || []).slice(),
-    fixed: fixedListFor(SET, FXYM).list.map(function (f) { var o = { name: f.name, amount: f.amount }; if (f.transfer) o.transfer = true; return o; }), fixedFrom: SET.fixedFrom || "", shortcut: SET.shortcut || "Pinch Pennies v5", perf: Object.assign({}, SET.perf || {}) };
+    fixed: fxByAmt(fixedListFor(SET, FXYM).list).map(function (f) { var o = { name: f.name, amount: f.amount }; if (f.transfer) o.transfer = true; return o; }), fixedFrom: SET.fixedFrom || "", shortcut: SET.shortcut || "Pinch Pennies v5", perfs: (function () { var o = {}; (SET.perfs || (SET.perf ? [SET.perf] : [])).forEach(function (p) { if (p && p.card && +p.amount > 0) o[perfCardOf(p.card).key] = +p.amount; }); return o; })() };
   function render() {
     var h = '<div class="grab"></div><div class="title" style="font-size:20px">설정</div>';
     h += '<div class="field"><label>달별 예산</label><div class="bmtable">' + bmList.map(function (k) {
@@ -4204,9 +4379,11 @@ function openSettings() {
       '<div class="hint">나가는 날을 고르면 분석의 누적 그래프가 그날 올라가요' + (appMode() ? "" : ' · 메모에는 <b>고정비: 넷플릭스 17,000 25일</b>처럼 적어도 돼요') + '</div>' + (NOTE_CFG.fixed && !appMode() ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" placeholder="이름 (예: 넷플릭스)"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
       (draft.fixed.length ? '<div class="hint">합계 ' + won(FT) + (draft.budget ? " · 생활비 한도 = 예산 " + won(draft.budget) + " − 고정비 = <b>" + won(draft.budget - FT) + "</b>" : "") + "</div>" : "") + "</div>";
     }
-    var crd = (CARDS || []).filter(function (c) { return c.type === "신용"; }), pcf = draft.perf || {};
-    h += '<div class="field"><label>신용카드 실적 알림</label><div class="pfrow"><select class="tin" id="pfcard"><option value="">카드 선택</option>' + crd.map(function (c) { return '<option value="' + esc(c.key) + '"' + (pcf.card === c.key ? " selected" : "") + ">" + esc(c.label) + "</option>"; }).join("") + '</select><input class="tin" id="pfamt" inputmode="numeric" placeholder="실적 금액" value="' + (pcf.amount ? num(pcf.amount) : "") + '"></div>' +
-      '<div class="hint">이번 달 이 카드로 실적만큼 쓰면 3일에 한 번 "이제 체크카드만 쓰세요"라고 알려드려요' + (NOTE_CFG.perf ? " · 지금은 메모의 ‘실적:’ 줄을 따라요" : "") + "</div></div>";
+    var crd = (CARDS || []).filter(function (c) { return c.type === "신용" && (c.active !== false || draft.perfs[c.key]); });
+    h += '<div class="field"><label>신용카드 실적 알림 · 카드별</label>' + (crd.length ? '<div class="pfl">' + crd.map(function (c) {
+        return '<label class="pfrow2"><span>💳 ' + esc(c.label) + '</span><input class="tin" data-pfk="' + esc(c.key) + '" inputmode="numeric" placeholder="실적 금액 (없으면 비워 두기)" value="' + (draft.perfs[c.key] ? num(draft.perfs[c.key]) : "") + '"><em>원</em></label>';
+      }).join("") + "</div>" : '<div class="hint">신용카드가 없어요 · 결제 수단 관리에서 종류를 ‘신용’으로 추가해 주세요</div>') +
+      '<div class="hint">카드마다 이번 달 실적 금액을 적어 두면 홈에 남은 금액이 보이고, 채우면 알려드려요 (구매일 기준 금액) · 비워 두면 그 카드는 알림이 없어요' + (NOTE_CFG.perf ? " · 지금은 장부의 ‘실적:’ 줄을 따라요" : "") + "</div></div>";
     h += '<div class="field"><label>한 달 무지출 목표</label><div class="stepper"><button data-g="-1" aria-label="줄이기">−</button><b class="num">' + draft.goal + '일</b><button data-g="1" aria-label="늘리기">+</button></div></div>';
     h += '<div class="field"><label>합계·무지출에서 제외할 카테고리</label><div class="chips" style="flex-wrap:wrap;margin:0;padding:0">' +
       Object.keys(cats).map(function (c) { return '<button class="chip' + (draft.exclude.indexOf(c) >= 0 ? " on" : "") + '" data-ex="' + esc(c) + '" style="background:' + (draft.exclude.indexOf(c) >= 0 ? "" : "var(--fill)") + '">' + icon(c) + " " + esc(c) + "</button>"; }).join("") +
@@ -4249,12 +4426,11 @@ function openSettings() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-fxd]"), function (sel) {
       sel.onchange = function () { var ff = draft.fixed[+sel.getAttribute("data-fxd")]; var v = +sel.value || 0; if (v) ff.day = v; else delete ff.day; fxChanged = true; };
     });
-    var pfc = document.getElementById("pfcard"), pfa = document.getElementById("pfamt");
-    if (pfc) pfc.onchange = function () { draft.perf = Object.assign({}, draft.perf || {}, { card: pfc.value }); };
-    if (pfa) pfa.addEventListener("input", function () { var v = parseInt(pfa.value.replace(/[^0-9]/g, ""), 10) || 0; pfa.value = v ? num(v) : ""; draft.perf = Object.assign({}, draft.perf || {}, { amount: v }); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-pfk]"), function (inp) { inp.addEventListener("input", function () { var v = parseInt(inp.value.replace(/[^0-9]/g, ""), 10) || 0; inp.value = v ? num(Math.min(v, 99999999)) : ""; var k = inp.getAttribute("data-pfk"); if (v > 0) draft.perfs[k] = Math.min(v, 99999999); else delete draft.perfs[k]; }); });
     if (document.getElementById("scn")) document.getElementById("scn").addEventListener("input", function (ev) { draft.shortcut = ev.target.value.trim() || "Pinch Pennies v5"; });
     document.getElementById("save").onclick = function () {
       var out = Object.assign({}, draft); delete out.fixed; delete out.fixedFrom; delete out.budget;
+      out.perfs = Object.keys(draft.perfs || {}).map(function (k) { return { card: k, amount: draft.perfs[k] }; }); out.perf = null;
       if (baseChanged) out.budget = baseB;
       if (budChanged) { out.budgetMonths = {}; Object.keys(bmDraft).forEach(function (k) { if (bmDraft[k] > 0) out.budgetMonths[k] = bmDraft[k]; }); }
       if (fxChanged) { out.fixedMonths = Object.assign({}, SET.fixedMonths || {}); out.fixedMonths[FXYM] = fxCopy(draft.fixed); }
@@ -4460,10 +4636,10 @@ function openReimb(tag) {
 function openSaveCfg() {
   var sh = document.getElementById("sheet"); if (!sh) return; var on = saveOn();
   sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">🐷 저축 기능 관리</div>' +
-    '<button class="rowbtn svsw" id="svMaster" role="switch" aria-checked="' + on + '"><span><b>저축 기능 전체 활성화</b><small>' + (on ? "켜짐 · 저축 기능이 모두 움직여요" : "꺼짐 · 아래 기능이 모두 쉬어요") + '</small></span><i class="tg' + (on ? " on" : "") + '"></i></button>' +
+    '<button class="rowbtn svsw" id="svMaster" role="switch" aria-checked="' + on + '"><span><b>저축 기능 전체 활성화</b><small>' + (on ? "켜짐 · 저축 기능이 모두 움직여요" : "꺼짐 · 아래 기능이 모두 쉬어요") + '</small></span><i class="tgsw' + (on ? " on" : "") + '"></i></button>' +
     '<div class="list svl' + (on ? "" : " off") + '">' +
     '<div class="svr"><b>🃏 6시간 저축 카드</b><small>끄면 카드가 뜨지 않아요 · 뽑아 둔 카드는 그냥 내려놓을 수 있어요</small></div>' +
-    '<div class="svr"><b>👹 플로팅 데빌</b><small>끄면 데빌은 그대로 돌아다니고 터뜨릴 수 있지만 저축은 없어요 · 그냥 두면 계속 복제되다가 10마리가 되면 모두 사라져요 (저주 없음)</small></div>' +
+    '<div class="svr"><b>👹 떠다니는 악마</b><small>끄면 악마는 그대로 돌아다니고 터뜨릴 수 있지만 저축은 없어요 · 그냥 두면 계속 복제되다가 10마리가 되면 모두 사라져요 (저주 없음)</small></div>' +
     '<div class="svr"><b>🎲 티끌 타운 입장 저축</b><small>끄면 입장료 없이 바로 시작해요</small></div></div>' +
     '<div class="hint">ⓘ 끄더라도 지금까지의 저축 기록은 그대로 남아요 · 다시 켜면 그대로 이어져요</div>' +
     '<button class="ghost" id="svBack" style="margin-top:12px">← 설정으로</button>';
@@ -5486,6 +5662,8 @@ document.addEventListener("click", function (ev) {
   if (st.tab === "home" && ev.target.closest(".big.cheerable")) { cheer(); return; }
   var tgl = ev.target.closest("[data-toggle]");
   if (tgl) { toggleOpen(tgl.getAttribute("data-toggle")); return; }
+  var bil = ev.target.closest("[data-bill]");
+  if (bil) { var bk2 = bil.getAttribute("data-bill"); BILL_OPEN[bk2] = !BILL_OPEN[bk2]; renderApp(); return; }
   var bdg = ev.target.closest("[data-badge]");
   if (bdg) {
     var bx = challenge(ENTRIES, TODAY, SET.exclude).badges.filter(function (x) { return x.id === bdg.getAttribute("data-badge"); })[0];
