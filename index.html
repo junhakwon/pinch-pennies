@@ -1745,7 +1745,7 @@ function badgeFacts(entries, today, exclude, start, by) {
     } catch (er) {}
     m++; if (m > 12) { m = 1; y++; }
   }
-  // 진짜 저축 장부, 비상금 수조, 위시
+  // 진짜 저축 장부, 비상금 워터탱크, 위시
   if (!BOOT.demo) {
     try {
       var L = ledgerLoad().entries.filter(function (e) { return e.type === "deposit" && e.status !== "void"; });
@@ -1881,11 +1881,11 @@ function challenge(entries, today, exclude) {
     b("🎪", "타운 단골", "티끌 타운 게임비 저축 10번", X.src.town || 0, 10),
     b("🧊", "냉장고 저축", "참은 위시를 냉장고에 넣어 저축", X.src.fridge || 0, 1),
     // ── 비상금
-    b("🔎", "비상금 점검", "비상금 수조 금액을 직접 맞추기", X.efMan, 1),
+    b("🔎", "비상금 점검", "비상금 워터탱크 금액을 직접 맞추기", X.efMan, 1),
     b("🛟", "비상금 100만", "비상금 100만 원", X.ef, 1000000),
     b("⛑️", "비상금 300만", "비상금 300만 원", X.ef, 3000000),
     b("🚤", "비상금 500만", "비상금 500만 원", X.ef, 5000000),
-    b("🐳", "수조 가득", "비상금 목표 채우기", X.efFull, 1),
+    b("🐳", "워터탱크 가득", "비상금 목표 채우기", X.efFull, 1),
     // ── 위시
     b("📝", "위시 적기", "사고 싶은 것 위시에 적기", X.wish, 1),
     b("📋", "위시 10개", "위시 10개 적고 생각하기", X.wish, 10),
@@ -4229,9 +4229,9 @@ function viewAnalysis() {
 
   h += deepCard(s, vlist);
   h += peerCard(s, vlist) + saveCard(s);
-  h += '<div class="card"><div class="title">누적 지출' + (s.budget ? "<small>예산 페이스와 비교</small>" : "<small>터치해서 날짜별 확인</small>") + '</div><div id="cum"></div>' +
-    (s.budget || s.fixedPlan ? '<div class="legend"><span><i class="sw" style="background:var(--s1);height:3px;width:14px;border-radius:2px"></i>누적 지출</span>' + (s.fixedPlan ? '<span><i class="sw" style="background:var(--fixed);opacity:.6;width:12px;height:10px;border-radius:3px"></i>고정비</span>' : "") +
-    (s.budget ? '<span><i class="sw" style="height:0;width:14px;border-top:2px dashed var(--text3);border-radius:0"></i>예산 페이스</span>' : "") + "</div>" : "") +
+  h += '<div class="card"><div class="title">누적 지출' + (prevPace(s) ? "<small>지난달 속도와 비교</small>" : "<small>터치해서 날짜별 확인</small>") + '</div><div id="cum"></div>' +
+    (prevPace(s) || s.fixedPlan ? '<div class="legend"><span><i class="sw" style="background:var(--s1);height:3px;width:14px;border-radius:2px"></i>누적 지출</span>' + (s.fixedPlan ? '<span><i class="sw" style="background:var(--fixed);opacity:.6;width:12px;height:10px;border-radius:3px"></i>고정비</span>' : "") +
+    (prevPace(s) ? '<span><i class="sw" style="height:0;width:14px;border-top:2px dashed var(--text3);border-radius:0"></i>지난달(' + prevPace(s).m + "월) 속도</span>" : "") + "</div>" : "") +
     (s.fixed.some(function (fx) { return !fx.day && !fx.last; }) ? '<div class="hint" style="margin-top:8px">날짜를 안 정한 고정비는 1일에 깔고 시작해요. 설정에서 나가는 날을 고르면 그날 올라가요</div>' : "") + "</div>";
   h += '<div class="card"><div class="title">일별 지출<small>✓ = 무지출</small></div><div id="daily"></div></div>';
 
@@ -4347,18 +4347,26 @@ function drawDaily(s) {
   el.innerHTML = g;
 }
 
+// 지난달 누적 곡선을 이번 달 날짜에 맞춰 늘이거나 줄여요 (지난달 기록이 있을 때만)
+function prevPace(s) {
+  if (s.isFuture) return null;
+  var py = s.m === 1 ? s.y - 1 : s.y, pm = s.m === 1 ? 12 : s.m - 1, p = monthStats(ENTRIES, py, pm, TODAY, SET, CARDS);
+  var C = s.fixedPlan && p.cumFx && p.fixedPlan ? p.cumFx : p.cum; if (!C || !C.length) return null;
+  var lastV = 0; C.forEach(function (v) { if (v != null) lastV = v; }); if (!lastV) return null;
+  return { m: pm, at: function (d) { var pd = Math.min(p.days, Math.max(1, Math.round(d * p.days / s.days))), v = C[pd - 1]; return v == null ? lastV : v; } };
+}
 function drawCum(s) {
   var el = document.getElementById("cum"); if (!el) return;
   var W = el.clientWidth || 340, H = 190, L = 40, R = 8, T = 12, B = 22, pw = W - L - R, ph = H - T - B, n = s.days;
   var CUM = s.cumFx && s.fixedPlan ? s.cumFx : s.cum, FXA = s.fixedPlan ? s.fixedAt : null;
   var last = 0; CUM.forEach(function (v) { if (v != null) last = v; });
   var fxMax = 0; (FXA || []).forEach(function (v) { if (v > fxMax) fxMax = v; });
-  var max = Math.max(last, s.budget || 0, fxMax, 1000), ticks = niceTicks(max, 3), top = ticks[ticks.length - 1];
+  var PP = prevPace(s), pMax = PP ? PP.at(n) : 0;
+  var max = Math.max(last, pMax, fxMax, 1000), ticks = niceTicks(max, 3), top = ticks[ticks.length - 1];
   function X(d) { return L + pw * (d - 1) / Math.max(1, n - 1); }
   function Y(v) { return T + ph * (1 - v / top); }
   var g = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="누적 지출 선 그래프">' + axisY(ticks, top, L, W - R, T, ph);
-  var F0 = s.fixedSpend || 0, P = function (d) { return F0 + (s.budget - F0) * d / n; };
-  if (s.budget) g += '<path d="M' + X(1) + "," + Y(P(1)) + "L" + X(n) + "," + Y(P(n)) + '" stroke="var(--text3)" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>';
+  if (PP) { var pl = ""; for (var pd = 1; pd <= n; pd++) pl += (pd > 1 ? "L" : "M") + X(pd) + "," + Y(PP.at(pd)); g += '<path d="' + pl + '" stroke="var(--text3)" stroke-width="1.5" stroke-dasharray="4 4" fill="none" stroke-linejoin="round"/>'; }
   var pts = []; CUM.forEach(function (v, i) { if (v != null) pts.push([X(i + 1), Y(v)]); });
   if (FXA) {
     // 회색 바닥 = 고정비 (계단)
@@ -4389,7 +4397,7 @@ function drawCum(s) {
     var xh = document.getElementById("xh"), xd = document.getElementById("xd");
     xh.setAttribute("x1", X(d)); xh.setAttribute("x2", X(d)); xh.setAttribute("opacity", 1);
     if (v != null) { xd.setAttribute("cx", X(d)); xd.setAttribute("cy", Y(v)); xd.setAttribute("opacity", 1); } else xd.setAttribute("opacity", 0);
-    var txt = s.m + "/" + d + "까지 " + (v == null ? "아직이에요" : short(v) + "원 썼어요" + (FXA && FXA[d - 1] ? " (고정비 " + short(FXA[d - 1]) + ")" : "")) + (s.budget && v != null ? ", 예산 페이스 " + short(P(d)) + "원" : "");
+    var txt = s.m + "/" + d + "까지 " + (v == null ? "아직이에요" : short(v) + "원 썼어요" + (FXA && FXA[d - 1] ? " (고정비 " + short(FXA[d - 1]) + ")" : "")) + (PP ? ", 지난달 이맘때 " + short(PP.at(d)) + "원" : "");
     showTipAt(txt, ev.clientX, r.top + Y(v == null ? 0 : v) * r.height / H);
   }
   hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
@@ -5858,7 +5866,7 @@ function cdConfirm(el, p, amt) {
     '<div class="mcfb"><button data-m="cfno">다시 생각하기</button><button data-m="cfyes" class="on">' + (p.emg ? "기록하기" : "저축하기") + "</button></div>";
   el.appendChild(d); var y = d.querySelector('[data-m="cfyes"]'); if (y) y.focus();
 }
-// 🚨 비상금 카드: 실제로 일어났다면 얼마였을까. 지출(기타 / 비상금)로 기록, 비상금 수조에서 몰래 빼지 않아요
+// 🚨 비상금 카드: 실제로 일어났다면 얼마였을까. 지출(기타 / 비상금)로 기록, 비상금 워터탱크에서 몰래 빼지 않아요
 var EMG_RATE = 2 / 50;
 var EMG_LIB = [   // [id, 제목, 설명, 최소, 최대, 가중치]
   ["em01", "휴대폰 액정 파손", "떨어뜨린 순간 화면에 금이 갔어요", 100000, 100000, 1],
