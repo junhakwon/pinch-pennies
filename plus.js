@@ -33,7 +33,7 @@
   function quickInstHTML() {
     var cc = PXQ.card ? cardOf(PXQ.card, CARDS) : null; if (!appMode() || !cc || cc.type !== "신용") return "";
     var o = '<option value="1">일시불</option>'; if (cc.inst) for (var n = 2; n <= 12; n++) o += '<option value="' + n + '"' + (PXQ.inst === n ? " selected" : "") + ">" + n + "개월 할부 (무이자)</option>";
-    return '<div class="px-inst"><select id="pxInst" aria-label="결제 방식">' + o + "</select><small>" + (cc.dueDay ? "💳 매달 " + cc.dueDay + "일 결제일에 합산돼요" : "결제일을 정하면 결제일에 합산돼요") + "</small></div>";
+    return '<div class="px-inst"><select id="pxInst" aria-label="결제 방식">' + o + "</select><small>" + (cc.dueDay ? "💳 매달 " + cc.dueDay + "일 결제 · 지출은 오늘 반영돼요" : "지출은 오늘 반영돼요") + "</small></div>";
   }
   function recentCards() {
     var seen = {}, out = [];
