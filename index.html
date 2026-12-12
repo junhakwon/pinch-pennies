@@ -4233,7 +4233,7 @@ function anTopCard(s) {
   var un = (s.fixedNS || []).reduce(function (a, f) { return a + (f.ok ? 0 : f.amount || 0); }, 0);
   var dA = liv - Math.max(0, s.prevVar || 0), cmp = s.prevKnown && !s.isFuture && Math.round(dA) ? '<div class="at-cmp ' + (dA > 0 ? "up" : "down") + '">' + (dA > 0 ? "▲ " : "▼ ") + "생활비, " + (s.isCurrent ? "지난달 이맘때" : "지난달") + "보다 " + short(Math.abs(dA)) + "원 " + (dA > 0 ? "더" : "덜") + "</div>" : "";
   var chips = [];
-  if (!s.isFuture) { chips.push("하루 평균 <b>" + short(s.tracked ? liv / s.tracked : 0) + "원</b>"); chips.push("무지출 <b>" + s.noSpend + "일</b>"); }
+  if (!s.isFuture) { chips.push("하루 평균 <b>" + won(Math.round(s.tracked ? liv / s.tracked : 0)) + "</b>"); chips.push("무지출 <b>" + s.noSpend + "일</b>"); }
   if (s.savFx) chips.push("🏦 적금 <b>" + short(s.savFx) + "원</b> 따로");
   return '<div class="card attop"><div class="label">' + s.m + "월 " + (s.isFuture ? "나갈 고정비" : "나간 돈") + "</div>" +
     '<div class="big num">' + num(s.isFuture ? fx : out) + '<span class="u">원</span></div>' + cmp +
