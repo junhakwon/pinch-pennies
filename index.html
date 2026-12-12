@@ -1704,8 +1704,8 @@ function lastRecKey() {
 function zeroOkList() { try { var a = JSON.parse(LS.get("pp-zero-ok") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function zeroOk(k) { return LS.get("pp-remind-x") === k || zeroOkList().indexOf(k) >= 0; }
 function zeroConfirm(keys) { var a = zeroOkList(); keys.forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); a.sort(); LS.set("pp-zero-ok", JSON.stringify(a.slice(-400))); }
-function isGap(k) { var lr = lastRecKey(); return !!lr && k > lr && !zeroOk(k); }
-function gapDays(today) { var lr = lastRecKey(), r = []; if (!lr) return r; for (var k = addDays(lr, 1); k <= today; k = addDays(k, 1)) if (!zeroOk(k)) r.push(k); return r; }
+function isGap(k) { return false; }   // 기록을 안 한 날은 무지출로 봐요 (사용자 요청, v320)
+function gapDays(today) { var lr = lastRecKey(), r = []; return r; for (var k = addDays(lr, 1); k <= today; k = addDays(k, 1)) if (!zeroOk(k)) r.push(k); return r; }
 function dayState(k, start, today, by) {
   if (k > today) return "future";
   if (!start || k < start) return "before";
