@@ -845,6 +845,7 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .attop .big{margin-bottom:4px}.at-cmp{display:inline-block;margin:2px 0 4px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700}.at-cmp.down{background:rgba(0,180,110,.10);color:var(--good)}.at-cmp.up{background:rgba(240,68,82,.10);color:var(--bad)}
 .at-split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.at-split>div{padding:12px 14px;border-radius:14px;background:var(--fill,#f2f4f6)}.at-split small{display:block;font-size:12.5px;color:var(--text3);font-weight:600}.at-split b{display:block;font-size:17px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}.at-split em{display:block;font-style:normal;font-size:11.5px;color:var(--text3);margin-top:2px}
 .at-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.at-chips span{padding:5px 10px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--text2)}.at-chips b{color:var(--text);font-weight:800}
+.mfbtns{display:flex;gap:8px}.mfbtns .more{flex:1}.mfbtns .more small{font-size:12px;color:var(--text3);font-weight:500}
 .mftg{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;border:0;background:none;font:inherit;text-align:left;color:inherit}.mftg small{display:block;font-size:12px;font-weight:500;color:var(--text3);margin-top:2px}.mftg .chev{font-style:normal;font-size:20px;color:var(--text3);transform:rotate(90deg);transition:transform .2s}.mftg .chev.up{transform:rotate(-90deg)}
 .svring{--sv:50;flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--card) 76%,transparent 78%),conic-gradient(var(--accent) calc(var(--sv) * 1%),var(--line) 0)}
 .svring b{font-size:22px;line-height:1;color:var(--text-strong)}.svring small{font-size:10px;color:var(--text3)}
@@ -4033,10 +4034,19 @@ function mfHead(key, title, teaser, inv) {
   return '<button class="pdsec mftg" data-toggle="' + key + '" aria-expanded="' + open + '" style="margin-top:18px"><span>' + title + (open ? "" : "<small>" + teaser + "</small>") + '</span><i class="chev' + (open ? " up" : "") + '">›</i></button>';
 }
 /* 또래의 고민 이야기 + 또래의 사는 이야기 (국가 공식 통계) */
-function peerLifeFacts() {
-  var h = mfHead("mfw", "또래의 고민 이야기", "결혼, 번아웃, 집 걱정");
-  if (OPEN.mfw) h += '<div class="mflist">' +
-    mfRow("💍", "결혼을 망설이는 이유", "1위는 <span class=\"hl\">결혼자금 부족</span>", "결혼 안 한 이유로 10명 중 3명이 꼽았어요 (31.3%)",
+function peerSet(k, n) {
+  var I = {}; try { I = JSON.parse(localStorage.getItem("pp-peer-idx") || "{}") || {}; } catch (e) {}
+  return ((+I[k] || 0) % n + n) % n;
+}
+function peerNext(k) {
+  var I = {}; try { I = JSON.parse(localStorage.getItem("pp-peer-idx") || "{}") || {}; } catch (e) {}
+  I[k] = (+I[k] || 0) + 1; try { localStorage.setItem("pp-peer-idx", JSON.stringify(I)); } catch (e) {}
+  renderApp();
+  var hd = document.querySelector('[data-toggle="' + ({ w: "mfw", l: "mfl", h: "mfh", i: "mfi" })[k] + '"]'); if (hd && hd.getBoundingClientRect().top < 60) hd.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+var PEER_SEC = [
+  { k: "w", key: "mfw", title: "또래의 고민 이야기", sets: [
+    { t: "결혼, 번아웃, 집 걱정", f: function () { return mfRow("💍", "결혼을 망설이는 이유", "1위는 <span class=\"hl\">결혼자금 부족</span>", "결혼 안 한 이유로 10명 중 3명이 꼽았어요 (31.3%)",
       mfl("결혼자금이 부족해서", "31.3%") + mfl("출산과 양육이 부담돼서", "15.4%") + mfl("고용 상태가 불안정해서", "12.9%") +
       '<div class="mfh">남녀가 달라요</div>' + mfl("미혼 남성 2위: 고용이 불안해서", "12.4%") + mfl("미혼 여성 2위: 결혼할 필요를 못 느껴서", "19.1%") +
       '<div class="mfh">결혼, 해야 할까</div>' + mfl("30대 \"결혼해야 한다\"", "43.9%") + mfl("전체 \"결혼해야 한다\"", "52.5%") + mfl("\"안 해도 괜찮다\"", "44.8%") +
@@ -4048,11 +4058,19 @@ function peerLifeFacts() {
       '<div class="hint">국무조정실 「2024년 청년의 삶 실태조사」 (만 19~34세 청년 약 1만 5천 가구, 2025.3 발표)</div>') +
     mfRow("🏠", "가장 바라는 도움", "절반이 <span class=\"hl\">집 문제</span>를 꼽았어요", "청년이 가장 필요한 정책 지원 1위는 주거",
       mfl("청년 한 사람 연평균 소득", "2,625만원") + mfl("평균 재산", "5,012만원") + mfl("평균 빚", "1,637만원") + mfl("청년 가구 월평균 생활비", "213만원") +
-      '<div class="hint">국무조정실 「2024년 청년의 삶 실태조사」 (만 19~34세)</div>') +
-    '</div><button class="more" data-toggle="mfw">접기</button>';
-  h += mfHead("mfl", "또래의 사는 이야기", "미혼, 1인 가구, 맞벌이");
-  if (OPEN.mfl) h += '<div class="mflist">' +
-    mfRow("💑", "결혼 안 한 30대", "30대 <span class=\"hl\">2명 중 1명</span>은 미혼", "53.4%, 1년 새 2.1%p 늘었어요",
+      '<div class="hint">국무조정실 「2024년 청년의 삶 실태조사」 (만 19~34세)</div>'); } },
+    { t: "노후 준비, 스마트폰", f: function () { return mfRow("🧓", "노후 준비", "<span class=\"hl\">10명 중 7명</span>은 노후를 준비 중", "19세 이상 71.5%, 2년 전(69.7%)보다 늘었어요",
+      mfl("노후를 준비하고 있어요", "71.5%") +
+      '<div class="mfh">무엇으로 준비하나</div>' + mfl("국민연금", "58.5%") + mfl("예금, 적금", "16.9%") + mfl("공무원, 군인 같은 직역연금", "8.1%") + mfl("사적연금", "5.0%") +
+      '<div class="prec">예금, 적금이 2위예요. 워터탱크에 채우는 물도 노후 준비의 첫 칸이에요 💧</div>' +
+      '<div class="hint">국가데이터처 「2025년 사회조사」 (2025.11 발표, 만 19세 이상)</div>') +
+    mfRow("📱", "손에서 못 놓는 폰", "<span class=\"hl\">5명 중 1명</span>은 과의존 위험", "스마트폰 과의존 위험군 22.9%",
+      mfl("전체 과의존 위험군", "22.9%") + mfl("20~59세 성인", "22.4%") +
+      '<div class="prec">충동 결제는 손 안의 화면에서 시작돼요. 사고 싶은 건 장바구니에 하루 묵혀 보세요 🛒</div>' +
+      '<div class="hint">과학기술정보통신부, 한국지능정보사회진흥원 「2024 스마트폰 과의존 실태조사」</div>'); } }
+  ] },
+  { k: "l", key: "mfl", title: "또래의 사는 이야기", sets: [
+    { t: "미혼, 1인 가구, 맞벌이", f: function () { return mfRow("💑", "결혼 안 한 30대", "30대 <span class=\"hl\">2명 중 1명</span>은 미혼", "53.4%, 1년 새 2.1%p 늘었어요",
       mfl("20대 이하 미혼율", "96.0%") + mfl("30대 미혼율", "53.4%") + mfl("40대 미혼율", "21.0%") +
       '<div class="hint">통계청 「2024 인구주택총조사」 (2024.11.1 기준)</div>') +
     mfRow("🛏️", "혼자 사는 집", "<span class=\"hl\">3집 중 1집</span>은 1인 가구", "804만 5천 가구, 전체의 36.1%",
@@ -4061,10 +4079,59 @@ function peerLifeFacts() {
       '<div class="hint">국가데이터처 「2025 통계로 보는 1인 가구」 (2024년 기준, 2025.12 발표)</div>') +
     mfRow("👫", "맞벌이 부부", "부부 <span class=\"hl\">절반</span>은 맞벌이", "배우자가 있는 가구 중 48.0%",
       mfl("맞벌이 가구", "608.6만 (48.0%)") + mfl("18세 미만 자녀를 둔 가구의 맞벌이", "58.5%") +
-      '<div class="hint">통계청 「2024년 하반기 지역별고용조사」 (2024.10 기준, 2025.6 발표)</div>') +
-    '</div><button class="more" data-toggle="mfl">접기</button>';
+      '<div class="hint">통계청 「2024년 하반기 지역별고용조사」 (2024.10 기준, 2025.6 발표)</div>'); } },
+    { t: "내 집 마련, 반려동물, 살림살이", f: function () { return mfRow("🔑", "첫 내 집까지", "생애 첫 집까지 <span class=\"hl\">7.9년</span>", "가구주가 된 뒤 처음 집을 사기까지 걸린 시간",
+      mfl("생애 최초 주택 마련 (전국)", "7.9년") + mfl("수도권", "8.7년") +
+      '<div class="mfh">집이 있는 가구</div>' + mfl("자가보유율", "61.4%") + mfl("자기 집에 사는 비율", "58.4%") +
+      '<div class="hint">국토교통부 「2024년 주거실태조사」 (2025.11 발표)</div>') +
+    mfRow("🐶", "반려동물과 함께", "<span class=\"hl\">10집 중 3집</span>은 반려동물과", "반려동물을 키우는 가구 29.2%",
+      mfl("반려동물 양육 가구 (2024)", "28.6%") + mfl("반려동물 양육 가구 (2025)", "29.2%") + mfl("한 달 양육비", "약 12만 1천원") +
+      '<div class="hint">농림축산식품부 반려동물 양육 실태 조사 (2026.2 발표)</div>') +
+    mfRow("📈", "살림살이 체감", "<span class=\"hl\">10명 중 4명</span>은 나아졌다", "생활 여건이 좋아졌다 40.0%",
+      mfl("생활 여건이 좋아졌어요", "40.0%") + mfl("나빠졌어요", "12.9%") +
+      '<div class="mfh">사회가 노후에 가장 신경 써야 할 것</div>' + mfl("노후 소득 지원", "34.2%") + mfl("의료, 요양 서비스", "30.6%") +
+      '<div class="hint">국가데이터처 「2025년 사회조사」 (2025.11 발표)</div>'); } }
+  ] },
+  { k: "h", key: "mfh", title: "또래의 취미 이야기", sets: [
+    { t: "여가, 혼자 놀기, 운동", f: function () { return mfRow("🛋️", "여가 만족", "여가 만족도 <span class=\"hl\">64.0%</span>", "2016년 조사 이후 가장 높아요",
+      mfl("여가 생활에 만족해요 (2025)", "64.0%") +
+      '<div class="mfh">2024년엔 이렇게 놀았어요</div>' + mfl("혼자 보내는 여가", "54.9%") + mfl("평일 여가 시간", "3.7시간") + mfl("휴일 여가 시간", "5.7시간") + mfl("한 달 여가 비용", "18.7만원") +
+      '<div class="prec">혼자, 돈 안 드는 여가도 충분히 즐거워요. 산책, 도서관, 홈트 같은 무지출 여가를 늘려 보세요 🌿</div>' +
+      '<div class="hint">문화체육관광부 「2025 국민여가활동조사」 (2025.12 발표), 「2024 국민여가활동조사」</div>') +
+    mfRow("🏃", "몸 움직이기", "<span class=\"hl\">10명 중 6명</span>은 꾸준히 운동", "주 1회 이상 생활체육 참여 62.9%",
+      mfl("생활체육 참여율 (2025)", "62.9%") + mfl("생활체육 참여율 (2024)", "60.7%") +
+      '<div class="hint">문화체육관광부 「국민생활체육조사」</div>'); } },
+    { t: "책 읽기", f: function () { return mfRow("📚", "책 읽는 어른", "성인 독서율 <span class=\"hl\">38.5%</span>", "1년에 책 한 권이라도 읽은 성인, 역대 가장 낮아요",
+      mfl("성인 독서율", "38.5%") + mfl("성인 1년 독서량", "2.4권") + mfl("평일 독서 시간", "18.2분") + mfl("오디오북 이용", "4.5%") +
+      '<div class="mfh">20대는 거꾸로</div>' + mfl("20대 독서율, 유일하게 올랐어요", "75.3%") +
+      '<div class="prec">도서관 대출은 무지출 취미의 왕이에요 📖</div>' +
+      '<div class="hint">문화체육관광부 「2025 국민독서실태조사」 (2026.3 발표)</div>'); } }
+  ] },
+  { k: "i", key: "mfi", title: "또래의 관심사 이야기", sets: [
+    { t: "해외여행, 공연과 전시", f: function () { return mfRow("✈️", "해외여행", "한 해 <span class=\"hl\">2,869만 명</span>이 출국", "2019년의 99.9%, 코로나 전으로 거의 돌아왔어요",
+      mfl("2024 내국인 출국자", "약 2,869만 명") + mfl("2019 내국인 출국자", "약 2,871만 명") +
+      '<div class="mfh">많이 간 나라</div>' + mfl("1위", "일본") + mfl("2위", "베트남") + mfl("3위", "중국") + mfl("4위", "태국") + mfl("5위", "미국") +
+      '<div class="prec">여행은 계획 소비에 미리 적어 두면 지출이 덜 아파요 🧳</div>' +
+      '<div class="hint">한국관광공사 한국관광 데이터랩, 법무부 출입국 통계 (2024)</div>') +
+    mfRow("🎭", "공연과 전시", "<span class=\"hl\">10명 중 6명</span>은 직접 관람", "문화예술 직접 관람률 60.2%",
+      mfl("문화예술 직접 관람률", "60.2% (2.8%p 줄었어요)") + mfl("문화예술 교육 경험", "8.6%") + mfl("문화예술 행사 참여", "5.8%") +
+      '<div class="hint">문화체육관광부 「2025 국민문화예술활동조사」</div>'); } },
+    { t: "많이 쓰는 앱", f: function () { return mfRow("📸", "손이 가는 앱", "20~40대 1위는 <span class=\"hl\">인스타그램</span>", "가장 많이 쓰는 앱으로 꼽혔어요",
+      mfl("20~40대가 가장 많이 쓰는 앱", "인스타그램") + mfl("스마트폰 과의존 위험군 (전체)", "22.9%") +
+      '<div class="prec">피드 속 광고가 장바구니로 이어지기 쉬워요. 사고 싶어지면 위시에 먼저 담아 두세요 🎁</div>' +
+      '<div class="hint">과학기술정보통신부, 한국지능정보사회진흥원 「2024 스마트폰 과의존 실태조사」</div>'); } }
+  ] }
+];
+function peerLifeFacts() {
+  var h = "";
+  PEER_SEC.forEach(function (sec) {
+    var n = sec.sets.length, i = peerSet(sec.k, n), cur = sec.sets[i];
+    h += mfHead(sec.key, sec.title, cur.t);
+    if (OPEN[sec.key]) h += '<div class="mflist">' + cur.f() + '</div><div class="mfbtns"><button class="more" data-act="peernext" data-k="' + sec.k + '">🔄 다른 내용 더 보기 <small>' + (i + 1) + "/" + n + '</small></button><button class="more" data-toggle="' + sec.key + '">접기</button></div>';
+  });
   return h + '<div class="hint" style="margin-top:8px">국가기관 공식 통계예요. 평균일 뿐이니 내 삶과 비교하며 너무 걱정하진 마세요</div>';
 }
+
 function deepCard(s, vlist) {
   var L = vlist.map(function (e) { return { e: e, a: e.fx >= 0 ? (e.varAmt || 0) : e.amount }; }).filter(function (x) { return x.a > 0; });
   if (!L.length) return "";
@@ -5850,6 +5917,7 @@ document.addEventListener("click", function (ev) {
     if (act === "carddraw") { openCardDraw(); return; }
     if (act === "wrapgrade") { toast(a.getAttribute("data-g") + "등급, " + WRAP_QUIP[a.getAttribute("data-g")] + " (생활비 한도 대비 남긴 비율로 매겨요)"); return; }
     if (act === "ledgeradd") { openLedgerAdd(); return; }
+    if (act === "peernext") { peerNext(a.getAttribute("data-k")); return; }
     if (act === "ledgeredit") { if (BOOT.demo) { toast("둘러보기라 고칠 수 없어요"); return; } openLedgerEdit(a.getAttribute("data-id")); return; }
     if (act === "wrapsave") { var wk = a.getAttribute("data-k"), wv = +a.getAttribute("data-v") || 0;
       if (!BOOT.demo) { openLedgerAdd({ src: "wrap", lock: true, def: wv, chips: [wv, Math.round(wv / 2 / 1000) * 1000], title: "🏆 " + +wk.slice(5, 7) + "월 결산 저금", desc: +wk.slice(5, 7) + "월 결산 저금", key: "wrap-" + wk,
