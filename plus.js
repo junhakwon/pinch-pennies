@@ -1330,7 +1330,85 @@
     ["매일이 한 해의 가장 좋은 날임을 마음에 새겨라.", "랠프 월도 에머슨", "「일과 날」"],
     ["시작이 전체의 절반이라고들 한다.", "아리스토텔레스", "『정치학』"]
   ];
-  var QT_OFF = 0;
+  var QT_IDX = (function () { var n = QT.length, last = +LS.get("pp-qt-last"), r = Math.floor(Math.random() * n); if (n > 1 && r === last) r = (r + 1 + Math.floor(Math.random() * (n - 1))) % n; return r; })(), QT_FLIP = false, QT_HID = 0;
+  function qtAdvance() { var n = QT.length; if (n > 1) QT_IDX = (QT_IDX + 1 + Math.floor(Math.random() * (n - 1))) % n; QT_FLIP = false; }
+  function qtRefresh() { var el = document.querySelector(".px-flip"); if (!el) return; el.outerHTML = quoteHTML(); qtWrap(); var f = document.querySelector(".px-flip .px-plq.gold"); if (f) f.classList.add("shine"); }
+  // 다른 탭에서 홈으로 돌아오면 새 명언
+  (function () { var g0 = window.goNow; if (typeof g0 !== "function") return; window.goNow = function (tab) { if (tab === "home" && typeof st !== "undefined" && st.tab !== "home") qtAdvance(); return g0.apply(this, arguments); }; })();
+  // 앱을 다시 켜면(1분 넘게 다른 앱에 있다가 돌아오면) 새 명언
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { QT_HID = Date.now(); return; }
+    if (QT_HID && Date.now() - QT_HID > 60000 && typeof st !== "undefined" && st.tab === "home") { qtAdvance(); qtRefresh(); }
+    QT_HID = 0;
+  });
+  // ── 🎯 나의 저축 목표 (SMART) · pp-goal {what, amount, start, monthly, why, due:"YYYY-MM", at}
+  function goalLoad() { var g = ls("pp-goal", null); return g && g.amount > 0 && g.what ? g : null; }
+  function goalSaved(g) { var s = +g.start || 0; try { s += ledgerLoad().entries.reduce(function (a, e) { return a + (e.type === "deposit" && (e.ts || 0) > (g.at || 0) ? e.amt : 0); }, 0); } catch (e) {} return s; }
+  function ymNow() { return TODAY.slice(0, 7); }
+  function monthsTo(ym) { if (!ym) return 0; var a = ym.split("-"), b = ymNow().split("-"); return (+a[0] - +b[0]) * 12 + (+a[1] - +b[1]); }
+  function ymAdd(n) { var b = ymNow().split("-"), t = +b[0] * 12 + (+b[1] - 1) + n; return Math.floor(t / 12) + "-" + ("0" + (t % 12 + 1)).slice(-2); }
+  function ymLabel(ym) { var a = ym.split("-"); return a[0] + "년 " + (+a[1]) + "월"; }
+  function goalBackHTML() {
+    var g = goalLoad();
+    if (!g) return '<div class="px-svin"><small>나의 저축 목표</small><p class="gl0">아직 새긴 목표가 없어요</p><span class="gl0s">무엇을 · 얼마나 · 언제까지 모을지<br>SMART 방법으로 1분이면 새겨요</span><button class="px-svbtn" data-px="goalset">🎯 저축 목표 세우기</button></div>';
+    var sv = goalSaved(g), pct = Math.min(100, sv / g.amount * 100), left = Math.max(0, g.amount - sv), mo = monthsTo(g.due), done = sv >= g.amount;
+    var need = mo > 0 ? Math.ceil(left / mo / 1000) * 1000 : left;
+    return '<div class="px-svin"><small>나의 저축 목표</small>' +
+      '<p class="gw">' + esc(g.what) + '</p><span class="gd">' + ymLabel(g.due) + "까지 " + won(g.amount) + "</span>" +
+      '<div class="gbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      '<span class="gs">' + (done ? "🎉 목표에 닿았어요! 정말 해냈어요" : won(sv) + " · " + Math.floor(pct) + "% · " + (mo > 0 ? "남은 " + mo + "개월, 매달 " + short(need) + "원" : "기한이 지났어요 · 날짜를 다시 정해 봐요")) + "</span>" +
+      (g.why ? '<em class="gy">“' + esc(g.why) + "”</em>" : '<em class="gy">&nbsp;</em>') +
+      '<button class="px-svedit" data-px="goalset">고치기</button></div>';
+  }
+  function goalSheet() {
+    var g = goalLoad() || {}, p = (typeof SET !== "undefined" && SET.profile) || {};
+    var due = g.due && monthsTo(g.due) > 0 ? g.due : ymAdd(12);
+    var chips = ["비상금", "여행", "전세·이사 자금", "노트북·기기", "자기계발", "결혼 자금"];
+    var sh = sheet('<div class="title" style="font-size:20px">🎯 나의 저축 목표</div><p class="px-sub">SMART 방법으로 세우면 지킬 확률이 훨씬 높아요. 다 세우면 금색 명판 뒷면에 새겨져요.</p>' +
+      '<div class="px-sm"><b>S</b><div><span>구체적으로 · Specific</span><label>무엇을 위해 모으나요?</label></div></div><input class="px-in" id="glWhat" maxlength="24" autocomplete="off" placeholder="예: 제주도 여행, 비상금" value="' + esc(g.what || "") + '">' +
+      '<div class="px-glchips">' + chips.map(function (c) { return '<button data-px="glchip" data-v="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + "</div>" +
+      '<div class="px-sm"><b>M</b><div><span>측정 가능하게 · Measurable</span><label>얼마를 모을까요?</label></div></div><div class="px-qrow"><input id="glAmt" inputmode="numeric" autocomplete="off" placeholder="목표 금액" value="' + (g.amount ? num(g.amount) : "") + '"><span class="px-won">원</span></div>' +
+      '<div class="px-fl" style="margin-top:8px">이미 모아 둔 돈 (선택)</div><div class="px-qrow"><input id="glStart" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (g.start ? num(g.start) : "") + '"><span class="px-won">원</span></div>' +
+      '<div class="px-sm"><b>A</b><div><span>달성 가능하게 · Achievable</span><label>한 달에 얼마나 모을 수 있나요?</label></div></div><div class="px-qrow"><input id="glMon" inputmode="numeric" autocomplete="off" placeholder="매달 저축할 금액" value="' + (g.monthly ? num(g.monthly) : "") + '"><span class="px-won">원</span></div>' +
+      '<div class="px-sm"><b>R</b><div><span>나에게 의미 있게 · Relevant</span><label>왜 이 돈을 모으나요?</label></div></div><input class="px-in" id="glWhy" maxlength="40" autocomplete="off" placeholder="예: 급할 때 빚지지 않으려고" value="' + esc(g.why || "") + '">' +
+      '<div class="px-sm"><b>T</b><div><span>기한을 정해서 · Time-bound</span><label>언제까지 모을까요?</label></div></div><input type="month" class="px-in" id="glDue" min="' + ymAdd(1) + '" value="' + due + '">' +
+      '<div class="px-glchk" id="glChk"></div>' +
+      '<button class="px-primary" data-px="goalsave">명판에 새기기</button>' + (goalLoad() ? '<button class="px-ghost" data-px="goaldel" style="color:var(--bad, #f04452)">목표 지우기</button>' : '<button class="px-ghost" data-px="goallater">다음에 할래요</button>'));
+    if (!sh) return;
+    ["glAmt", "glStart", "glMon"].forEach(function (id) { var el = document.getElementById(id); el.addEventListener("input", function () { var n = String(el.value).replace(/[^0-9]/g, "").slice(0, 11); el.value = n ? Number(n).toLocaleString("ko-KR") : ""; goalCheck(); }); });
+    document.getElementById("glDue").addEventListener("change", goalCheck); document.getElementById("glDue").addEventListener("input", goalCheck);
+    goalCheck();
+  }
+  function glNum(id) { var el = document.getElementById(id); return el ? Number(String(el.value).replace(/[^0-9]/g, "")) || 0 : 0; }
+  // A(달성 가능성) 확인: 매달 필요한 돈 vs 매달 모을 수 있는 돈 · 월급 대비 비율
+  function goalCheck() {
+    var box = document.getElementById("glChk"); if (!box) return;
+    var amt = glNum("glAmt"), st0 = glNum("glStart"), mon = glNum("glMon"), due = (document.getElementById("glDue") || {}).value, mo = monthsTo(due), left = Math.max(0, amt - st0);
+    var inc = (typeof SET !== "undefined" && SET.profile && SET.profile.income) || 0, h = "";
+    if (!amt || !due || mo < 1) { box.innerHTML = '<span class="mut">금액과 기한을 적으면 가능한 목표인지 바로 계산해 드려요</span>'; return; }
+    if (!left) { box.innerHTML = "🎉 이미 모아 둔 돈으로 목표에 닿아요! 금액을 조금 더 높여 볼까요?"; return; }
+    var need = Math.ceil(left / mo / 1000) * 1000;
+    h = "📐 " + ymLabel(due) + "까지 <b>" + mo + "개월</b> · 매달 <b>" + won(need) + "</b>이 필요해요";
+    if (inc) h += ' <span class="mut">(월 실수령의 ' + Math.round(need / inc * 100) + "%)</span>";
+    if (mon) {
+      if (mon >= need) h += '<br><span class="ok">✅ 매달 ' + short(mon) + "원이면 충분히 닿아요. 좋은 목표예요!</span>";
+      else { var m2 = Math.ceil(left / mon), y2 = ymAdd(m2); h += '<br><span class="wn">⚠️ 매달 ' + short(mon) + "원이면 " + m2 + "개월이 걸려요</span>" + (m2 <= 600 ? '<button class="px-glfix" data-px="glfix" data-v="' + y2 + '">기한을 ' + ymLabel(y2) + "로 늘리기</button>" : ""); }
+    }
+    box.innerHTML = h;
+  }
+  function goalAsk() {
+    var sh = sheet('<div class="title" style="font-size:20px">🎯 저축 목표를 설정해 볼까요?</div><p class="px-sub">무엇을 · 얼마나 · 언제까지 모을지 SMART 방법으로 1분이면 세워요. 세운 목표는 홈의 금색 명판 뒷면에 새겨져요. 원하지 않으면 건너뛰어도 괜찮아요.</p>' +
+      '<button class="px-primary" data-px="goalyes">네, 세워 볼래요</button><button class="px-ghost" data-px="goallater">다음에 할래요</button>');
+    if (sh) LS.set("pp-goal-asked", "1");
+  }
+  var GA_TRY = 0;
+  function goalAskMaybe() {
+    if (BOOT.demo || goalLoad() || LS.get("pp-goal-asked") || typeof NOTE_RAW === "undefined" || !NOTE_RAW) return;
+    var bc = document.body.classList;
+    if (st.tab !== "home" || bc.contains("guide-on") || bc.contains("sheet-open") || bc.contains("town-open") || document.getElementById("cdov") || document.getElementById("wdcurse") || !(LS.get("pp-profile-asked") || (SET.profile && SET.profile.by))) { if (++GA_TRY < 12) setTimeout(goalAskMaybe, 3000); return; }
+    goalAsk();
+  }
+  setTimeout(goalAskMaybe, 4500);
   // 줄바꿈 다듬기: 문장 끝 → 쉼표 → 단어 순으로 자연스러운 곳에서 넘기고, 3줄을 넘으면 한 단계씩 풀어요
   var QT_CUR = "";
   // 한 글자 낱말(백 번·좋은 일·할 수)과 '것·때·뿐'은 앞뒤 낱말과 붙여서 혼자 떨어지지 않게
@@ -1352,9 +1430,12 @@
   }
   window.addEventListener("resize", function () { qtWrap(); });
   function quoteHTML() {
-    var d = Math.floor(new Date(TODAY + "T00:00:00").getTime() / 864e5), q = QT[((d + QT_OFF) % QT.length + QT.length) % QT.length]; QT_CUR = q[0];
-    return '<div class="px-plq" data-px="qtnext" role="button" aria-label="다음 명언 보기"><i class="sc"></i><i class="sc"></i><i class="sc"></i><i class="sc"></i><div class="px-plq-in">' +
-      '<small>기록의 힘</small><p><span class="qt">' + qtBody(q[0], 0) + '</span></p><i class="orn"></i><b>' + esc(q[1]) + "</b><em>" + (q[2] ? esc(q[2]) : "&nbsp;") + "</em>" + '</div><i class="gl"></i><i class="sw"></i></div>';
+    var q = QT[(QT_IDX % QT.length + QT.length) % QT.length]; QT_CUR = q[0]; if (!BOOT.demo) LS.set("pp-qt-last", String(QT_IDX));
+    return '<div class="px-flip' + (QT_FLIP ? " on" : "") + '" data-px="qtflip" role="button" aria-label="' + (QT_FLIP ? "명언 보기" : "뒤집어서 나의 저축 목표 보기") + '"><div class="px-flipin">' +
+      '<div class="px-plq gold"><i class="sc"></i><i class="sc"></i><i class="sc"></i><i class="sc"></i><div class="px-plq-in">' +
+      '<small>기록의 힘</small><p><span class="qt">' + qtBody(q[0], 0) + '</span></p><i class="orn"></i><b>' + esc(q[1]) + "</b><em>" + (q[2] ? esc(q[2]) : "&nbsp;") + "</em>" + '</div><i class="gl"></i><i class="sw"></i></div>' +
+      '<div class="px-plq silver"><i class="sc"></i><i class="sc"></i><i class="sc"></i><i class="sc"></i>' + goalBackHTML() + '<i class="sv1"></i><i class="sv2"></i></div>' +
+      "</div></div>";
   }
 
   // ───────── 연결 ─────────
@@ -1384,7 +1465,30 @@
     if (a === "close") { closeSheet(); return; }
     if (/^nt(fy|copy|save|test|new|rec|drop)$/.test(a)) { ntAction(a, v); return; }
     if (/^gd(off|go|ok)$/.test(a)) { gdAction(a); return; }
-    if (a === "qtnext") { QT_OFF++; b.outerHTML = quoteHTML(); qtWrap(); var nq = document.querySelector(".px-plq"); if (nq) nq.classList.add("shine"); return; }
+    if (a === "qtflip") {
+      QT_FLIP = !QT_FLIP; b.classList.toggle("on", QT_FLIP); b.setAttribute("aria-label", QT_FLIP ? "명언 보기" : "뒤집어서 나의 저축 목표 보기");
+      var sv = b.querySelector(".px-plq.silver"); if (sv && QT_FLIP) { sv.classList.remove("shine"); void sv.offsetWidth; sv.classList.add("shine"); }
+      return;
+    }
+    if (a === "goalset" || a === "goalyes") { goalSheet(); return; }
+    if (a === "goallater") { LS.set("pp-goal-asked", "1"); closeSheet(); toast("🙂 괜찮아요 · 금색 명판을 누르면 뒷면에서 언제든 목표를 세울 수 있어요"); return; }
+    if (a === "glchip") { var gw = document.getElementById("glWhat"); if (gw) gw.value = v; return; }
+    if (a === "glfix") { var gd = document.getElementById("glDue"); if (gd) { gd.value = v; goalCheck(); } return; }
+    if (a === "goaldel") {
+      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "한 번 더 누르면 지워요"; return; }
+      var gold = ls("pp-goal", null); LS.set("pp-goal", "null"); closeSheet(); renderApp();
+      toastAction("목표를 지웠어요", "되돌리기", function () { lsSet("pp-goal", gold); renderApp(); }); return;
+    }
+    if (a === "goalsave") {
+      var what = String((document.getElementById("glWhat") || {}).value || "").trim(), amt = glNum("glAmt"), due = (document.getElementById("glDue") || {}).value || "";
+      if (!what) { toast("🎯 S · 무엇을 위해 모을지 적어 주세요"); return; }
+      if (!amt) { toast("🎯 M · 목표 금액을 적어 주세요"); return; }
+      if (!/^\d{4}-\d{2}$/.test(due) || monthsTo(due) < 1) { toast("🎯 T · 다음 달 이후로 기한을 정해 주세요"); return; }
+      var old = goalLoad(), G = { what: what.slice(0, 24), amount: Math.min(amt, 99999999999), start: glNum("glStart"), monthly: glNum("glMon"), why: String((document.getElementById("glWhy") || {}).value || "").trim().slice(0, 40), due: due, at: old && old.amount === amt && old.start === glNum("glStart") ? old.at : Date.now() };
+      lsSet("pp-goal", G); LS.set("pp-goal-asked", "1"); closeSheet(); QT_FLIP = true; renderApp();
+      setTimeout(function () { var s2 = document.querySelector(".px-flip .px-plq.silver"); if (s2) s2.classList.add("shine"); var fl = document.querySelector(".px-flip"); if (fl) fl.scrollIntoView({ block: "center", behavior: "smooth" }); }, 120);
+      toast("🎯 명판 뒷면에 새겼어요 · " + ymLabel(due) + "까지 " + short(amt) + "원"); return;
+    }
     if (a === "guide") { closeSheet(); go("home"); setTimeout(function () { gdStart(0); }, 300); return; }
     if (a === "qcat" || a === "qcard" || a === "qday") {
       if (a === "qcat") { PXQ.cat = v; document.querySelectorAll('[data-px="qcat"]').forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); return; }
@@ -1501,6 +1605,33 @@
     ".px-rm{display:flex;flex-direction:column;gap:4px;background:var(--accent-soft)!important}.px-rm b{font-size:15.5px}.px-rm small{font-size:12.5px;color:var(--text2)}.px-rm .px-cbtn{justify-content:flex-start;margin-top:6px}",
     ".px-plq{position:relative;isolation:isolate;margin:2px 0 14px;padding:7px;border-radius:13px;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden;background:linear-gradient(145deg,#4e3308 0%,#8f6a24 12%,#d9bd78 27%,#b38c3e 41%,#ecdba4 55%,#a37c30 70%,#d4b46a 84%,#5a3c0b 100%);box-shadow:0 1px 1px rgba(0,0,0,.18),0 12px 26px -8px rgba(74,48,6,.5),0 26px 44px -22px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,248,222,.75),inset 0 -1px 0 rgba(52,33,3,.55),inset 1px 0 0 rgba(255,240,200,.25),inset -1px 0 0 rgba(52,33,3,.3);transition:transform .25s cubic-bezier(.2,.8,.2,1)}",
     ".px-plq:active{transform:scale(.99)}",
+    ".px-flip{position:relative;margin:2px 0 14px;perspective:1400px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .25s cubic-bezier(.2,.8,.2,1)}.px-flip:active{transform:scale(.99)}",
+    ".px-flipin{position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .85s cubic-bezier(.35,.1,.15,1)}.px-flip.on .px-flipin{transform:rotateY(180deg)}",
+    ".px-flip .px-plq{margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.px-flip .px-plq:active{transform:none}.px-flip .px-plq.gold{transform:rotateY(0deg)}",
+    ".px-plq.silver{position:absolute;inset:0;transform:rotateY(180deg);background:linear-gradient(145deg,#7d868f 0%,#c3cad1 11%,#fbfcfd 24%,#aab3bc 38%,#eef1f4 52%,#959fa9 67%,#e7ebef 83%,#6f7882 100%);box-shadow:0 1px 1px rgba(0,0,0,.16),0 12px 26px -8px rgba(40,48,58,.42),0 26px 44px -22px rgba(0,0,0,.32),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(30,36,44,.5)}",
+    ".px-plq.silver .sc{background:radial-gradient(circle at 34% 30%,#fff 0,#dfe4e9 30%,#8d97a1 66%,#3f474f 100%);box-shadow:0 1px 1.5px rgba(20,25,30,.45),0 0 0 .5px rgba(20,25,30,.35)}",
+    ".px-svin{position:relative;z-index:1;height:100%;box-sizing:border-box;border-radius:7px;padding:15px 20px 13px;text-align:center;color:#262c33;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'AppleMyungjo','Nanum Myeongjo','Noto Serif KR','Batang',serif;" +
+      "background:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 1px,rgba(255,255,255,0) 1px 3px),linear-gradient(180deg,#fdfdfe 0%,#eef1f3 30%,#e1e5e9 50%,#eceff2 70%,#f9fafb 100%);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(40,48,58,.18),inset 0 0 0 1px rgba(70,80,92,.38),inset 0 0 0 3px rgba(255,255,255,.55)}",
+    ".px-svin small{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;letter-spacing:5px;font-weight:800;color:#3a424b;margin-bottom:9px;text-shadow:0 1px 0 #fff}.px-svin small::before,.px-svin small::after{content:'';width:30px;height:1px;background:linear-gradient(90deg,transparent,rgba(40,48,58,.55))}.px-svin small::after{transform:scaleX(-1)}",
+    ".px-svin .gw{margin:0;font-size:19px;font-weight:800;letter-spacing:-.3px;line-height:1.3;text-shadow:0 1px 0 #fff;word-break:keep-all}.px-svin .gd{display:block;font-size:12.5px;font-weight:700;color:#4b545e;margin-top:3px;text-shadow:0 1px 0 #fff}",
+    ".px-svin .gbar{width:100%;height:7px;border-radius:4px;margin:11px 0 7px;background:linear-gradient(180deg,#c9cfd5,#e3e7ea);box-shadow:inset 0 1px 1.5px rgba(30,36,44,.35),0 1px 0 #fff;overflow:hidden}.px-svin .gbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(180deg,#5d6772,#2c333b);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}",
+    ".px-svin .gs{display:block;font-size:12px;font-weight:700;color:#38414a;font-family:inherit}.px-svin .gy{display:block;margin-top:6px;font-size:12px;font-style:normal;color:#56606a;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".px-svin .gl0{margin:2px 0 4px;font-size:17px;font-weight:800;text-shadow:0 1px 0 #fff}.px-svin .gl0s{font-size:12px;line-height:1.55;color:#4b545e}",
+    ".px-svbtn{margin-top:10px;padding:8px 16px;border:0;border-radius:999px;font:700 13px/1 inherit;font-family:-apple-system,BlinkMacSystemFont,'Pretendard',sans-serif;color:#fff;background:linear-gradient(180deg,#59636e,#2b323a);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 6px rgba(20,25,30,.3);cursor:pointer}",
+    ".px-svedit{position:absolute;right:10px;top:9px;padding:3px 8px;border:0;border-radius:999px;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(70,80,92,.3);font:700 11px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#3a424b;cursor:pointer}",
+    // 광택: 넓은 안개 대신 좁고 또렷한 빛줄기 두 줄이 한 번 지나가요 (뒤집을 때) + 아주 가끔 한 번 더
+    ".px-plq.silver .sv1,.px-plq.silver .sv2{position:absolute;top:-20%;bottom:-20%;left:0;z-index:3;pointer-events:none;transform:translateX(-140%) skewX(-18deg)}",
+    ".px-plq.silver .sv1{width:26%;background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.0) 30%,rgba(255,255,255,.92) 47%,#fff 50%,rgba(255,255,255,.92) 53%,rgba(255,255,255,0) 70%)}",
+    ".px-plq.silver .sv2{width:7%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.85) 50%,rgba(255,255,255,0))}",
+    ".px-plq.silver.shine .sv1{animation:svsh 1.05s cubic-bezier(.45,.05,.2,1) .55s both}.px-plq.silver.shine .sv2{animation:svsh 1.05s cubic-bezier(.45,.05,.2,1) .66s both}",
+    ".px-flip.on .px-plq.silver:not(.shine) .sv1{animation:svsh 1.05s cubic-bezier(.45,.05,.2,1) 6s infinite}",
+    "@keyframes svsh{0%{transform:translateX(-140%) skewX(-18deg);opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translateX(520%) skewX(-18deg);opacity:0}}",
+    ".px-sm{display:flex;gap:10px;align-items:center;margin:16px 0 7px}.px-sm b{flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(180deg,#6b7580,#2f363e)}.px-sm span{display:block;font-size:11px;font-weight:700;letter-spacing:.3px;color:var(--text3)}.px-sm label{display:block;font-size:15px;font-weight:700;color:var(--text)}",
+    ".px-glchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.px-glchips button{border:0;border-radius:999px;padding:6px 11px;font:600 12.5px/1.2 inherit;background:var(--fill);color:var(--text2);cursor:pointer}",
+    ".px-glchk{margin:16px 0 4px;padding:12px 14px;border-radius:12px;background:var(--fill);font-size:13.5px;line-height:1.6;color:var(--text2);word-break:keep-all}.px-glchk b{color:var(--text)}.px-glchk .ok{color:var(--good,#18a058);font-weight:700}.px-glchk .wn{color:#d97706;font-weight:700}.px-glchk .mut{color:var(--text3)}",
+    "#glAmt,#glStart,#glMon{font-size:22px!important}",
+    ".px-glfix{display:block;margin-top:8px;border:0;border-radius:10px;padding:8px 12px;font:700 13px/1.2 inherit;background:var(--accent-soft);color:var(--accent-ink);cursor:pointer}",
+    "@media (prefers-reduced-motion: reduce){.px-flipin{transition:none}.px-plq.silver .sv1,.px-plq.silver .sv2{animation:none!important}}",
     ".px-plq-in{position:relative;z-index:1;border-radius:7px;padding:17px 22px 15px;text-align:center;color:#3d2905;font-family:'AppleMyungjo','Nanum Myeongjo','Noto Serif KR','Batang',serif;background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,rgba(70,45,5,.035) 1px 2px,transparent 2px 3px),linear-gradient(178deg,#e9d08f 0%,#d8b66b 40%,#e6ca86 62%,#c9a456 100%);box-shadow:inset 0 0 0 1px rgba(78,51,8,.62),inset 0 0 0 3px rgba(255,242,204,.42),inset 0 0 0 4px rgba(78,51,8,.32),inset 0 4px 9px rgba(62,40,4,.26),inset 0 -2px 5px rgba(255,246,214,.38)}",
     ".px-plq-in small{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;letter-spacing:5px;font-weight:800;opacity:.85;margin-bottom:12px;text-shadow:0 1px 0 rgba(255,244,206,.65)}",
     ".px-plq-in small::before,.px-plq-in small::after{content:'';width:34px;height:1px;background:linear-gradient(90deg,transparent,rgba(61,41,5,.6))}.px-plq-in small::after{transform:scaleX(-1)}",
