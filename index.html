@@ -845,6 +845,7 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .attop .big{margin-bottom:4px}.at-cmp{display:inline-block;margin:2px 0 4px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700}.at-cmp.down{background:rgba(0,180,110,.10);color:var(--good)}.at-cmp.up{background:rgba(240,68,82,.10);color:var(--bad)}
 .at-split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.at-split>div{padding:12px 14px;border-radius:14px;background:var(--fill,#f2f4f6)}.at-split small{display:block;font-size:12.5px;color:var(--text3);font-weight:600}.at-split b{display:block;font-size:17px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}.at-split em{display:block;font-style:normal;font-size:11.5px;color:var(--text3);margin-top:2px}
 .at-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.at-chips span{padding:5px 10px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--text2)}.at-chips b{color:var(--text);font-weight:800}
+.mftg{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;border:0;background:none;font:inherit;text-align:left;color:inherit}.mftg small{display:block;font-size:12px;font-weight:500;color:var(--text3);margin-top:2px}.mftg .chev{font-style:normal;font-size:20px;color:var(--text3);transform:rotate(90deg);transition:transform .2s}.mftg .chev.up{transform:rotate(-90deg)}
 .svring{--sv:50;flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--card) 76%,transparent 78%),conic-gradient(var(--accent) calc(var(--sv) * 1%),var(--line) 0)}
 .svring b{font-size:22px;line-height:1;color:var(--text-strong)}.svring small{font-size:10px;color:var(--text3)}
 .svg{font-size:15px;font-weight:700;color:var(--text-strong)}.svg em{font-style:normal;display:inline-block;margin-left:4px;padding:1px 8px;border-radius:8px;background:var(--accent);color:#fff;font-size:13px}
@@ -3967,7 +3968,7 @@ function saveCard(s) {
   }
   var cdo = cdLoad();
   if (cdo.done) h += '<div class="prec" style="margin-top:12px">🃏 카드 미션 <b>' + cdo.done + "번</b> 성공, 카드로 모은 돈 <b>" + won(ledgerTotal("card")) + "</b>" + (((cdo.cnt || {})[TODAY.slice(0, 7)]) ? ", 이번 달 " + cdo.cnt[TODAY.slice(0, 7)] + "번" : "") + "</div>";
-  h += moneyFacts(p, age) + '</div>';
+  h += moneyFacts(p, age) + peerLifeFacts() + '</div>';
   return h;
 }
 /* 또래의 돈 이야기 (공식 통계) */
@@ -3983,7 +3984,9 @@ function mfRow(e, label, big, sub, body) {
 }
 function mfl(k, v) { return '<div class="mfl"><span>' + k + "</span><b>" + v + "</b></div>"; }
 function moneyFacts(p, age) {
-  var dec = age < 30 ? 20 : age < 40 ? 30 : age < 50 ? 40 : age < 60 ? 50 : 60, h = '<div class="pdsec" style="margin-top:18px">또래의 돈 이야기</div><div class="mflist">';
+  var dec = age < 30 ? 20 : age < 40 ? 30 : age < 50 ? 40 : age < 60 ? 50 : 60, h = mfHead("mfmX", "또래의 돈 이야기", "월급, 저축, 주식, 코인, 자산", true);
+  if (OPEN.mfmX) return h;
+  h += '<div class="mflist">';
   // 💼 월급
   var w = MF_WAGE[dec], mx = 4690000, wb = "";
   [20, 30, 40, 50, 60].forEach(function (d) { wb += '<div class="pdb' + (d === dec ? " me" : "") + '"><span>' + d + "대" + (d === dec ? " (나)" : "") + '</span><i style="width:' + (MF_WAGE[d] / mx * 100).toFixed(0) + '%"></i><b>' + short(MF_WAGE[d]) + "</b></div>"; });
@@ -4021,7 +4024,45 @@ function moneyFacts(p, age) {
     (dec <= 30 ? mfl("39세 이하 평균 빚", "9,548만원") + mfl("자산 중 빚 비율", "30.3%") + '<div class="prec">39세 이하는 저축보다 금융빚이 <b>1.3배</b> 많고, 올해 유일하게 자산이 줄었어요 (−0.3%)</div>' : "") +
     mfl("혼자 사는 사람 평균 자산", "2억 2,302만원") + mfl("혼자 사는 사람 순자산", "1억 8,283만원") +
     '<div class="hint">2025 가계금융복지조사(2025.3 기준, 가구주 나이), 국가데이터처 「2025 통계로 보는 1인가구」, 자산은 집/전월세 보증금/예금/투자를 모두 더한 값이에요</div>');
-  return h + '</div><div class="hint" style="margin-top:8px">눌러서 자세히 보기, 다른 사람 평균일 뿐이니 재미로 참고해요</div>';
+  return h + '</div><div class="hint" style="margin-top:8px">눌러서 자세히 보기, 다른 사람 평균일 뿐이니 재미로 참고해요</div><button class="more" data-toggle="mfmX">접기</button>';
+}
+// 접히는 머리: inv=true면 기본으로 펼쳐져 있고 OPEN[key]가 '접힘'
+function mfHead(key, title, teaser, inv) {
+  var open = inv ? !OPEN[key] : !!OPEN[key];
+  return '<button class="pdsec mftg" data-toggle="' + key + '" aria-expanded="' + open + '" style="margin-top:18px"><span>' + title + (open ? "" : "<small>" + teaser + "</small>") + '</span><i class="chev' + (open ? " up" : "") + '">›</i></button>';
+}
+/* 또래의 고민 이야기 + 또래의 사는 이야기 (국가 공식 통계) */
+function peerLifeFacts() {
+  var h = mfHead("mfw", "또래의 고민 이야기", "결혼, 번아웃, 집 걱정");
+  if (OPEN.mfw) h += '<div class="mflist">' +
+    mfRow("💍", "결혼을 망설이는 이유", "1위는 <span class=\"hl\">결혼자금 부족</span>", "결혼 안 한 이유로 10명 중 3명이 꼽았어요 (31.3%)",
+      mfl("결혼자금이 부족해서", "31.3%") + mfl("출산과 양육이 부담돼서", "15.4%") + mfl("고용 상태가 불안정해서", "12.9%") +
+      '<div class="mfh">남녀가 달라요</div>' + mfl("미혼 남성 2위: 고용이 불안해서", "12.4%") + mfl("미혼 여성 2위: 결혼할 필요를 못 느껴서", "19.1%") +
+      '<div class="mfh">결혼, 해야 할까</div>' + mfl("30대 \"결혼해야 한다\"", "43.9%") + mfl("전체 \"결혼해야 한다\"", "52.5%") + mfl("\"안 해도 괜찮다\"", "44.8%") +
+      '<div class="prec">돈 때문에 미룬다면, 지금 워터탱크에 모으는 돈이 그 고민을 줄여 주는 돈이에요 💧</div>' +
+      '<div class="hint">통계청 「2024년 사회조사」 (2024.5 조사, 2024.11 발표, 만 13세 이상)</div>') +
+    mfRow("🔥", "지친 마음", "청년 <span class=\"hl\">3명 중 1명</span>은 번아웃", "번아웃을 겪어 봤다는 청년 32.2%",
+      mfl("번아웃을 겪어 봤어요", "32.2%") + mfl("우울증", "8.8%") + mfl("결혼 계획이 없는 미혼 청년", "36.9%") +
+      '<div class="prec">돈 걱정은 마음도 지치게 해요. 무지출 하루도 좋지만, 가끔은 스스로에게 쉬는 날을 주세요 🌿</div>' +
+      '<div class="hint">국무조정실 「2024년 청년의 삶 실태조사」 (만 19~34세 청년 약 1만 5천 가구, 2025.3 발표)</div>') +
+    mfRow("🏠", "가장 바라는 도움", "절반이 <span class=\"hl\">집 문제</span>를 꼽았어요", "청년이 가장 필요한 정책 지원 1위는 주거",
+      mfl("청년 한 사람 연평균 소득", "2,625만원") + mfl("평균 재산", "5,012만원") + mfl("평균 빚", "1,637만원") + mfl("청년 가구 월평균 생활비", "213만원") +
+      '<div class="hint">국무조정실 「2024년 청년의 삶 실태조사」 (만 19~34세)</div>') +
+    '</div><button class="more" data-toggle="mfw">접기</button>';
+  h += mfHead("mfl", "또래의 사는 이야기", "미혼, 1인 가구, 맞벌이");
+  if (OPEN.mfl) h += '<div class="mflist">' +
+    mfRow("💑", "결혼 안 한 30대", "30대 <span class=\"hl\">2명 중 1명</span>은 미혼", "53.4%, 1년 새 2.1%p 늘었어요",
+      mfl("20대 이하 미혼율", "96.0%") + mfl("30대 미혼율", "53.4%") + mfl("40대 미혼율", "21.0%") +
+      '<div class="hint">통계청 「2024 인구주택총조사」 (2024.11.1 기준)</div>') +
+    mfRow("🛏️", "혼자 사는 집", "<span class=\"hl\">3집 중 1집</span>은 1인 가구", "804만 5천 가구, 전체의 36.1%",
+      mfl("1인 가구", "804.5만 (36.1%)") + mfl("1인 가구 평균 연소득", "3,423만원") + mfl("연소득 3,000만원이 안 되는 1인 가구", "절반") +
+      '<div class="mfh">혼자 사는 사람이 바라는 주거 지원</div>' + mfl("1위", "전세자금 대출") + mfl("2위", "월세 보조금") + mfl("3위", "집 살 때 대출") +
+      '<div class="hint">국가데이터처 「2025 통계로 보는 1인 가구」 (2024년 기준, 2025.12 발표)</div>') +
+    mfRow("👫", "맞벌이 부부", "부부 <span class=\"hl\">절반</span>은 맞벌이", "배우자가 있는 가구 중 48.0%",
+      mfl("맞벌이 가구", "608.6만 (48.0%)") + mfl("18세 미만 자녀를 둔 가구의 맞벌이", "58.5%") +
+      '<div class="hint">통계청 「2024년 하반기 지역별고용조사」 (2024.10 기준, 2025.6 발표)</div>') +
+    '</div><button class="more" data-toggle="mfl">접기</button>';
+  return h + '<div class="hint" style="margin-top:8px">국가기관 공식 통계예요. 평균일 뿐이니 내 삶과 비교하며 너무 걱정하진 마세요</div>';
 }
 function deepCard(s, vlist) {
   var L = vlist.map(function (e) { return { e: e, a: e.fx >= 0 ? (e.varAmt || 0) : e.amount }; }).filter(function (x) { return x.a > 0; });
