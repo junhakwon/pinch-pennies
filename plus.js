@@ -438,7 +438,7 @@
   function coolDone(id, how) {
     var L = coolList(), c = L.filter(function (x) { return x.id === id; })[0]; if (!c) return;
     lsSet("pp-cool", L.filter(function (x) { return x.id !== id; }));
-    if (how === "no") { LS.set("pp-cool-saved", String(+(LS.get("pp-cool-saved") || 0) + c.a)); toast("🎉 " + won(c.a) + " 지켰어요! 참은 돈은 진짜 저축으로 옮겨도 좋아요"); if (typeof wishBurst === "function") wishBurst(["💪", "🐷", "✨"]); }
+    if (how === "no") { LS.set("pp-cool-saved", String(+(LS.get("pp-cool-saved") || 0) + c.a)); toast("🎉 " + won(c.a) + " 지켰어요! 참은 돈은 워터탱크로 옮겨도 좋아요"); if (typeof wishBurst === "function") wishBurst(["💪", "🐷", "✨"]); }
     if (how === "wish") { WISH.push({ id: Date.now(), name: c.n, price: c.a, purpose: "", reasons: [], date: TODAY, status: "wait", img: "" }); saveWish(); toast("🧊 위시 냉장고에 넣었어요. 값에 맞는 기간만큼 숙성시켜요"); }
     if (how === "buy" && appMode()) { bookAdd(TODAY, c.cat || "기타", c.n, c.a, ""); toast("✍️ " + won(c.a) + " 장부에 적었어요"); }
     else if (how === "buy") { var Q = quickLoad(); Q.push({ id: "q" + Date.now().toString(36), k: TODAY, cat: c.cat || "기타", item: c.n, amt: c.a, card: "", t: Date.now() }); quickSave(Q); rebuildNote(); toast("✍️ " + won(c.a) + " 기록했어요"); }
@@ -467,10 +467,10 @@
     var act = WISH.filter(function (w) { return !wishState(w).done && w.price > 0; }).sort(function (a, b) { return a.price - b.price; }); if (!act.length) return "";
     var L = ledgerLoad().entries.filter(function (e) { return e.type === "deposit"; }), tot = ledgerTotal(), m30 = Date.now() - 30 * 86400000;
     var rate = L.filter(function (e) { return e.ts >= m30; }).reduce(function (a, e) { return a + e.amt; }, 0) / 30, pool = tot;
-    return '<div class="card px-wg"><div class="px-h"><b>🎯 진짜 저축으로 위시 모으기</b><small>모은 돈 ' + short(tot) + "원, 최근 30일 하루 " + short(rate) + "원씩</small></div>" + act.slice(0, 6).map(function (w) {
+    return '<div class="card px-wg"><div class="px-h"><b>🎯 워터탱크로 위시 모으기</b><small>모은 돈 ' + short(tot) + "원, 최근 30일 하루 " + short(rate) + "원씩</small></div>" + act.slice(0, 6).map(function (w) {
       var have = Math.min(w.price, pool); pool -= have; var p = have / w.price, need = w.price - have, days = rate > 0 ? Math.ceil(need / rate) : 0;
       return '<div class="px-cbr' + (p >= 1 ? " done" : "") + '"><div><span>' + esc(w.name) + "</span><b>" + (p >= 1 ? "✅ 모았어요!" : Math.round(p * 100) + "%, " + (days ? "약 " + days + "일 뒤" : "저축을 시작해요")) + '</b></div><i><s style="width:' + Math.round(p * 100) + '%"></s></i></div>';
-    }).join("") + '<div class="px-hint">싼 물건부터 차례로 채워요. 💰 진짜 저축(홈)에 기록한 돈 기준</div></div>';
+    }).join("") + '<div class="px-hint">싼 물건부터 차례로 채워요. 🛟 워터탱크(홈)에 기록한 돈 기준</div></div>';
   }
 
   // ───────── 9. 주간 회고 ─────────
@@ -604,7 +604,7 @@
   }
   function backupSheet() {
     var at = +(LS.get("pp-backup-at") || 0); BK_TXT = null;
-    var sh = sheet('<div class="title" style="font-size:20px">💾 백업, 복원</div><p class="px-sub">이 기기에만 있는 모든 데이터(장부/설정/위시/진짜 저축/게임 기록)를 <b>' + memoApp() + '</b>에 글로 저장해요. 폰을 바꾸거나 데이터가 날아가도 그 메모를 붙여 넣으면 그대로 돌아와요.<br>' + (at ? "마지막 백업: " + new Date(at).toLocaleDateString("ko-KR") : "아직 백업한 적이 없어요") + "</p>" +
+    var sh = sheet('<div class="title" style="font-size:20px">💾 백업, 복원</div><p class="px-sub">이 기기에만 있는 모든 데이터(장부/설정/위시/워터탱크/게임 기록)를 <b>' + memoApp() + '</b>에 글로 저장해요. 폰을 바꾸거나 데이터가 날아가도 그 메모를 붙여 넣으면 그대로 돌아와요.<br>' + (at ? "마지막 백업: " + new Date(at).toLocaleDateString("ko-KR") : "아직 백업한 적이 없어요") + "</p>" +
       '<button class="px-primary" data-px="bksave" id="pxBkSave">📝 ' + memoApp() + '에 백업</button>' +
       '<p class="px-hint" style="margin:6px 2px 14px">공유 창이 뜨면 <b>' + (IS_IOS ? "메모" : IS_ANDR ? "Samsung Notes" : "메모 앱") + "</b>을 골라 저장해요" + (IS_ANDR ? " (안 보이면 ‘더보기’ 안에 있어요)" : "") + "</p>" +
       '<div class="px-fl">메모에서 복원</div><textarea id="pxBkTxt" class="px-in" rows="3" placeholder="백업 메모 전체를 복사해서 여기에 붙여 넣어요" style="width:100%;resize:vertical;font-size:13px"></textarea>' +
@@ -750,7 +750,7 @@
         (chips.length ? '<div class="px-pdchips">' + chips.map(function (c) { return '<button data-px="pdset1" data-v="' + c[1] + '">' + c[0] + ", " + short(c[1]) + "</button>"; }).join("") + "</div>" : "") : "") +
       (warn ? '<p class="px-pdwarn">' + warn + "</p>" : "") +
       (st === 3 ? '<label class="px-pdchk"><input type="checkbox" id="pdBud"' + (R.setBud ? " checked" : "") + '> 고정비 + 생활비(' + short(R.fix + R.live) + '원)를 이번 달 예산으로 정하기</label>' +
-        '<label class="px-pdchk"><input type="checkbox" id="pdSv" checked> 저축 봉투 ' + won(R.sav) + "을 진짜 저축 통장으로 옮겼어요. 저축 장부에 기록</label>" : "") +
+        '<label class="px-pdchk"><input type="checkbox" id="pdSv" checked> 저축 봉투 ' + won(R.sav) + "을 워터탱크 통장으로 옮겼어요. 저축 장부에 기록</label>" : "") +
       '<div class="px-pdnav">' + (st ? '<button class="px-ghost" data-px="pdstep" data-v="-1">← 이전</button>' : "") +
       (st < 3 ? '<button class="px-primary" data-px="pdstep" data-v="1"' + (st === 0 && !R.sav ? " disabled" : "") + ">" + (st === 0 && !R.sav ? "저축 봉투를 먼저 채워요" : "다음 봉투 →") + "</button>" : '<button class="px-primary" data-px="pdseal"' + (left < 0 ? " disabled" : "") + ">🔒 봉투 봉인하기</button>") + "</div>" + closeBtn());
     var a = document.getElementById("pdAmt");
@@ -774,11 +774,11 @@
     toast("🔒 봉투 봉인! 저축 " + short(R.sav) + "원 먼저 떼어 뒀어요" + (bud ? ", 이번 달 예산 " + short(R.fix + R.live) + "원" : ""));
     if (window.pinchSay) pinchSay("payday", { amt: R.sav, pct: Math.round(R.sav / R.inc * 100), delay: 1600 });
   }
-  // 🛟 비상금 워터탱크: 진짜 저축(월급날 선저축/악마 퇴치/저주/위시 놓아주기…)이 모두 흘러들어요
+  // 🛟 비상금 워터탱크: 워터탱크(월급날 선저축/악마 퇴치/저주/위시 놓아주기…)이 모두 흘러들어요
   function efLoad() { return ls("pp-efund", {}) || {}; }
   function efBase() { var E = efLoad(), s = LAST_S || {}; if (E.base > 0) return E.base; var b = s.budget || s.prevTotal || pdInc() * 0.7; return Math.max(500000, Math.round((b || 1500000) / 10000) * 10000); }
   function efTarget() { var E = efLoad(); return Math.round(efBase() * (E.months || 3) / 100000) * 100000; }
-  // E.man: 직접 적은 금액(E.from 시점 기준), 그 뒤의 진짜 저축은 위에 더해요
+  // E.man: 직접 적은 금액(E.from 시점 기준), 그 뒤의 워터탱크는 위에 더해요
   function saveFlow(gOver) {
     var E = efLoad(), T = efTarget(), G = gOver || goalLoad(), dep = [];
     try { dep = ledgerLoad().entries.filter(function (e) { return e.type === "deposit" && e.amt > 0; }).sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); }); } catch (e) {}
@@ -792,7 +792,7 @@
     });
     return R;
   }
-  function efBal() { return saveFlow().ef; }
+  function efBal() { var R = saveFlow(); return R.ef + R.toGl + R.other; }
   function efFromTxt() { var E = efLoad(), F = E.from; if (!F) return ""; var d = new Date(F); return (d.getMonth() + 1) + "/" + d.getDate() + (E.man != null ? " 직접 입력 기준, " : "부터, "); }
   function efundHTML() {
     if (BOOT.demo) return "";
@@ -800,16 +800,23 @@
     var next = full ? "" : monthsHave < 1 ? "1개월치까지 " + short(mo - B) + "원" : monthsHave < (E.months || 3) ? Math.ceil(monthsHave + 0.0001) + "개월치까지 " + short(Math.ceil(monthsHave + 0.0001) * mo - B) + "원" : "";
     if (full && !E.fullAt) { E.fullAt = TODAY; lsSet("pp-efund", E); setTimeout(function () { if (typeof wishBurst === "function") wishBurst(["🛟", "🎉", "💧"]); toast("🛟 비상금 워터탱크가 가득 찼어요! 이제 급할 땐 카드론 말고 여기서 꺼내요"); }, 900); }
     return '<div class="card px-ef' + (full ? " full" : "") + '"><div class="px-h"><b>🛟 비상금 워터탱크</b><small>생활비 ' + (E.months || 3) + "개월치</small><button class=\"px-link\" data-px=\"efset\">목표/금액</button></div>" +
-      '<div class="px-efrow"><div class="px-eftw"><b class="px-efcap"></b><div class="px-eftank"><div class="px-efw" style="height:' + pct.toFixed(1) + '%"><div class="wvb w2"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 2.8 37.5 2.8 50 6 S 87.5 9.2 100 6 S 137.5 2.8 150 6 S 187.5 9.2 200 6 V 12 H 0 Z"/></svg></div><div class="wvb w1"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 3.6 37.5 3.6 50 6 S 87.5 8.4 100 6 S 137.5 3.6 150 6 S 187.5 8.4 200 6 V 12 H 0 Z"/></svg></div></div><span class="px-effish">' + (pct > 8 ? "🐟" : "") + "</span>" +
+      '<div class="px-efrow"><div class="px-eftw"><b class="px-efcap"></b><div class="px-eftank"><div class="px-efw" style="height:' + pct.toFixed(1) + '%"><div class="wvb w2"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 2.8 37.5 2.8 50 6 S 87.5 9.2 100 6 S 137.5 2.8 150 6 S 187.5 9.2 200 6 V 12 H 0 Z"/></svg></div><div class="wvb w1"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 3.6 37.5 3.6 50 6 S 87.5 8.4 100 6 S 137.5 3.6 150 6 S 187.5 8.4 200 6 V 12 H 0 Z"/></svg></div></div>' +
       [1, 2, 3, 4, 5, 6].slice(0, (E.months || 3) - 1).map(function (k) { return '<em style="bottom:' + (k / (E.months || 3) * 100) + '%">' + k + "개월</em>"; }).join("") + '<u class="px-efband" style="top:30%"></u><u class="px-efband" style="top:68%"></u></div><s class="px-eftap"></s><i class="px-efleg l"></i><i class="px-efleg r"></i></div>' +
       '<div class="px-efinfo"><b>' + won(B) + '</b><button class="px-link px-efman" data-px="efset" data-v="man">✏️ 지금 금액 직접 적기</button><small>' + efFromTxt() + "목표 " + won(T) + ", " + Math.floor(pct) + "%</small>" +
-      (full ? '<p>가득 찼어요! 🎉 급할 땐 <b>카드론/현금서비스 대신</b> 여기서 꺼내 써요. 이제부터 진짜 저축은 🎯 목표로 흘러가요.</p>' : '<p>' + (next ? "다음 눈금, <b>" + next + "</b><br>" : "") + "급할 때 빚 대신 꺼내 쓰는 돈이에요. 진짜 저축이 이 탱크부터 채워요. 다 차면 넘친 돈이 🎯 목표로 가요.</p>") + "</div></div>" +
-      (typeof ledgerCard === "function" ? ledgerCard().replace(/^<div class="card fold/, '<div class="px-eflg fold') : "") + "</div>";
+      (full ? '<p>가득 찼어요! 🎉 급할 땐 <b>카드론/현금서비스 대신</b> 여기서 꺼내 써요. 이제부터 넘친 물은 🎯 목표로 흘러가요.</p>' : '<p>' + (next ? "다음 눈금, <b>" + next + "</b><br>" : "") + "급할 때 빚 대신 꺼내 쓰는 돈이에요. 참은 돈, 선저축, 위시 놓아주기, 카드 미션 저금이 모두 이 탱크에 차요. 가득 차면 넘친 물은 🎯 목표로 흘러가요.</p>") + "</div></div>" +
+      efFlowHTML() + "</div>";
+  }
+  function efFlowHTML() {
+    if (typeof ledgerLoad !== "function") return "";
+    var es = ledgerLoad().entries.filter(function (e) { return e.type === "deposit"; }), op = typeof OPEN !== "undefined" && OPEN.ledger, body = "";
+    if (op) { var lc = ledgerCard(), i = lc.indexOf('<div class="lg-rows">'); body = i >= 0 ? '<div class="px-eflist">' + lc.slice(i, lc.length - 6) + "</div>" : ""; }
+    return '<div class="px-efio"><button class="px-efadd" data-act="ledgeradd">💧 물 채우기 <small>저금 기록</small></button>' +
+      (es.length ? '<button class="px-eflog" data-toggle="ledger" aria-expanded="' + !!op + '">' + (op ? "접기" : "들어온 물 " + es.length + "건") + "</button>" : "") + "</div>" + body;
   }
   function efSetSheet(focusMan) {
     var E = efLoad(), m = E.months || 3;
     sheet('<div class="title" style="font-size:20px">🛟 비상금 워터탱크</div>' +
-      '<div class="field"><label>지금 모아 둔 비상금 <small>통장에 실제로 있는 금액을 적어요. 적은 뒤 생기는 진짜 저축은 여기에 더해져요</small></label><input class="tin" id="efMan" inputmode="numeric" placeholder="예: 1,500,000" value="' + num(efBal()) + '"></div>' +
+      '<div class="field"><label>지금 모아 둔 비상금 <small>통장에 실제로 있는 금액을 적어요. 적은 뒤 채운 물은 여기에 더해져요</small></label><input class="tin" id="efMan" inputmode="numeric" placeholder="예: 1,500,000" value="' + num(efBal()) + '"></div>' +
       '<p class="px-sub">목표는 보통 생활비 3~6개월치를 권해요. 회사가 불안하거나 프리랜서면 6개월이 안전해요.</p>' +
       '<div class="px-pdchips">' + [3, 6].map(function (k) { return '<button data-px="efm" data-v="' + k + '" class="' + (k === m ? "on" : "") + '">' + k + "개월치</button>"; }).join("") + "</div>" +
       '<div class="field"><label>한 달 생활비 기준 <small>비워 두면 이번 달 예산(없으면 지난달 지출)으로 계산</small></label><input class="tin" id="efBase" inputmode="numeric" placeholder="자동, ' + num(efBase()) + '" value="' + (E.base ? num(E.base) : "") + '"></div>' +
@@ -1615,7 +1622,7 @@
       var E1 = efLoad(), before = efBal(), mi = document.getElementById("efMan"), ms = mi ? String(mi.value).replace(/[^0-9]/g, "") : "", mv = Number(ms) || 0, manCh = mi && ms !== "" && mv !== before;
       E1.base = Number(String(document.getElementById("efBase").value).replace(/[^0-9]/g, "")) || 0; if (!E1.base) delete E1.base; delete E1.fullAt;
       if (manCh) { E1.man = Math.min(mv, 9999999999); E1.from = Date.now(); }
-      lsSet("pp-efund", E1); closeSheet(); renderApp(); toast(manCh ? "🛟 비상금 " + won(efBal()) + "으로 맞췄어요. 앞으로 진짜 저축은 여기에 더해져요" : "🛟 비상금 목표 " + won(efTarget()) + "으로 정했어요"); return;
+      lsSet("pp-efund", E1); closeSheet(); renderApp(); toast(manCh ? "🛟 비상금 " + won(efBal()) + "으로 맞췄어요. 앞으로 채운 물은 여기에 더해져요" : "🛟 비상금 목표 " + won(efTarget()) + "으로 정했어요"); return;
     }
     if (a === "txset") { txSetSheet(); return; }
     if (a === "txsave") { var g0 = Number(String(document.getElementById("txG").value).replace(/[^0-9]/g, "")) || 0; var T0 = txLoad(); if (g0) T0.gross = g0; else delete T0.gross; lsSet("pp-ystax", T0); closeSheet(); renderApp(); toast("🚦 연봉을 저장했어요"); return; }
@@ -1907,8 +1914,8 @@
     ".px-efw{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#7cc4f5,#3b8fd9);transition:height 1.2s cubic-bezier(.2,.8,.2,1)}.px-efw .wvb{position:absolute;left:0;right:0;top:-9px;height:11px;overflow:hidden;animation:efbob 3.4s ease-in-out infinite alternate}.px-efw .wvb svg{display:block;width:200%;height:100%;animation:efwave 3.6s linear infinite}.px-efw .w1 path{fill:#7cc4f5}.px-efw .w2{top:-11px;height:13px;animation-duration:4.6s;animation-delay:-1.7s}.px-efw .w2 path{fill:#b4e0fb;opacity:.75}.px-efw .w2 svg{animation-duration:6.2s;animation-direction:reverse}",
     "@keyframes efwave{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes efbob{0%{transform:translateY(0)}100%{transform:translateY(1.6px)}}.px-effish{position:absolute;left:30%;bottom:12%;font-size:16px;animation:effish 5s ease-in-out infinite}@keyframes effish{50%{transform:translateX(26px) scaleX(-1)}}",
     ".px-eftank em{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(60,110,160,.45);font-style:normal;font-size:9px;color:#3e6b92;text-align:right;padding-right:3px;line-height:1.2;font-weight:700}",
-    ".px-eflg{margin:14px -4px 0;padding-top:4px;border-top:1px solid var(--line,#f0f1f3)}.px-eflg .foldhd{padding-left:4px;padding-right:4px}",
-    ".px-efinfo{flex:1;min-width:0}.px-efinfo>b{display:block;font-size:22px;font-weight:900;letter-spacing:-.5px}.px-efinfo>small{display:block;font-size:12px;color:var(--text3)}.px-efinfo p{font-size:13px;line-height:1.55;color:var(--text2);margin:6px 0 0;word-break:keep-all}.px-efinfo p b{color:var(--text)}",
+    ".px-efio{display:flex;gap:8px;margin-top:14px}.px-efadd{flex:1;padding:13px 10px;border:0;border-radius:14px;background:var(--accent,#3182f6);color:#fff;font:inherit;font-weight:800;font-size:15px}.px-efadd small{font-weight:600;opacity:.8;font-size:12px;margin-left:4px}.px-eflog{padding:13px 14px;border:0;border-radius:14px;background:var(--fill,#f2f4f6);color:var(--text2);font:inherit;font-weight:700;font-size:14px}.px-eflist{margin-top:12px}",
+    ".px-efinfo{flex:1;min-width:0}.px-effish{display:none}.px-efinfo>b{display:block;font-size:22px;font-weight:900;letter-spacing:-.5px}.px-efinfo>small{display:block;font-size:12px;color:var(--text3)}.px-efinfo p{font-size:13px;line-height:1.55;color:var(--text2);margin:6px 0 0;word-break:keep-all}.px-efinfo p b{color:var(--text)}",
     ".px-efreset{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.px-efreset b{font-size:14.5px}.px-efreset p{font-size:12.5px;line-height:1.5;color:var(--text2);margin:4px 0 8px;word-break:keep-all}.px-efreset .px-ghost{color:var(--bad)}.px-efreset .px-ghost.warn{background:var(--bad);color:#fff}",
     ".px-ef.full .px-eftank{box-shadow:inset 0 0 0 2.5px #3b8fd9,0 0 16px rgba(59,143,217,.45)}",
     ".px-eftw{position:relative;flex:none;width:96px;padding:12px 5px 14px}.px-eftw .px-eftank{width:86px;height:118px;border-radius:12px 12px 14px 14px;box-shadow:inset 0 0 0 3px #8fb3d1,inset 6px 0 0 rgba(255,255,255,.35),inset -8px 0 0 rgba(60,110,160,.10)}",

@@ -1710,7 +1710,7 @@ function dayState(k, start, today, by) {
   return isGap(k) ? "gap" : "zero";
 }
 
-// 🏅 배지 재료: 기록/예산/진짜 저축/비상금/위시/생활 습관
+// 🏅 배지 재료: 기록/예산/워터탱크/비상금/위시/생활 습관
 function badgeFacts(entries, today, exclude, start, by) {
   var X = { mondays: 0, recs: 0, recDays: 0, months: 0, hasBudget: 0, under: 0, under90: 0, under80: 0, less: 0, less10: 0, noBig: 0, check70: 0, small: 0,
     dep: 0, sav: 0, bigDep: 0, src: {}, efMan: 0, ef: 0, efFull: 0, wish: 0, noDeliv: 0, noConv: 0, noTaxi: 0, plan: 0 };
@@ -1745,7 +1745,7 @@ function badgeFacts(entries, today, exclude, start, by) {
     } catch (er) {}
     m++; if (m > 12) { m = 1; y++; }
   }
-  // 진짜 저축 장부, 비상금 워터탱크, 위시
+  // 워터탱크, 비상금 워터탱크, 위시
   if (!BOOT.demo) {
     try {
       var L = ledgerLoad().entries.filter(function (e) { return e.type === "deposit" && e.status !== "void"; });
@@ -1857,17 +1857,17 @@ function challenge(entries, today, exclude) {
     b("🐘", "큰 지출 참기", "10만 원 넘는 지출 없이 한 달 마치기", X.noBig, 1),
     b("💳", "체크카드 생활", "한 달 지출의 70% 이상을 체크카드로", X.check70, 1),
     b("🍱", "만원의 행복", "만 원 이하로 쓴 날 10일", X.small, 10),
-    // ── 진짜 저축
-    b("🪙", "첫 저축", "진짜 저축 첫 기록", X.dep, 1),
-    b("🐖", "저축 10번", "진짜 저축 10번", X.dep, 10),
-    b("🏦", "저축 100번", "진짜 저축 100번", X.dep, 100),
-    b("💧", "만 원의 물방울", "진짜 저축 누적 1만 원", X.sav, 10000),
-    b("🫙", "10만 원 항아리", "진짜 저축 누적 10만 원", X.sav, 100000),
-    b("🪣", "30만 원 양동이", "진짜 저축 누적 30만 원", X.sav, 300000),
-    b("💰", "백만 원 클럽", "진짜 저축 누적 100만 원", X.sav, 1000000),
-    b("💎", "300만 원 클럽", "진짜 저축 누적 300만 원", X.sav, 3000000),
-    b("🏆", "500만 원 클럽", "진짜 저축 누적 500만 원", X.sav, 5000000),
-    b("🌊", "천만 원 바다", "진짜 저축 누적 1,000만 원", X.sav, 10000000),
+    // ── 워터탱크
+    b("🪙", "첫 저축", "워터탱크 첫 기록", X.dep, 1),
+    b("🐖", "저축 10번", "워터탱크 10번", X.dep, 10),
+    b("🏦", "저축 100번", "워터탱크 100번", X.dep, 100),
+    b("💧", "만 원의 물방울", "워터탱크 누적 1만 원", X.sav, 10000),
+    b("🫙", "10만 원 항아리", "워터탱크 누적 10만 원", X.sav, 100000),
+    b("🪣", "30만 원 양동이", "워터탱크 누적 30만 원", X.sav, 300000),
+    b("💰", "백만 원 클럽", "워터탱크 누적 100만 원", X.sav, 1000000),
+    b("💎", "300만 원 클럽", "워터탱크 누적 300만 원", X.sav, 3000000),
+    b("🏆", "500만 원 클럽", "워터탱크 누적 500만 원", X.sav, 5000000),
+    b("🌊", "천만 원 바다", "워터탱크 누적 1,000만 원", X.sav, 10000000),
     b("🎁", "한 방 저축", "한 번에 10만 원 이상 저축", X.bigDep, 1),
     b("💸", "월급날 선저축", "월급날 의식으로 먼저 떼어 두기", X.src.payday || 0, 1),
     b("📅", "선저축 3달", "월급날 선저축 3번", X.src.payday || 0, 3),
@@ -3124,7 +3124,7 @@ function openLedgerAdd(o) {
   o = o || {}; var sh = document.getElementById("sheet"); if (!sh) return;
   var src = o.src || "etc", opts = ["etc", "fridge", "devil", "town", "card", "wrap"];
   function render() {
-    sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">' + (o.title || "✍️ 진짜 저축 직접 기록") + "</div>" +
+    sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">' + (o.title || "💧 워터탱크에 물 채우기") + "</div>" +
       (o.lock ? "" : '<div class="lsrc">' + opts.map(function (k) { return '<button type="button" class="chip' + (k === src ? " on" : "") + '" data-lsrc="' + k + '">' + LEDGER_SRC[k] + "</button>"; }).join("") + "</div>") +
       amtFieldHTML("ledamt", o.def || 0, "실제로 통장/저금통에 넣은 금액", o.chips || [1000, 3000, 5000, 10000]) +
       '<div class="amtf"><label for="ledmemo">메모 (선택)</label><input id="ledmemo" class="ledmemo" maxlength="40" placeholder="예: 커피 대신 저금" value="' + esc(o.memo || "") + '"></div>' +
@@ -3143,7 +3143,7 @@ function openLedgerAdd(o) {
     closeSheet(); renderApp();
     if (typeof wishBurst === "function") wishBurst(["💰", "🐷", "✨"]);
     if (typeof pinchSay === "function") pinchSay("save", { amt: amt, delay: 1200 });
-    toastAction("💰 " + won(amt) + " 진짜 저축에 기록했어요", "취소", function () { ledgerRemove(r.id); if (o.undo) o.undo(); renderApp(); toast("기록을 취소했어요"); }, 5000);
+    toastAction("💧 " + won(amt) + " 워터탱크에 채웠어요", "취소", function () { ledgerRemove(r.id); if (o.undo) o.undo(); renderApp(); toast("기록을 취소했어요"); }, 5000);
   };
   SHEET_AT = Date.now(); document.body.classList.add("sheet-open");
   setTimeout(function () { var i = document.getElementById("ledamt"); if (i && !o.def) i.focus(); }, 250);
@@ -3211,8 +3211,8 @@ function ledgerTotal(src) { return ledgerLoad().entries.reduce(function (a, e) {
 function ledgerCard() {
   var L = ledgerLoad(), es = L.entries.filter(function (e) { return e.type === "deposit"; });
   var tot = ledgerTotal(), fl = es.filter(function (e) { return e.status === "flagged"; }).length;
-  if (!OPEN.ledger) return '<div class="card fold">' + foldHead("ledger", "💰 진짜 저축", "", tot ? short(tot) + "원 모았어요" + (function () { var n0 = new Date(), mt = es.filter(function (e) { var d = new Date(e.ts); return d.getFullYear() === n0.getFullYear() && d.getMonth() === n0.getMonth(); }).reduce(function (a, e) { return a + e.amt; }, 0); return mt ? ", 이번 달 +" + short(mt) : ""; })() : "직접 기록하기") + "</div>";
-  var h = '<div class="card fold open ledger">' + foldHead("ledger", "💰 진짜 저축", "", "접기") +
+  if (!OPEN.ledger) return '<div class="card fold">' + foldHead("ledger", "🛟 워터탱크", "", tot ? short(tot) + "원 모았어요" + (function () { var n0 = new Date(), mt = es.filter(function (e) { var d = new Date(e.ts); return d.getFullYear() === n0.getFullYear() && d.getMonth() === n0.getMonth(); }).reduce(function (a, e) { return a + e.amt; }, 0); return mt ? ", 이번 달 +" + short(mt) : ""; })() : "직접 기록하기") + "</div>";
+  var h = '<div class="card fold open ledger">' + foldHead("ledger", "🛟 워터탱크", "", "접기") +
     '<button class="lg-add" data-act="ledgeradd">✍️ 저금 직접 기록하기</button><div class="lg-big">' + won(tot) + '</div><div class="sub" style="margin:0 0 10px">실제로 통장/저금통에 넣은 돈만 세요. 게임 속 돈과는 따로예요</div><div class="lg-rows">';
   Object.keys(LEDGER_SRC).forEach(function (k) { var v = ledgerTotal(k); if (v) h += '<div class="lg-row"><span>' + LEDGER_SRC[k] + "</span><b>" + won(v) + "</b></div>"; });
   var srt = es.slice().sort(function (a, b) { return b.ts - a.ts; }), shown = OPEN.ledgerall ? srt : srt.slice(0, 8);
@@ -5101,13 +5101,13 @@ function wishCmp(a, b) {
   return wst.sort === "old" ? byDate : -byDate;
 }
 
-// 🧊 안 사기로 한 물건의 값 → 진짜 저축으로 옮기기 (실제로 넣은 금액만 기록해요)
+// 🧊 안 사기로 한 물건의 값 → 워터탱크로 옮기기 (실제로 넣은 금액만 기록해요)
 function fridgeSave(w) {
   if (BOOT.demo) { toast("놓아줬어요. " + won(w.price || 0) + " 아꼈어요"); return; }
   openLedgerAdd({ src: "fridge", lock: true, def: w.price || 0, title: "🧊 안 산 " + esc(w.name) + ", 그 돈 저축할까요?", desc: "🧊 " + w.name + " 안 사기로", key: "fridge-" + w.id,
     chips: [w.price || 0, Math.round((w.price || 0) / 2 / 1000) * 1000, 10000].filter(function (v, i, a) { return v > 0 && a.indexOf(v) === i; }),
     after: function (amt) { w.saved = amt; saveWish(); } });
-  setTimeout(function () { var sh = document.getElementById("sheet"); if (sh && !sh.querySelector(".fridgenote")) { var t = sh.querySelector(".title"); if (t) t.insertAdjacentHTML("afterend", '<p class="sub fridgenote" style="margin:-4px 0 12px">놓아줬어요 🍃 안 쓴 ' + won(w.price || 0) + "을 실제로 저축 통장/저금통에 옮기고 기록하면, 진짜 저축에 쌓여요. 나중에 해도 돼요.</p>"); } }, 30);
+  setTimeout(function () { var sh = document.getElementById("sheet"); if (sh && !sh.querySelector(".fridgenote")) { var t = sh.querySelector(".title"); if (t) t.insertAdjacentHTML("afterend", '<p class="sub fridgenote" style="margin:-4px 0 12px">놓아줬어요 🍃 안 쓴 ' + won(w.price || 0) + "을 실제로 저축 통장/저금통에 옮기고 기록하면, 워터탱크에 쌓여요. 나중에 해도 돼요.</p>"); } }, 30);
 }
 var FR_DOOR = true, FR_CAP = 9;   // 냉장고는 3칸 × 3단 = 9칸
 // 🚪 위시 탭에 들어오면: 화면 가득 닫힌 냉장고 → 덜컹 → 문이 활짝 → ❄️💨 냉기가 와르르 → 안으로 쑥 들어가요 (화면을 누르면 건너뛰어요)
@@ -5214,7 +5214,7 @@ function viewWish() {
     '<button class="iconbtn" data-act="wishadd" aria-label="물건 추가">' + I.plus + "</button>" +
     '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button></div></div>";
   if (!WISH.length) {
-    return h + '<div class="card"><div class="empty" style="padding:24px 8px 8px"><div class="e">🧊</div>사고 싶은 물건을 <b>냉장고</b>에 넣어 두고<br>값에 맞는 기간만큼 숙성시켜요.<br>숙성이 완료될 때까지 갖고 싶으면 사도 괜찮아요.<br><small>안 사기로 하면 그 돈은 진짜 저축으로 옮겨요</small></div>' +
+    return h + '<div class="card"><div class="empty" style="padding:24px 8px 8px"><div class="e">🧊</div>사고 싶은 물건을 <b>냉장고</b>에 넣어 두고<br>값에 맞는 기간만큼 숙성시켜요.<br>숙성이 완료될 때까지 갖고 싶으면 사도 괜찮아요.<br><small>안 사기로 하면 그 돈은 워터탱크로 옮겨요</small></div>' +
       '<button class="primary" data-act="wishadd">＋ 첫 물건 냉장고에 넣기</button></div>' + wishTierCard();
   }
   var act = WISH.filter(function (w) { return !wishState(w).done; });
@@ -5233,7 +5233,7 @@ function viewWish() {
     '<div class="frz-sub">' + (act.length ? "모두 사면 " + won(sum(act)) : "지금은 냉장고가 비어 있어요") + (nextW ? ", 다음은 <b>" + esc(nextW.name) + "</b>" : "") + "</div>" +
     (ready.length ? '<button class="frz-cta" data-w="' + ready[0].id + '"><span>🔔 숙성 완료된 물건 ' + ready.length + "개, 꺼내서 결정해요</span>" + I.chev + "</button>" : "") +
     '<div class="frz-mags"><div class="m1"><small>참아서 아낀 돈</small><b>' + (saved >= 10000 ? short(saved) + "원" : won(saved)) + '</b></div><div class="m2"><small>산 물건</small><b>' + bought.length + '개</b></div><div class="m3"><small>평균 고민</small><b>' + (doneW.length ? avgWait + "일" : "–") + "</b></div></div>" +
-    (saved ? '<div class="frz-note">🧊 놓아준 물건 덕분에 ' + wishEquiv(saved) + "을 지켰어요" + (moved ? "<br>💰 그중 <b>" + won(moved) + "</b>은 진짜 저축으로 옮겼어요" : "") + "</div>" : "") +
+    (saved ? '<div class="frz-note">🧊 놓아준 물건 덕분에 ' + wishEquiv(saved) + "을 지켰어요" + (moved ? "<br>💰 그중 <b>" + won(moved) + "</b>은 워터탱크로 옮겼어요" : "") + "</div>" : "") +
     (function () { var un = gave.filter(function (w) { return !w.saved; }); return un.length && !BOOT.demo ? '<button class="frz-cta save" data-w="' + un[0].id + '" data-fridge="1"><span>💸 아직 저축 안 한 안 산 돈 ' + won(sum(un)) + ", 옮기기</span>" + I.chev + "</button>" : ""; })() + "</div>";
 
   var F = [["all", "전체", WISH.length], ["wait", "숙성 중", waiting.length], ["ready", "숙성 완료", ready.length], ["done", "결정함", doneW.length]];
@@ -5413,7 +5413,7 @@ function openWish(id) {
   if (!s.done) {
     if (s.ok) h += '<button class="primary" data-wa="buy" id="wbuy" disabled>이유 0 / 3 확인</button><button class="ghost" data-wa="gaveup">🍃 이제 안 사도 돼요</button><button class="ghost wbought" data-wa="had">🛍️ 이미 샀어요!</button>';
     else h += '<button class="ghost" data-wa="gaveup">🍃 열기가 식었어요. 안 살래요</button><button class="ghost wbought" data-wa="early">🛍️ 이미 샀어요!</button>';
-  } else h += (w.status === "gaveup" && !w.saved && !BOOT.demo ? '<button class="primary" data-wa="fsave">💸 안 산 돈 진짜 저축하기</button>' : "") + '<button class="ghost" data-wa="rewait">🧊 다시 냉장고에</button>';
+  } else h += (w.status === "gaveup" && !w.saved && !BOOT.demo ? '<button class="primary" data-wa="fsave">💸 안 산 돈 워터탱크에 넣기</button>' : "") + '<button class="ghost" data-wa="rewait">🧊 다시 냉장고에</button>';
   h += '<div class="suggest" style="margin-top:10px"><button class="no" data-wa="edit" style="flex:1">✏️ 수정</button><button class="no" data-wa="del" style="flex:1;color:var(--bad)">삭제</button></div>';
   sh.innerHTML = h;
   var delArmed = false, earlyArmed = false, checked = {};
@@ -5862,7 +5862,7 @@ cdMission(false);
 function cdConfirm(el, p, amt) {
   var o = el.querySelector(".mcf"); if (o) o.remove();
   var d = document.createElement("div"); d.className = "mcf"; d.setAttribute("role", "alertdialog");
-  d.innerHTML = '<div class="mcft">' + (p.emg ? "<b>비상 지출로 기록할까요?</b><small>" + esc(p.t) + ", " + num(amt) + "원, 기타 / 비상금</small>" : "<b>오늘의 저축 약속을 지키시겠습니까?</b><small>" + num(amt) + "원, 진짜 저축 장부에 기록돼요</small>") + "</div>" +
+  d.innerHTML = '<div class="mcft">' + (p.emg ? "<b>비상 지출로 기록할까요?</b><small>" + esc(p.t) + ", " + num(amt) + "원, 기타 / 비상금</small>" : "<b>오늘의 저축 약속을 지키시겠습니까?</b><small>" + num(amt) + "원, 워터탱크에 기록돼요</small>") + "</div>" +
     '<div class="mcfb"><button data-m="cfno">다시 생각하기</button><button data-m="cfyes" class="on">' + (p.emg ? "기록하기" : "저축하기") + "</button></div>";
   el.appendChild(d); var y = d.querySelector('[data-m="cfyes"]'); if (y) y.focus();
 }

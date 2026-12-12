@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v317"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v318"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -1952,13 +1952,13 @@
     function row(x, good) { return "<div><span>" + (good ? "👍 " : "👎 ") + esc(x.n) + "</span><em>" + (x.v > 0 ? "+" : "−") + won(Math.abs(x.v)) + "</em></div>"; }
     return '<div class="pp-rank pp-rev"><b>🔁 이번 판 복기 <small>- 결정마다 남긴 돈</small></b>' + (R.best ? row(R.best, true) : "") + (R.worst ? row(R.worst, false) : "") + "</div>";
   }
-  // ═ #7 이긴 기념 진짜 저금 (💰 진짜 저축 장부로)
+  // ═ #7 이긴 기념 진짜 저금 (🛟 워터탱크로)
   function winSaved() { try { return typeof ledgerLoad === "function" ? ledgerLoad().entries.filter(function (x) { return x.key === "win-" + G.gid; })[0] || null : null; } catch (e) { return null; } }
   function winSaveHTML() {
     if (G.over !== "win" || BOOT.demo || typeof ledgerAdd !== "function") return "";
     var s = winSaved();
-    if (s) return '<div class="rsave done"><b>🐷 승리 기념으로 진짜 ' + won(s.amt) + " 저금했어요</b><small>💰 진짜 저축에 들어갔어요. 게임 돈은 가짜지만 이건 진짜!</small></div>";
-    return '<div class="rsave"><b>🐷 이긴 기념, 진짜로도 조금 모아 볼까요?</b><small>누르면 💰 진짜 저축 장부에 바로 적혀요 (통장으로 옮기는 건 직접)</small><div class="rsv">' +
+    if (s) return '<div class="rsave done"><b>🐷 승리 기념으로 진짜 ' + won(s.amt) + " 저금했어요</b><small>🛟 워터탱크에 들어갔어요. 게임 돈은 가짜지만 이건 진짜!</small></div>";
+    return '<div class="rsave"><b>🐷 이긴 기념, 진짜로도 조금 모아 볼까요?</b><small>누르면 🛟 워터탱크에 바로 적혀요 (통장으로 옮기는 건 직접)</small><div class="rsv">' +
       [1000, 3000, 5000, 10000].map(function (v) { return '<button data-town="winsav' + v + '">' + won(v) + "</button>"; }).join("") + "</div></div>";
   }
   function winSave(v) {
@@ -1966,7 +1966,7 @@
     try { ledgerAdd({ src: "win", amt: v, desc: "티끌 타운 승리 기념 저금", gid: G.gid, key: "win-" + G.gid }); } catch (e) { return; }
     var el = document.querySelector(".rsave"); if (el) el.outerHTML = winSaveHTML();
     try { coinAdd(Math.max(1, Math.round(v / 1000)), "진짜 저금 보너스"); } catch (e) {}
-    sfx("coin"); toast("🐷 진짜 저축에 " + won(v) + " 적었어요. 잘했어요!");
+    sfx("coin"); toast("🐷 워터탱크에 " + won(v) + " 적었어요. 잘했어요!");
   }
   // 💹 수익률: 땅마다 받은 임대료 ÷ 들인 돈(땅값 + 호텔 건설비)
   function roiOf(i) { var o = G.own[i], cost = TILES[i].p + (o && o.lv ? Math.round(TILES[i].p * HOTEL_COST) : 0); return cost ? Math.round(((G.tin || {})[i] || 0) / cost * 100) : 0; }
@@ -3479,7 +3479,7 @@
     var RK = myRank();
     setTimeout(function () { toast("▶️ 이어서, " + (roundsUsed() + 1) + "/" + roundLimit() + "라운드, 순자산 " + RK.r + "등" + (RK.r > 1 ? " (1등과 −" + short(RK.gap) + ")" : "") + (G.pot ? ", 🐷 저금통 " + short(G.pot) : "")); }, 900);
   }
-  // 💸 진짜 저축 보너스: 이번 주 실제로 아낀 돈만큼 판 시작 아이템
+  // 💸 워터탱크 보너스: 이번 주 실제로 아낀 돈만큼 판 시작 아이템
   function saveBonus() {
     var W; try { W = JSON.parse(LS.get("pp-town-wsave") || "null"); } catch (e) {}
     if (!W || W.wk !== weekKey()) { W = { wk: weekKey(), base: realSaved() }; LS.set("pp-town-wsave", JSON.stringify(W)); }
@@ -3488,7 +3488,7 @@
     if (sv >= 100000) { G.strat = "atk"; coinAdd(50); msg = "⚔️ 공격 카드 + 🪙 50"; }
     else if (sv >= 50000) { G.strat = "def"; coinAdd(30); msg = "🛡️ 방어 카드 + 🪙 30"; }
     else { G.strat = "def"; msg = "🛡️ 방어 카드"; }
-    setTimeout(function () { log("💸", "이번 주 진짜로 " + won(sv) + " 아낀 보너스, " + msg); toast("💸 이번 주 진짜 저축 " + short(sv) + "원 → " + msg); }, 2000);
+    setTimeout(function () { log("💸", "이번 주 진짜로 " + won(sv) + " 아낀 보너스, " + msg); toast("💸 이번 주 워터탱크 " + short(sv) + "원 → " + msg); }, 2000);
   }
   // 🃏 전략 카드: 내가 6번 굴릴 때마다 공격/방어/투자 중 하나를 골라요
   var STRAT = [
@@ -4247,7 +4247,7 @@
     log("🐷", "게임비 " + won(amt) + " 저금 완료 (게임비 저금 합계 " + won(tot) + ")");
     if (Math.floor(tot / FEE_GOAL) > Math.floor((tot - amt) / FEE_GOAL)) {
       log("🏅", "게임비 저금통 " + won(tot) + " 달성!");
-      setTimeout(function () { toast("🏅 게임비 저금 " + won(tot) + " 달성! 진짜 저축이에요"); burst(["🏅", "🐷", "💰", "🎉"]); }, 1600);
+      setTimeout(function () { toast("🏅 게임비 저금 " + won(tot) + " 달성! 워터탱크에 들어가요"); burst(["🏅", "🐷", "💰", "🎉"]); }, 1600);
     }
     toast("🐷 " + won(amt) + " 저금 고마워요! 지금까지 " + won(tot));
     sfx("coin"); burst(["🐷", "💰"]); save(); draw();
@@ -5900,7 +5900,7 @@
       ((S.anger || 0) ? '<p class="wd-sub">🔥 외면할수록 악마가 더 날뛰어요 (지금 ' + S.anger + "단계)</p>" : "") +
       ((S.kills || 0) ? '<p class="wd-sub">지금까지 무찌른 악마 ' + S.kills + "마리, " + ((typeof ledgerTotal === "function" ? ledgerTotal("devil") : S.kills * 2000)).toLocaleString("ko-KR") + "원 저축</p>" : "") +
       '<div class="tw-btns"><button class="primary" data-town="wdfight">⚔️ 무찌르기</button><button class="ghost" data-town="wdignore">외면하기</button></div>' +
-      '<p class="wd-sub">무찌르기를 누르면 적은 금액을 실제로 저축 통장(또는 저금통)에 넣어 주세요. 진짜 저축 장부에 기록돼요</p></div>';
+      '<p class="wd-sub">무찌르기를 누르면 적은 금액을 실제로 저축 통장(또는 저금통)에 넣어 주세요. 워터탱크에 기록돼요</p></div>';
     document.body.classList.add("sheet-open");
   }
   function wdFight() {
@@ -5910,7 +5910,7 @@
     try { cdexAdd("wander", (WD.who || {}).mm ? "mm" : (WD.who || {}).id); spAdd(10); } catch (e) {}
     var el = WD.el, S = wdState(); S.kills = (S.kills || 0) + 1; S.anger = Math.max(0, (S.anger || 0) - 1); S.count = Math.max(1, (S.count || 1) - 1); wdSave(S);
     if (!off) try { if (typeof ledgerAdd === "function" && !BOOT.demo) ledgerAdd({ src: "devil", amt: wamt, desc: "텅장 악마 퇴치 저축", key: "devil-" + (WD.sid || Date.now()) }); } catch (e) {}
-    if (typeof toast === "function") toast(off ? "👊 악마를 잡았습니다! 저축 기능이 꺼져 있어 기록은 없어요" + (WDC.length ? ", 남은 복제 " + WDC.length + "마리" : "") : "⚔️ 악마를 잡았습니다! 작은 저축 하나 추가 완료! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : ", 진짜 저축에 기록했어요") + (WDC.length ? ", 복제 악마 " + WDC.length + "마리 남았어요" : ""));
+    if (typeof toast === "function") toast(off ? "👊 악마를 잡았습니다! 저축 기능이 꺼져 있어 기록은 없어요" + (WDC.length ? ", 남은 복제 " + WDC.length + "마리" : "") : "⚔️ 악마를 잡았습니다! 작은 저축 하나 추가 완료! " + wamt.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : ", 워터탱크에 기록했어요") + (WDC.length ? ", 복제 악마 " + WDC.length + "마리 남았어요" : ""));
     if (!el) return; clearTimeout(WD.mv); clearTimeout(WD.life); clearTimeout(WD.tk);
     wdBubble(["안 돼애애애!!", "으아악 내 텅장이…!", "저축이라니… 끄아악!"][Math.floor(Math.random() * 3)], "scream");
     el.classList.add("die"); buzz([30, 40, 60]);
@@ -6055,7 +6055,7 @@
       (typeof amtFieldHTML === "function" ? amtFieldHTML("wdamt", DEVIL_AMT, "실제로 넣을 금액", [500, DEVIL_AMT, 2000]) : "") +
       '<p class="wd-sub">👹 지금 화면에 악마 <b>' + wdTotal() + "마리</b>, 외면하면 또 2~3마리로 복제돼요</p>" +
       '<div class="tw-btns"><button class="primary" data-town="wdcfight">⚔️ 무찌르기</button><button class="ghost" data-town="wdcignore">외면하기</button></div>' +
-      '<p class="wd-sub">무찌르기를 누르면 적은 금액을 실제로 저축 통장(또는 저금통)에 넣어 주세요. 진짜 저축 장부에 기록돼요</p></div>';
+      '<p class="wd-sub">무찌르기를 누르면 적은 금액을 실제로 저축 통장(또는 저금통)에 넣어 주세요. 워터탱크에 기록돼요</p></div>';
     document.body.classList.add("sheet-open");
   }
   function wdcFight() {
@@ -6111,7 +6111,7 @@
       '<div class="wcu-seal">💸 대가 <b>' + CURSE_AMT.toLocaleString("ko-KR") + "원</b> 저축</div>" +
       "<p>저축 통장(또는 저금통)에 실제로<br>" + CURSE_AMT.toLocaleString("ko-KR") + "원을 넣어야 저주가 풀립니다.</p>" +
       '<button class="wcu-btn" type="button">저축했어, 이제 날 풀어줘</button>' +
-      '<small class="wcu-s">누르면 진짜 저축 장부에 기록돼요</small>' +
+      '<small class="wcu-s">누르면 워터탱크에 기록돼요</small>' +
       '</div></div><div class="wcu-rod b"></div></div>';
     document.body.appendChild(ov); bc.add("cursed"); wdParty(ov, n);
     try { buzz([60, 80, 120]); } catch (e) {}
@@ -6122,7 +6122,7 @@
       delete S2.curse; wdSave(S2);
       wdPartyEnd(ov); ov.classList.add("free"); bc.remove("cursed"); try { buzz([20, 40, 20]); } catch (e) {}
       if (SND) [523, 659, 784, 1047].forEach(function (f, k) { tone(f, 0.12, "triangle", 0.06, k * 0.08); });
-      setTimeout(function () { ov.remove(); if (typeof toast === "function") toast("✨ 저주가 풀렸어요. " + CURSE_AMT.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : ", 진짜 저축에 기록했어요")); try { if (typeof renderApp === "function") renderApp(); } catch (e) {} }, 1100);
+      setTimeout(function () { ov.remove(); if (typeof toast === "function") toast("✨ 저주가 풀렸어요. " + CURSE_AMT.toLocaleString("ko-KR") + "원 저축" + (BOOT.demo ? " (둘러보기라 기록은 안 돼요)" : ", 워터탱크에 기록했어요")); try { if (typeof renderApp === "function") renderApp(); } catch (e) {} }, 1100);
       wdSchedule(60000 + Math.random() * 60000);
     };
   }
