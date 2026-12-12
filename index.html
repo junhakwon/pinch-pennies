@@ -1411,7 +1411,8 @@ nav#tabs button{position:relative;z-index:1}
 html{background:var(--bg)}
 body{background:transparent}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(55% 38% at 8% 2%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 72%),
+  -webkit-mask-image:linear-gradient(to bottom,transparent calc(env(safe-area-inset-top,0px) + 8px),#000 calc(env(safe-area-inset-top,0px) + 260px));mask-image:linear-gradient(to bottom,transparent calc(env(safe-area-inset-top,0px) + 8px),#000 calc(env(safe-area-inset-top,0px) + 260px));
+  background:radial-gradient(90% 55% at 10% 16%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 75%),
     radial-gradient(45% 32% at 100% 22%,rgba(255,170,90,.07),transparent 72%),
     radial-gradient(70% 45% at 50% 108%,rgba(40,190,170,.06),transparent 72%)}
 @media (prefers-color-scheme: dark){body::before{opacity:.9}}

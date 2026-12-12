@@ -1381,9 +1381,33 @@
   function monthsTo(ym) { if (!ym) return 0; var a = ym.split("-"), b = ymNow().split("-"); return (+a[0] - +b[0]) * 12 + (+a[1] - +b[1]); }
   function ymAdd(n) { var b = ymNow().split("-"), t = +b[0] * 12 + (+b[1] - 1) + n; return Math.floor(t / 12) + "-" + ("0" + (t % 12 + 1)).slice(-2); }
   function ymLabel(ym) { var a = ym.split("-"); return a[0] + "년 " + (+a[1]) + "월"; }
+  // ───────── ✒️ 은색 명판 맨 아래, 삶의 모토 각인 ─────────
+  function mottoLoad() { return String(LS.get("pp-motto") || "").trim(); }
+  function mottoHTML() {
+    var m = mottoLoad();
+    return '<button class="px-motto' + (m ? "" : " empty") + '" data-px="motto" aria-label="' + (m ? "삶의 모토 고치기" : "삶의 모토 새기기") + '"><span>' + (m ? esc(m) : "✎ 삶의 모토를 새겨 보세요") + "</span></button>";
+  }
+  function mottoSheet() {
+    var m = mottoLoad(), ex = ["작게, 꾸준히, 끝까지", "오늘의 절제가 내일의 자유", "기록하는 만큼 자란다", "필요한 것과 원하는 것을 구분하자"];
+    var sh = sheet('<div class="title" style="font-size:20px">✒️ 삶의 모토 새기기</div><p class="px-sub">은색 명판 맨 아래에 새겨져요. 흔들릴 때마다 보게 될 한 줄이에요.</p>' +
+      '<input class="px-in" id="mtIn" maxlength="28" autocomplete="off" placeholder="나를 붙잡아 줄 한 줄" value="' + esc(m) + '">' +
+      '<div class="px-glchips">' + ex.map(function (c) { return '<button data-px="mtchip" data-v="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + "</div>" +
+      '<div class="px-mtprev"><span id="mtPrev">' + esc(m || "나를 붙잡아 줄 한 줄") + "</span></div>" +
+      '<button class="px-primary" data-px="mottosave">명판에 새기기</button>' + (m ? '<button class="px-ghost" data-px="mottodel" style="color:var(--bad, #f04452)">모토 지우기</button>' : closeBtn()));
+    if (!sh) return;
+    var el = document.getElementById("mtIn");
+    el.addEventListener("input", function () { var p = document.getElementById("mtPrev"); if (p) p.textContent = el.value.trim() || "나를 붙잡아 줄 한 줄"; });
+    setTimeout(function () { el.focus(); }, 300);
+  }
+  function mottoCarve() {
+    setTimeout(function () {
+      var fl = document.querySelector(".px-flip"); if (fl) fl.scrollIntoView({ block: "center", behavior: "smooth" });
+      var mt = document.querySelector(".px-flip .px-motto"); if (mt) { mt.classList.remove("carve"); void mt.offsetWidth; mt.classList.add("carve"); }
+    }, 120);
+  }
   function goalBackHTML() {
     var g = goalLoad();
-    if (!g) return '<div class="px-svin"><small>나의 저축 목표</small><div class="svb"><p class="gl0">아직 새긴 목표가 없어요</p><span class="gl0s">무엇을, 얼마나, 언제까지 모을지<br>SMART 방법으로 1분이면 새겨요</span><button class="px-gbtn" data-px="goalset">저축 목표 세우기</button></div></div>';
+    if (!g) return '<div class="px-svin"><small>나의 저축 목표</small><div class="svb"><p class="gl0">아직 새긴 목표가 없어요</p><span class="gl0s">무엇을, 얼마나, 언제까지 모을지<br>SMART 방법으로 1분이면 새겨요</span><button class="px-gbtn" data-px="goalset">저축 목표 세우기</button></div>' + mottoHTML() + '</div>';
     var sv = goalSaved(g), pct = Math.min(100, sv / g.amount * 100), left = Math.max(0, g.amount - sv), mo = monthsTo(g.due), done = sv >= g.amount;
     var need = mo > 0 ? Math.ceil(left / mo / 1000) * 1000 : left;
     return '<div class="px-svin"><small>나의 저축 목표</small><div class="svb">' +
@@ -1391,7 +1415,7 @@
       '<div class="gbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
       '<span class="gs">' + (done ? "🎉 목표에 닿았어요! 정말 해냈어요" : won(sv) + ", " + Math.floor(pct) + "%, " + (mo > 0 ? "남은 " + mo + "개월, 매달 " + short(need) + "원" : "기한이 지났어요. 날짜를 다시 정해 봐요")) + "</span>" +
       (g.why ? '<em class="gy">“' + esc(g.why) + "”</em>" : "") + "</div>" +
-      '<button class="px-svedit" data-px="goalset" aria-label="목표 고치기">✎</button><button class="px-svedit px-svupd" data-px="goalupd" aria-label="모은 돈 업데이트">＋</button></div>';
+      mottoHTML() + '<button class="px-svedit" data-px="goalset" aria-label="목표 고치기">✎</button><button class="px-svedit px-svupd" data-px="goalupd" aria-label="모은 돈 업데이트">＋</button></div>';
   }
   function goalSheet() {
     var g = goalLoad() || {}, p = (typeof SET !== "undefined" && SET.profile) || {};
@@ -1555,6 +1579,18 @@
       var gold = ls("pp-goal", null); LS.set("pp-goal", "null"); closeSheet(); renderApp();
       toastAction("목표를 지웠어요", "되돌리기", function () { lsSet("pp-goal", gold); renderApp(); }); return;
     }
+    if (a === "motto") { mottoSheet(); return; }
+    if (a === "mtchip") { var mi = document.getElementById("mtIn"); if (mi) { mi.value = v; mi.dispatchEvent(new Event("input")); } return; }
+    if (a === "mottosave") {
+      var mv = String((document.getElementById("mtIn") || {}).value || "").replace(/\s+/g, " ").trim().slice(0, 28);
+      if (!mv) { toast("✒️ 새길 한 줄을 적어 주세요"); return; }
+      LS.set("pp-motto", mv); closeSheet(); QT_FLIP = true; renderApp(); mottoCarve();
+      toast("✒️ 은색 명판 맨 아래에 새겼어요"); return;
+    }
+    if (a === "mottodel") {
+      var mold = mottoLoad(); LS.set("pp-motto", ""); closeSheet(); renderApp();
+      toastAction("모토를 지웠어요", "되돌리기", function () { LS.set("pp-motto", mold); renderApp(); }); return;
+    }
     if (a === "goalsave") {
       var what = String((document.getElementById("glWhat") || {}).value || "").trim(), amt = glNum("glAmt"), due = (document.getElementById("glDue") || {}).value || "";
       if (!what) { toast("🎯 S, 무엇을 위해 모을지 적어 주세요"); return; }
@@ -1691,6 +1727,16 @@
     "@keyframes pfOff{0%{transform:translateZ(0.00px) rotateY(180.00deg)}2.5%{transform:translateZ(2.74px) rotateY(179.71deg)}5%{transform:translateZ(5.46px) rotateY(178.75deg)}7.5%{transform:translateZ(8.13px) rotateY(176.96deg)}10%{transform:translateZ(10.72px) rotateY(174.15deg)}12.5%{transform:translateZ(13.20px) rotateY(170.04deg)}15%{transform:translateZ(15.56px) rotateY(164.22deg)}17.5%{transform:translateZ(17.76px) rotateY(156.18deg)}20%{transform:translateZ(19.80px) rotateY(145.33deg)}22.5%{transform:translateZ(21.64px) rotateY(131.31deg)}25%{transform:translateZ(23.28px) rotateY(114.80deg)}27.5%{transform:translateZ(24.69px) rotateY(97.75deg)}30%{transform:translateZ(25.87px) rotateY(82.14deg)}32.5%{transform:translateZ(26.79px) rotateY(68.77deg)}35%{transform:translateZ(27.46px) rotateY(57.58deg)}37.5%{transform:translateZ(27.87px) rotateY(48.23deg)}40%{transform:translateZ(28.00px) rotateY(40.37deg)}42.5%{transform:translateZ(27.87px) rotateY(33.72deg)}45%{transform:translateZ(27.46px) rotateY(28.07deg)}47.5%{transform:translateZ(26.79px) rotateY(23.24deg)}50%{transform:translateZ(25.87px) rotateY(19.10deg)}52.5%{transform:translateZ(24.69px) rotateY(15.55deg)}55%{transform:translateZ(23.28px) rotateY(12.51deg)}57.5%{transform:translateZ(21.64px) rotateY(9.92deg)}60%{transform:translateZ(19.80px) rotateY(7.72deg)}62.5%{transform:translateZ(17.76px) rotateY(5.25deg)}65%{transform:translateZ(15.56px) rotateY(3.14deg)}67.5%{transform:translateZ(13.20px) rotateY(1.38deg)}70%{transform:translateZ(10.72px) rotateY(-0.04deg)}72.5%{transform:translateZ(8.13px) rotateY(-1.14deg)}75%{transform:translateZ(5.46px) rotateY(-1.92deg)}77.5%{transform:translateZ(2.74px) rotateY(-2.40deg)}80%{transform:translateZ(0.00px) rotateY(-2.59deg)}82.5%{transform:translateZ(0.00px) rotateY(-2.52deg)}85%{transform:translateZ(0.00px) rotateY(-2.31deg)}87.5%{transform:translateZ(0.00px) rotateY(-2.02deg)}90%{transform:translateZ(0.00px) rotateY(-1.67deg)}92.5%{transform:translateZ(0.00px) rotateY(-1.27deg)}95%{transform:translateZ(0.00px) rotateY(-0.85deg)}97.5%{transform:translateZ(0.00px) rotateY(-0.42deg)}100%{transform:translateZ(0.00px) rotateY(0.00deg)}}",
     ".px-flip .px-plq{margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.px-flip .px-plq.gold,.px-flip .px-plq.gold:active{transform:rotateY(0deg)}",
     ".px-plq.silver,.px-flip .px-plq.silver:active{position:absolute;inset:0;transform:rotateY(180deg)}",
+    ".px-flip .px-flipin{display:grid}.px-flip .px-flipin>.px-plq{grid-area:1/1;display:flex;flex-direction:column}.px-flip .px-flipin>.px-plq.silver,.px-flip .px-flipin>.px-plq.silver:active{position:relative;inset:auto}.px-flip .px-plq>.px-plq-in,.px-flip .px-plq>.px-svin{flex:1}.px-flip .px-plq-in{display:flex;flex-direction:column;justify-content:center}",
+    ".px-motto{position:relative;display:block;width:100%;margin:12px 0 -3px;padding:9px 6px 0;border:0;background:none;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}",
+    ".px-motto::before{content:'';position:absolute;left:8%;right:8%;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(40,48,56,.42) 18%,rgba(40,48,56,.42) 82%,transparent)}",
+    ".px-motto::after{content:'';position:absolute;left:8%;right:8%;top:1px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95) 18%,rgba(255,255,255,.95) 82%,transparent)}",
+    ".px-motto span{display:inline-block;max-width:100%;font-size:13.5px;font-weight:800;letter-spacing:2.4px;line-height:1.45;word-break:keep-all;color:rgba(52,60,68,.72);text-shadow:0 1px 0 rgba(255,255,255,.95),0 -1px 0 rgba(10,14,18,.32)}",
+    ".px-motto.empty span{font-size:12px;font-weight:700;letter-spacing:1.2px;color:rgba(52,60,68,.42);text-shadow:0 1px 0 rgba(255,255,255,.9)}",
+    ".px-motto.carve span{animation:mtcv 1.1s cubic-bezier(.5,0,.3,1) .5s both}",
+    "@keyframes mtcv{0%{clip-path:inset(0 100% 0 0);-webkit-clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0);-webkit-clip-path:inset(0 0 0 0)}}",
+    ".px-mtprev{margin:14px 0 4px;padding:16px 14px;border-radius:12px;text-align:center;background:linear-gradient(158deg,#c9cfd5 0%,#ffffff 30%,#dde2e6 60%,#f4f6f8 100%);box-shadow:inset 0 0 0 1px rgba(40,48,56,.18)}.px-mtprev span{font-family:'AppleMyungjo','Nanum Myeongjo','Noto Serif KR','Batang',serif;font-size:15px;font-weight:800;letter-spacing:2.4px;color:rgba(52,60,68,.72);text-shadow:0 1px 0 #fff,0 -1px 0 rgba(10,14,18,.3);word-break:keep-all}",
+    "@media (prefers-reduced-motion: reduce){.px-motto.carve span{animation:none!important}}",
     ".px-plq.silver{background:linear-gradient(158deg,#5d666f 0%,#c9cfd5 7%,#ffffff 12.5%,#eef1f4 15%,#9ea7b0 24%,#dde2e6 36%,#ffffff 44%,#8a949e 52%,#c2c9cf 63%,#ffffff 74%,#e6eaee 80%,#7b858f 92%,#4f5861 100%);box-shadow:0 1px 1px rgba(0,0,0,.2),0 14px 28px -10px rgba(30,38,48,.5),0 30px 50px -26px rgba(0,0,0,.38),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(25,30,38,.55),inset 1px 0 0 rgba(255,255,255,.6),inset -1px 0 0 rgba(25,30,38,.3)}",
     ".px-plq.silver .sc{background:radial-gradient(circle at 34% 28%,#fff 0,#f1f4f6 22%,#a9b2bb 58%,#4c555e 100%);box-shadow:0 1px 1.5px rgba(15,20,25,.5),0 0 0 .5px rgba(15,20,25,.4),inset 0 -.5px 0 rgba(0,0,0,.25)}",
     ".px-svin{position:relative;z-index:1;height:100%;box-sizing:border-box;border-radius:7px;padding:17px 22px 15px;text-align:center;color:#1f252b;display:flex;flex-direction:column;align-items:center;font-family:'AppleMyungjo','Nanum Myeongjo','Noto Serif KR','Batang',serif;background:linear-gradient(180deg,rgba(255,255,255,.75) 0%,rgba(255,255,255,0) 34%,rgba(255,255,255,0) 66%,rgba(255,255,255,.45) 100%),repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 1px,rgba(120,130,140,.07) 1px 2px,rgba(255,255,255,0) 2px 3px),linear-gradient(172deg,#fbfcfd 0%,#eceff2 26%,#dfe3e7 48%,#e9ecef 62%,#f6f7f9 84%,#e2e6e9 100%);box-shadow:inset 0 0 0 1px rgba(55,64,74,.55),inset 0 0 0 3px rgba(255,255,255,.75),inset 0 0 0 4px rgba(55,64,74,.22),inset 0 4px 9px rgba(40,48,58,.14),inset 0 -2px 5px rgba(255,255,255,.7)}",
