@@ -842,6 +842,9 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .savecard .pbig b.good{color:var(--accent)}
 .svbox{background:var(--fill);border-radius:16px;padding:14px;margin:0 0 16px}
 .svtop{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.attop .big{margin-bottom:4px}.at-cmp{display:inline-block;margin:2px 0 4px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700}.at-cmp.down{background:rgba(0,180,110,.10);color:var(--good)}.at-cmp.up{background:rgba(240,68,82,.10);color:var(--bad)}
+.at-split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.at-split>div{padding:12px 14px;border-radius:14px;background:var(--fill,#f2f4f6)}.at-split small{display:block;font-size:12.5px;color:var(--text3);font-weight:600}.at-split b{display:block;font-size:17px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}.at-split em{display:block;font-style:normal;font-size:11.5px;color:var(--text3);margin-top:2px}
+.at-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.at-chips span{padding:5px 10px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--text2)}.at-chips b{color:var(--text);font-weight:800}
 .svring{--sv:50;flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--card) 76%,transparent 78%),conic-gradient(var(--accent) calc(var(--sv) * 1%),var(--line) 0)}
 .svring b{font-size:22px;line-height:1;color:var(--text-strong)}.svring small{font-size:10px;color:var(--text3)}
 .svg{font-size:15px;font-weight:700;color:var(--text-strong)}.svg em{font-style:normal;display:inline-block;margin-left:4px;padding:1px 8px;border-radius:8px;background:var(--accent);color:#fff;font-size:13px}
@@ -3940,7 +3943,7 @@ function saveScoreHTML(p, age) {
   var tw = w.reduce(function (a, x) { return a + x; }, 0), T = Math.round(sc.reduce(function (a, x, k) { return a + x * w[k]; }, 0) / tw);
   if (p.save) T = Math.max(T, sc[0] - 5);   // 모은 돈 기준은 '가구'(집 포함)라, 월 저축 점수에서 최대 5점까지만 깎아요
   var G = T >= 86 ? ["S", "또래 상위권 저축러예요 🏆 정말 대단해요"] : T >= 75 ? ["A", "또래보다 확실히 잘 모으고 있어요 👏 이 페이스 그대로!"] : T >= 62 ? ["B", "또래만큼 든든하게 모으고 있어요 👍 잘하고 있어요"] : T >= 52 ? ["C", "모으는 습관이 자리 잡았어요. 조금만 더하면 또래 평균이에요 💪"] : T >= 45 ? ["D", "저축을 시작한 것만으로도 멋져요 🌱 한 걸음씩 늘려 봐요"] : ["E", "가계부를 쓰기 시작했으니 반은 왔어요 🌱 작은 자동이체부터 같이 해요"];
-  return '<div class="svbox"><div class="svtop"><div class="svring" style="--sv:' + T + '"><b>' + T + '</b><small>점</small></div><div><div class="svg">🏅 저축 점수 <em class="g' + G[0] + '">' + G[0] + "</em></div><div class=\"svc\">" + G[1] + "</div></div></div>" + rows +
+  return '<div class="svbox"><div class="svtop"><div class="svring" data-sv="' + T + '" style="--sv:' + T + '"><b>' + T + '</b><small>점</small></div><div><div class="svg">🏅 저축 점수 <em class="g' + G[0] + '">' + G[0] + "</em></div><div class=\"svc\">" + G[1] + "</div></div></div>" + rows +
     '<div class="hint" style="margin-top:8px">또래 평균이면 76점, 2배면 약 87점, 절반이면 약 63점, 월 저축 80% + 모은 돈 20% (모은 돈은 최대 5점까지만 깎아요)<br>또래 기준: 통계청 가계동향(미혼 1인 직장인이 남기는 돈), 가계금융복지조사(가구주 나이별 중위 순자산, 집 포함)</div><button class="more" data-act="profile" style="margin-top:6px">✏️ 저축액 고치기</button></div>';
 }
 function saveCard(s) {
@@ -4184,10 +4187,21 @@ function openProfile() {
 }
 
 // ── 분석 ──
+function anTopCard(s) {
+  var liv = Math.max(0, s.variable || 0), out = outSpend(s), fx = s.isFuture ? s.fixedSpend || 0 : Math.max(0, out - liv);
+  var un = (s.fixedNS || []).reduce(function (a, f) { return a + (f.ok ? 0 : f.amount || 0); }, 0);
+  var dA = liv - Math.max(0, s.prevVar || 0), cmp = s.prevKnown && !s.isFuture && Math.round(dA) ? '<div class="at-cmp ' + (dA > 0 ? "up" : "down") + '">' + (dA > 0 ? "▲ " : "▼ ") + "생활비, " + (s.isCurrent ? "지난달 이맘때" : "지난달") + "보다 " + short(Math.abs(dA)) + "원 " + (dA > 0 ? "더" : "덜") + "</div>" : "";
+  var chips = [];
+  if (!s.isFuture) { chips.push("하루 평균 <b>" + short(s.tracked ? liv / s.tracked : 0) + "원</b>"); chips.push("무지출 <b>" + s.noSpend + "일</b>"); }
+  if (s.savFx) chips.push("🏦 적금 <b>" + short(s.savFx) + "원</b> 따로");
+  return '<div class="card attop"><div class="label">' + s.m + "월 " + (s.isFuture ? "나갈 고정비" : "나간 돈") + "</div>" +
+    '<div class="big num">' + num(s.isFuture ? fx : out) + '<span class="u">원</span></div>' + cmp +
+    (s.isFuture ? "" : '<div class="at-split"><div><small>생활비</small><b>' + won(liv) + "</b></div><div><small>고정비</small><b>" + won(fx) + "</b>" + (un > 0 ? "<em>아직 안 나간 " + short(un) + "원 포함</em>" : "") + "</div></div>") +
+    (chips.length ? '<div class="at-chips">' + chips.map(function (c) { return "<span>" + c + "</span>"; }).join("") + "</div>" : "") + "</div>";
+}
 function viewAnalysis() {
   var s = stats(), h = header("분석", true);
-  h += '<div class="card"><div class="label">' + s.m + "월 나간 돈 <small>" + outNote(s) + "</small></div>" + '<div class="big num">' + num(outSpend(s)) + '<span class="u">원</span></div>' +
-    (function () { var dA = Math.max(0, s.variable) - Math.max(0, s.prevVar || 0); return s.prevKnown && Math.round(dA) ? '<div class="cmp">생활비 ' + (s.isCurrent ? "지난달 같은 기간" : "지난달") + '보다 <b class="' + (dA > 0 ? "up" : "down") + '">' + short(Math.abs(dA)) + "원 " + (dA > 0 ? "더" : "덜") + "</b> 썼어요</div>" : ""; })() + '<div class="sub">생활비 하루 평균 ' + won(s.tracked ? Math.max(0, s.variable) / s.tracked : 0) + ", 무지출 " + s.noSpend + "일" + (s.fixedPaid - (s.fixedPaidSav || 0) > 0 ? ", 고정비 " + won(s.fixedPaid - (s.fixedPaidSav || 0)) + " 포함" : "") + (s.fixedPaidSav ? ", 적금 " + won(s.fixedPaidSav) + " 별도" : "") + (s.isFuture && s.fixedPlan ? ", 고정비 " + won(s.fixedPlan) + " 예정" : "") + "</div></div>";
+  h += anTopCard(s);
 
   // 인사이트
   var ins = [];
@@ -5945,6 +5959,18 @@ if (BOOT.importError) toast("주소에 담긴 메모를 읽지 못했어요. 단
 // 이미 열린 탭에서 단축어가 새 주소(#d=…)를 열면 다시 읽기
 window.addEventListener("hashchange", function () { if (/[#&]([dt]|add)=/.test(location.hash)) location.reload(); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+(function () {
+  if (!("IntersectionObserver" in window)) return;
+  var red = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function run(el) {
+    var T = +el.getAttribute("data-sv") || 0, b = el.querySelector("b"), t0 = 0, D = 1300;
+    function step(ts) { if (!t0) t0 = ts; var p = Math.min(1, (ts - t0) / D), e = 1 - Math.pow(1 - p, 3), v = T * e; el.style.setProperty("--sv", v.toFixed(2)); if (b) b.textContent = Math.round(v); if (p < 1) requestAnimationFrame(step); }
+    requestAnimationFrame(step);
+  }
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); run(e.target); } }); }, { threshold: 0.6 });
+  function scan() { document.querySelectorAll(".svring[data-sv]:not([data-svo])").forEach(function (el) { el.setAttribute("data-svo", "1"); if (red) return; el.style.setProperty("--sv", 0); var b = el.querySelector("b"); if (b) b.textContent = "0"; io.observe(el); }); }
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true }); scan();
+})();
 (function () {
   var last = 0, shown = false;
   function check(force) {
