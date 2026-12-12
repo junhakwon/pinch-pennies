@@ -31,6 +31,6 @@ Detail sheet → **🚫 지출 통계에서 제외** toggles exclusion.
 
 ## Tests
 
-* 40,000원 line with 30,000 received and 10,000 expected: counted as 10,000 and labelled "🧾 환급 30,000원 받음 · 원래 40,000원".
+* 40,000원 line with 30,000 received and 10,000 expected: counted as 10,000 and labelled "🧾 환급 30,000원 받음, 원래 40,000원".
 * Adding another 20,000 was refused with "환급 합계가 원래 결제 금액(40,000원)보다 많아요" and the list stayed at 2.
 * An excluded 7,777원 line counted 0 and was shown grey.

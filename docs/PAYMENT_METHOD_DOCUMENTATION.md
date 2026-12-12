@@ -30,7 +30,7 @@ Matching (`normCard`): first an exact match on key or label (with spaces removed
 
 ## UI
 
-설정 → 저축 · 결제 → **💳 결제 수단 관리**:
+설정 → 저축, 결제 → **💳 결제 수단 관리**:
 
 * Per method: 이름, 종류 (신용/체크/이체), 결제일 (신용), 할부 가능/불가, 사용 중/숨김, 삭제, and a count of lines that use it.
 * 삭제 on a method with lines → it is set to 숨김 instead, with a toast saying so. Methods with no lines are removed after a confirm.

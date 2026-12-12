@@ -1,5 +1,5 @@
 // 오프라인 캐시: 화면 파일만 저장해요 (지출 데이터는 캐시하지 않아요)
-const CACHE = "pinch-pennies-v315";
+const CACHE = "pinch-pennies-v316";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "town.js","plus.js"];
 
 self.addEventListener("install", (e) => {
@@ -25,7 +25,7 @@ self.addEventListener("fetch", (e) => {
         if (f && typeof f.text === "function") t = await f.text();
         if (!t) t = fd.get("text") || "";
         const ti = fd.get("title") || "";
-        if (ti && t.indexOf(ti) < 0 && /\d{4}[.\-/]|:/.test(ti)) t = ti + "\n" + t;   // 제목 줄에 날짜·예산이 있으면 함께 읽어요
+        if (ti && t.indexOf(ti) < 0 && /\d{4}[.\-/]|:/.test(ti)) t = ti + "\n" + t;   // 제목 줄에 날짜/예산이 있으면 함께 읽어요
       } catch (err) {}
       const c = await caches.open("pp-share");
       await c.put("./__shared", new Response(t, { headers: { "content-type": "text/plain; charset=utf-8" } }));

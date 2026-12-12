@@ -1,7 +1,7 @@
 {
   "name": "Pinch Pennies",
   "short_name": "Pinch Pennies",
-  "description": "메모에 적은 지출로 보는 무지출 챌린지 · 개인 지출 관리",
+  "description": "메모에 적은 지출로 보는 무지출 챌린지, 개인 지출 관리",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

@@ -36,14 +36,14 @@ To add one, append a row `[id, 제목, 설명, 최소, 최대, 가중치]`. Ids 
 
 ## Presentation
 
-* Card face: hazard-stripe frame, header "🚨 비상금 카드", title, one-line situation, amount, and "비상금이 있었다면? · 기타 / 비상금 지출로 기록돼요".
+* Card face: hazard-stripe frame, header "🚨 비상금 카드", title, one-line situation, amount, and "비상금이 있었다면? 기타 / 비상금 지출로 기록돼요".
 * Mission bar title: "🚨 비상 지출, 기록할까요?" with **기록하기**. The amount step adds a payment-method picker (default 이체).
 * Confirm step: "비상 지출로 기록할까요?" → 다시 생각하기 / 기록하기.
 
 ## What gets recorded (user decision E1: it **is** spending)
 
 1. A book line in `pp-note`, dated today:
-   `기타 / 비상금 · <제목> / <금액>원 / <결제 수단> #<tag>`
+   `기타 / 비상금, <제목> / <금액>원 / <결제 수단> #<tag>`
    Category is **기타** on purpose. Category "비상금" would be treated as savings by plus.js (`SAV_CAT`) and dropped from spending stats.
 2. Metadata `pp-txmeta[tag].emg = { sid, did, at, src: "비상금 카드", st: "recorded", amt, cat: "기타" }`
    (scenario ID, draw/transaction ID, datetime, source, status, amount, category).
@@ -56,4 +56,4 @@ Nothing is deducted from the savings ledger or the 비상금 수조 (emergency f
 ## Tests
 
 * 100,000 simulated rolls: 4,076 hits = **4.076%** (expected 4% ± ~0.12% at 95%). 0 immediate repeats, 0 amounts outside range or off the 10,000원 step, all 16 scenarios appeared.
-* UI run with `EMG_RATE = 1`: card shown; 이체 preselected; confirm text correct; one line `기타 / 비상금 · 안경 파손 / 50,000원 / 이체 #485pa` written; metadata present; savings ledger unchanged. A replayed record call added no second line.
+* UI run with `EMG_RATE = 1`: card shown; 이체 preselected; confirm text correct; one line `기타 / 비상금, 안경 파손 / 50,000원 / 이체 #485pa` written; metadata present; savings ledger unchanged. A replayed record call added no second line.

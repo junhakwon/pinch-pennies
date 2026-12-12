@@ -7,7 +7,7 @@ One master switch: **설정 → 저축 기능 관리 → 저축 기능 전체 �
 | Feature | ON (default) | OFF |
 |---|---|---|
 | 🃏 6시간 저축 카드 | Card pops up every 6 hours; draw, confirm, record | No pop-up, no draw (`openCardDraw` shows a toast). A card already drawn stays on the mission bar with a **내려놓기** button that closes it without recording anything. |
-| 👹 떠다니는 악마 | Squish = save (default 1,000원, editable) · ignored devils that leave cast the 20,000원 curse | Devils still roam and can be squished (**👊 터뜨리기**) but nothing is recorded. Ignored devils never leave; they keep duplicating. At **10** on screen they all disappear together. No curse is ever cast; a pending curse is lifted with no charge. |
+| 👹 떠다니는 악마 | Squish = save (default 1,000원, editable), ignored devils that leave cast the 20,000원 curse | Devils still roam and can be squished (**👊 터뜨리기**) but nothing is recorded. Ignored devils never leave; they keep duplicating. At **10** on screen they all disappear together. No curse is ever cast; a pending curse is lifted with no charge. |
 | 🎲 티끌 타운 입장 저축 | Entry sheet asks for the 3,000원 fee | Game starts immediately, no fee, no bonus dice. The "주사위 더 받기" sheet shows "입장 저축 쉬는 중". |
 
 Switching OFF never deletes or refunds anything already in `pp-ledger`. Switching back ON resumes exactly where it was.
