@@ -4362,6 +4362,7 @@ function openSettings() {
       '<div class="hint">달마다 다른 예산을 적어 두면 그 달에만 써요. 비워 둔 달은 아래 <b>기본 예산</b>을 써요.' + (appMode() ? "" : ' 메모에 <b>1월 예산: 750,000</b>처럼 적어도 돼요.') + '</div></div>' +
       '<div class="field"><label>기본 예산 <small style="font-weight:500;opacity:.7">따로 안 정한 달</small></label><div class="inp"><input id="budb" inputmode="numeric" placeholder="0" value="' + (baseB ? num(baseB) : "") + '"><span style="font-weight:700">원</span></div>' +
       '<div class="hint">달별 예산을 비워 둔 달에 쓰여요' + (NOTE_CFG.budget && !appMode() ? " · 지금 기본 예산은 메모의 ‘예산:’ 줄을 따라요" : "") + "</div></div>";
+    draft.fixed.sort(function (a, b) { return (+b.amount || 0) - (+a.amount || 0); });   // 고정비는 늘 금액 높은 순 (다른 달 보기·지난달 복사·추가 뒤에도)
     var FT = draft.fixed.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
     var FM = +FXYM.slice(5, 7), PYM = prevYMOf(FXYM), PM = +PYM.slice(5, 7), PF = prevFixedFor(PYM), prevL = PF.list, curInfo = fixedListFor(SET, FXYM);
     var prevSum = prevL.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
