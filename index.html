@@ -4314,6 +4314,7 @@ function anTopCard(s) {
 function viewAnalysis() {
   var s = stats(), h = header("분석", true);
   h += anTopCard(s);
+  try { if (typeof ppxFin === "function") h += ppxFin(); } catch (e) { console.error(e); }
 
   // 인사이트
   var ins = [];
