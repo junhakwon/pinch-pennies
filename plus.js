@@ -999,7 +999,8 @@
         if (i === 0) mn = QW.s * 60; else if (i === 30) mn = QW.e * 60; else if (mn < QW.s * 60 + 30 || mn > QW.e * 60 - 30) continue;   // 🌙 조용한 시간
         var at = ntAt(k, Math.floor(mn / 60), mn % 60);
         if (at > lim2 || ats.some(function (t) { return Math.abs(t - at) < 10 * 60e3; })) continue;
-        if (i !== 30 && (nagLv() === 1 ? i % 4 : nagLv() === 2 ? i % 2 : 0)) continue;   // 🌶️ 순한 맛 2시간, 보통 맛 1시간, 매운 맛 30분
+        if (i !== 30 && (nagLv() === 1 ? i % 4 : nagLv() === 2 ? i % 2 : 0)) continue;
+        if (LS.get("pp-off") === k) continue;   // 😴 꼬집이 휴무일   // 🌶️ 순한 맛 2시간, 보통 맛 1시간, 매운 맛 30분
         var hr = Math.floor(mn / 60), pool = i === 0 ? NT_PINCH.first : i === 30 ? NT_PINCH.last : NT_PINCH[hr < 11 ? "am" : hr < 14 ? "lunch" : hr < 18 ? "pm" : hr < 21 ? "eve" : "night"];
         add("pz" + k.replace(/-/g, "") + (i < 10 ? "0" : "") + i, at, { title: "🐶 꼬집이", tags: ["dog"], priority: 3, message: pool[(parseInt(ntHash(k + N.topic), 36) + i) % pool.length] });
       } }); }
@@ -2275,6 +2276,51 @@
       '<div class="px-xbig">' + won(tot) + '</div><div class="px-xsub">안 사기로 한 덕분에 이만큼이 남았어요. 이걸로 치면…</div>' +
       '<div class="px-rch">' + T.map(function (x) { return '<span class="px-chip" style="pointer-events:none;flex:1 1 40%;padding:10px 4px;font-size:15px">' + x[0] + " " + num(Math.floor(tot / x[2])) + x[3] + "<small>" + x[1] + "</small></span>"; }).join("") + "</div></div>";
   });
+  // ── 10라운드 ①: 😴 오늘은 꼬집이 휴무 (잔소리, 폰 알림, 악마 하루 쉬기)
+  window.ppOff = function () { return LS.get("pp-off") === TODAY; };
+  function offLabel() { return window.ppOff() ? "😴 오늘은 꼬집이 휴무 중 (눌러서 깨우기)" : "😴 오늘 하루 꼬집이 쉬게 하기"; }
+  RXS.push(function () { return '<button class="rowbtn" data-px="off">' + offLabel() + "</button>"; });
+  RXK.off = function (v, b) {
+    var on = !window.ppOff(); LS.set("pp-off", on ? TODAY : ""); if (b && b.classList.contains("rowbtn")) b.textContent = offLabel(); if (ntOn()) ntSoon(); renderApp();
+    toast(on ? "😴 오늘은 꼬집이가 조용히 쉴게요. 기록은 계속 할 수 있어요. 내일 다시 꼬집으러 와요 🐶" : "🐶 꼬집이 출근! 다시 지켜볼게요");
+  };
+  var rxHome2 = RX.home; RX.home = function (parts, s) { rxHome2(parts, s); if (window.ppOff() && s && s.isCurrent) parts.off = '<button class="px-more" data-px="off" style="margin-bottom:10px">😴 오늘은 꼬집이 휴무 중, 눌러서 깨우기</button>'; else parts.off = ""; };
+  rxAddSec("off", "😴 꼬집이 휴무 표시", "dup", true);
+  RXU.off = function (parts) { return !!parts.off; };
+
+  // ── 10라운드 ②: 👻 지난주의 나와 대결
+  rxAddSec("ghost", "👻 지난주의 나와 대결", "week", true);
+  RXH.ghost = function (s) {
+    if (!s || !s.isCurrent) return ""; var mon = mondayOf(TODAY), lmon = addDays(mon, -7), n = 0, k;
+    for (k = mon; k <= TODAY; k = addDays(k, 1)) n++;
+    var sum = function (a, b) { return nowE().filter(function (e) { return e.key >= a && e.key <= b; }).reduce(function (x, e) { return x + xVar(e); }, 0); };
+    var me = sum(mon, TODAY), gh = sum(lmon, addDays(lmon, n - 1)), ghAll = sum(lmon, addDays(lmon, 6)); if (!ghAll && !me) return "";
+    var mx = Math.max(me, gh, 1), win = me <= gh, d = Math.abs(gh - me);
+    var bar = function (lbl, v, c) { return '<div class="px-xrow" style="border:0;padding:6px 0 2px"><span>' + lbl + "</span><b>" + won(v) + '</b></div><div style="height:10px;border-radius:5px;background:var(--fill);overflow:hidden"><i style="display:block;height:100%;width:' + Math.max(2, Math.round(v / mx * 100)) + "%;background:" + c + ';border-radius:5px"></i></div>'; };
+    return '<div class="card px-x"><div class="title">👻 지난주의 나와 대결<small style="margin-left:auto">월~' + DOW[dow(TODAY)] + "요일</small></div>" +
+      '<div class="px-xbig' + (win ? "" : " bad") + '">' + (d < 1000 ? "막상막하! 🤝" : win ? won(d) + " 앞서는 중 🏃" : won(d) + " 뒤처지는 중 👻") + "</div>" +
+      bar("🙋 이번 주의 나", me, win ? "var(--accent)" : "var(--bad,#f04452)") + bar("👻 지난주의 나", gh, "var(--text3,#999)") +
+      '<div class="px-xsub" style="margin-top:8px">' + (win ? "덜 쓴 쪽이 이겨요. 지난주 나는 결국 한 주에 " + won(ghAll) + " 썼어요. 이대로 가요!" : "지난주의 나는 이맘때 " + won(gh) + "만 썼어요. 남은 " + (7 - n) + "일 동안 만회해 봐요") + "</div></div>";
+  };
+
+  // ── 10라운드 ③: 🆕 새 기능 둘러보기 (10라운드에서 생긴 30가지)
+  var NEWF = [["⚡", "빠른 기록 ＋로 금액 더하기", "home"], ["🌶️", "꼬집이 맛 (잔소리 강도)", "set"], ["🧘", "홈 심플 모드", "set"], ["🌗", "화면 테마 고르기", "set"], ["🌱", "무지출 데이 예약", "home"], ["🏷️", "자주 사는 것 가격 변화", "analysis"],
+    ["❓", "하루 3문제 돈 OX 퀴즈", "challenge"], ["🎭", "이번 달 소비 성격", "analysis"], ["📈", "구독료 인상 감지", "home"], ["🔠", "큰 글씨 모드", "set"], ["✂️", "7일 끊기 챌린지", "challenge"], ["📅", "작년 이맘때와 비교", "analysis"],
+    ["🖼️", "월간 리포트 이미지 공유", "analysis"], ["🔎", "검색하면 전체 기간 합계", "history"], ["😊", "오늘 기분과 지출", "home"], ["✈️", "여행 모드", "set"], ["🏁", "월말 스퍼트", "home"], ["🤔", "살까 말까 계산기", "wish"],
+    ["💧", "새는 돈 찾기", "analysis"], ["🌙", "꼬집이 알림 시간", "set"], ["👥", "나눠 내기 계산", "home"], ["⚖️", "50/30/20 진단", "analysis"], ["🤝", "빌려준 돈, 빌린 돈", "set"], ["📮", "다음 달의 나에게 편지", "analysis"],
+    ["🧺", "1년에 한 번 나가는 돈", "analysis"], ["📏", "나만의 소비 규칙", "challenge"], ["🎁", "지킨 돈 환산", "wish"], ["😴", "꼬집이 휴무일", "set"], ["👻", "지난주의 나와 대결", "home"], ["🆕", "새 기능 둘러보기", "set"]];
+  var TABN = { home: "홈", analysis: "분석", challenge: "챌린지", history: "내역", wish: "위시", set: "설정" };
+  function newSheet() {
+    sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 30가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사가 10라운드 동안 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
+      NEWF.map(function (f, i) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + "<small>" + (Math.floor(i / 3) + 1) + "라운드</small></span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }).join("") + closeBtn());
+    LS.set("pp-new30", "1");
+  }
+  RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 30가지 둘러보기</button>'; });
+  RXK.newf = newSheet;
+  RXK.newgo = function (v) { closeSheet(); if (v === "set") { setTimeout(function () { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); }, 250); return; } go(v); window.scrollTo(0, 0); };
+  rxAddSec("newf", "🆕 새 기능 안내", "dup", true);
+  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new30") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 30가지가 생겼어요! 둘러보기</button>'; };
+  RXU.newf = function (parts) { return !!parts.newf; };
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
@@ -2670,6 +2716,7 @@
   }
   window.pinchSay = function (ctx, d) {
     d = d || {};
+    if (window.ppOff && window.ppOff() && !/^(save|payday|gaveup)$/.test(ctx)) return;   // 😴 꼬집이 휴무일
     setTimeout(function () {
       try {
         if (ctx === "text") return say(d.text, { pinch: true });
