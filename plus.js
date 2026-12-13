@@ -325,14 +325,34 @@
     return { amt: amt, shop: shop };
   }
   // 📷 사진 읽기: 종이 영수증이면 영수증으로, 카드 결제 알림 스크린샷이면 알림으로 읽어요 (한 장에 여러 건도)
-  function shotNorm(t) { return String(t || "").replace(/(\d)[.](\d{3})(?!\d)/g, "$1,$2").replace(/(\d)\s*,\s*(\d{3})/g, "$1,$2").replace(/(\d)\s+원/g, "$1원").replace(/[|]/g, " "); }
+  function shotNorm(t) {
+    return String(t || "").replace(/([가-힣])[ \t]+(?=[가-힣])/g, "$1")   // OCR이 글자마다 띄운 걸 붙여요 (토 스 페 이 → 토스페이)
+      .replace(/(\d)[.](\d{3})(?!\d)/g, "$1,$2").replace(/(\d)\s*,\s*(\d{3})/g, "$1,$2").replace(/(\d)\s+원/g, "$1원").replace(/[|]/g, " ")
+      .replace(/(\d{1,3}(?:,\d{3})+|\d{3,7})(?=\s*(토스|카카오|네이버|페이|승인|결제|사용|입출금|출금|일시불))/g, "$1원");   // ‘원’을 못 읽었어도 결제 말 앞의 숫자는 금액으로 봐요
+  }
+  var SHOT_HEAD = /(오전|오후|모후|오푸)\s*\d{1,2}\s*[:.]?\s*\d{2}|^\S{0,4}\s*(지금|now)\b|\d+\s*(분|시간)\s*전/i;
+  function shotClean(tx) { return tx.replace(/\(?\s*[월화수목금토일급렘]?\s*\)?\s*(오전|오후|모후|오푸)\s*\d{1,2}\s*[:.]?\s*\d{2}/g, " ").replace(/\b(지금|now)\b|\d+\s*(분|시간)\s*전/gi, " ").replace(/[ \t]{2,}/g, " "); }
   function shotBlocks(t) {
-    var lines = shotNorm(t).split(/\n/).map(function (l) { return l.replace(/\s+/g, " ").trim(); }).filter(function (l) { return l && !/^\d{1,2}:\d{2}$/.test(l) && !/^\d{1,2}월\s*\d{1,2}일\s*[월화수목금토일]요일$/.test(l); }), B = [], cur = [];   // 잠금화면 시계, 날짜 줄은 빼요
-    var hasAmt = function (L) { return /\d[\d,]*원/.test(L.join(" ")); };
-    lines.forEach(function (l) { var head = PAY_CARD.test(l) || /(승인|결제|사용)/.test(l) || /^(지금|now|\d+\s*(분|시간)\s*전|오전|오후)/i.test(l); if (head && cur.length && hasAmt(cur)) { B.push(cur); cur = []; } cur.push(l); });
+    var lines = shotNorm(t).split(/\n/).map(function (l) { return l.replace(/\s+/g, " ").trim(); }).filter(function (l) { return l && !/^\d{1,2}:\d{2}\b(?!\s*\S*[가-힣])/.test(l) && !/^\d{1,2}월\s*\d{1,2}일\s*[월화수목금토일]요일$/.test(l); }), B = [], cur = [];   // 잠금화면 시계, 날짜 줄은 빼요
+    var amtRe = /\d[\d,]*원/, curAmt = false;
+    lines.forEach(function (l) {
+      var head = SHOT_HEAD.test(l) || /^\S{0,6}\s*(\[?[가-힣A-Z]{1,6}(카드|은행|뱅크|페이)\]?)\s*$/.test(l);
+      if (head || (amtRe.test(l) && curAmt)) { if (cur.length) B.push(cur); cur = []; curAmt = false; }   // 알림 머리줄(시간)마다 새 알림, 한 알림에 금액이 두 번이면 나눠요
+      cur.push(l); if (amtRe.test(l)) curAmt = true;
+    });
     if (cur.length) B.push(cur);
     var out = [];
-    B.forEach(function (L) { var tx = L.join("\n"); if (!/(승인|결제|사용|일시불|할부|체크|신용|페이|출금)/.test(tx) && !PAY_CARD.test(tx)) return; var r = payParse(tx); if (r && r.amt >= 10 && r.amt <= 50000000) { r.shop = String(r.shop || "").replace(/\s*(사용|결제|승인|일시불)$/, "").trim(); r.raw = tx; out.push(r); } });
+    B.forEach(function (L) {
+      var tx = shotClean(L.join("\n")); if (!amtRe.test(tx) || /광고|특가|이벤트|쿠폰|부터!?/.test(tx)) return;
+      if (!/(승인|결제|사용|일시불|할부|체크|신용|페이|출금|이체|구매)/.test(tx) && !PAY_CARD.test(tx)) return;
+      var r = payParse(tx); if (!r || r.amt < 10 || r.amt > 50000000) return;
+      var al = L.filter(function (l) { return amtRe.test(l); })[0] || "", m = al.match(/\d[\d,]*원(.*)$/), aft = m ? m[1] : "";
+      var guess = aft.replace(/\([^)]*\)|\[[^\]]*\]|[@©®]/g, " ").replace(/(입출금|출금|입금|승인|결제|사용|일시불|할부|체크|신용|누적|잔액)[\s\S]*$/, "").replace(/[^가-힣a-zA-Z0-9&+ ]/g, " ").replace(/\s+/g, " ").trim();
+      var sh = String(r.shop || "").replace(/\s*(사용|결제|승인|일시불)$/, "").trim();
+      sh = sh.replace(/[ㄱ-ㅣ"'“”‘’`^*~=_]/g, "").trim(); if (guess.length >= 2) sh = guess;
+      if (/출금|이체/.test(tx) && !r.card) { var bk = tx.match(/(토스|카카오|신한|국민|우리|하나|농협|기업|케이)(뱅크|페이)?/); if (bk) r.card = bk[0]; }
+      r.shop = sh.slice(0, 24); r.raw = tx; out.push(r);
+    });
     return out;
   }
   function shotRead(text) {
@@ -340,7 +360,7 @@
     if (P.length && !(isRcpt && P.length < 2)) {
       var live = P.filter(function (r) { return !r.cancel; });
       if (!live.length) { toast("↩️ 취소 알림만 있어요. 이미 적은 기록이 있다면 내역에서 지워 주세요"); return true; }
-      if (live.length === 1 && P.length === 1) { payOpen(live[0].raw); return true; }
+      if (live.length === 1 && P.length === 1) { var r1 = live[0]; PAY = { amt: r1.amt, k: r1.k, shop: r1.shop, card: r1.card, cat: guessCat("", r1.shop) }; if (PAY.cat === "기타") PAY.cat = ""; paySheet(); return true; }
       shotSheet(P); return true;
     }
     return false;
@@ -377,12 +397,37 @@
     if (Q) { quickSave(Q); rebuildNote(); }
     closeSheet(); renderApp(); toast("📷 " + L.length + "건, " + won(sum) + " 기록했어요"); if (window.pinchSay) pinchSay("spend", { amt: sum, cat: L[0].cat, delay: 1400 });
   }
+  // 글자 읽기 전에 흑백, 2배 확대, 대비 올리기 (잠금화면 유리 배경 위 흰 글씨가 훨씬 잘 읽혀요)
+  function shotPrep(file) {
+    return new Promise(function (res) {
+      try {
+        var url = URL.createObjectURL(file), im = new Image();
+        im.onload = function () {
+          try {
+            var sc = Math.min(2, 2400 / im.width), c = document.createElement("canvas"); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+            var x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height); var D = x.getImageData(0, 0, c.width, c.height), a = D.data, i, g;
+            for (i = 0; i < a.length; i += 4) { g = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]; g = Math.max(0, Math.min(255, (g - 128) * 1.6 + 128)); a[i] = a[i + 1] = a[i + 2] = g; }
+            x.putImageData(D, 0, 0); URL.revokeObjectURL(url); c.toBlob(function (bl) { res(bl || file); }, "image/png");
+          } catch (e) { res(file); }
+        };
+        im.onerror = function () { res(file); }; im.src = url;
+      } catch (e) { res(file); }
+    });
+  }
   function receiptRun(file) {
     if (!file) return;
     toast("📷 사진 읽는 중… (기기 안에서 처리, 처음엔 조금 걸려요)");
-    loadTess().then(function (T) { return T.recognize(file, "kor+eng"); }).then(function (r) {
-      var text = r && r.data && r.data.text;
+    var T0 = null, txt1 = "";
+    loadTess().then(function (T) { T0 = T; return T.recognize(file, "kor"); }).then(function (r) {
+      txt1 = (r && r.data && r.data.text) || ""; window.PP_OCR_LAST = txt1;
+      if (shotRead(txt1)) return "done";
+      return shotPrep(file).then(function (pf) { return T0.recognize(pf, "kor"); });   // 한 번 더: 흑백, 확대해서 다시 읽어요
+    }).then(function (r2) {
+      if (r2 === "done") return;
+      var text = (r2 && r2.data && r2.data.text) || "";
       if (shotRead(text)) return;
+      text = txt1 + "\n" + text;
+      if (!/(합\s*계|총\s*액|결제\s*금액|받을\s*금액|사업자|부가세|영수증|전표|판매)/.test(String(text || ""))) { toast("📷 결제 알림이나 영수증을 못 찾았어요. 카드 알림이 잘 보이게 찍은 스크린샷으로 다시 해 봐요"); return; }
       var o = parseReceipt(text);
       if (st.tab !== "home") { go("home"); }
       setTimeout(function () {
