@@ -2029,21 +2029,51 @@
   RXS.push(function () { return '<button class="rowbtn" data-px="bigtxt">🔠 큰 글씨 모드 ' + (bigOn() ? "(켜짐)" : "(꺼짐)") + "</button>"; });
   RXK.bigtxt = function (v, b) { LS.set("pp-big", bigOn() ? "0" : "1"); bigApply(); b.textContent = "🔠 큰 글씨 모드 " + (bigOn() ? "(켜짐)" : "(꺼짐)"); toast(bigOn() ? "🔠 글씨를 크게 했어요" : "글씨를 원래 크기로 돌렸어요"); };
   // ── 스킨: 🫧 리퀴드 글래스 (켜면 카드가 유리처럼 비쳐요, 투명도는 직접 조절)
-  function glOn() { return LS.get("pp-skin") === "glass"; }
+  function skCur() { var v = LS.get("pp-skin"); return v === "glass" || v === "paper" ? v : ""; }
+  function glOn() { return skCur() === "glass"; }
   function glT() { var t = +LS.get("pp-glass-t"); return t >= 0 && t <= 100 && LS.get("pp-glass-t") != null ? t : 80; }
   try { var glcss = document.createElement("style"); glcss.id = "px-glass"; glcss.textContent = "html[data-skin=glass] body::before{opacity:1;background:radial-gradient(42% 26% at 88% 6%,#b9c9e4,transparent 72%),radial-gradient(38% 24% at 4% 30%,#cdd4e2,transparent 72%),radial-gradient(44% 26% at 96% 54%,#c1cfe6,transparent 72%),radial-gradient(40% 24% at 8% 76%,#c6cedc,transparent 72%),radial-gradient(44% 26% at 80% 98%,#bacae3,transparent 72%)}html[data-skin=glass] .card{--card:var(--gs-card);--fill:rgba(110,120,145,.11);background-color:var(--gs-card);-webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.42),0 10px 28px -12px rgba(40,50,90,.18)}html[data-skin=glass]{--lg-bg:var(--gs-nav)}@media (prefers-color-scheme: dark){html[data-skin=glass] body::before{background:radial-gradient(42% 26% at 88% 6%,#1d2a40,transparent 72%),radial-gradient(38% 24% at 4% 30%,#202430,transparent 72%),radial-gradient(44% 26% at 96% 54%,#1b2639,transparent 72%),radial-gradient(40% 24% at 8% 76%,#21252f,transparent 72%),radial-gradient(44% 26% at 80% 98%,#1c283c,transparent 72%)}html[data-skin=glass] .card{--card:var(--gs-card-d);--fill:rgba(255,255,255,.07);background-color:var(--gs-card-d);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.07),0 10px 28px -12px rgba(0,0,0,.6)}html[data-skin=glass]{--lg-bg:var(--gs-nav-d)}}.px-glr{display:flex;align-items:center;gap:12px;padding:4px 4px 12px}.px-glr input{flex:1;accent-color:var(--accent)}.px-glr b{min-width:42px;text-align:right;font-size:14px}"; document.head.appendChild(glcss); } catch (e) {}
+  try { var pacss = document.createElement("style"); pacss.id = "px-paper"; pacss.textContent = "html[data-skin=paper]{--bg:#FAF8F3;--card:#FAF8F3;--fill:#F0EDE5;--press:#E6E1D6;--text:#111111;--text-strong:#111111;--text2:#45433F;--text3:#77746E;--text4:#9A968E;--line:#D3CEC4;--line2:#BDB7AC;--accent:#0077C8;--lg-bg:#FAF8F3;--lg-bg-hi:#FAF8F3;--lg-bg-solid:#FAF8F3;--lg-gloss:none;--lg-rim:transparent;--lg-rim-lo:transparent;--lg-stroke:transparent;--lg-tint:transparent;--lg-shadow:none;--lg-shadow-hi:0 0 0 1.5px var(--text);--surface-shadow:none;--shadow:none;--toast:#111111;--sheet-dim:rgba(17,17,17,.35)}html[data-skin=paper] body{-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}html[data-skin=paper] body::before{display:none}html[data-skin=paper] .card{background:transparent!important;background-image:none!important;box-shadow:none!important;border-radius:0!important;border:0!important;border-top:1px solid var(--text)!important;margin-bottom:0!important}html[data-skin=paper] .card .title,html[data-skin=paper] .top h1,html[data-skin=paper] #sheet .title{font-family:\"Noto Serif KR\",\"Nanum Myeongjo\",\"AppleMyungjo\",serif;font-weight:700;letter-spacing:-.6px}html[data-skin=paper] .top::before{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html[data-skin=paper] .glass,html[data-skin=paper] nav#tabs,html[data-skin=paper] .top .iconbtn,html[data-skin=paper] .top .mbtn{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;background-image:none!important}html[data-skin=paper] .top .iconbtn,html[data-skin=paper] .top .mbtn{background:transparent!important;border:1.5px solid var(--text)!important}html[data-skin=paper] nav#tabs{left:0;right:0;bottom:0;max-width:none;border-radius:0;background:var(--bg)!important;border-top:1.5px solid var(--text);padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px))}html[data-skin=paper] nav#tabs::after{display:none}html[data-skin=paper] nav#tabs button{color:var(--text3);border-radius:0}html[data-skin=paper] nav#tabs button.on{color:var(--text);font-weight:800}html[data-skin=paper] .tabpill{background:transparent!important;box-shadow:none!important;border-radius:0!important;top:-1.5px!important;height:0!important;border-top:3px solid var(--text)}html[data-skin=paper] #sheet{border-radius:4px 4px 0 0!important;box-shadow:0 -1.5px 0 var(--text)!important;background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html[data-skin=paper] .rowbtn{border-radius:2px}html[data-skin=paper] #toast{background:var(--toast)!important;color:var(--bg)!important;border-radius:2px!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}@media (prefers-color-scheme: dark){html[data-skin=paper]{--bg:#1A1A1A;--card:#1A1A1A;--fill:#242424;--press:#2B2B29;--text:#F2EFE8;--text-strong:#F2EFE8;--text2:#BDB9B0;--text3:#8E8A82;--text4:#6F6C66;--line:#3E3D39;--line2:#55534E;--accent:#69A9D5;--lg-bg:#1A1A1A;--lg-bg-hi:#1A1A1A;--lg-bg-solid:#1A1A1A;--toast:#F2EFE8;--sheet-dim:rgba(0,0,0,.55)}}#pxInk{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:none}#pxInk.s1{display:block;-webkit-backdrop-filter:invert(1);backdrop-filter:invert(1)}#pxInk.s2{display:block;background:#000}#pxInk.s3{display:block;background:var(--bg)}.px-skn{padding:6px 2px 10px}.px-skn>b{display:block;font-size:15px;margin:4px 2px 2px}"; document.head.appendChild(pacss); } catch (e) {}
+  var SK_FONT = false;
+  function skFont() { if (SK_FONT) return; SK_FONT = true; try { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap"; document.head.appendChild(l); } catch (e) {} }
+  function skMeta() {
+    var k = skCur(), dk = document.documentElement.getAttribute("data-pp-theme") === "dark" || (document.documentElement.getAttribute("data-pp-theme") !== "light" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (mt) { if (!mt.dataset.c0) mt.dataset.c0 = mt.getAttribute("content"); var isDk = /dark/.test(mt.dataset.media || mt.getAttribute("media") || ""); mt.setAttribute("content", k === "paper" ? (isDk ? "#1A1A1A" : "#FAF8F3") : mt.dataset.c0); });
+    return dk;
+  }
   function glApply() {
-    var r = document.documentElement, t = glT(), a = Math.round((0.92 - t * 0.0086) * 100) / 100;
-    if (glOn()) r.setAttribute("data-skin", "glass"); else r.removeAttribute("data-skin");
+    var r = document.documentElement, k = skCur(), t = glT(), a = Math.round((0.92 - t * 0.0086) * 100) / 100;
+    if (k) r.setAttribute("data-skin", k); else r.removeAttribute("data-skin");
+    if (k === "paper") skFont();
     r.style.setProperty("--gs-card", "rgba(255,255,255," + a + ")");
     r.style.setProperty("--gs-card-d", "rgba(34,36,46," + Math.min(0.95, a + 0.12) + ")");
     r.style.setProperty("--gs-nav", "rgba(255,255,255," + Math.min(0.9, a + 0.1) + ")");
     r.style.setProperty("--gs-nav-d", "rgba(34,36,46," + Math.min(0.95, a + 0.2) + ")");
+    skMeta();
   }
   glApply(); setTimeout(glApply, 0);
+  // 페이퍼: 전자잉크 전체 새로고침 (반전, 검정, 빈 종이, 다시 그리기). 탭을 넘길 때 가끔 또는 매번.
+  function inkMode() { var v = LS.get("pp-ink"); return v === "off" || v === "every" ? v : "some"; }
+  var INK_N = 0, INK_BUSY = false, INK_L = { some: "가끔 (3번에 한 번)", every: "매번", off: "끄기" };
+  function inkFlash() {
+    if (INK_BUSY) return; INK_BUSY = true;
+    var o = document.getElementById("pxInk"); if (!o) { o = document.createElement("div"); o.id = "pxInk"; document.body.appendChild(o); }
+    [[0, "s1"], [120, "s2"], [220, "s3"], [300, ""]].forEach(function (x) { setTimeout(function () { o.className = x[1]; if (!x[1]) INK_BUSY = false; }, x[0]); });
+  }
+  document.addEventListener("click", function (ev) {
+    if (skCur() !== "paper" || inkMode() === "off") return;
+    var b = ev.target.closest && ev.target.closest("nav#tabs button"); if (!b || b.classList.contains("on")) return;
+    try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
+    INK_N++; if (inkMode() === "every" || INK_N % 3 === 0) inkFlash();
+  }, true);
+  var SK_L = { "": "기본", glass: "🫧 리퀴드 글래스", paper: "📄 페이퍼" };
   function glRow() { return '<div class="px-glr"><span>투명도</span><input type="range" id="pxGlR" min="0" max="100" step="5" value="' + glT() + '"><b id="pxGlV">' + glT() + "%</b></div>"; }
-  RXS.push(function () { return '<button class="rowbtn" data-px="glass">🫧 리퀴드 글래스 스킨 ' + (glOn() ? "(켜짐)" : "(꺼짐)") + "</button>" + '<div id="pxGlBox">' + (glOn() ? glRow() : "") + "</div>"; });
-  RXK.glass = function (v, b) { LS.set("pp-skin", glOn() ? "" : "glass"); glApply(); b.textContent = "🫧 리퀴드 글래스 스킨 " + (glOn() ? "(켜짐)" : "(꺼짐)"); var bx = document.getElementById("pxGlBox"); if (bx) bx.innerHTML = glOn() ? glRow() : ""; toast(glOn() ? "🫧 유리 스킨을 켰어요. 아래 막대로 투명도를 조절해요" : "원래 화면으로 돌렸어요"); };
+  function skExtra() { var k = skCur(); return k === "glass" ? glRow() : k === "paper" ? '<button class="rowbtn" data-px="inkm">⚡ 새로고침 깜빡임: ' + INK_L[inkMode()] + "</button>" : ""; }
+  function skChips() { return ["", "glass", "paper"].map(function (k) { return '<button class="px-chip' + (skCur() === k ? " on" : "") + '" data-px="skin" data-v="' + k + '">' + SK_L[k] + "</button>"; }).join(""); }
+  RXS.push(function () { return '<div class="px-skn"><b>🎨 스킨</b><div class="px-rch" id="pxSkC">' + skChips() + '</div><div id="pxGlBox">' + skExtra() + "</div></div>"; });
+  RXK.skin = function (v) { LS.set("pp-skin", v || ""); glApply(); var c = document.getElementById("pxSkC"); if (c) c.innerHTML = skChips(); var bx = document.getElementById("pxGlBox"); if (bx) bx.innerHTML = skExtra(); toast(v === "glass" ? "🫧 리퀴드 글래스로 바꿨어요. 아래 막대로 투명도를 조절해요" : v === "paper" ? "📄 페이퍼로 바꿨어요. 탭을 넘길 때 가끔 화면이 새로고침돼요" : "기본 화면으로 돌렸어요"); if (v === "paper") inkFlash(); };
+  RXK.inkm = function (v, b) { var n = { some: "every", every: "off", off: "some" }[inkMode()]; LS.set("pp-ink", n); b.textContent = "⚡ 새로고침 깜빡임: " + INK_L[n]; if (n !== "off") inkFlash(); };
+  RXK.glass = function () { RXK.skin(glOn() ? "" : "glass"); };
   document.addEventListener("input", function (ev) { if (!ev.target || ev.target.id !== "pxGlR") return; LS.set("pp-glass-t", String(ev.target.value)); glApply(); var o = document.getElementById("pxGlV"); if (o) o.textContent = ev.target.value + "%"; });
 
   // ── 4라운드 ②: ✂️ 카테고리 끊기 7일 챌린지 (챌린지 탭)
