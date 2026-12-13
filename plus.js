@@ -2146,6 +2146,73 @@
   };
   var rxHome0 = RX.home;
   RX.home = function (parts, s) { rxHome0(parts, s); if (parts.quick) parts.quick = parts.quick.replace(/<\/div>\s*$/, '<button class="px-ghost" data-px="split" style="margin-top:6px">👥 같이 냈어요? 나눠 내기 계산</button></div>'); };
+  // ── 8라운드 ①: ⚖️ 50/30/20 진단 (지난달)
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var t = xT(), ym = xPrevYM(t.y, t.m, 1), L = monthList(ym[0], ym[1]); if (L.length < 10) return "";
+    var need = 0, want = 0, sav = 0;
+    var fxSeen = {};
+    L.forEach(function (e) { if (e.fx >= 0) fxSeen[e.fx] = 1; if (SAV_CAT.test(e.cat || "") || (e.fx >= 0 && SAV_CAT.test(e.item || ""))) { sav += Math.max(0, e.amount); return; } if (e.fx >= 0) { need += Math.max(0, e.amount); return; } var v = xVar(e); if (CUT_NEED.test(e.cat || "")) need += v; else want += v; });
+    (SET.fixed || []).forEach(function (f, i) { if (fxSeen[i] || !(+f.amount > 0)) return; if (SAV_CAT.test(f.name || "")) sav += +f.amount; else need += +f.amount; });   // 장부에 안 적힌 고정비도 냈다고 봐요
+    var inc = (SET.profile && +SET.profile.income) || 0, base = inc || need + want + sav; if (!base) return "";
+    if (inc) sav = Math.max(sav, inc - need - want);   // 쓰고 남은 돈도 저축으로 봐요
+    var R = [["🏠 꼭 필요한 돈", need, 50, "고정비, 밥, 교통, 생활 필수"], ["🎈 하고 싶은 것", want, 30, "카페, 쇼핑, 배달, 취미"], ["🌱 저축, 투자", sav, 20, inc ? "적금 + 쓰고 남은 돈" : "적금, 저축"]];
+    var pc = R.map(function (r) { return Math.round(r[1] / base * 100); }), msg = pc[1] > 35 ? "하고 싶은 것 비중이 높아요. " + Math.round((pc[1] - 30) * base / 100 / 10000) + "만 원만 저축으로 옮기면 딱 맞아요" : pc[2] >= 20 ? "저축 20%를 넘겼어요. 정말 잘하고 있어요 👏" : pc[0] > 55 ? "필수 지출이 커요. 고정비 심사부터 해 봐요" : "균형이 괜찮아요. 저축 비중만 조금 더 올려 봐요";
+    return '<div class="card px-x"><div class="title">⚖️ 50/30/20 진단 <small>' + ym[1] + "월, " + (inc ? "실수령액 기준" : "쓴 돈 기준") + "</small></div>" +
+      R.map(function (r, i) { var over = i < 2 ? pc[i] > r[2] + 5 : pc[i] < r[2]; return '<div class="px-xrow"><span>' + r[0] + "<small>" + r[3] + ", 목표 " + r[2] + '%</small></span><b class="' + (over ? "px-up" : "px-dn") + '">' + pc[i] + "%</b></div>" +
+        '<div style="height:8px;border-radius:4px;background:var(--fill);position:relative;overflow:hidden;margin:-2px 0 6px"><i style="position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, pc[i]) + '%;background:' + (over ? "var(--bad,#f04452)" : "var(--accent)") + ';border-radius:4px"></i><i style="position:absolute;top:0;bottom:0;left:' + r[2] + '%;width:2px;background:var(--text2)"></i></div>'; }).join("") +
+      '<div class="px-xsub" style="margin-top:4px">🐶 ' + msg + (inc ? "" : ". 설정에서 실수령액을 넣으면 더 정확해요") + "</div></div>";
+  });
+
+  // ── 8라운드 ②: 🤝 빌려준 돈, 빌린 돈 장부
+  function iouLoad() { return ls("pp-iou", []) || []; }
+  function iouDays(k) { var n = 0, x = k; while (x < TODAY && n < 999) { n++; x = addDays(x, 1); } return n; }
+  var IOU_DIR = "out";
+  function iouSheet() {
+    var L = iouLoad(), open = L.filter(function (x) { return !x.done; }), done = L.filter(function (x) { return x.done; }).slice(-5).reverse();
+    var get = open.filter(function (x) { return x.dir === "out"; }).reduce(function (a, x) { return a + x.amt; }, 0), pay = open.filter(function (x) { return x.dir === "in"; }).reduce(function (a, x) { return a + x.amt; }, 0);
+    sheet('<div class="title" style="font-size:20px">🤝 빌려준 돈, 빌린 돈</div><p class="px-sub">받을 돈 ' + won(get) + ", 갚을 돈 " + won(pay) + ". 잊으면 돈도 사람도 잃어요</p>" +
+      open.map(function (x) { return '<div class="px-xrow"><span>' + (x.dir === "out" ? "📥 " + esc(x.who) + "에게 받을 돈" : "📤 " + esc(x.who) + "에게 갚을 돈") + "<small>" + keyParts(x.date).m + "/" + keyParts(x.date).d + ", " + (iouDays(x.date) ? iouDays(x.date) + "일째" : "오늘") + (x.memo ? ", " + esc(x.memo) : "") + "</small></span><b>" + won(x.amt) + '</b></div><div class="px-xbtns" style="margin:0 0 8px"><button data-px="iouok" data-v="' + x.id + '">' + (x.dir === "out" ? "받았어요" : "갚았어요") + "</button>" + (x.dir === "out" ? '<button data-px="iouask" data-v="' + x.id + '">💬 부드럽게 말하기</button>' : "") + "</div>"; }).join("") +
+      '<div class="px-fl">새로 적기</div><div class="px-seg" style="margin-bottom:8px"><button class="' + (IOU_DIR === "out" ? "on" : "") + '" data-px="ioudir" data-v="out">빌려줬어요</button><button class="' + (IOU_DIR === "in" ? "on" : "") + '" data-px="ioudir" data-v="in">빌렸어요</button></div>' +
+      '<input id="iouW" class="px-in" maxlength="12" autocomplete="off" placeholder="누구? (예: 민수)"><div class="px-qrow" style="margin-top:8px"><input id="iouA" inputmode="numeric" data-cb="1" autocomplete="off" placeholder="얼마?"><span class="px-won">원</span></div>' +
+      '<input id="iouM" class="px-in" style="margin-top:8px" maxlength="20" autocomplete="off" placeholder="메모 (선택, 예: 점심값)"><button class="px-primary" data-px="iouadd">적어 두기</button>' +
+      (done.length ? '<div class="px-fl" style="margin-top:14px">최근 정리한 것</div>' + done.map(function (x) { return '<div class="px-xrow"><span>✅ ' + esc(x.who) + "<small>" + (x.dir === "out" ? "받음" : "갚음") + "</small></span><b>" + won(x.amt) + "</b></div>"; }).join("") : "") + closeBtn());
+  }
+  RXS.push(function () { var n = iouLoad().filter(function (x) { return !x.done; }).length; return '<button class="rowbtn" data-px="iou">🤝 빌려준 돈, 빌린 돈' + (n ? " (" + n + "건)" : "") + "</button>"; });
+  RXK.iou = iouSheet;
+  RXK.ioudir = function (v, b) { IOU_DIR = v; Array.prototype.forEach.call(b.parentNode.children, function (x) { x.classList.toggle("on", x === b); }); };
+  RXK.iouadd = function () {
+    var w = ((document.getElementById("iouW") || {}).value || "").trim(), a = parseWon((document.getElementById("iouA") || {}).value), m = ((document.getElementById("iouM") || {}).value || "").trim();
+    if (!w) { toast("누구인지 적어 주세요"); return; } if (!(a > 0)) { toast("금액을 적어 주세요"); return; }
+    var L = iouLoad(); L.push({ id: "i" + Date.now().toString(36), who: w.slice(0, 12), amt: Math.min(a, 999999999), dir: IOU_DIR, date: TODAY, memo: m.slice(0, 20) }); lsSet("pp-iou", L); iouSheet(); renderApp();
+    toast(IOU_DIR === "out" ? "📥 " + w + "에게 받을 돈을 적었어요. 1주일 지나면 꼬집이가 알려 줄게요" : "📤 " + w + "에게 갚을 돈을 적었어요. 빨리 갚을수록 마음이 편해요");
+  };
+  RXK.iouok = function (id) { var L = iouLoad(); L.forEach(function (x) { if (x.id === id) { x.done = TODAY; } }); lsSet("pp-iou", L); if (document.body.classList.contains("sheet-open")) iouSheet(); renderApp(); toast("✅ 정리했어요. 깔끔!"); };
+  RXK.iouask = function (id) { var x = iouLoad().filter(function (y) { return y.id === id; })[0]; if (!x) return; share(x.who + "야, 혹시 " + keyParts(x.date).m + "월 " + keyParts(x.date).d + "일" + (x.memo ? " " + x.memo : "") + " " + won(x.amt) + " 기억나? 시간 될 때 보내 주면 고마워 🙏"); };
+  rxAddSec("iou", "🤝 받을 돈 알림", "dup", true);
+  RXH.iou = function (s) {
+    if (!s || !s.isCurrent) return ""; var L = iouLoad().filter(function (x) { return !x.done && iouDays(x.date) >= 7; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 3); if (!L.length) return "";
+    return '<div class="card px-x"><div class="title">🤝 잊지 말아요</div>' + L.map(function (x) { return '<div class="px-xrow"><span>' + (x.dir === "out" ? esc(x.who) + "에게 받을 돈" : esc(x.who) + "에게 갚을 돈") + "<small>" + iouDays(x.date) + "일째" + (x.memo ? ", " + esc(x.memo) : "") + "</small></span><b>" + won(x.amt) + "</b></div>"; }).join("") + '<div class="px-xbtns"><button class="pri" data-px="iou">정리하기</button></div></div>';
+  };
+
+  // ── 8라운드 ③: 📮 다음 달의 나에게 한 줄
+  function ltLoad() { return ls("pp-letter", null); }
+  function ltNext() { var t = xT(), n = xPrevYM(t.y, t.m, -1); return n[0] + "-" + (n[1] < 10 ? "0" : "") + n[1]; }
+  function ltCur() { var t = xT(); return t.y + "-" + (t.m < 10 ? "0" : "") + t.m; }
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var Lt = ltLoad(), mine = Lt && Lt.for === ltNext(), nm = +ltNext().slice(5);
+    return '<div class="card px-x"><div class="title">📮 ' + nm + "월의 나에게 <small>" + nm + "월 1일에 홈에서 열려요</small></div>" +
+      (mine ? '<div class="px-xsub" style="font-size:15px;color:var(--text);margin-top:6px">"' + esc(Lt.text) + '"</div><div class="px-xbtns"><button data-px="ltedit">다시 쓰기</button></div>' :
+        '<div class="px-xsub">이번 달에 배운 걸 다음 달의 나에게 한 줄로 남겨요. 생각보다 큰 힘이 돼요</div><input id="ltIn" class="px-in" style="margin-top:10px" maxlength="60" autocomplete="off" placeholder="예: 배달은 주말에만! 너 할 수 있어"><div class="px-xbtns"><button class="pri" data-px="ltsave">편지 봉하기 ✉️</button></div>') + "</div>";
+  });
+  RXK.ltsave = function () { var v = ((document.getElementById("ltIn") || {}).value || "").replace(/\s+/g, " ").trim(); if (!v) { toast("✉️ 한 줄만 적어 주세요"); return; } lsSet("pp-letter", { for: ltNext(), text: v.slice(0, 60), at: TODAY }); renderApp(); toast("✉️ 편지를 봉했어요. " + (+ltNext().slice(5)) + "월 1일에 열려요"); };
+  RXK.ltedit = function () { LS.set("pp-letter", "null"); renderApp(); };
+  rxAddSec("letter", "📮 지난달의 편지", "dup", true);
+  RXH.letter = function (s) {
+    var Lt = ltLoad(); if (!Lt || Lt.for !== ltCur() || !s || !s.isCurrent || xT().d > 7 || LS.get("pp-letter-x") === ltCur()) return "";
+    return '<div class="card px-x"><div class="title">📮 지난달의 내가 보낸 편지</div><div class="px-xbig" style="font-size:20px;line-height:1.45;word-break:keep-all">"' + esc(Lt.text) + '"</div><div class="px-xsub">' + keyParts(Lt.at).m + "/" + keyParts(Lt.at).d + "에 쓴 편지예요</div>" +
+      '<div class="px-xbtns"><button class="pri" data-px="ltx">읽었어요 💌</button></div></div>';
+  };
+  RXK.ltx = function () { LS.set("pp-letter-x", ltCur()); renderApp(); toast("💌 이번 달도 같이 꼬집어요"); };
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
