@@ -995,7 +995,9 @@
       add("me" + last.replace(/-/g, ""), ntAt(last, 21), { title: "🏆 이번 달 마지막 날", tags: ["trophy"], priority: 3, message: (sa && s1 && s1.isCurrent ? "오늘 아침까지 쓴 돈 " + won(s1.total || 0) + ".\n" : "") + "자정 전에 월말 결산 보고 다음 달 봉투 준비해요 ✉️" }); }
     if (P.pinch) { var lim2 = now + 24 * 3600e3, ats = Object.keys(W).map(function (x) { return W[x].at; });
       [0, 1].forEach(function (n) { var k = day(n); for (var i = 0; i <= 30; i++) {
-        var j = i === 0 || i === 30 ? 0 : parseInt(ntHash(k + ":" + i + N.topic), 36) % 9, mn = 420 + 30 * i + j, at = ntAt(k, Math.floor(mn / 60), mn % 60);
+        var j = i === 0 || i === 30 ? 0 : parseInt(ntHash(k + ":" + i + N.topic), 36) % 9, mn = 420 + 30 * i + j, QW = qtWin();
+        if (i === 0) mn = QW.s * 60; else if (i === 30) mn = QW.e * 60; else if (mn < QW.s * 60 + 30 || mn > QW.e * 60 - 30) continue;   // 🌙 조용한 시간
+        var at = ntAt(k, Math.floor(mn / 60), mn % 60);
         if (at > lim2 || ats.some(function (t) { return Math.abs(t - at) < 10 * 60e3; })) continue;
         if (i !== 30 && (nagLv() === 1 ? i % 4 : nagLv() === 2 ? i % 2 : 0)) continue;   // 🌶️ 순한 맛 2시간, 보통 맛 1시간, 매운 맛 30분
         var hr = Math.floor(mn / 60), pool = i === 0 ? NT_PINCH.first : i === 30 ? NT_PINCH.last : NT_PINCH[hr < 11 ? "am" : hr < 14 ? "lunch" : hr < 18 ? "pm" : hr < 21 ? "eve" : "night"];
@@ -1706,7 +1708,7 @@
 
   // ═══ ROUNDS START
   // 🔁 10라운드 개선 루프 (v331~)
-  var RX_CSS = ".px-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.px-chip{border:0;border-radius:12px;padding:8px 0;min-width:0;flex:1 1 0;font-size:13px;font-weight:600;background:var(--fill);color:var(--text);display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}.px-chip small{font-size:11px;font-weight:500;color:var(--text2)}.px-chip.on{background:var(--accent);color:#fff}.px-chip.on small{color:rgba(255,255,255,.85)}.px-chip.ok{background:var(--good-soft,rgba(40,180,100,.15));color:var(--good-ink,#1a8f4f)}.px-chip.bad{background:var(--bad-soft,rgba(240,68,82,.12));color:var(--bad,#f04452)}.px-chip:disabled{opacity:.55}" +
+  var RX_CSS = ".px-rch{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.px-chip{border:0;border-radius:12px;padding:8px 0;min-width:0;flex:1 1 0;font-size:13px;font-weight:600;background:var(--fill);color:var(--text);display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}.px-chip small{font-size:11px;font-weight:500;color:var(--text2)}.px-chip.on{background:var(--accent);color:#fff}.px-chip.on small{color:rgba(255,255,255,.85)}.px-chip.ok{background:var(--good-soft,rgba(40,180,100,.15));color:var(--good-ink,#1a8f4f)}.px-chip.bad{background:var(--bad-soft,rgba(240,68,82,.12));color:var(--bad,#f04452)}.px-chip:disabled{opacity:.55}" +
     ".px-up,.px-xrow b.px-up{color:var(--bad,#f04452)}.px-dn,.px-xrow b.px-dn{color:var(--good-ink,#1a8f4f)}.px-xbig.bad{color:var(--bad,#f04452)}";
   try { var rxcss = document.createElement("style"); rxcss.textContent = RX_CSS; document.head.appendChild(rxcss); } catch (e) {}
   function rxAddSec(k, label, after, core) { SEC[k] = label; if (DEF.indexOf(k) < 0) { var i = DEF.indexOf(after); DEF.splice(i >= 0 ? i + 1 : DEF.length, 0, k); } if (core && HOME_CORE.indexOf(k) < 0) HOME_CORE.push(k); }
@@ -1759,7 +1761,7 @@
     var head = today ? (tSp ? '<div class="px-xbig bad">약속이 깨졌어요 💔</div><div class="px-xsub">오늘 ' + won(tSp) + " 썼어요. 괜찮아요, 다음 약속을 지키면 돼요</div>" : '<div class="px-xbig">오늘은 무지출 약속한 날 🌱</div><div class="px-xsub">지갑은 서랍에, 카드는 앱에서 잠깐 잊어요. 자정까지 버티면 성공!</div>')
       : '<div class="px-xsub">돈 안 쓸 날을 미리 골라요. 약속한 날엔 꼬집이가 지켜볼게요 👀</div>';
     return '<div class="card px-x"><div class="title">🌱 무지출 데이 예약 <small>' + (past.length ? "이번 달 " + past.length + "번 중 " + kept + "번 성공" : "다음 7일") + "</small></div>" + head +
-      '<div class="px-chips">' + days.map(function (k) { var p = keyParts(k), on = !!Z[k]; return '<button class="px-chip' + (on ? " on" : "") + '" data-px="zpt" data-v="' + k + '"' + (k === TODAY && zpSpent(k) && !on ? " disabled" : "") + ">" + DOW[dow(k)] + "<small>" + (k === TODAY ? "오늘" : p.d + "일") + "</small></button>"; }).join("") + "</div></div>";
+      '<div class="px-rch">' + days.map(function (k) { var p = keyParts(k), on = !!Z[k]; return '<button class="px-chip' + (on ? " on" : "") + '" data-px="zpt" data-v="' + k + '"' + (k === TODAY && zpSpent(k) && !on ? " disabled" : "") + ">" + DOW[dow(k)] + "<small>" + (k === TODAY ? "오늘" : p.d + "일") + "</small></button>"; }).join("") + "</div></div>";
   }
   rxAddSec("zplan", "🌱 무지출 데이 예약", "plan");
   RXH.zplan = zpHTML;
@@ -1907,7 +1909,7 @@
     var C = cutLoad(), hist = ls("pp-cut-hist", []) || [];
     if (!C) {
       var cs = cutCats(); if (!cs.length) return "";
-      return '<div class="card px-x"><div class="title">✂️ 7일 끊기 챌린지' + (hist.length ? " <small>지금까지 " + hist.filter(function (h) { return h.ok >= 7; }).length + "번 완주</small>" : "") + '</div><div class="px-xsub">딱 일주일만 한 가지를 끊어 봐요. 최근 30일에 많이 쓴 곳이에요</div><div class="px-chips">' +
+      return '<div class="card px-x"><div class="title">✂️ 7일 끊기 챌린지' + (hist.length ? " <small>지금까지 " + hist.filter(function (h) { return h.ok >= 7; }).length + "번 완주</small>" : "") + '</div><div class="px-xsub">딱 일주일만 한 가지를 끊어 봐요. 최근 30일에 많이 쓴 곳이에요</div><div class="px-rch">' +
         cs.map(function (x) { return '<button class="px-chip" style="flex:1 1 30%" data-px="cutgo" data-v="' + esc(x.c) + '">' + esc(x.c) + "<small>30일 " + short(x.a) + "원</small></button>"; }).join("") + "</div></div>";
     }
     var days = [], i, ok = 0, bad = 0;
@@ -1916,7 +1918,7 @@
     return '<div class="card px-x"><div class="title">✂️ ' + esc(C.cat) + " 끊기 <small>" + keyParts(C.from).m + "/" + keyParts(C.from).d + "~" + keyParts(end).m + "/" + keyParts(end).d + "</small></div>" +
       '<div class="px-xbig' + (bad ? " bad" : "") + '">' + (over ? (ok >= 7 ? "완주! 🏆" : "7일 중 " + ok + "일 성공") : TODAY < C.from ? "내일부터 시작! 🔔" : bad ? "앗, " + bad + "번 무너졌어요" : ok + "일째 참는 중 💪") + "</div>" +
       '<div class="px-xsub">' + (ok ? "참은 " + ok + "일 동안 평소대로면 " + won(save) + "쯤 썼을 거예요. 그만큼 지켰어요" : TODAY < C.from ? "오늘은 이미 " + esc(C.cat) + "에 썼으니 내일부터 세요" : "오늘 " + esc(C.cat) + "에 안 쓰면 첫 칸이 채워져요") + "</div>" +
-      '<div class="px-chips">' + days.join("") + '</div><div class="px-xbtns">' + (over ? '<button class="pri" data-px="cutend">결과 저장하고 새로 고르기</button>' : '<button data-px="cutend">그만두기</button>') + "</div></div>";
+      '<div class="px-rch">' + days.join("") + '</div><div class="px-xbtns">' + (over ? '<button class="pri" data-px="cutend">결과 저장하고 새로 고르기</button>' : '<button data-px="cutend">그만두기</button>') + "</div></div>";
   }
   RXC.push(cutHTML);
   RXK.cutgo = function (c) { var from = addDays(TODAY, -30), a = nowE().filter(function (e) { return e.key >= from && e.key < TODAY && e.cat === c; }).reduce(function (x, e) { return x + xVar(e); }, 0); lsSet("pp-cut", { cat: c, from: cutDay(c, TODAY) ? addDays(TODAY, 1) : TODAY, avg: a / 30 }); renderApp(); toast("✂️ " + c + " 끊기 시작! 7일만 버텨요"); };
@@ -1968,7 +1970,7 @@
   rxAddSec("mood", "😊 오늘 기분", "remind", true);
   RXH.mood = function (s) {
     if (!s || !s.isCurrent || BOOT.demo) return ""; var M = mdLoad(); if (M[TODAY] || new Date().getHours() < 17) return "";
-    return '<div class="card px-x"><div class="title">😊 오늘 하루 어땠어요? <small>기분과 지출을 같이 봐요</small></div><div class="px-chips">' +
+    return '<div class="card px-x"><div class="title">😊 오늘 하루 어땠어요? <small>기분과 지출을 같이 봐요</small></div><div class="px-rch">' +
       MOODS.map(function (m, i) { return '<button class="px-chip" style="font-size:24px;padding:10px 0" data-px="mood" data-v="' + (i + 1) + '" aria-label="' + MOOD_N[i] + '">' + m + "</button>"; }).join("") + "</div></div>";
   };
   RXK.mood = function (v) { var M = mdLoad(); M[TODAY] = +v; lsSet("pp-mood", M); renderApp(); var n = Object.keys(M).length; toast(MOODS[v - 1] + " 기록했어요" + (n < 7 ? ". " + (7 - n) + "일 더 모이면 분석 탭에서 기분과 지출을 비교해 드려요" : ". 분석 탭에서 기분별 지출을 볼 수 있어요")); };
@@ -2072,7 +2074,7 @@
     return '<div class="card px-x"><div class="title">🏁 월말 스퍼트 <small>' + s.m + "월 마지막 7일</small></div>" +
       '<div class="px-xbig' + (over ? " bad" : "") + '">' + (over ? "예산을 " + won(-s.left) + " 넘었어요" : s.remainDays + "일 동안 " + won(Math.max(0, s.left + (s.todayVar || 0)))) + "</div>" +
       '<div class="px-xsub">' + (over ? "지금부터라도 무지출로 버티면 다음 달이 편해요. 꼬집이가 응원할게요 🐶" : "하루 " + won(lim) + " 안에서만 쓰면 무사히 결승선! 칸을 모두 ✓로 채워 봐요") + "</div>" +
-      '<div class="px-chips">' + chips.join("") + "</div></div>";
+      '<div class="px-rch">' + chips.join("") + "</div></div>";
   };
   RXU.spurt = function () { var s = window.PP_LAST_S; return !!(s && s.budget && s.remainDays <= 7); };
 
@@ -2098,6 +2100,52 @@
       '<div class="px-qrow" style="margin-top:8px"><input id="pxBuyU" inputmode="numeric" autocomplete="off" placeholder="몇 번 쓸 것 같아요? (선택)"><span class="px-won">번</span></div><div id="pxBuyR"><div class="px-xsub">가격을 넣으면 꼬집이가 계산해요</div></div></div>';
   });
   document.addEventListener("input", function (ev) { var t = ev.target; if (t && /^pxBuy[PUN]$/.test(t.id || "")) buyCalc(); });
+  // ── 7라운드 ①: 💧 새는 돈 (만 원 이하 자잘한 결제)
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var from = addDays(TODAY, -29), L = nowE().filter(function (e) { return e.key >= from && e.key <= TODAY && xVar(e) > 0; });
+    var S = L.filter(function (e) { return xVar(e) <= 10000 && !CUT_NEED.test(e.cat || ""); }); if (S.length < 8) return "";
+    var tot = L.reduce(function (a, e) { return a + xVar(e); }, 0), st = S.reduce(function (a, e) { return a + xVar(e); }, 0), G = {};
+    S.forEach(function (e) { var k = e.item || e.cat; (G[k] = G[k] || { n: 0, a: 0 }); G[k].n++; G[k].a += xVar(e); });
+    var top = Object.keys(G).sort(function (a, b) { return G[b].a - G[a].a; }).slice(0, 3);
+    return '<div class="card px-x"><div class="title">💧 새는 돈 <small>최근 30일, 만 원 이하 (밥, 교통 빼고)</small></div>' +
+      '<div class="px-xbig">' + won(st) + '</div><div class="px-xsub">' + S.length + "번, 하루 " + (S.length / 30).toFixed(1) + "번 꼴이에요. 전체 생활비의 " + Math.round(st / Math.max(1, tot) * 100) + "%</div>" +
+      top.map(function (k) { return '<div class="px-xrow"><span>' + esc(k) + "<small>" + G[k].n + "번, 1년이면 " + won(Math.round(G[k].a * 365 / 30 / 1000) * 1000) + "</small></span><b>" + won(G[k].a) + "</b></div>"; }).join("") +
+      '<div class="px-xsub" style="margin-top:6px">🐶 한 번은 작아도 모이면 커요. 1년이면 ' + won(Math.round(st * 365 / 30 / 10000) * 10000) + "이에요. 일주일에 두 번만 참아도 1년에 " + won(Math.round(st / S.length * 104 / 10000) * 10000) + " 아껴요</div></div>";
+  });
+
+  // ── 7라운드 ②: 🌙 폰 알림 조용한 시간 (꼬집이 알림 시작, 끝 시각)
+  function qtWin() { var Q = ls("pp-quiet", null) || {}; var s = +Q.s, e = +Q.e; return { s: s >= 6 && s <= 12 ? s : 7, e: e >= 17 && e <= 23 ? e : 22 }; }
+  function qtSheet() {
+    var Q = qtWin(), opt = function (a, b, v) { var h = "", i; for (i = a; i <= b; i++) h += '<option value="' + i + '"' + (i === v ? " selected" : "") + ">" + (i < 12 ? "오전 " + i : i === 12 ? "낮 12" : "오후 " + (i - 12)) + "시</option>"; return h; };
+    sheet('<div class="title" style="font-size:20px">🌙 알림 조용한 시간</div><p class="px-sub">꼬집이 폰 알림(ntfy)은 이 시간 안에서만 울려요. 저녁 기록 알림처럼 직접 정한 알림은 그대로예요</p>' +
+      '<div class="px-fl">첫 알림</div><select id="qtS" class="px-in">' + opt(6, 12, Q.s) + '</select><div class="px-fl">마지막 알림</div><select id="qtE" class="px-in">' + opt(17, 23, Q.e) + "</select>" +
+      '<button class="px-primary" data-px="qtsave">저장</button>' + closeBtn());
+  }
+  RXS.push(function () { var Q = qtWin(); return '<button class="rowbtn" data-px="quiet">🌙 꼬집이 알림 시간: ' + Q.s + "시~" + Q.e + "시</button>"; });
+  RXK.quiet = qtSheet;
+  RXK.qtsave = function () { var s = +(document.getElementById("qtS") || {}).value || 7, e = +(document.getElementById("qtE") || {}).value || 22; lsSet("pp-quiet", { s: s, e: e }); closeSheet(); if (ntOn()) ntSoon(); renderApp(); toast("🌙 꼬집이는 " + s + "시부터 " + e + "시까지만 말 걸게요"); };
+
+  // ── 7라운드 ③: 👥 나눠 내기 계산기 (빠른 기록)
+  var SPL = { t: 0, n: 2 };
+  function splitShare() { return SPL.t > 0 ? Math.ceil(SPL.t / SPL.n / 100) * 100 : 0; }
+  function splitSheet() {
+    var el = document.getElementById("pxAmt"), v = el ? parseWon(el.value) : 0; if (v > 0) SPL.t = v;
+    sheet('<div class="title" style="font-size:20px">👥 나눠 내기</div><p class="px-sub">전체 금액과 인원을 넣으면 내 몫만 기록해요. 100원 단위로 올려서 계산해요</p>' +
+      '<div class="px-fl">전체 금액</div><div class="px-qrow"><input id="splT" inputmode="numeric" data-cb="1" autocomplete="off" placeholder="모두 합쳐 얼마?" value="' + (SPL.t ? num(SPL.t) : "") + '"><span class="px-won">원</span></div>' +
+      '<div class="px-fl">몇 명이서?</div><div class="px-rch">' + [2, 3, 4, 5, 6, 8].map(function (n) { return '<button class="px-chip' + (SPL.n === n ? " on" : "") + '" data-px="spln" data-v="' + n + '">' + n + "명</button>"; }).join("") + "</div>" +
+      '<div class="px-xbig" id="splR" style="margin-top:14px">' + (splitShare() ? "내 몫 " + won(splitShare()) : "") + "</div>" +
+      '<button class="px-primary" data-px="splgo">내 몫을 빠른 기록에 넣기</button>' + closeBtn());
+  }
+  function splitUpd() { var r = document.getElementById("splR"); if (r) r.textContent = splitShare() ? "내 몫 " + won(splitShare()) : ""; }
+  document.addEventListener("input", function (ev) { if (ev.target && ev.target.id === "splT") { SPL.t = parseWon(ev.target.value); splitUpd(); } });
+  RXK.split = splitSheet;
+  RXK.spln = function (v, b) { SPL.n = +v; Array.prototype.forEach.call(b.parentNode.children, function (x) { x.classList.toggle("on", x === b); }); splitUpd(); };
+  RXK.splgo = function () {
+    var sh = splitShare(); if (!sh) { toast("전체 금액을 적어 주세요"); return; } closeSheet();
+    setTimeout(function () { var el = document.getElementById("pxAmt"); if (el) { el.value = num(sh); el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus(); } var it = document.getElementById("pxItem"); if (it && !it.value) it.value = SPL.n + "명 나눠 냄"; toast("👥 " + SPL.n + "명 중 내 몫 " + won(sh) + ", 카테고리 고르고 기록해요"); SPL.t = 0; }, 250);
+  };
+  var rxHome0 = RX.home;
+  RX.home = function (parts, s) { rxHome0(parts, s); if (parts.quick) parts.quick = parts.quick.replace(/<\/div>\s*$/, '<button class="px-ghost" data-px="split" style="margin-top:6px">👥 같이 냈어요? 나눠 내기 계산</button></div>'); };
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
