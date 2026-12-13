@@ -1240,7 +1240,7 @@ button.lg-it:active{background:var(--fill)}.lg-pen{font-style:normal;font-size:1
 .frz-mags>div{padding:9px 6px;border-radius:12px;text-align:center;box-shadow:0 3px 6px rgba(0,0,0,.12),inset 0 -2px 0 rgba(0,0,0,.08);color:#fff}
 .frz-mags .m1{background:#ff8a65;transform:rotate(-2.5deg)}.frz-mags .m2{background:#5c9dff;transform:rotate(1.5deg)}.frz-mags .m3{background:#36b37e;transform:rotate(-1deg)}
 .frz-mags small{display:block;font-size:10.5px;opacity:.92}.frz-mags b{font-size:15px;font-weight:800;white-space:nowrap}
-.frz-note{position:relative;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.7);font-size:12.5px;line-height:1.55;color:#4a5767;margin-right:14px}
+.frz-note{position:relative;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.7);font-size:12.5px;line-height:1.55;color:#4a5767;margin-right:14px;word-break:keep-all}.frz-fav{display:block;margin-top:6px;padding:0;border:0;background:none;font-size:12.5px;font-weight:700;color:#1b64da;text-decoration:underline;text-underline-offset:2px}
 .fr{--fi1:#f4fbff;--fi2:#d9ecf8;position:relative;margin:4px 0 16px;border-radius:28px;padding:10px;background:linear-gradient(180deg,#eef2f6,#d7dee6);box-shadow:0 10px 28px rgba(30,60,90,.18),inset 0 1px 0 #fff;perspective:1100px}
 .fr-in{--fill:#eef4fa;--line:#d6e2ec;--text:#1f2b3a;--text-strong:#1f2b3a;--text2:#5f6d7c;--text3:#8a96a3;--card:#fff;--accent:#3182f6;--accent-soft:#e8f3ff;--good:#15b36b;--fixed:#9aa6b2;color:#1f2b3a;position:relative;border-radius:20px;overflow:hidden;background:radial-gradient(120% 60% at 50% 0%,#ffffff 0%,var(--fi1) 30%,var(--fi2) 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.8),inset 0 8px 24px rgba(120,170,210,.25),inset 0 -10px 30px rgba(90,140,190,.18);padding:30px 10px 12px;min-height:220px}
 .fr-in::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;background:radial-gradient(60% 100% at 50% 0%,rgba(255,250,220,.75),rgba(255,250,220,0));pointer-events:none}
@@ -5228,7 +5228,16 @@ function wishAvail() {
   return b0 - fixedListFor(SET, TODAY.slice(0, 7)).list.reduce(function (a, f) { return a + (Number(f.amount) || 0); }, 0);
 }
 // 값으로 바꿔 보기: 아메리카노/차돌짬뽕/짜장면 몇 개, 생활비 며칠치
-function wishEquiv(p) { return EQUIV.map(function (e) { return e[0] + " " + e[1] + " " + num(Math.round(p / e[2])) + e[3]; }).join(", "); }
+// 🍽️ 좋아하는 먹거리 (가입할 때 최대 5개, 가격과 함께) → 없으면 기본 EQUIV
+function favList() { try { var f = JSON.parse(LS.get("pp-favs") || "null"); if (Array.isArray(f)) { f = f.filter(function (x) { return x && x.n && +x.p > 0; }).slice(0, 5).map(function (x) { return [x.e || "🍽️", x.n, +x.p, x.u || "번"]; }); if (f.length) return f; } } catch (e) {} return EQUIV; }
+function hasFavs() { return favList() !== EQUIV; }
+function eulReul(w) { var c = String(w || "").charCodeAt(String(w || "").length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "을" : "를"; }
+function wishEquiv(p) { return favList().filter(function (e) { return p >= e[2]; }).map(function (e) { return e[0] + "\u00a0" + e[1].replace(/ /g, "\u00a0") + "\u00a0" + num(Math.floor(p / e[2])) + e[3]; }).join(", "); }
+function wishEquivSentence(p) {
+  var L = wishEquiv(p);
+  if (!L) { var c = favList().slice().sort(function (a, b) { return a[2] - b[2]; })[0]; return "😋 조금만 더 참으면 " + c[0] + " " + c[1] + " 하나 값이 돼요"; }
+  return "😋 참아서 지킨 돈이면 " + L + eulReul(L) + " 사 먹을 수 있어요";
+}
 function wishDays(p) { var a = wishAvail(); return a > 0 ? Math.max(1, Math.round(p / (a / 30))) : 0; }
 // 정렬: 가격 높은 순(기본) → 가격 낮은 순 → 오래된 순 → 최근 순
 var WSORTS = { price: ["가격 높은 순", "비싼 물건부터"], cheap: ["가격 낮은 순", "싼 물건부터"], old: ["오래된 순", "먼저 심은 순서"], "new": ["최근 순", "최근 심은 순서"] };
@@ -5381,7 +5390,8 @@ function viewWish() {
     '<div class="frz-sub">' + (act.length ? "모두 사면 " + won(sum(act)) : "지금은 냉장고가 비어 있어요") + (nextW ? ", 다음은 <b>" + esc(nextW.name) + "</b>" : "") + "</div>" +
     (ready.length ? '<button class="frz-cta" data-w="' + ready[0].id + '"><span>🔔 숙성 완료된 물건 ' + ready.length + "개, 꺼내서 결정해요</span>" + I.chev + "</button>" : "") +
     '<div class="frz-mags"><div class="m1"><small>참아서 아낀 돈</small><b>' + won(saved) + '</b></div><div class="m2"><small>산 물건</small><b>' + bought.length + '개</b></div><div class="m3"><small>평균 고민</small><b>' + (doneW.length ? avgWait + "일" : "–") + "</b></div></div>" +
-    (saved ? '<div class="frz-note">🧊 놓아준 물건 덕분에 ' + wishEquiv(saved) + "을 지켰어요" + (moved ? "<br>💰 그중 <b>" + won(moved) + "</b>은 워터탱크로 옮겼어요" : "") + "</div>" : "") +
+    (saved ? '<div class="frz-note">' + wishEquivSentence(saved) + (moved ? "<br>💰 그중 <b>" + won(moved) + "</b>은 워터탱크로 옮겼어요" : "") +
+      (BOOT.demo ? "" : '<button class="frz-fav" data-px="favs">' + (hasFavs() ? "✏️ 먹거리 바꾸기" : "🍽️ 내가 좋아하는 먹거리로 계산하기") + "</button>") + "</div>" : "") +
     (function () { var un = gave.filter(function (w) { return !w.saved; }), left = Math.max(0, saved - moved); return un.length && left > 0 && !BOOT.demo ? '<button class="frz-cta save" data-fridge="all"><span>💸 아낀 돈 중 ' + won(left) + "은 아직 통장에 있어요, 워터탱크로 옮기기</span>" + I.chev + "</button>" : ""; })() + "</div>";
 
   var F = [["all", "전체", WISH.length], ["wait", "숙성 중", waiting.length], ["ready", "숙성 완료", ready.length], ["done", "결정함", doneW.length]];
@@ -5702,7 +5712,7 @@ function openWishForm(id) {
   }
   function grade() {
     var p = priceNow(), g = wishTier(p), avail = wishAvail();
-    $("wgp").innerHTML = p ? '<span class="gtag ' + g.k + '">' + g.e + " " + g.t + ", " + g.wl + " 고민</span> " + wishEquiv(p) + (avail > 0 ? ", 생활비 한도의 " + Math.round(p / avail * 100) + "%" : "") : "";
+    $("wgp").innerHTML = p ? '<span class="gtag ' + g.k + '">' + g.e + " " + g.t + ", " + g.wl + " 고민</span> " + (wishEquiv(p) ? wishEquiv(p) + " 값" : "") + (avail > 0 ? ", 생활비 한도의 " + Math.round(p / avail * 100) + "%" : "") : "";
     readyLine();
   }
   function readyLine() {
@@ -5901,7 +5911,7 @@ document.addEventListener("click", function (ev) {
   var bt = ev.target.closest("[data-boot]");
   if (bt) {
     var k = bt.getAttribute("data-boot");
-    if (k === "appstart") { enterAppMode(""); location.replace(location.pathname + "?quick=1"); return; }
+    if (k === "appstart") { enterAppMode(""); LS.set("pp-favs-ask", "1"); location.replace(location.pathname + "?quick=1"); return; }
     if (k === "clip") importFromClipboard();
     if (k === "paste") openPaste();
     if (k === "tpl") copyTemplate();

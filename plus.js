@@ -2377,7 +2377,7 @@
   var TANG = [["🍗", "치킨", 23000, "마리"], ["☕", "아메리카노", 4500, "잔"], ["🎬", "영화", 15000, "편"], ["🍜", "라면", 1000, "봉지"], ["✈️", "제주 왕복 항공권", 120000, "번"], ["📚", "책", 17000, "권"]];
   RXW.push(function () {
     var W2 = typeof WISH !== "undefined" ? WISH : [], gave = W2.filter(function (w) { return w.status === "gaveup"; }), tot = gave.reduce(function (a, w) { return a + (+w.price || 0); }, 0); if (!tot) return "";
-    var T = TANG.filter(function (x) { return tot >= x[2]; }).slice(0, 4);
+    var T = (typeof hasFavs === "function" && hasFavs() ? favList() : TANG).filter(function (x) { return tot >= x[2]; }).slice(0, 5);
     return '<div class="card px-x"><div class="title">🎁 지금까지 지킨 돈 <small>놓아준 물건 ' + gave.length + "개</small></div>" +
       '<div class="px-xbig">' + won(tot) + '</div><div class="px-xsub">안 사기로 한 덕분에 이만큼이 남았어요. 이걸로 치면…</div>' +
       '<div class="px-rch">' + T.map(function (x) { return '<span class="px-chip" style="pointer-events:none;flex:1 1 40%;padding:10px 4px;font-size:15px">' + x[0] + " " + num(Math.floor(tot / x[2])) + x[3] + "<small>" + x[1] + "</small></span>"; }).join("") + "</div></div>";
@@ -2427,6 +2427,47 @@
   rxAddSec("newf", "🆕 새 기능 안내", "dup", true);
   RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new30") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 30가지가 생겼어요! 둘러보기</button>'; };
   RXU.newf = function (parts) { return !!parts.newf; };
+  // ── 🍽️ 좋아하는 먹거리 (가입할 때 최대 5개 + 가격) → 아낀 돈 환산 기준
+  var FV_SUG = [["☕", "아메리카노", 4500, "잔"], ["🧋", "버블티", 5500, "잔"], ["🍗", "치킨", 23000, "마리"], ["🍕", "피자", 25000, "판"], ["🍜", "짜장면", 7000, "그릇"], ["🌶️", "떡볶이", 5000, "인분"], ["🍣", "초밥", 15000, "세트"], ["🍔", "햄버거 세트", 9000, "세트"], ["🍰", "케이크 조각", 6500, "조각"], ["🥐", "빵", 4000, "개"], ["🍺", "맥주", 5000, "잔"], ["🍦", "아이스크림", 3000, "개"]];
+  var FV_GUESS = [[/커피|라떼|아메리카노|카푸치노|에스프레소/, "☕", "잔"], [/버블티|밀크티|티$|에이드|스무디|주스/, "🧋", "잔"], [/맥주|소주|와인|하이볼|칵테일/, "🍺", "잔"], [/치킨|닭/, "🍗", "마리"], [/피자/, "🍕", "판"], [/짜장|짬뽕|라면|국수|우동|냉면|쌀국수|국밥|찌개|탕$|마라/, "🍜", "그릇"], [/떡볶이|순대/, "🌶️", "인분"], [/초밥|스시|회$/, "🍣", "세트"], [/버거|햄버거/, "🍔", "세트"], [/케이크|디저트|마카롱|쿠키/, "🍰", "개"], [/빵|베이글|크루아상|도넛/, "🥐", "개"], [/아이스크림|빙수|젤라또/, "🍦", "개"], [/삼겹|고기|갈비|소고기|곱창/, "🥩", "인분"], [/돈까스|돈가스/, "🍱", "그릇"], [/샐러드|포케/, "🥗", "그릇"], [/김밥/, "🍙", "줄"], [/파스타/, "🍝", "접시"], [/타코|부리또/, "🌮", "개"]];
+  function fvGuess(n) { for (var i = 0; i < FV_GUESS.length; i++) if (FV_GUESS[i][0].test(n)) return FV_GUESS[i]; return [null, "🍽️", "번"]; }
+  function fvLoad() { var f = ls("pp-favs", null); return Array.isArray(f) ? f : null; }
+  var FVD = null;
+  function fvRows() {
+    return FVD.map(function (x, i) {
+      return '<div class="px-fv"><span class="px-fve">' + (x.n ? x.e : "") + '</span><input class="px-in px-fvn" data-fi="' + i + '" maxlength="12" autocomplete="off" placeholder="' + (i + 1) + '번째 먹거리" value="' + esc(x.n || "") + '">' +
+        '<span class="px-fvp"><input class="px-in" data-fp="' + i + '" inputmode="numeric" data-cb="1" autocomplete="off" placeholder="가격" value="' + (x.p ? num(x.p) : "") + '"><i>원</i></span></div>';
+    }).join("");
+  }
+  function fvRead() { document.querySelectorAll("[data-fi]").forEach(function (el) { var x = FVD[+el.getAttribute("data-fi")], n = el.value.trim(); if (n !== x.n) { var g = fvGuess(n); var sg = FV_SUG.filter(function (q) { return q[1] === n; })[0]; x.n = n; x.e = sg ? sg[0] : g[1]; x.u = sg ? sg[3] : g[2]; } }); document.querySelectorAll("[data-fp]").forEach(function (el) { FVD[+el.getAttribute("data-fp")].p = parseWon(el.value); }); }
+  function fvPaint() { var w = document.getElementById("fvRows"); if (w) w.innerHTML = fvRows(); var c = document.getElementById("fvSug"); if (c) c.innerHTML = fvSug(); }
+  function fvSug() { var have = FVD.map(function (x) { return x.n; }); return FV_SUG.map(function (q, i) { var on = have.indexOf(q[1]) >= 0; return '<button class="px-chip' + (on ? " on" : "") + '" data-px="fvsug" data-v="' + i + '" style="flex:0 0 auto;padding:7px 10px;flex-direction:row">' + q[0] + " " + q[1] + "</button>"; }).join(""); }
+  function fvSheet(ask) {
+    var F = fvLoad() || []; FVD = []; for (var i = 0; i < 5; i++) FVD.push(F[i] ? { e: F[i].e, n: F[i].n, p: F[i].p, u: F[i].u } : { e: "", n: "", p: 0, u: "" });
+    sheet('<div class="title" style="font-size:20px">🍽️ 뭘 사 먹는 걸 좋아해요?</div><p class="px-sub">참아서 아낀 돈을 좋아하는 먹거리로 바꿔서 보여 줄게요. 최대 5개, 평소에 내는 가격으로 적어 주세요</p>' +
+      '<div class="px-fl">눌러서 고르기</div><div class="px-rch" id="fvSug" style="margin-top:0;margin-bottom:12px">' + fvSug() + "</div>" +
+      '<div class="px-fl">내 먹거리와 가격</div><div id="fvRows">' + fvRows() + "</div>" +
+      '<button class="px-primary" data-px="fvsave">저장하기</button>' + (ask ? '<button class="px-ghost" data-px="fvskip">나중에 할게요</button>' : "") + (ask ? "" : closeBtn()));
+  }
+  RXK.favs = function () { fvSheet(false); };
+  RXK.fvsug = function (v) {
+    fvRead(); var q = FV_SUG[+v], at = -1;
+    FVD.forEach(function (x, i) { if (x.n === q[1]) at = i; });
+    if (at >= 0) { FVD[at] = { e: "", n: "", p: 0, u: "" }; }
+    else { var e = -1; FVD.forEach(function (x, i) { if (e < 0 && !x.n) e = i; }); if (e < 0) { toast("🍽️ 5개까지만 고를 수 있어요. 하나를 지우고 골라 주세요"); return; } FVD[e] = { e: q[0], n: q[1], p: q[2], u: q[3] }; }
+    fvPaint();
+  };
+  RXK.fvsave = function () {
+    fvRead(); var L = FVD.filter(function (x) { return x.n; });
+    if (L.some(function (x) { return !(x.p > 0); })) { toast("🍽️ 가격이 빠진 먹거리가 있어요"); return; }
+    if (L.some(function (x) { return x.p > 1000000; })) { toast("🍽️ 가격을 다시 확인해 주세요"); return; }
+    lsSet("pp-favs", L.map(function (x) { return { e: x.e || "🍽️", n: x.n.slice(0, 12), p: x.p, u: x.u || "번" }; })); LS.set("pp-favs-ask", "");
+    closeSheet(); renderApp(); toast(L.length ? "🍽️ 이제 아낀 돈을 " + L[0].n + (L.length > 1 ? " 외 " + (L.length - 1) + "개" : "") + "로 계산해 줄게요" : "🍽️ 기본 먹거리로 계산할게요");
+  };
+  RXK.fvskip = function () { LS.set("pp-favs-ask", ""); closeSheet(); toast("🍽️ 위시 탭이나 설정에서 언제든 적을 수 있어요"); };
+  RXS.push(function () { var F = fvLoad(); return '<button class="rowbtn" data-px="favs">🍽️ 좋아하는 먹거리 (아낀 돈 계산용)' + (F && F.length ? " " + F.length + "개" : "") + "</button>"; });
+  if (LS.get("pp-favs-ask") === "1" && !fvLoad() && !BOOT.demo) setTimeout(function () { fvSheet(true); }, 1400);
+  try { var fvcss = document.createElement("style"); fvcss.textContent = ".px-fv{display:flex;gap:6px;align-items:center;margin-bottom:6px}.px-fv .px-in{margin:0}.px-fve{flex:0 0 26px;text-align:center;font-size:20px}.px-fvn{flex:1;min-width:0}.px-fvp{flex:0 0 112px;position:relative}.px-fvp .px-in{padding-right:26px;text-align:right;font-variant-numeric:tabular-nums}.px-fvp i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--text2)}"; document.head.appendChild(fvcss); } catch (e) {}
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
@@ -2617,7 +2658,7 @@
   document.addEventListener("input", function (ev) { var t = ev.target; if (t && (t.id === "pxAmt" || t.hasAttribute && t.hasAttribute("data-cb"))) { var n = +String(t.value).replace(/[^\d]/g, ""); t.value = n ? n.toLocaleString("ko-KR") : ""; } });
 
   // 바로가기 (?quick=1): 홈의 빠른 기록으로
-  if (/[?&]quick=1/.test(location.search)) setTimeout(function () { try { if (st.tab !== "home") go("home"); } catch (e) {} setTimeout(function () { var el = document.getElementById("pxAmt"); if (el) { el.scrollIntoView({ block: "center" }); el.focus(); } }, 400); }, 600);
+  if (/[?&]quick=1/.test(location.search) && LS.get("pp-favs-ask") !== "1") setTimeout(function () { try { if (st.tab !== "home") go("home"); } catch (e) {} setTimeout(function () { var el = document.getElementById("pxAmt"); if (el) { el.scrollIntoView({ block: "center" }); el.focus(); } }, 400); }, 600);
   // 요일 패턴 → 위험 요일엔 텅장 악마가 더 자주
   try { var RD = riskDow(); if (RD && RD.d === dow(TODAY)) { window.PP_RISKY = DOW[RD.d]; setTimeout(function () { toast("⚠️ 오늘은 " + DOW[RD.d] + "요일, 평소 돈을 제일 많이 쓰는 요일이에요"); }, 2500); } } catch (e) {}
   // 알림: 앱을 열거나 돌아올 때
