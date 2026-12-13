@@ -68,7 +68,7 @@
     var amt = parseWon(el.value); if (!(amt > 0)) { toast("금액을 적어 주세요"); el.focus(); return; }
     var item = (document.getElementById("pxItem") || {}).value || "";
     if (!force && window.pinchCareful && !pinchCareful(amt)) { el.focus(); return; }
-    if (amt >= 30000 && !force) { coolAsk(amt, item); return; }
+    if ((amt >= 30000 || (coolNight() && amt >= 10000)) && !force) { coolAsk(amt, item); return; }
     var k = PXQ.day ? addDays(TODAY, -1) : TODAY;
     if (appMode()) {
       var si0 = document.getElementById("pxInst"); if (si0) PXQ.inst = +si0.value || 1;
@@ -545,14 +545,26 @@
   // ───────── 6. 충동구매 쿨다운 ─────────
   var COOL_H = 24;
   function coolList() { return ls("pp-cool", []); }
+  // 🌙 포클랜드의 법칙: 밤 11시~새벽 5시엔 1만 원부터 "내일 아침에 다시 볼까요?"
+  function coolNight() { var h = new Date().getHours(); return h >= 23 || h < 5; }
+  function coolMorning() { var d = new Date(); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d.getTime(); }
   function coolAsk(amt, item) {
+    if (coolNight()) {
+      var nm = esc(item || PXQ.cat || "물건");
+      sheet('<div class="title" style="font-size:20px">🌙 밤이 깊었어요, ' + won(amt) + '</div><p class="px-sub">밤엔 지갑이 쉽게 열려요. 지금 꼭 정할 필요가 없다면, 정하지 않는 것도 좋은 결정이에요. <b>내일 아침 9시</b>에 맑은 머리로 다시 물어볼게요</p>' +
+        '<button class="px-primary" data-px="coolnight" data-a="' + amt + '" data-n="' + nm + '">🌙 내일 아침에 다시 보기</button>' +
+        '<button class="px-ghost" data-px="coolfridge" data-a="' + amt + '" data-n="' + nm + '">🧊 위시 냉장고에 넣기, 더 오래 숙성</button>' +
+        '<button class="px-ghost" data-px="coolbought">이미 샀어요. 지금 기록</button>');
+      return;
+    }
     sheet('<div class="title" style="font-size:20px">⏳ ' + won(amt) + ', 잠깐만요</div><p class="px-sub">3만 원이 넘는 지출이에요 (위시의 ⏳ 큰 결심 금액). 아직 안 샀다면 <b>24시간만 참아 보고</b> 그래도 사고 싶으면 사요. 대부분은 하루 지나면 마음이 바뀌어요.</p>' +
       '<button class="px-primary" data-px="coolstart" data-a="' + amt + '" data-n="' + esc(item || PXQ.cat || "물건") + '">⏳ 24시간 참아 보기</button>' +
       '<button class="px-ghost" data-px="coolfridge" data-a="' + amt + '" data-n="' + esc(item || PXQ.cat || "물건") + '">🧊 위시 냉장고에 넣기, 더 오래 숙성</button>' +
       '<button class="px-ghost" data-px="coolbought">이미 샀어요. 지금 기록</button>');
   }
-  function coolStart(amt, name) {
-    var L = coolList(); L.push({ id: "c" + Date.now().toString(36), n: name, a: amt, t: Date.now(), cat: PXQ.cat }); lsSet("pp-cool", L);
+  function coolStart(amt, name, night) {
+    var L = coolList(), c = { id: "c" + Date.now().toString(36), n: name, a: amt, t: Date.now(), cat: PXQ.cat }; if (night) c.due = coolMorning(); L.push(c); lsSet("pp-cool", L);
+    if (night) { var el0 = document.getElementById("pxAmt"); if (el0) el0.value = ""; closeSheet(); renderApp(); toast("🌙 잘 자요! 내일 아침 9시에 다시 물어볼게요"); return; }
     var el = document.getElementById("pxAmt"); if (el) el.value = "";
     closeSheet(); renderApp(); toast("⏳ 타이머 시작! 내일 이 시간에 다시 물어볼게요");
   }
@@ -560,8 +572,8 @@
     var L = coolList(); if (!L.length) return "";
     var saved = +(LS.get("pp-cool-saved") || 0);
     return '<div class="card px-cool"><div class="px-h"><b>⏳ 참는 중 ' + L.length + "개</b>" + (saved ? "<small>지금까지 참아서 안 쓴 돈 " + short(saved) + "원</small>" : "") + "</div>" + L.map(function (c) {
-      var left = c.t + COOL_H * 3600000 - Date.now(), h = Math.floor(left / 3600000), m = Math.floor(left % 3600000 / 60000);
-      return '<div class="px-cr"><div><b>' + esc(c.n) + "</b> " + won(c.a) + "<small>" + (left > 0 ? "⏱️ " + h + "시간 " + m + "분 남음" : "✅ 24시간 지났어요. 아직도 사고 싶어요?") + "</small></div>" +
+      var left = (c.due || c.t + COOL_H * 3600000) - Date.now(), h = Math.floor(left / 3600000), m = Math.floor(left % 3600000 / 60000);
+      return '<div class="px-cr"><div><b>' + esc(c.n) + "</b> " + won(c.a) + "<small>" + (left > 0 ? (c.due ? "🌙 아침 9시까지 " : "⏱️ ") + h + "시간 " + m + "분 남음" : c.due ? "☀️ 아침이 밝았어요. 그래도 사고 싶어요?" : "✅ 24시간 지났어요. 아직도 사고 싶어요?") + "</small></div>" +
         (left > 0 ? '<button class="px-mini" data-px="coolno" data-id="' + c.id + '">안 살래요</button>' : '<div class="px-cbtn"><button class="px-mini good" data-px="coolno" data-id="' + c.id + '">안 살래요 🎉</button><button class="px-mini" data-px="coolwish" data-id="' + c.id + '">위시로</button><button class="px-mini" data-px="coolbuy" data-id="' + c.id + '">샀어요</button></div>') + "</div>";
     }).join("") + "</div>";
   }
@@ -2611,6 +2623,94 @@
   RXS.push(function () { var F = fvLoad(); return '<button class="rowbtn" data-px="favs">🍽️ 좋아하는 먹거리 (아낀 돈 계산용)' + (F && F.length ? " " + F.length + "개" : "") + "</button>"; });
   if (LS.get("pp-favs-ask") === "1" && !fvLoad() && !BOOT.demo) setTimeout(function () { fvSheet(true); }, 1400);
   try { var fvcss = document.createElement("style"); fvcss.textContent = ".px-fv{display:flex;gap:6px;align-items:center;margin-bottom:6px}.px-fv .px-in{margin:0}.px-fve{flex:0 0 26px;text-align:center;font-size:20px}.px-fvn{flex:1;min-width:0}.px-fvp{flex:0 0 112px;position:relative}.px-fvp .px-in{padding-right:26px;text-align:right;font-variant-numeric:tabular-nums}.px-fvp i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--text2)}"; document.head.appendChild(fvcss); } catch (e) {}
+  // ── ✍️ 키들린의 법칙: 지출 이유 태그 (기록하자마자 "왜 썼어요?" 한 번 누르기)
+  var WHY = [["hungry", "😋", "배고파서"], ["bored", "🥱", "심심해서"], ["stress", "😤", "스트레스"], ["need", "✅", "필요해서"], ["people", "👥", "약속이라서"]];
+  function whyLoad() { return ls("pp-why", {}) || {}; }
+  function whyOf(e) { return whyLoad()[e.key + "|" + e.raw] || ""; }
+  var WHY_T = null, WHY_K = null;
+  function whyHide() { clearTimeout(WHY_T); var b = document.getElementById("pxWhy"); if (b) { b.classList.add("out"); setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 220); } }
+  function whyAsk(k, line, amt) {
+    if (BOOT.demo || !line || LS.get("pp-why-off") === "1") return;
+    WHY_K = k + "|" + String(line).trim(); whyHide();
+    var b = document.createElement("div"); b.id = "pxWhy"; b.className = "px-why";
+    b.innerHTML = '<div class="px-whyh"><b>왜 썼어요?</b><small>' + won(amt) + ', 월말에 이유별로 모아 줘요</small><button data-px="whyx" aria-label="닫기">✕</button></div><div class="px-whyc">' +
+      WHY.map(function (w) { return '<button data-px="whyset" data-v="' + w[0] + '">' + w[1] + "<span>" + w[2] + "</span></button>"; }).join("") + "</div>";
+    setTimeout(function () { document.body.appendChild(b); }, 350);
+    clearTimeout(WHY_T); WHY_T = setTimeout(whyHide, 12000);
+  }
+  RXK.whyset = function (v) {
+    if (!WHY_K) return; var W = whyLoad(); W[WHY_K] = v;
+    var ks = Object.keys(W); if (ks.length > 3000) ks.sort().slice(0, ks.length - 3000).forEach(function (k) { delete W[k]; });
+    lsSet("pp-why", W); var w = WHY.filter(function (x) { return x[0] === v; })[0]; whyHide(); WHY_K = null;
+    toast(w[1] + " " + w[2] + ", 기억해 둘게요");
+    if (st.tab === "analysis") renderApp();
+  };
+  RXK.whyx = function () { whyHide(); WHY_K = null; };
+  try { var bA0 = window.bookAdd; if (typeof bA0 === "function") window.bookAdd = function (k, cat, item, amt, card, tag) { var ln = bA0.apply(this, arguments); try { if (amt > 0 && !CUT_NEED_FIX.test(cat || "")) whyAsk(k, ln, amt); } catch (e) {} return ln; }; } catch (e) {}
+  var CUT_NEED_FIX = /주거|월세|관리비|공과금|통신|보험|적금|저축|이체|대출/;
+  RXA.push(function (s) {
+    if (!s || !s.entries) return ""; var W = whyLoad(), by = {}, tot = 0, n = 0;
+    s.entries.forEach(function (e) { var r = W[e.key + "|" + e.raw], v = xVar(e); if (!r || !(v > 0)) return; by[r] = (by[r] || 0) + v; tot += v; n++; });
+    if (!n) return '<div class="card px-x"><div class="title">🤔 왜 썼을까</div><div class="px-xsub">기록할 때 뜨는 "왜 썼어요?"를 누르면 이유별로 모아 보여 줘요. 문제를 정확히 적으면 반은 해결된 거래요 (키들린의 법칙)</div></div>';
+    var emo = (by.bored || 0) + (by.stress || 0), mx = Math.max.apply(null, WHY.map(function (w) { return by[w[0]] || 0; }));
+    return '<div class="card px-x"><div class="title">🤔 왜 썼을까 <small>이유를 고른 ' + n + "건</small></div>" +
+      (emo ? '<div class="px-xbig">' + won(emo) + '</div><div class="px-xsub">심심하거나 스트레스 받아서 쓴 돈이에요. 고른 지출의 ' + Math.round(emo / tot * 100) + "%</div>" : '<div class="px-xsub">심심해서, 스트레스로 쓴 돈은 아직 없어요 👍</div>') +
+      '<div class="px-whyl">' + WHY.filter(function (w) { return by[w[0]]; }).sort(function (a, b) { return by[b[0]] - by[a[0]]; }).map(function (w) {
+        return '<div class="px-whyr"><span>' + w[1] + " " + w[2] + '</span><i><b style="width:' + Math.max(4, Math.round(by[w[0]] / mx * 100)) + '%"></b></i><em>' + short(by[w[0]]) + "원</em></div>";
+      }).join("") + "</div></div>";
+  });
+  RXS.push(function () { return '<button class="rowbtn" data-px="whyoff">🤔 기록할 때 "왜 썼어요?" 묻기 ' + (LS.get("pp-why-off") === "1" ? "(꺼짐)" : "(켜짐)") + "</button>"; });
+  RXK.whyoff = function (v, b) { var off = LS.get("pp-why-off") !== "1"; LS.set("pp-why-off", off ? "1" : ""); if (b) b.textContent = '🤔 기록할 때 "왜 썼어요?" 묻기 ' + (off ? "(꺼짐)" : "(켜짐)"); toast(off ? "이제 이유를 묻지 않을게요" : "기록할 때 이유를 물어볼게요"); };
+
+  // ── 🫴 길버트의 법칙: 예산을 넘을 것 같으면 꾸짖는 대신 해결책 카드 3장 중 하나 고르기
+  function fixLoad() { var F = ls("pp-fix", null); return F && F.ym === TODAY.slice(0, 7) ? F : null; }
+  function fixCalc(s) {
+    var v = Math.max(0, s.variable), pace = v / s.elapsed, proj = Math.round(v + pace * (s.days - s.elapsed)), left = s.avail - v, R = Math.max(1, s.remainDays || 1);
+    var from = addDays(TODAY, -14), C = {}; nowE().forEach(function (e) { if (e.key >= from && e.key <= TODAY && xVar(e) > 0 && !CUT_NEED.test(e.cat || "")) C[e.cat] = (C[e.cat] || 0) + xVar(e); });
+    var top = Object.keys(C).sort(function (a, b) { return C[b] - C[a]; })[0];
+    return { v: v, pace: pace, proj: proj, over: proj - s.avail, left: left, R: R, per: Math.max(0, Math.floor(left / R / 100) * 100), cut: top, cutW: top ? Math.round(C[top] / 2) : 0 };
+  }
+  function fixSpent(from, to, cat) { return nowE().filter(function (e) { return e.key >= from && e.key <= to && (!cat || e.cat === cat); }).reduce(function (a, e) { return a + xVar(e); }, 0); }
+  RXH.fix = function (s) {
+    if (!s || !s.isCurrent || !s.budget || s.elapsed < 3 || BOOT.demo) return "";
+    var X = fixCalc(s), F = fixLoad();
+    if (F && F.at && addDays(F.at, 6) < TODAY) F = null;
+    if (!F && X.over <= 0) return "";
+    if (F) {
+      var body = "", end = addDays(F.at, 6), ep = keyParts(end);
+      if (F.pick === "day") { var tS = fixSpent(TODAY, TODAY), ok = tS <= F.per; body = '<div class="px-xbig' + (ok ? "" : " bad") + '">오늘 ' + won(tS) + " / " + won(F.per) + '</div><div class="px-xsub">' + (ok ? "한도 안이에요. 남은 " + won(F.per - tS) + "까지 써도 돼요" : "오늘은 넘었어요. 내일 다시 한도부터 시작해요") + "</div>"; }
+      if (F.pick === "cut") { var cS = Math.max(0, fixSpent(F.at, TODAY, F.cat) - (F.base || 0)); body = '<div class="px-xbig' + (cS ? " bad" : "") + '">' + esc(F.cat) + " 쉬는 중 " + (dayDiffX(F.at, TODAY) + 1) + '일째</div><div class="px-xsub">' + (cS ? "그새 " + won(cS) + " 썼어요. 괜찮아요, " + ep.m + "/" + ep.d + "까지 다시 쉬어 봐요" : "아직 0원이에요 👍 " + ep.m + "/" + ep.d + "까지 버티면 약 " + won(F.save) + " 아껴요") + "</div>"; }
+      if (F.pick === "zero") { var Z = ls("pp-zplan", {}) || {}, zk = Object.keys(Z).filter(function (k) { return k >= F.at && k <= end; }).sort()[0], zp = zk ? keyParts(zk) : null;
+        body = zk ? '<div class="px-xbig">' + zp.m + "/" + zp.d + " " + DOW[dow(zk)] + '요일은 무지출</div><div class="px-xsub">' + (zk < TODAY ? (fixSpent(zk, zk) ? "아쉽게 깨졌어요. 이번 주에 하루 더 잡아 볼까요?" : "약속 지켰어요! 🎉 약 " + won(F.save) + " 아꼈어요") : "그날은 꼬집이가 지켜볼게요 👀") + "</div>" : '<div class="px-xsub">무지출 날을 아직 못 골랐어요. 🌱 무지출 데이 예약에서 하루 골라요</div>'; }
+      return '<div class="card px-x"><div class="title">🫴 내가 고른 해결책 <small>' + ep.m + "/" + ep.d + "까지</small></div>" + body + '<button class="px-more" data-px="fixre" style="margin-top:10px">다른 해결책으로 바꾸기</button></div>';
+    }
+    var cards = [["day", "📏", "하루 한도 지키기", X.left > 0 ? "남은 " + X.R + "일, 하루 " + short(X.per) + "원까지" : "남은 " + X.R + "일은 꼭 필요한 것만"]];
+    if (X.cut && X.cutW >= 5000) cards.push(["cut", "✂️", X.cut + " 일주일 쉬기", "약 " + short(X.cutW) + "원 아껴요"]);
+    cards.push(["zero", "🌱", "이번 주 무지출 하루", "하루 쉬면 약 " + short(X.pace) + "원"]);
+    return '<div class="card px-x"><div class="title">🫴 이렇게 하면 돼요 <small>하나만 골라요</small></div><div class="px-xsub">이 속도면 월말에 생활비가 <b>' + short(X.over) + "원</b> 넘어요. 꾸중 대신 해결책을 골라요. 결과는 내 손에 있어요</div>" +
+      '<div class="px-fixc">' + cards.map(function (c) { return '<button data-px="fixpick" data-v="' + c[0] + '"><i>' + c[1] + "</i><b>" + esc(c[2]) + "</b><small>" + c[3] + "</small></button>"; }).join("") + "</div></div>";
+  };
+  function dayDiffX(a, b) { var n = 0, k = a; while (k < b && n < 400) { k = addDays(k, 1); n++; } return n; }
+  rxAddSec("fix", "🫴 해결책 카드", "forecast", true);
+  RXU.fix = function (parts) { return !!parts.fix && !fixLoad(); };
+  RXK.fixpick = function (v) {
+    var s = stats(), X = fixCalc(s), F = { ym: TODAY.slice(0, 7), at: TODAY, pick: v };
+    if (v === "day") { F.per = X.per; toast("📏 오늘부터 하루 " + won(X.per) + "까지! 꼬집이가 같이 셀게요"); }
+    if (v === "cut") { F.cat = X.cut; F.save = X.cutW; F.base = fixSpent(TODAY, TODAY, X.cut); toast("✂️ " + X.cut + " 일주일 쉬기 시작! 💪"); }
+    if (v === "zero") {
+      F.save = Math.round(X.pace / 100) * 100; var Z = ls("pp-zplan", {}) || {}, k = addDays(TODAY, 1), i;
+      for (i = 1; i <= 6; i++) { var kk = addDays(TODAY, i); if (Z[kk]) { k = null; break; } }
+      if (k) { Z[k] = 1; lsSet("pp-zplan", Z); var p = keyParts(k); toast("🌱 내일(" + p.m + "/" + p.d + ")을 무지출 날로 잡았어요. 바꾸려면 무지출 데이 예약에서 골라요"); } else toast("🌱 이번 주 무지출 약속이 이미 있어요. 그날 지켜 봐요");
+    }
+    lsSet("pp-fix", F); renderApp();
+  };
+  RXU.cool = function (parts) { return !!parts.cool; };
+  RXK.fixre = function () { LS.set("pp-fix", "null"); renderApp(); };
+  try { var whycss = document.createElement("style"); whycss.textContent = ".px-why{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top, 0px) + 10px);z-index:9000;max-width:496px;margin:0 auto;background:var(--card);color:var(--text);border-radius:18px;padding:12px 12px 10px;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:pxwhyin .25s cubic-bezier(.2,.8,.2,1)}.px-why.out{opacity:0;transform:translateY(-10px);transition:.2s}@keyframes pxwhyin{from{opacity:0;transform:translateY(-12px)}}" +
+    ".px-whyh{display:flex;align-items:baseline;gap:8px;padding:0 4px}.px-whyh b{font-size:15px}.px-whyh small{flex:1;min-width:0;font-size:12px;color:var(--text2)}.px-whyh button{border:0;background:none;color:var(--text3,#999);font-size:15px;padding:0 2px}" +
+    ".px-whyc{display:flex;gap:6px;margin-top:10px}.px-whyc button{flex:1 1 0;min-width:0;border:0;border-radius:12px;background:var(--fill);color:var(--text);padding:8px 0 7px;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:3px}.px-whyc button span{font-size:11px;font-weight:600;color:var(--text2);white-space:nowrap}.px-whyc button:active{transform:scale(.95)}" +
+    ".px-whyl{margin-top:12px}.px-whyr{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.px-whyr span{flex:0 0 96px}.px-whyr i{flex:1;height:8px;border-radius:4px;background:var(--fill);overflow:hidden}.px-whyr i b{display:block;height:100%;border-radius:4px;background:var(--accent)}.px-whyr em{flex:0 0 60px;text-align:right;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}" +
+    ".px-fixc{display:flex;flex-direction:column;gap:8px;margin-top:12px}.px-fixc button{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;align-items:center;text-align:left;border:0;border-radius:14px;background:var(--fill);color:var(--text);padding:11px 14px}.px-fixc i{grid-row:1/3;font-style:normal;font-size:22px}.px-fixc b{font-size:15px}.px-fixc small{font-size:12.5px;color:var(--text2)}.px-fixc button:active{transform:scale(.98)}"; document.head.appendChild(whycss); } catch (e) {}
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
@@ -2747,6 +2847,7 @@
     if (a === "qcam") { var ci = document.getElementById("pxCamIn"); if (ci) { ci.onchange = function () { receiptRun(ci.files && ci.files[0]); ci.value = ""; }; ci.click(); } return; }
     if (a === "coolfridge") { if (WISH.filter(function (w) { return !wishState(w).done; }).length >= 9) { toast("🧊 냉장고가 꽉 찼어요 (9칸), 위시에서 하나를 결정하면 자리가 생겨요"); return; } var fa = +b.getAttribute("data-a"), fn = b.getAttribute("data-n"); WISH.push({ id: Date.now(), name: fn, price: fa, purpose: "", reasons: [], date: TODAY, status: "wait", img: "" }); saveWish(); var ea = document.getElementById("pxAmt"); if (ea) ea.value = ""; closeSheet(); renderApp(); toast("🧊 위시 냉장고에 넣었어요. " + wishTier(fa).wl + " 뒤에 꺼내 봐요"); return; }
     if (a === "coolstart") { coolStart(+b.getAttribute("data-a"), b.getAttribute("data-n")); return; }
+    if (a === "coolnight") { coolStart(+b.getAttribute("data-a"), b.getAttribute("data-n"), true); return; }
     if (a === "coolbought") { closeSheet(); quickAdd(true); return; }
     if (a === "coolno") { coolDone(id, "no"); return; }
     if (a === "coolwish") { coolDone(id, "wish"); return; }
