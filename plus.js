@@ -1793,6 +1793,103 @@
       P.map(function (p) { var big = Math.abs(p.r) >= 0.05 && Math.abs(p.d) >= 200; return '<div class="px-xrow"><span>' + esc(p.n) + "<small>" + p.c + "번 샀어요, 평소 " + won(p.med) + "</small></span><b" + (big ? ' class="' + (p.d > 0 ? "px-up" : "px-dn") + '"' : "") + ">" + won(p.last) + (big ? " " + (p.d > 0 ? "▲" : "▼") + Math.round(Math.abs(p.r) * 100) + "%" : "") + "</b></div>"; }).join("") +
       (up ? '<div class="px-xsub" style="margin-top:6px">🐶 ' + esc(up.n) + " " + won(up.d) + " 오른 걸 1년 내내 사면 " + won(up.d * up.yr) + " 더 나가요 (1년에 " + up.yr + "번 기준)</div>" : "") + "</div>";
   });
+  // ── 3라운드 ①: ❓ 하루 3문제 돈 OX 퀴즈 (챌린지 탭)
+  var QZ = [
+    ["예금자보호는 한 금융회사에서 원금과 이자를 합쳐 1인당 최대 1억 원까지예요", 1, "2025년 9월부터 5천만 원에서 1억 원으로 올랐어요. 은행이 달라지면 따로 보호돼요"],
+    ["리볼빙을 쓰면 이번 달 결제가 줄고, 넘긴 돈엔 이자도 붙지 않아요", 0, "넘긴 금액에 높은 이자가 붙어요. 카드값이 눈덩이처럼 불어나는 지름길이에요"],
+    ["체크카드 소득공제율(30%)은 신용카드(15%)보다 높아요", 1, "같은 돈을 써도 체크카드가 연말정산에 두 배 유리해요"],
+    ["카드 소득공제는 총급여의 25%를 넘게 쓴 금액부터 적용돼요", 1, "25%까지는 공제가 없어요. 그 전엔 혜택 좋은 신용카드, 넘으면 체크카드가 유리해요"],
+    ["현금서비스는 신용점수에 아무 영향이 없어요", 0, "현금서비스를 자주 쓰면 신용점수가 떨어질 수 있어요"],
+    ["적금 연 4%면 1년 동안 넣은 돈 전체에 4% 이자가 붙어요", 0, "매달 넣은 돈은 남은 기간만큼만 이자가 붙어요. 실제로는 2% 남짓이에요"],
+    ["예금 이자에서는 보통 15.4%를 세금으로 떼요", 1, "이자소득세 14%에 지방소득세 1.4%를 더한 값이에요"],
+    ["ISA 계좌는 일정 한도까지 이자, 배당 소득에 세금을 안 매겨요", 1, "일반형은 200만 원, 서민형은 400만 원까지 비과세예요"],
+    ["연 6% 복리면 원금이 2배가 되는 데 약 12년 걸려요", 1, "72의 법칙: 72 ÷ 수익률 = 두 배가 되는 햇수"],
+    ["무이자 할부는 카드 한도와 신용에 전혀 영향이 없어요", 0, "남은 할부금만큼 한도가 묶여 있고, 많이 쌓이면 대출 심사에도 잡혀요"],
+    ["비상금은 수익률이 높은 주식에 넣어 두는 게 좋아요", 0, "비상금은 언제든 꺼낼 수 있고 줄어들지 않아야 해요. 파킹통장, CMA가 맞아요"],
+    ["소득공제는 세금 매길 소득을 줄이고, 세액공제는 낼 세금 자체를 줄여요", 1, "그래서 같은 금액이면 보통 세액공제가 체감이 더 커요"],
+    ["카드값을 며칠만 늦게 내도 신용점수에 영향을 줄 수 있어요", 1, "짧은 연체도 기록될 수 있어요. 자동이체로 막아 두는 게 최고예요"],
+    ["내 신용점수를 내가 자주 조회하면 점수가 떨어져요", 0, "본인 조회는 점수에 영향이 없어요. 마음껏 확인해요"],
+    ["물가가 3% 오르면 1년 뒤 같은 돈으로 살 수 있는 게 줄어요", 1, "통장에 그냥 둔 돈도 사실은 조금씩 줄어드는 셈이에요"],
+    ["분산투자를 하면 손실 가능성이 0이 돼요", 0, "위험을 줄여 줄 뿐, 없애지는 못해요"],
+    ["보험은 많이 들수록 무조건 이득이에요", 0, "겹치는 보장은 돈만 나가요. 꼭 필요한 보장만 남겨요"],
+    ["실손보험을 두 개 들어도 실제 쓴 병원비보다 더 받을 순 없어요", 1, "나눠서 받을 뿐이에요. 중복 가입은 보험료만 두 배예요"],
+    ["월급이 들어오면 먼저 저축하고 남은 돈을 쓰는 걸 선저축이라고 해요", 1, "쓰고 남은 걸 모으면 남는 게 없어요. 순서가 핵심이에요"],
+    ["적금을 중간에 깨도 약속한 이자는 다 받아요", 0, "중도해지 이율은 훨씬 낮아요. 급할 땐 예금담보대출이 나을 때도 있어요"],
+    ["은행 예금과 달리 펀드는 원금을 잃을 수 있어요", 1, "펀드는 예금자보호 대상이 아니에요"],
+    ["금리와 기간이 같다면 원금균등 상환이 원리금균등보다 총이자가 적어요", 1, "원금을 빨리 갚을수록 이자가 줄어요. 대신 처음 부담이 커요"],
+    ["연금저축은 세액공제를 받지만, 중간에 깨면 세금을 다시 낼 수 있어요", 1, "중도 인출 시 기타소득세 16.5%가 붙을 수 있어요"],
+    ["고정비 1만 원을 줄이면 1년에 12만 원을 아끼는 셈이에요", 1, "고정비는 한 번 줄이면 매달 저절로 아껴져요"],
+    ["카드값을 최소 결제만 해도 남은 돈엔 이자가 안 붙어요", 0, "최소 결제는 사실상 리볼빙이에요. 남은 돈에 이자가 붙어요"],
+    ["CMA는 하루만 맡겨도 이자가 붙는 계좌예요", 1, "비상금이나 잠깐 쉬는 돈을 두기 좋아요"],
+    ["신용카드 포인트는 유효기간이 없어요", 0, "보통 5년이 지나면 사라져요. 잊기 전에 써요"],
+    ["통장 쪼개기는 돈을 용도별로 나눠 관리하는 방법이에요", 1, "생활비, 비상금, 저축을 나누면 덜 쓰게 돼요"],
+    ["청년도약계좌는 정부 기여금을 받을 수 있는 적금형 상품이에요", 1, "소득 조건이 있어요. 해당되면 꼭 챙겨요"],
+    ["대출이 여러 개면 금리가 높은 것부터 갚는 게 이자를 가장 많이 줄여요", 1, "눈사태 방식이라고 해요. 마음이 급하면 작은 것부터 갚는 눈덩이 방식도 있어요"]
+  ];
+  function qzLoad() { var Q = ls("pp-quiz", null) || {}; if (Q.d !== TODAY) { Q.d = TODAY; Q.today = 0; Q.cur = null; } Q.ok = Q.ok || 0; Q.tot = Q.tot || 0; Q.seen = Q.seen || []; return Q; }
+  function qzPick(Q) { var left = QZ.map(function (x, i) { return i; }).filter(function (i) { return Q.seen.indexOf(i) < 0; }); if (!left.length) { Q.seen = []; left = QZ.map(function (x, i) { return i; }); } return left[Math.floor(Math.random() * left.length)]; }
+  function qzHTML() {
+    var Q = qzLoad(), done = Q.today >= 3 && !Q.ans;
+    if (Q.cur == null && !done) { Q.cur = qzPick(Q); lsSet("pp-quiz", Q); }
+    var q = QZ[Q.cur] || QZ[0], body;
+    if (done) body = '<div class="px-xbig">오늘 3문제 끝! 🎓</div><div class="px-xsub">내일 또 3문제가 기다려요. 지금까지 ' + Q.tot + "문제 중 " + Q.ok + "문제 맞혔어요</div>";
+    else if (Q.ans) body = '<div class="px-xsub" style="font-size:15px;color:var(--text);margin-top:6px">' + esc(q[0]) + '</div><div class="px-xbig' + (Q.ans === "ok" ? "" : " bad") + '">' + (Q.ans === "ok" ? "정답이에요! ⭕" : "아쉬워요, 정답은 " + (q[1] ? "⭕" : "❌")) + '</div><div class="px-xsub">' + esc(q[2]) + '</div><div class="px-xbtns"><button class="pri" data-px="qznext">' + (Q.today >= 3 ? "오늘은 여기까지" : "다음 문제 (" + (Q.today + 1) + "/3)") + "</button></div>";
+    else body = '<div class="px-xsub" style="font-size:16px;font-weight:600;color:var(--text);margin-top:6px;line-height:1.5">' + esc(q[0]) + '</div><div class="px-xbtns"><button data-px="qzans" data-v="1" style="font-size:22px">⭕</button><button data-px="qzans" data-v="0" style="font-size:22px">❌</button></div>';
+    return '<div class="card px-x"><div class="title">❓ 돈 OX 퀴즈 <small>' + (Q.tot ? "정답률 " + Math.round(Q.ok / Q.tot * 100) + "%" : "하루 3문제") + "</small></div>" + body + "</div>";
+  }
+  RXC.push(qzHTML);
+  RXK.qzans = function (v) { var Q = qzLoad(); if (Q.cur == null || Q.ans) return; var ok = +v === QZ[Q.cur][1]; Q.ans = ok ? "ok" : "no"; Q.tot++; if (ok) Q.ok++; Q.today++; Q.seen.push(Q.cur); lsSet("pp-quiz", Q); renderApp(); if (ok && typeof wishBurst === "function" && Q.today === 3) wishBurst(["🎓", "⭕", "✨"]); };
+  RXK.qznext = function () { var Q = qzLoad(); Q.ans = null; Q.cur = null; lsSet("pp-quiz", Q); renderApp(); };
+
+  // ── 3라운드 ②: 🎭 이번 달 소비 성격
+  function personaOf(L, days) {
+    var V = L.filter(function (e) { return xVar(e) > 0; }); if (V.length < 8) return null;
+    var tot = V.reduce(function (a, e) { return a + xVar(e); }, 0), small = V.filter(function (e) { return xVar(e) <= 10000; }).length / V.length;
+    var big3 = V.map(xVar).sort(function (a, b) { return b - a; }).slice(0, 3).reduce(function (a, b) { return a + b; }, 0) / tot;
+    var C = {}; V.forEach(function (e) { C[e.cat] = (C[e.cat] || 0) + xVar(e); }); var cs = Object.keys(C).sort(function (a, b) { return C[b] - C[a]; }), top = C[cs[0]] / tot;
+    var wk = V.filter(function (e) { var d = dow(e.key); return d === 0 || d === 6; }).reduce(function (a, e) { return a + xVar(e); }, 0) / tot, perDay = V.length / Math.max(1, days);
+    var P = [
+      [big3 >= 0.5, "🐘", "한 방 코끼리형", "평소엔 조용하다가 한 번에 크게 써요. 큰 지출 3건이 " + Math.round(big3 * 100) + "%예요", "큰돈 쓰기 전엔 하루만 재워 두기. 위시 냉장고가 딱이에요"],
+      [small >= 0.7 && perDay >= 1.2, "🐜", "티끌 개미형", "만 원 이하 결제가 " + Math.round(small * 100) + "%, 하루 " + perDay.toFixed(1) + "번 결제해요", "티끌이 태산이 돼요. 하루 결제 횟수부터 한 번 줄여 봐요"],
+      [top >= 0.4, "🎯", "한 우물형", esc(cs[0]) + "에 " + Math.round(top * 100) + "%를 써요", esc(cs[0]) + " 예산만 따로 정해도 효과가 커요"],
+      [wk >= 0.5, "🎉", "주말 폭발형", "주말 이틀에 " + Math.round(wk * 100) + "%를 써요", "주말 전날 밤에 주말 예산을 미리 정해 봐요"],
+      [cs.length >= 6 && top < 0.25, "🌈", "골고루형", cs.length + "가지 카테고리에 고르게 써요", "골고루 쓰면 새는 곳이 안 보여요. 가장 큰 곳 하나만 골라 줄여요"],
+      [true, "🧭", "균형 잡힌 탐험가형", "특별히 쏠린 곳 없이 무난하게 써요", "지금처럼만! 남는 돈은 바로 저축으로 옮겨요"]
+    ];
+    var hit = P.filter(function (x) { return x[0]; })[0];
+    return { e: hit[1], n: hit[2], why: hit[3], tip: hit[4], cnt: V.length, avg: Math.round(tot / V.length), small: small };
+  }
+  RXA.unshift(function (s) {
+    if (!s || !s.isCurrent) return ""; var t = xT(), L = monthList(t.y, t.m); if (t.d < 5) { var pm = xPrevYM(t.y, t.m, 1); L = monthList(pm[0], pm[1]); }
+    var P = personaOf(L, t.d < 5 ? 30 : t.d); if (!P) return "";
+    var pm2 = xPrevYM(t.y, t.m, t.d < 5 ? 2 : 1), PP = personaOf(monthList(pm2[0], pm2[1]), 30);
+    return '<div class="card px-x"><div class="title">🎭 ' + (t.d < 5 ? "지난달" : "이번 달") + ' 소비 성격</div><div class="px-xbig">' + P.e + " " + P.n + '</div><div class="px-xsub">' + P.why + "</div>" +
+      '<div class="px-xrow" style="margin-top:8px"><span>결제 횟수</span><b>' + P.cnt + "번</b></div>" + '<div class="px-xrow"><span>한 번에 평균</span><b>' + won(P.avg) + "</b></div>" +
+      (PP ? '<div class="px-xrow"><span>그 전 달엔</span><b>' + PP.e + " " + PP.n + "</b></div>" : "") +
+      '<div class="px-xsub" style="margin-top:6px">🐶 ' + P.tip + "</div></div>";
+  });
+
+  // ── 3라운드 ③: 📈 구독료, 매달 내는 돈 인상 감지
+  function hikeList() {
+    var t = xT(), ok = ls("pp-hikeok", {}), out = [], g = {};
+    nowE().forEach(function (e) { if (!e.item || SAV_CAT.test(e.cat || "") || !(e.amount > 0)) return; if (e.key < addDays(TODAY, -130)) return; var k = (e.fx >= 0 ? "fx" + e.fx : "") + xNorm(e.item); (g[k] = g[k] || { n: e.item, M: {} }); var mk = e.y * 12 + e.m; (g[k].M[mk] = g[k].M[mk] || []).push(e.amount); });
+    var cm = t.y * 12 + t.m;
+    Object.keys(g).forEach(function (k) {
+      var M = g[k].M, ms = Object.keys(M).map(Number).sort(); if (ms.length < 3 || ms.some(function (m) { return M[m].length > 1; })) return;
+      var last = ms[ms.length - 1]; if (last < cm - 1) return;
+      var a1 = M[last][0], a0 = M[ms[ms.length - 2]][0], a00 = M[ms[ms.length - 3]][0];
+      if (a0 !== a00 && Math.abs(a0 - a00) / a00 > 0.02) return;   // 원래 금액이 일정했던 것만
+      if (a1 > a0 && (a1 - a0) / a0 >= 0.03 && ok[k] !== a1) out.push({ k: k, n: g[k].n, a0: a0, a1: a1 });
+    });
+    return out.sort(function (a, b) { return (b.a1 - b.a0) - (a.a1 - a.a0); }).slice(0, 3);
+  }
+  rxAddSec("hike", "📈 구독료 인상 감지", "recur", true);
+  RXH.hike = function (s) {
+    if (!s || !s.isCurrent) return ""; var H = hikeList(); if (!H.length) return "";
+    return '<div class="card px-x"><div class="title">📈 매달 내는 돈이 올랐어요</div><div class="px-xsub">조용히 오르는 구독료가 제일 무서워요. 아직 쓸 만한 값인지 확인해 봐요</div>' +
+      H.map(function (h) { return '<div class="px-xrow"><span>' + esc(h.n) + "<small>" + won(h.a0) + " → " + won(h.a1) + ", 1년이면 " + won((h.a1 - h.a0) * 12) + ' 더</small></span><b class="px-up">▲' + Math.round((h.a1 - h.a0) / h.a0 * 100) + '%</b><button style="border:0;border-radius:10px;padding:7px 10px;background:var(--fill);color:var(--text);font-size:13px;font-weight:600" data-px="hikeok" data-v="' + esc(h.k + "|" + h.a1) + '">확인</button></div>'; }).join("") + "</div>";
+  };
+  RXK.hikeok = function (v) { var i = v.lastIndexOf("|"), m = ls("pp-hikeok", {}); m[v.slice(0, i)] = +v.slice(i + 1); lsSet("pp-hikeok", m); renderApp(); toast("👌 확인했어요. 또 오르면 알려 줄게요"); };
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
