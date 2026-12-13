@@ -1375,6 +1375,7 @@ html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}#sheet{overscroll-beh
 /* 🫧 매끄러운 움직임 */
 .pg.tabin>:not(.top){animation:pgin .18s ease-out both}.pg.tabin>:nth-child(n+7){animation:none}
 @keyframes pgin{from{opacity:.35}to{opacity:1}}
+html.vtgo nav#tabs{view-transition-name:pptabs}html.vtgo .pg>.top{view-transition-name:pptop}html.vtgo .pg.tabin>*{animation:none}::view-transition-group(root){animation:none}::view-transition-old(root){animation:ppvtout .2s cubic-bezier(.4,0,1,1) both}::view-transition-new(root){animation:ppvtin .32s cubic-bezier(.2,.8,.2,1) both}html[data-vt="l"]::view-transition-old(root){animation-name:ppvtoutl}html[data-vt="l"]::view-transition-new(root){animation-name:ppvtinl}::view-transition-old(pptabs){display:none}::view-transition-new(pptabs){animation:none}::view-transition-group(pptabs){animation:none}::view-transition-group(pptop){animation:none}::view-transition-old(pptop){animation:ppfade .14s ease-in reverse both}::view-transition-new(pptop){animation:ppfade .22s ease-out both}@keyframes ppvtout{to{opacity:0;transform:translateX(-18px)}}@keyframes ppvtoutl{to{opacity:0;transform:translateX(18px)}}@keyframes ppvtin{from{opacity:0;transform:translateX(22px)}}@keyframes ppvtinl{from{opacity:0;transform:translateX(-22px)}}@keyframes ppfade{from{opacity:0}}
 nav#tabs button{position:relative;z-index:1}
 .tabpill{position:absolute;left:0;top:5px;width:58px;height:32px;margin-left:-29px;border-radius:16px;background:var(--fill);z-index:0;pointer-events:none}
 
@@ -5922,6 +5923,17 @@ function goNow(tab) {
   var idx = function (k) { for (var i = 0; i < TABS.length; i++) if (TABS[i][0] === k) return i; return 0; };
   var dir = tab === st.tab ? "up" : idx(tab) > idx(st.tab) ? "r" : "l";
   var run = function () { if (tab === "wish" && st.tab !== "wish") FR_DOOR = true; st.tab = tab; ANIM = true; TAB_IN = dir; try { localStorage.setItem("pp-tab", tab); } catch (e) {} window.scrollTo(0, 0); renderApp(); };
+  // 🫧 메뉴 사이 이동은 화면 전체를 부드럽게 미끄러뜨려요 (위시는 냉장고 문 연출이 따로 있어서 제외)
+  var de = document.documentElement;
+  if (dir !== "up" && tab !== "wish" && st.tab !== "wish" && document.startViewTransition && !CALM_NOW && !document.body.classList.contains("sheet-open") && de.getAttribute("data-skin") !== "paper") {
+    de.setAttribute("data-vt", dir); de.classList.add("vtgo");
+    try {
+      var vt = document.startViewTransition(run);
+      vt.finished.then(function () { de.classList.remove("vtgo"); de.removeAttribute("data-vt"); }, function () { de.classList.remove("vtgo"); de.removeAttribute("data-vt"); });
+      try { window.dispatchEvent(new Event("pp-tab")); } catch (e) {}
+      return;
+    } catch (e) { de.classList.remove("vtgo"); de.removeAttribute("data-vt"); }
+  }
   document.body.classList.add("tabsw"); run(); setTimeout(function () { document.body.classList.remove("tabsw"); }, 60);
   try { window.dispatchEvent(new Event("pp-tab")); } catch (e) {}
 }
