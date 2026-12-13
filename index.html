@@ -5248,6 +5248,15 @@ function fridgeSave(w) {
     after: function (amt) { w.saved = amt; saveWish(); } });
   setTimeout(function () { var sh = document.getElementById("sheet"); if (sh && !sh.querySelector(".fridgenote")) { var t = sh.querySelector(".title"); if (t) t.insertAdjacentHTML("afterend", '<p class="sub fridgenote" style="margin:-4px 0 12px">놓아줬어요 🍃 안 쓴 ' + won(w.price || 0) + "을 실제로 저축 통장/저금통에 옮기고 기록하면, 워터탱크에 쌓여요. 나중에 해도 돼요.</p>"); } }, 30);
 }
+// 💸 아낀 돈 중 아직 안 옮긴 만큼을 한 번에 워터탱크로 (놓아준 물건들을 모두 저축한 것으로 표시해요)
+function fridgeSaveAll() {
+  var un = WISH.filter(function (w) { return w.status === "gaveup" && !w.saved; }); if (!un.length) return;
+  var saved = WISH.filter(function (w) { return w.status === "gaveup"; }).reduce(function (a, w) { return a + (w.price || 0); }, 0), moved = typeof ledgerTotal === "function" ? ledgerTotal("fridge") : 0, left = Math.max(0, saved - moved);
+  if (BOOT.demo || !left) return;
+  openLedgerAdd({ src: "fridge", lock: true, def: left, title: "🧊 참아서 아낀 돈, 워터탱크에 넣을까요?", desc: "🧊 안 산 물건 " + un.length + "개 (" + un.map(function (w) { return w.name; }).slice(0, 3).join(", ") + (un.length > 3 ? " 외" : "") + ")", key: "fridge-all-" + Date.now(),
+    chips: [left, Math.round(left / 2 / 1000) * 1000, 10000].filter(function (v, i, a) { return v > 0 && a.indexOf(v) === i; }),
+    after: function (amt) { var r = amt; un.forEach(function (w) { var x = Math.min(w.price || 0, r); w.saved = x || w.saved; r -= x; }); saveWish(); } });
+}
 var FR_DOOR = true, FR_CAP = 9;   // 냉장고는 3칸 × 3단 = 9칸
 // 🚪 위시 탭에 들어오면: 화면 가득 닫힌 냉장고 → 덜컹 → 문이 활짝 → ❄️💨 냉기가 와르르 → 안으로 쑥 들어가요 (화면을 누르면 건너뛰어요)
 var FR_PUFF = ["❄️", "💨", "🌬️", "🧊", "❄️", "💨", "☁️", "❄️", "💨", "🍦", "🍧", "🍨", "🧊", "🥶", "🍡"];   // 냉기 + 냉동실 간식
@@ -5371,9 +5380,9 @@ function viewWish() {
     '<div class="frz-lcd" aria-label="다음 꺼낼 물건"><small>' + (ready.length ? "꺼낼 때" : nextW ? "다음 꺼내는 날" : "숙성 모드") + "</small><b>" + (ready.length ? "🔔 " + ready.length + "개" : nextW ? "D-" + nextL : "-3°C") + "</b></div></div>" +
     '<div class="frz-sub">' + (act.length ? "모두 사면 " + won(sum(act)) : "지금은 냉장고가 비어 있어요") + (nextW ? ", 다음은 <b>" + esc(nextW.name) + "</b>" : "") + "</div>" +
     (ready.length ? '<button class="frz-cta" data-w="' + ready[0].id + '"><span>🔔 숙성 완료된 물건 ' + ready.length + "개, 꺼내서 결정해요</span>" + I.chev + "</button>" : "") +
-    '<div class="frz-mags"><div class="m1"><small>참아서 아낀 돈</small><b>' + (saved >= 10000 ? short(saved) + "원" : won(saved)) + '</b></div><div class="m2"><small>산 물건</small><b>' + bought.length + '개</b></div><div class="m3"><small>평균 고민</small><b>' + (doneW.length ? avgWait + "일" : "–") + "</b></div></div>" +
+    '<div class="frz-mags"><div class="m1"><small>참아서 아낀 돈</small><b>' + won(saved) + '</b></div><div class="m2"><small>산 물건</small><b>' + bought.length + '개</b></div><div class="m3"><small>평균 고민</small><b>' + (doneW.length ? avgWait + "일" : "–") + "</b></div></div>" +
     (saved ? '<div class="frz-note">🧊 놓아준 물건 덕분에 ' + wishEquiv(saved) + "을 지켰어요" + (moved ? "<br>💰 그중 <b>" + won(moved) + "</b>은 워터탱크로 옮겼어요" : "") + "</div>" : "") +
-    (function () { var un = gave.filter(function (w) { return !w.saved; }); return un.length && !BOOT.demo ? '<button class="frz-cta save" data-w="' + un[0].id + '" data-fridge="1"><span>💸 아직 저축 안 한 안 산 돈 ' + won(sum(un)) + ", 옮기기</span>" + I.chev + "</button>" : ""; })() + "</div>";
+    (function () { var un = gave.filter(function (w) { return !w.saved; }), left = Math.max(0, saved - moved); return un.length && left > 0 && !BOOT.demo ? '<button class="frz-cta save" data-fridge="all"><span>💸 아낀 돈 중 ' + won(left) + "은 아직 통장에 있어요, 워터탱크로 옮기기</span>" + I.chev + "</button>" : ""; })() + "</div>";
 
   var F = [["all", "전체", WISH.length], ["wait", "숙성 중", waiting.length], ["ready", "숙성 완료", ready.length], ["done", "결정함", doneW.length]];
   h += '<div class="chips">' + F.map(function (f) { return '<button class="chip' + (wst.filter === f[0] ? " on" : "") + '" data-wfil="' + f[0] + '">' + f[1] + " " + f[2] + "</button>"; }).join("") +
@@ -5915,6 +5924,7 @@ document.addEventListener("click", function (ev) {
   }
   var row = ev.target.closest(".it[data-id]");
   if (row) { if (Date.now() - LP_AT > 700) openDetail(Number(row.getAttribute("data-id"))); return; }
+  if (ev.target.closest('[data-fridge="all"]')) { fridgeSaveAll(); return; }
   var wpEl = ev.target.closest("[data-w]");
   if (wpEl) { var wid = Number(wpEl.getAttribute("data-w")); if (wpEl.hasAttribute("data-fridge")) { var wf = WISH.filter(function (x) { return x.id === wid; })[0]; if (wf) fridgeSave(wf); return; } openWish(wid); return; }
   var wfil = ev.target.closest("[data-wfil]");
