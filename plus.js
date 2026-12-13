@@ -1704,6 +1704,97 @@
   // 🧘 심플 모드: 예산, 빠른 기록, 최근 내역만
   var SIMPLE_K = ["dup", "payday", "budget", "quick", "recent"];
 
+  // ═══ ROUNDS START
+  // 🔁 10라운드 개선 루프 (v331~)
+  var RX_CSS = ".px-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.px-chip{border:0;border-radius:12px;padding:8px 0;min-width:0;flex:1 1 0;font-size:13px;font-weight:600;background:var(--fill);color:var(--text);display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}.px-chip small{font-size:11px;font-weight:500;color:var(--text2)}.px-chip.on{background:var(--accent);color:#fff}.px-chip.on small{color:rgba(255,255,255,.85)}.px-chip.ok{background:var(--good-soft,rgba(40,180,100,.15));color:var(--good-ink,#1a8f4f)}.px-chip.bad{background:var(--bad-soft,rgba(240,68,82,.12));color:var(--bad,#f04452)}.px-chip:disabled{opacity:.55}" +
+    ".px-up,.px-xrow b.px-up{color:var(--bad,#f04452)}.px-dn,.px-xrow b.px-dn{color:var(--good-ink,#1a8f4f)}.px-xbig.bad{color:var(--bad,#f04452)}";
+  try { var rxcss = document.createElement("style"); rxcss.textContent = RX_CSS; document.head.appendChild(rxcss); } catch (e) {}
+  function rxAddSec(k, label, after, core) { SEC[k] = label; if (DEF.indexOf(k) < 0) { var i = DEF.indexOf(after); DEF.splice(i >= 0 ? i + 1 : DEF.length, 0, k); } if (core && HOME_CORE.indexOf(k) < 0) HOME_CORE.push(k); }
+  function rxBtn(a, v, txt, cls) { return '<button class="' + (cls || "") + '" data-px="' + a + '"' + (v != null ? ' data-v="' + esc(String(v)) + '"' : "") + ">" + txt + "</button>"; }
+  var RXH = {}, RXA = [], RXS = [], RXC = [], RXW = [], RXU = {};
+  var RX = { home: function (parts, s) { Object.keys(RXH).forEach(function (k) { try { parts[k] = RXH[k](s) || ""; } catch (e) { console.error(e); parts[k] = ""; } }); },
+    an: function (s) { return RXA.map(function (f) { try { return f(s) || ""; } catch (e) { console.error(e); return ""; } }).join(""); },
+    set: function () { return RXS.map(function (f) { try { return f() || ""; } catch (e) { return ""; } }).join(""); },
+    ch: function () { return RXC.map(function (f) { try { return f() || ""; } catch (e) { console.error(e); return ""; } }).join(""); },
+    wish: function () { return RXW.map(function (f) { try { return f() || ""; } catch (e) { console.error(e); return ""; } }).join(""); },
+    urgent: function (k, parts) { try { return !!(RXU[k] && RXU[k](parts)); } catch (e) { return false; } } };
+  var RXK = {};
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("[data-px]"); if (!b) return;
+    var a = b.getAttribute("data-px"); if (RXK[a]) RXK[a](b.getAttribute("data-v"), b, ev);
+  });
+
+  // ── 2라운드 ①: 🌗 화면 테마 (자동, 밝게, 어둡게)
+  function thMode() { var v = LS.get("pp-theme"); return v === "light" || v === "dark" ? v : "auto"; }
+  function thFix(rules) {
+    var m = thMode();
+    Array.prototype.forEach.call(rules || [], function (r) {
+      if (r.media && /prefers-color-scheme:\s*dark/.test(r.media.mediaText)) {
+        var want = m === "dark" ? "(prefers-color-scheme: dark), (min-width: 0px)" : m === "light" ? "(prefers-color-scheme: dark) and (max-width: 0px)" : "(prefers-color-scheme: dark)";
+        if (r.media.mediaText !== want) r.media.mediaText = want;
+      }
+      if (r.cssRules) thFix(r.cssRules);
+    });
+  }
+  function thApply() {
+    Array.prototype.forEach.call(document.styleSheets, function (sh) { try { thFix(sh.cssRules); } catch (e) {} });
+    var m = thMode(); document.documentElement.setAttribute("data-pp-theme", m);
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (mt) { var dk = /dark/.test(mt.getAttribute("media") || ""); if (!mt.dataset.media) mt.dataset.media = mt.getAttribute("media") || ""; if (m === "auto") mt.setAttribute("media", mt.dataset.media); else mt.setAttribute("media", (m === "dark") === dk ? "all" : "not all"); });
+  }
+  try { thApply(); new MutationObserver(function () { if (thMode() !== "auto") thApply(); }).observe(document.head, { childList: true }); } catch (e) {}
+  setTimeout(thApply, 0);
+  var TH_L = { auto: "📱 폰 설정 따라가기", light: "☀️ 밝게", dark: "🌙 어둡게" };
+  RXS.push(function () { return '<button class="rowbtn" data-px="theme">🌗 화면 테마: ' + TH_L[thMode()] + "</button>"; });
+  RXK.theme = function (v, b) { var n = { auto: "light", light: "dark", dark: "auto" }[thMode()]; LS.set("pp-theme", n); thApply(); b.textContent = "🌗 화면 테마: " + TH_L[n]; toast("🌗 " + TH_L[n]); };
+
+  // ── 2라운드 ②: 🌱 무지출 데이 예약 (다음 7일 중 미리 약속)
+  function zpLoad() { return ls("pp-zplan", {}) || {}; }
+  function zpSpent(k) { return nowE().filter(function (e) { return e.key === k; }).reduce(function (a, e) { return a + xVar(e); }, 0); }
+  function zpHTML(s) {
+    if (!s || !s.isCurrent || BOOT.demo) return "";
+    var Z = zpLoad(), days = [], i, mon = keyParts(TODAY);
+    for (i = 0; i < 7; i++) days.push(addDays(TODAY, i));
+    var past = Object.keys(Z).filter(function (k) { return k < TODAY && keyParts(k).y === mon.y && keyParts(k).m === mon.m; }).sort();
+    var kept = past.filter(function (k) { return !zpSpent(k); }).length, today = Z[TODAY], tSp = today ? zpSpent(TODAY) : 0;
+    var head = today ? (tSp ? '<div class="px-xbig bad">약속이 깨졌어요 💔</div><div class="px-xsub">오늘 ' + won(tSp) + " 썼어요. 괜찮아요, 다음 약속을 지키면 돼요</div>" : '<div class="px-xbig">오늘은 무지출 약속한 날 🌱</div><div class="px-xsub">지갑은 서랍에, 카드는 앱에서 잠깐 잊어요. 자정까지 버티면 성공!</div>')
+      : '<div class="px-xsub">돈 안 쓸 날을 미리 골라요. 약속한 날엔 꼬집이가 지켜볼게요 👀</div>';
+    return '<div class="card px-x"><div class="title">🌱 무지출 데이 예약 <small>' + (past.length ? "이번 달 " + past.length + "번 중 " + kept + "번 성공" : "다음 7일") + "</small></div>" + head +
+      '<div class="px-chips">' + days.map(function (k) { var p = keyParts(k), on = !!Z[k]; return '<button class="px-chip' + (on ? " on" : "") + '" data-px="zpt" data-v="' + k + '"' + (k === TODAY && zpSpent(k) && !on ? " disabled" : "") + ">" + DOW[dow(k)] + "<small>" + (k === TODAY ? "오늘" : p.d + "일") + "</small></button>"; }).join("") + "</div></div>";
+  }
+  rxAddSec("zplan", "🌱 무지출 데이 예약", "plan");
+  RXH.zplan = zpHTML;
+  RXU.zplan = function () { var Z = zpLoad(); return !!(Z[TODAY] || Z[addDays(TODAY, 1)]); };
+  RXK.zpt = function (k) {
+    var Z = zpLoad();
+    if (Z[k]) { delete Z[k]; lsSet("pp-zplan", Z); renderApp(); toast("약속을 취소했어요. 다른 날로 잡아 봐요"); return; }
+    if (k === TODAY && zpSpent(k)) { toast("오늘은 이미 쓴 돈이 있어요. 내일부터 잡아요"); return; }
+    Z[k] = 1; lsSet("pp-zplan", Z); renderApp();
+    var p = keyParts(k); toast("🌱 " + p.m + "/" + p.d + " " + DOW[dow(k)] + "요일, 무지출 약속! 꼬집이가 기억할게요");
+  };
+  // 약속한 날 아침에 한마디
+  setTimeout(function () { try { var Z = zpLoad(); if (Z[TODAY] && !zpSpent(TODAY) && LS.get("pp-zpsay") !== TODAY && typeof window.pinchSay === "function") { LS.set("pp-zpsay", TODAY); window.pinchSay("text", { text: "오늘은 무지출 약속한 날이에요 🌱 지갑 열면 꼬집이가 알아요 🐶", delay: 6000 }); } } catch (e) {} }, 2500);
+
+  // ── 2라운드 ③: 🏷️ 자주 사는 것 가격 변화
+  function priceList() {
+    var from = addDays(TODAY, -240), g = {};
+    nowE().forEach(function (e) { if (e.key < from || !e.item || e.fx >= 0 || SAV_CAT.test(e.cat || "") || !(e.amount > 0)) return; var k = xNorm(e.item); if (k.length < 2) return; (g[k] = g[k] || { n: e.item, L: [] }).L.push(e); });
+    return Object.keys(g).map(function (k) {
+      var L = g[k].L.sort(function (a, b) { return a.key < b.key ? -1 : a.key > b.key ? 1 : a.id - b.id; }); if (L.length < 3) return null;
+      var last = L[L.length - 1], prev = L.slice(0, -1).map(function (e) { return e.amount; }).sort(function (a, b) { return a - b; }), med = prev[Math.floor(prev.length / 2)];
+      var lo = prev[Math.floor(prev.length * 0.1)], hi = prev[Math.floor(prev.length * 0.9)]; if ((hi - lo) / med > 0.4) return null;   // 수량이 들쭉날쭉한 건 빼요
+      var yr = L.filter(function (e) { return e.key >= addDays(TODAY, -365); }).length * 365 / Math.min(365, Math.max(30, (new Date(TODAY) - new Date(L[0].key)) / 864e5));
+      return { n: g[k].n, c: L.length, med: med, last: last.amount, d: last.amount - med, r: (last.amount - med) / med, yr: Math.round(yr) };
+    }).filter(Boolean).sort(function (a, b) { var A = Math.abs(a.r) >= 0.05, B = Math.abs(b.r) >= 0.05; return A !== B ? (A ? -1 : 1) : b.c - a.c; }).slice(0, 6);
+  }
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var P = priceList(); if (P.length < 2) return "";
+    var up = P.filter(function (p) { return p.r >= 0.05 && p.d >= 200; })[0];
+    return '<div class="card px-x"><div class="title">🏷️ 자주 사는 것 가격 변화 <small>최근 8달</small></div><div class="px-xsub">마지막에 산 값과 평소 값을 비교했어요. 오른 건 다른 가게를 찾아볼 때예요</div>' +
+      P.map(function (p) { var big = Math.abs(p.r) >= 0.05 && Math.abs(p.d) >= 200; return '<div class="px-xrow"><span>' + esc(p.n) + "<small>" + p.c + "번 샀어요, 평소 " + won(p.med) + "</small></span><b" + (big ? ' class="' + (p.d > 0 ? "px-up" : "px-dn") + '"' : "") + ">" + won(p.last) + (big ? " " + (p.d > 0 ? "▲" : "▼") + Math.round(Math.abs(p.r) * 100) + "%" : "") + "</b></div>"; }).join("") +
+      (up ? '<div class="px-xsub" style="margin-top:6px">🐶 ' + esc(up.n) + " " + won(up.d) + " 오른 걸 1년 내내 사면 " + won(up.d * up.yr) + " 더 나가요 (1년에 " + up.yr + "번 기준)</div>" : "") + "</div>";
+  });
+  // ═══ ROUNDS END
+
   // ───────── 연결 ─────────
   window.ppxHome = function (h, SEG, s) {
     var head = h.slice(0, SEG[0][1]), parts = {};
@@ -1712,10 +1803,11 @@
     parts.quote = quoteHTML(); setTimeout(qtWrap, 0); parts.week = isCur ? weekHTML(s) : ""; parts.dup = isCur ? dupHTML() : ""; parts.recur = isCur ? recurHTML() : ""; parts.work = workHTML(s); if (isCur) setTimeout(streakNag, 0); parts.ntfybox = ntboxHTML(); parts.remind = isCur ? remindHTML() : ""; if (ntOn()) ntSoon(); parts.quick = isCur ? quickHTML() : ""; parts.plan = isCur ? planHTML(s) : ""; parts.fxr = isCur ? fxrHTML(s) : ""; parts.payday = isCur ? paydayHTML(s) : ""; parts.efund = isCur ? efundHTML() : ""; if (parts.efund) parts.ledger = ""; parts.ystax = isCur ? ystaxHTML() : "";
     if (planLoad().some(function (x) { return x.k < TODAY; })) setTimeout(planPostDue, 1800); parts.forecast = forecastHTML(s); parts.retro = isCur ? retroHTML() : "";
     parts.catbud = isCur ? catBudHTML() : ""; parts.cool = coolHTML(); parts.upcoming = isCur ? upcomingHTML() : "";
+    try { RX.home(parts, s); } catch (e) { console.error(e); }
     var P = homePref();
     if (QUICK_SYNCED) { var n0 = QUICK_SYNCED; QUICK_SYNCED = 0; setTimeout(function () { toast(scOn() ? "✅ 메모에 저장됐어요 (" + n0 + "건)" : "✅ 앱에서 적은 기록 " + n0 + "건이 메모에 반영돼서 정리했어요"); }, 800); }
     // 지금 해야 하는 카드(월급날 의식)는 더 보기에 있어도 위로 올려요
-    var urgent = function (k) { return k === "payday" && /px-pd due/.test(parts.payday || ""); };
+    var urgent = function (k) { return k === "payday" && /px-pd due/.test(parts.payday || "") || RX.urgent(k, parts); };
     var main = [], more = [];
     if (LS.get("pp-simple") === "1") {
       var nAll = P.order.filter(function (k) { return P.where[k] !== "hide" && parts[k] && SIMPLE_K.indexOf(k) < 0; }).length;
@@ -1728,12 +1820,12 @@
       '<div class="px-editrow"><button class="px-edit" data-px="simple">🧘 심플 모드</button><button class="px-edit" data-px="home">🧩 홈 화면 편집</button></div>';
   };
   window.ppxScText = scText;
-  window.ppxChallenge = function () { return heatHTML(); };
-  window.ppxWish = function () { return wishGoalHTML(); };
+  window.ppxChallenge = function () { var r = ""; try { r = RX.ch(); } catch (e) { console.error(e); } return heatHTML() + r; };
+  window.ppxWish = function () { var r = ""; try { r = RX.wish(); } catch (e) { console.error(e); } return wishGoalHTML() + r; };
   window.ppxFin = finHTML;
-  window.ppxAnalysis = function (s) { return (s && s.isCurrent ? yearHTML() + trendHTML() + budRecHTML(s) : "") + '<button class="px-retrobtn" data-px="retro">🧠 주간 돈 회고 보기</button>' + badgesHTML(s) + convHTML(s) + riskHTML(); };
+  window.ppxAnalysis = function (s) { return (s && s.isCurrent ? yearHTML() + trendHTML() + budRecHTML(s) : "") + '<button class="px-retrobtn" data-px="retro">🧠 주간 돈 회고 보기</button>' + badgesHTML(s) + convHTML(s) + riskHTML() + (function () { try { return RX.an(s); } catch (e) { console.error(e); return ""; } })(); };
   window.ppxBackup = backupSheet; window.ppxSettingsRows = function () {
-    return '' + (appMode() ? '<button class="rowbtn" data-px="export">📤 텍스트로 내보내기, 가져오기</button>' : IS_AND ? "" : '<button class="rowbtn" data-px="scset">🔗 빠른 기록 → 메모 자동 저장</button>') + '<button class="rowbtn" data-px="naglv">' + nagLabel() + '</button><button class="rowbtn" data-px="simple">🧘 홈 심플 모드 ' + (LS.get("pp-simple") === "1" ? "(켜짐)" : "(꺼짐)") + '</button><button class="rowbtn" data-px="priv">🙈 금액 가리기 모드 ' + (privOn() ? "(켜짐)" : "(꺼짐)") + '</button><button class="rowbtn" data-px="csv">📊 CSV로 내보내기 (엑셀, 구글 시트)</button><button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="ntfy">📣 폰 알림 (ntfy)</button><button class="rowbtn" data-px="guide">🧭 처음 사용 가이드</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서/숨기기</button><button class="rowbtn" data-px="backup">💾 백업, 복원</button>';
+    return '' + (appMode() ? '<button class="rowbtn" data-px="export">📤 텍스트로 내보내기, 가져오기</button>' : IS_AND ? "" : '<button class="rowbtn" data-px="scset">🔗 빠른 기록 → 메모 자동 저장</button>') + '<button class="rowbtn" data-px="naglv">' + nagLabel() + '</button><button class="rowbtn" data-px="simple">🧘 홈 심플 모드 ' + (LS.get("pp-simple") === "1" ? "(켜짐)" : "(꺼짐)") + '</button><button class="rowbtn" data-px="priv">🙈 금액 가리기 모드 ' + (privOn() ? "(켜짐)" : "(꺼짐)") + '</button><button class="rowbtn" data-px="csv">📊 CSV로 내보내기 (엑셀, 구글 시트)</button><button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="ntfy">📣 폰 알림 (ntfy)</button><button class="rowbtn" data-px="guide">🧭 처음 사용 가이드</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서/숨기기</button><button class="rowbtn" data-px="backup">💾 백업, 복원</button>' + (function () { try { return RX.set(); } catch (e) { return ""; } })();
   };
 
   document.addEventListener("click", function (ev) {
