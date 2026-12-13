@@ -1943,6 +1943,86 @@
       '<div class="px-xrow"><span>작년 ' + t.m + "월 한 달 전체</span><b>" + won(full) + "</b></div>" +
       D.map(function (x) { return '<div class="px-xrow"><span>' + esc(x.c) + '</span><b class="' + (x.d > 0 ? "px-up" : "px-dn") + '">' + (x.d > 0 ? "+" : "−") + won(Math.abs(x.d)) + "</b></div>"; }).join("") + "</div>";
   });
+  // ── 5라운드 ①: 🔎 검색하면 전체 기간 합계 (내역 탭)
+  window.ppxSearchAll = function (q, filter, cat) {
+    var L = ENTRIES.filter(function (e) {
+      var c = cardOf(e.card, CARDS); if (cat && e.cat !== cat) return false;
+      if (filter === "체크" && c.type !== "체크") return false; if (filter === "신용" && c.type !== "신용") return false; if (filter && filter.indexOf("card:") === 0 && e.card !== filter.slice(5)) return false;
+      return (e.cat + " " + e.item + " " + c.label + " " + c.type).toLowerCase().indexOf(q) >= 0 && e.key <= TODAY;
+    });
+    if (!L.length) return "";
+    var tot = L.reduce(function (a, e) { return a + e.amount; }, 0), keys = L.map(function (e) { return e.key; }).sort(), f = keyParts(keys[0]), t = xT();
+    var months = Math.max(1, (t.y - f.y) * 12 + t.m - f.m + 1), M = {}, i;
+    L.forEach(function (e) { var k = e.y * 12 + e.m; M[k] = (M[k] || 0) + e.amount; });
+    var rows = []; for (i = 5; i >= 0; i--) { var ym = xPrevYM(t.y, t.m, i); rows.push({ m: ym[1], v: M[ym[0] * 12 + ym[1]] || 0 }); }
+    var mx = Math.max.apply(null, rows.map(function (r) { return r.v; })) || 1;
+    return '<div class="card px-x"><div class="title">🔎 "' + esc(q) + '" 전체 기간 <small>' + f.y + "." + f.m + "." + f.d + "부터</small></div>" +
+      '<div class="px-xbig">' + won(tot) + '</div><div class="px-xsub">' + num(L.length) + "건, 한 달 평균 " + won(Math.round(tot / months / 10) * 10) + ", 한 번에 평균 " + won(Math.round(tot / L.length / 10) * 10) + "</div>" +
+      '<div class="px-bars" style="height:100px"><span></span>' + rows.map(function (r, j) { return '<div class="' + (j === 5 ? "cur" : "") + '"><small>' + (r.v ? short(r.v) : "") + '</small><i style="height:' + Math.max(2, Math.round(r.v / mx * 56)) + 'px"></i><em>' + r.m + "월</em></div>"; }).join("") + "</div>" +
+      '<div class="px-xsub">1년이면 약 ' + won(Math.round(tot / months * 12 / 1000) * 1000) + "이에요</div></div>";
+  };
+
+  // ── 5라운드 ②: 😊 오늘 기분 기록 → 기분과 지출
+  var MOODS = ["😫", "😕", "😐", "🙂", "😄"], MOOD_N = ["힘든 날", "별로인 날", "그저 그런 날", "괜찮은 날", "최고의 날"];
+  function mdLoad() { return ls("pp-mood", {}) || {}; }
+  rxAddSec("mood", "😊 오늘 기분", "remind", true);
+  RXH.mood = function (s) {
+    if (!s || !s.isCurrent || BOOT.demo) return ""; var M = mdLoad(); if (M[TODAY] || new Date().getHours() < 17) return "";
+    return '<div class="card px-x"><div class="title">😊 오늘 하루 어땠어요? <small>기분과 지출을 같이 봐요</small></div><div class="px-chips">' +
+      MOODS.map(function (m, i) { return '<button class="px-chip" style="font-size:24px;padding:10px 0" data-px="mood" data-v="' + (i + 1) + '" aria-label="' + MOOD_N[i] + '">' + m + "</button>"; }).join("") + "</div></div>";
+  };
+  RXK.mood = function (v) { var M = mdLoad(); M[TODAY] = +v; lsSet("pp-mood", M); renderApp(); var n = Object.keys(M).length; toast(MOODS[v - 1] + " 기록했어요" + (n < 7 ? ". " + (7 - n) + "일 더 모이면 분석 탭에서 기분과 지출을 비교해 드려요" : ". 분석 탭에서 기분별 지출을 볼 수 있어요")); };
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var M = mdLoad(), ks = Object.keys(M).filter(function (k) { return k < TODAY || k === TODAY; }); if (ks.length < 7) return "";
+    var by = {}; ks.forEach(function (k) { var v = M[k], sp = nowE().filter(function (e) { return e.key === k; }).reduce(function (a, e) { return a + xVar(e); }, 0); (by[v] = by[v] || []).push(sp); });
+    var R = Object.keys(by).map(Number).sort().map(function (v) { var a = by[v]; return { v: v, n: a.length, avg: a.reduce(function (x, y) { return x + y; }, 0) / a.length }; });
+    var low = R.filter(function (r) { return r.v <= 2; }), hi = R.filter(function (r) { return r.v >= 4; });
+    var avgOf = function (X) { var n = X.reduce(function (a, r) { return a + r.n; }, 0); return n ? X.reduce(function (a, r) { return a + r.avg * r.n; }, 0) / n : 0; }, la = avgOf(low), ha = avgOf(hi);
+    var msg = low.length && hi.length ? (la > ha * 1.3 ? "기분이 안 좋은 날 " + (la / Math.max(1, ha)).toFixed(1) + "배 더 써요. 힘든 날엔 결제 전에 물 한 잔 🐶" : ha > la * 1.3 ? "기분 좋은 날 지갑이 더 열려요. 신날 때 조심!" : "기분에 휘둘리지 않고 쓰고 있어요 👏") : "기분이 다양하게 쌓이면 더 정확해져요";
+    return '<div class="card px-x"><div class="title">😊 기분과 지출 <small>' + ks.length + "일 기록</small></div>" +
+      R.map(function (r) { return '<div class="px-xrow"><span>' + MOODS[r.v - 1] + " " + MOOD_N[r.v - 1] + "<small>" + r.n + "일</small></span><b>하루 " + won(Math.round(r.avg / 10) * 10) + "</b></div>"; }).join("") +
+      '<div class="px-xsub" style="margin-top:6px">' + msg + "</div></div>";
+  });
+
+  // ── 5라운드 ③: 🖼️ 이번 달 리포트 이미지 (공유, 저장)
+  function rptDraw(y, m) {
+    var s = xMS(y, m); if (!s) return null;
+    var W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
+    var dark = matchMedia("(prefers-color-scheme: dark)").matches, BG = dark ? "#17171c" : "#f2f4f6", CARD = dark ? "#202027" : "#ffffff", TX = dark ? "#f9f9fb" : "#191f28", T2 = dark ? "#9e9ea7" : "#6b7684", AC = "#3182f6";
+    var F = function (w, sz) { return w + " " + sz + 'px "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif'; }, hide = privOn();
+    var rr = function (x, yy, w, h, r) { c.beginPath(); c.moveTo(x + r, yy); c.arcTo(x + w, yy, x + w, yy + h, r); c.arcTo(x + w, yy + h, x, yy + h, r); c.arcTo(x, yy + h, x, yy, r); c.arcTo(x, yy, x + w, yy, r); c.closePath(); };
+    c.fillStyle = BG; c.fillRect(0, 0, W, H);
+    c.fillStyle = T2; c.font = F(600, 34); c.fillText("🐶 Pinch Pennies", 72, 110);
+    c.fillStyle = TX; c.font = F(800, 64); c.fillText(y + "년 " + m + "월 리포트", 72, 196);
+    rr(48, 240, W - 96, 300, 40); c.fillStyle = CARD; c.fill();
+    var L = monthList(y, m), V = L.reduce(function (a, e) { return a + xVar(e); }, 0);
+    c.fillStyle = T2; c.font = F(500, 34); c.fillText(s.isCurrent ? m + "월 " + xT().d + "일까지 쓴 생활비" : m + "월에 쓴 생활비", 96, 310);
+    c.fillStyle = TX; c.font = F(800, 92); c.fillText(hide ? "••••••원" : won(V), 96, 420);
+    c.fillStyle = T2; c.font = F(500, 32);
+    var sub = s.budget ? (hide ? "예산의 " + Math.round(V / s.budget * 100) + "% 사용" : "예산 " + won(s.budget) + " 중 " + Math.round(V / s.budget * 100) + "% 사용") : "기록 " + L.length + "건"; c.fillText(sub, 96, 490);
+    rr(48, 580, W - 96, 520, 40); c.fillStyle = CARD; c.fill();
+    c.fillStyle = TX; c.font = F(700, 40); c.fillText("많이 쓴 곳", 96, 650);
+    var C = {}; L.forEach(function (e) { if (xVar(e)) C[e.cat] = (C[e.cat] || 0) + xVar(e); }); var cs = Object.keys(C).sort(function (a, b) { return C[b] - C[a]; }).slice(0, 5), mx = cs.length ? C[cs[0]] : 1;
+    cs.forEach(function (k, i) { var yy = 720 + i * 74; c.fillStyle = TX; c.font = F(600, 34); c.fillText(k.length > 6 ? k.slice(0, 6) + "…" : k, 96, yy + 30); rr(300, yy + 4, Math.max(20, (W - 96 - 300 - 230) * C[k] / mx), 34, 17); c.fillStyle = i ? (dark ? "#3c5a8a" : "#a8c8fb") : AC; c.fill(); c.fillStyle = T2; c.font = F(600, 32); c.textAlign = "right"; c.fillText(hide ? Math.round(C[k] / Math.max(1, V) * 100) + "%" : short(C[k]) + "원", W - 96, yy + 30); c.textAlign = "left"; });
+    if (!cs.length) { c.fillStyle = T2; c.font = F(500, 34); c.fillText("아직 기록이 없어요", 96, 740); }
+    var zero = 0, d, last = s.isCurrent ? xT().d - 1 : s.days, by = {}; L.forEach(function (e) { by[e.d] = (by[e.d] || 0) + xVar(e); }); for (d = 1; d <= last; d++) if (!by[d]) zero++;
+    var P = personaOf(L, s.isCurrent ? xT().d : s.days);
+    rr(48, 1140, (W - 120) / 2, 150, 32); c.fillStyle = CARD; c.fill(); rr(72 + (W - 120) / 2, 1140, (W - 120) / 2, 150, 32); c.fill();
+    c.fillStyle = T2; c.font = F(500, 30); c.fillText("무지출 데이", 88, 1200); c.fillText("소비 성격", 112 + (W - 120) / 2, 1200);
+    c.fillStyle = TX; c.font = F(800, 46); c.fillText("🌱 " + zero + "일", 88, 1258); c.font = F(800, 40); c.fillText(P ? P.e + " " + P.n : "기록 모으는 중", 112 + (W - 120) / 2, 1258);
+    return cv;
+  }
+  function rptShare() {
+    var t = xT(), ym = t.d < 4 ? xPrevYM(t.y, t.m, 1) : [t.y, t.m], cv = rptDraw(ym[0], ym[1]); if (!cv) return;
+    var name = "pinch-pennies-" + ym[0] + "-" + (ym[1] < 10 ? "0" : "") + ym[1] + ".png";
+    cv.toBlob(function (bl) {
+      try { var f = new File([bl], name, { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: ym[1] + "월 리포트" }).catch(function () {}); return; } } catch (e) {}
+      var a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000); toast("🖼️ 리포트 이미지를 저장했어요");
+    }, "image/png");
+  }
+  window.ppxReport = rptDraw;
+  RXA.unshift(function (s) { return s && s.isCurrent ? '<button class="px-retrobtn" data-px="rpt">🖼️ ' + (xT().d < 4 ? "지난달" : "이번 달") + " 리포트 이미지로 공유하기" + (privOn() ? " (금액 가림)" : "") + "</button>" : ""; });
+  RXK.rpt = rptShare;
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
