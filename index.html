@@ -5354,7 +5354,7 @@ function viewWish() {
     '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button></div></div>";
   if (!WISH.length) {
     return h + '<div class="card"><div class="empty" style="padding:24px 8px 8px"><div class="e">🧊</div>사고 싶은 물건을 <b>냉장고</b>에 넣어 두고<br>값에 맞는 기간만큼 숙성시켜요.<br>숙성이 완료될 때까지 갖고 싶으면 사도 괜찮아요.<br><small>안 사기로 하면 그 돈은 워터탱크로 옮겨요</small></div>' +
-      '<button class="primary" data-act="wishadd">＋ 첫 물건 냉장고에 넣기</button></div>' + wishTierCard();
+      '<button class="primary" data-act="wishadd">＋ 첫 물건 냉장고에 넣기</button></div>' + (function () { try { return typeof ppxWish === "function" ? ppxWish() : ""; } catch (e) { return ""; } })() + wishTierCard();
   }
   var act = WISH.filter(function (w) { return !wishState(w).done; });
   var ready = act.filter(function (w) { return wishState(w).ok; });

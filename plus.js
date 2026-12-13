@@ -1718,7 +1718,7 @@
     ch: function () { return RXC.map(function (f) { try { return f() || ""; } catch (e) { console.error(e); return ""; } }).join(""); },
     wish: function () { return RXW.map(function (f) { try { return f() || ""; } catch (e) { console.error(e); return ""; } }).join(""); },
     urgent: function (k, parts) { try { return !!(RXU[k] && RXU[k](parts)); } catch (e) { return false; } } };
-  var RXK = {};
+  var RXK = {}; window.ppxRXH = RXH;
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest && ev.target.closest("[data-px]"); if (!b) return;
     var a = b.getAttribute("data-px"); if (RXK[a]) RXK[a](b.getAttribute("data-v"), b, ev);
@@ -2023,6 +2023,81 @@
   window.ppxReport = rptDraw;
   RXA.unshift(function (s) { return s && s.isCurrent ? '<button class="px-retrobtn" data-px="rpt">🖼️ ' + (xT().d < 4 ? "지난달" : "이번 달") + " 리포트 이미지로 공유하기" + (privOn() ? " (금액 가림)" : "") + "</button>" : ""; });
   RXK.rpt = rptShare;
+  // ── 6라운드 ①: ✈️ 여행 모드 (기간 예산 따로 보기)
+  function trLoad() { return ls("pp-trip", null); }
+  function trSpent(T) { return nowE().filter(function (e) { return e.key >= T.from && e.key <= T.to; }).reduce(function (a, e) { return a + xVar(e); }, 0); }
+  function trDays(a, b) { var n = 0, k = a; while (k <= b && n < 400) { n++; k = addDays(k, 1); } return n; }
+  function trSheet() {
+    var T = trLoad() || { name: "", from: TODAY, to: addDays(TODAY, 2), bud: 0 };
+    sheet('<div class="title" style="font-size:20px">✈️ 여행 모드</div><p class="px-sub">여행 기간에 쓴 돈만 따로 모아서 여행 예산이랑 비교해 줘요. 기록은 평소처럼 하면 돼요</p>' +
+      '<div class="px-fl">어디 가요?</div><input id="trN" class="px-in" maxlength="16" autocomplete="off" placeholder="예: 제주도, 부산" value="' + esc(T.name) + '">' +
+      '<div class="px-fl">출발</div><input type="date" id="trF" class="px-in" value="' + T.from + '"><div class="px-fl">돌아오는 날</div><input type="date" id="trT" class="px-in" value="' + T.to + '">' +
+      '<div class="px-fl">여행 예산 (숙소, 교통 미리 낸 건 빼고)</div><div class="px-qrow"><input id="trB" inputmode="numeric" data-cb="1" autocomplete="off" placeholder="얼마까지 쓸까요?" value="' + (T.bud ? num(T.bud) : "") + '"><span class="px-won">원</span></div>' +
+      '<button class="px-primary" data-px="trsave">' + (trLoad() ? "저장" : "여행 모드 켜기") + "</button>" + (trLoad() ? '<button class="px-ghost" data-px="trdel" style="color:var(--bad, #f04452)">여행 모드 끄기</button>' : "") + closeBtn());
+  }
+  RXS.push(function () { var T = trLoad(); return '<button class="rowbtn" data-px="trip">✈️ 여행 모드' + (T ? " (" + esc(T.name || "켜짐") + ")" : "") + "</button>"; });
+  RXK.trip = trSheet;
+  RXK.trsave = function () {
+    var g = function (id) { return (document.getElementById(id) || {}).value || ""; }, f = g("trF"), t = g("trT"), b = parseWon(g("trB"));
+    if (!/^\d{4}-\d\d-\d\d$/.test(f) || !/^\d{4}-\d\d-\d\d$/.test(t) || t < f) { toast("✈️ 날짜를 확인해 주세요"); return; }
+    if (trDays(f, t) > 60) { toast("✈️ 여행은 60일까지만 잡을 수 있어요"); return; }
+    lsSet("pp-trip", { name: g("trN").trim().slice(0, 16) || "여행", from: f, to: t, bud: b || 0 }); closeSheet(); renderApp(); toast("✈️ 여행 모드를 켰어요. 즐겁게, 그래도 꼬집게!");
+  };
+  RXK.trdel = function () { var T = trLoad(); if (T) { var H = ls("pp-trip-hist", []) || []; H.push({ name: T.name, from: T.from, to: T.to, bud: T.bud, spent: trSpent(T) }); lsSet("pp-trip-hist", H.slice(-20)); } LS.set("pp-trip", "null"); closeSheet(); renderApp(); toast("여행 모드를 껐어요. 여행 기록은 남겨 뒀어요"); };
+  rxAddSec("trip", "✈️ 여행 모드", "budget", true);
+  RXH.trip = function (s) {
+    var T = trLoad(); if (!T || !s || !s.isCurrent) return "";
+    if (TODAY > addDays(T.to, 3)) return "";
+    var sp = trSpent(T), n = trDays(T.from, T.to), before = TODAY < T.from, done = TODAY > T.to, left = done ? 0 : trDays(TODAY < T.from ? T.from : TODAY, T.to);
+    var todaySp = nowE().filter(function (e) { return e.key === TODAY; }).reduce(function (a, e) { return a + xVar(e); }, 0);
+    var per = T.bud && left ? Math.max(0, Math.floor((T.bud - sp + (before ? 0 : todaySp)) / left / 100) * 100) : 0;
+    var C = {}; nowE().forEach(function (e) { if (e.key >= T.from && e.key <= T.to && xVar(e)) C[e.cat] = (C[e.cat] || 0) + xVar(e); }); var cs = Object.keys(C).sort(function (a, b) { return C[b] - C[a]; }).slice(0, 3);
+    return '<div class="card px-x"><div class="title">✈️ ' + esc(T.name) + " <small>" + keyParts(T.from).m + "/" + keyParts(T.from).d + "~" + keyParts(T.to).m + "/" + keyParts(T.to).d + ", " + n + "일</small></div>" +
+      (before ? '<div class="px-xbig">D-' + (trDays(TODAY, T.from) - 1) + '</div><div class="px-xsub">여행 가서 쓴 돈은 여기에 따로 모아 보여 줄게요' + (T.bud ? ". 예산 " + won(T.bud) + ", 하루 " + won(Math.floor(T.bud / n / 100) * 100) : "") + "</div>" :
+        '<div class="px-xbig' + (T.bud && sp > T.bud ? " bad" : "") + '">' + won(sp) + '</div><div class="px-xsub">' + (done ? "여행에서 쓴 돈이에요. 수고했어요! " : "여행에서 지금까지 쓴 돈") + (T.bud ? (sp > T.bud ? ", 예산보다 " + won(sp - T.bud) + " 넘었어요" : ", 예산 " + won(T.bud) + " 중 " + Math.round(sp / T.bud * 100) + "%") : "") + "</div>" +
+        (!done && T.bud ? '<div class="px-xrow" style="margin-top:8px"><span>남은 ' + left + "일, 하루에<small>오늘 쓴 돈 포함</small></span><b>" + won(per) + "</b></div>" : "") +
+        cs.map(function (c) { return '<div class="px-xrow"><span>' + esc(c) + "</span><b>" + won(C[c]) + "</b></div>"; }).join("")) +
+      '<div class="px-xbtns"><button data-px="trip">' + (done ? "끝내고 기록 남기기" : "여행 설정") + "</button></div></div>";
+  };
+  RXU.trip = function () { var T = trLoad(); return !!(T && TODAY >= addDays(T.from, -1) && TODAY <= addDays(T.to, 1)); };
+
+  // ── 6라운드 ②: 🏁 월말 스퍼트 (마지막 7일)
+  rxAddSec("spurt", "🏁 월말 스퍼트", "budget", true);
+  RXH.spurt = function (s) {
+    if (!s || !s.isCurrent || !s.budget || s.remainDays > 7 || s.remainDays < 1) return "";
+    var first = dkey(s.y, s.m, s.days - 6), k, chips = [], ok = 0, lim = s.perDay, by = {};
+    monthList(s.y, s.m).forEach(function (e) { by[e.key] = (by[e.key] || 0) + xVar(e); });
+    for (k = first; k <= dkey(s.y, s.m, s.days); k = addDays(k, 1)) { var past = k < TODAY, sp = by[k] || 0, st = past ? (sp <= lim ? "ok" : "bad") : ""; if (st === "ok") ok++; chips.push('<span class="px-chip ' + st + '" style="pointer-events:none">' + (st === "ok" ? "✓" : st === "bad" ? "✗" : k === TODAY ? "오늘" : DOW[dow(k)]) + "<small>" + keyParts(k).d + "일</small></span>"); }
+    var over = s.left < 0;
+    return '<div class="card px-x"><div class="title">🏁 월말 스퍼트 <small>' + s.m + "월 마지막 7일</small></div>" +
+      '<div class="px-xbig' + (over ? " bad" : "") + '">' + (over ? "예산을 " + won(-s.left) + " 넘었어요" : s.remainDays + "일 동안 " + won(Math.max(0, s.left + (s.todayVar || 0)))) + "</div>" +
+      '<div class="px-xsub">' + (over ? "지금부터라도 무지출로 버티면 다음 달이 편해요. 꼬집이가 응원할게요 🐶" : "하루 " + won(lim) + " 안에서만 쓰면 무사히 결승선! 칸을 모두 ✓로 채워 봐요") + "</div>" +
+      '<div class="px-chips">' + chips.join("") + "</div></div>";
+  };
+  RXU.spurt = function () { var s = window.PP_LAST_S; return !!(s && s.budget && s.remainDays <= 7); };
+
+  // ── 6라운드 ③: 🤔 살까 말까 계산기 (위시 탭)
+  function buyCalc() {
+    var g = function (id) { return (document.getElementById(id) || {}).value || ""; }, P = parseWon(g("pxBuyP")), U = parseWon(g("pxBuyU")), out = document.getElementById("pxBuyR"); if (!out) return;
+    if (!(P > 0)) { out.innerHTML = '<div class="px-xsub">가격을 넣으면 꼬집이가 계산해요</div>'; return; }
+    var inc = (SET.profile && +SET.profile.income) || 0, s = window.PP_LAST_S, rows = [];
+    if (inc) rows.push(["⏱️ 일해서 버는 시간", xHours(P, inc / 209)]);
+    if (s && s.perDay > 0) rows.push(["📅 하루 예산으로는", (P / s.perDay).toFixed(1) + "일치"]);
+    if (U > 0) rows.push(["🔁 " + U + "번 쓰면 한 번에", won(Math.round(P / U / 10) * 10)]);
+    rows.push(["☕ 커피로 치면", Math.round(P / 4500) + "잔"]);
+    rows.push(["🌱 안 사고 1년 모으면", won(Math.round(P * 1.035)) + " (연 3.5%)"]);
+    var score = (inc && P > inc * 0.1 ? 2 : 0) + (U > 0 && P / U > 10000 ? 1 : 0) + (U > 0 && U < 5 ? 1 : 0) + (s && s.perDay > 0 && P > s.perDay * 5 ? 1 : 0);
+    var vd = U === 0 ? "몇 번 쓸지 적어 보면 판단이 쉬워져요" : score >= 3 ? "🧊 꼬집이 의견: 냉장고에 넣고 며칠 식혀요" : score >= 1 ? "🤔 꼬집이 의견: 하루만 자고 다시 생각해요" : "👍 꼬집이 의견: 자주 쓸 거라면 괜찮은 소비예요";
+    out.innerHTML = rows.map(function (r) { return '<div class="px-xrow"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") + '<div class="px-xsub" style="margin-top:6px;font-weight:600;color:var(--text)">' + vd + "</div>" +
+      '<div class="px-xbtns"><button class="pri" data-px="coolfridge" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "살까 말까") + '">🧊 위시 냉장고에 넣기</button></div>';
+  }
+  RXW.push(function () {
+    return '<div class="card px-x" id="pxBuy"><div class="title">🤔 살까 말까 계산기</div><div class="px-xsub">사기 전에 숫자로 한 번 보면 마음이 차분해져요</div>' +
+      '<input id="pxBuyN" class="px-in" style="margin-top:10px" maxlength="20" autocomplete="off" placeholder="뭘 사려고요? (선택)">' +
+      '<div class="px-qrow" style="margin-top:8px"><input id="pxBuyP" inputmode="numeric" data-cb="1" autocomplete="off" placeholder="가격"><span class="px-won">원</span></div>' +
+      '<div class="px-qrow" style="margin-top:8px"><input id="pxBuyU" inputmode="numeric" autocomplete="off" placeholder="몇 번 쓸 것 같아요? (선택)"><span class="px-won">번</span></div><div id="pxBuyR"><div class="px-xsub">가격을 넣으면 꼬집이가 계산해요</div></div></div>';
+  });
+  document.addEventListener("input", function (ev) { var t = ev.target; if (t && /^pxBuy[PUN]$/.test(t.id || "")) buyCalc(); });
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
