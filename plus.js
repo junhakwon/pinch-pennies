@@ -2026,7 +2026,7 @@
       '<div class="px-xsub">' + (ok ? "참은 " + ok + "일 동안 평소대로면 " + won(save) + "쯤 썼을 거예요. 그만큼 지켰어요" : TODAY < C.from ? "오늘은 이미 " + esc(C.cat) + "에 썼으니 내일부터 세요" : "오늘 " + esc(C.cat) + "에 안 쓰면 첫 칸이 채워져요") + "</div>" +
       '<div class="px-rch">' + days.join("") + '</div><div class="px-xbtns">' + (over ? '<button class="pri" data-px="cutend">결과 저장하고 새로 고르기</button>' : '<button data-px="cutend">그만두기</button>') + "</div></div>";
   }
-  RXC.push(cutHTML);
+  // (끊기 챌린지 카드는 v345에서 뺐어요)
   RXK.cutgo = function (c) { var from = addDays(TODAY, -30), a = nowE().filter(function (e) { return e.key >= from && e.key < TODAY && e.cat === c; }).reduce(function (x, e) { return x + xVar(e); }, 0); lsSet("pp-cut", { cat: c, from: cutDay(c, TODAY) ? addDays(TODAY, 1) : TODAY, avg: a / 30 }); renderApp(); toast("✂️ " + c + " 끊기 시작! 7일만 버텨요"); };
   RXK.cutend = function (v, b) {
     var C = cutLoad(); if (!C) return; var over = TODAY > addDays(C.from, 6);
@@ -2360,7 +2360,7 @@
         '<div class="px-rch"><button class="px-chip' + (RUD.per === "day" ? " on" : "") + '" data-px="ruper" data-v="day">하루에</button><button class="px-chip' + (RUD.per === "week" ? " on" : "") + '" data-px="ruper" data-v="week">일주일에</button>' + [1, 2, 3].map(function (n) { return '<button class="px-chip' + (RUD.lim === n ? " on" : "") + '" data-px="rulim" data-v="' + n + '">' + n + "번</button>"; }).join("") + "</div>" +
         '<div class="px-xbtns"><button class="pri" data-px="ruadd">' + (RUD.cat ? esc(RUD.cat) + rxEun(RUD.cat) + " " + (RUD.per === "week" ? "일주일에" : "하루에") + " " + RUD.lim + "번까지!" : "카테고리를 골라요") + "</button></div>" : "") + "</div>";
   }
-  RXC.push(ruHTML);
+  // (소비 규칙 카드는 v345에서 뺐어요)
   RXK.rucat = function (v) { RUD.cat = v; renderApp(); };
   RXK.ruper = function (v) { RUD.per = v; renderApp(); };
   RXK.rulim = function (v) { RUD.lim = +v; renderApp(); };
@@ -2371,7 +2371,7 @@
     ruLoad().forEach(function (r) { var n = ruCount(r), k = r.cat + "|" + (r.per === "week" ? mondayOf(TODAY) : TODAY); if (n > r.lim && W[k] !== n) { W[k] = n; ch = true; var msg = "멍멍! " + r.cat + " " + (r.per === "week" ? "이번 주" : "오늘") + " " + n + "번째예요. 규칙은 " + r.lim + "번까지였어요 🐶"; toast("📏 " + msg); if (typeof window.pinchSay === "function") window.pinchSay("text", { text: msg, delay: 5000 }); } });
     if (ch) { var keep = {}; Object.keys(W).forEach(function (k) { if (k.slice(k.indexOf("|") + 1) >= addDays(TODAY, -14)) keep[k] = W[k]; }); lsSet("pp-rules-w", keep); }
   }
-  var rxHome1 = RX.home; RX.home = function (parts, s) { rxHome1(parts, s); if (s && s.isCurrent) setTimeout(ruCheck, 600); };
+  var rxHome1 = RX.home; RX.home = function (parts, s) { rxHome1(parts, s); };
 
   // ── 9라운드 ③: 🎁 지킨 돈을 물건으로 환산 (위시 탭)
   var TANG = [["🍗", "치킨", 23000, "마리"], ["☕", "아메리카노", 4500, "잔"], ["🎬", "영화", 15000, "편"], ["🍜", "라면", 1000, "봉지"], ["✈️", "제주 왕복 항공권", 120000, "번"], ["📚", "책", 17000, "권"]];
@@ -2411,21 +2411,21 @@
 
   // ── 10라운드 ③: 🆕 새 기능 둘러보기 (10라운드에서 생긴 30가지)
   var NEWF = [["⚡", "빠른 기록 ＋로 금액 더하기", "home"], ["🌶️", "꼬집이 맛 (잔소리 강도)", "set"], ["🧘", "홈 심플 모드", "set"], ["🌗", "화면 테마 고르기", "set"], ["🌱", "무지출 데이 예약", "home"], ["🏷️", "자주 사는 것 가격 변화", "analysis"],
-    ["❓", "하루 3문제 돈 OX 퀴즈", "challenge"], ["🎭", "이번 달 소비 성격", "analysis"], ["📈", "구독료 인상 감지", "home"], ["🔠", "큰 글씨 모드", "set"], ["✂️", "7일 끊기 챌린지", "challenge"], ["📅", "작년 이맘때와 비교", "analysis"],
+    ["❓", "하루 3문제 돈 OX 퀴즈", "challenge"], ["🎭", "이번 달 소비 성격", "analysis"], ["📈", "구독료 인상 감지", "home"], ["🔠", "큰 글씨 모드", "set"], ["📅", "작년 이맘때와 비교", "analysis"],
     ["🖼️", "월간 리포트 이미지 공유", "analysis"], ["🔎", "검색하면 전체 기간 합계", "history"], ["😊", "오늘 기분과 지출", "home"], ["✈️", "여행 모드", "set"], ["🏁", "월말 스퍼트", "home"], ["🤔", "살까 말까 계산기", "wish"],
     ["💧", "새는 돈 찾기", "analysis"], ["🌙", "꼬집이 알림 시간", "set"], ["👥", "나눠 내기 계산", "home"], ["⚖️", "50/30/20 진단", "analysis"], ["🤝", "빌려준 돈, 빌린 돈", "set"], ["📮", "다음 달의 나에게 편지", "analysis"],
-    ["🧺", "1년에 한 번 나가는 돈", "analysis"], ["📏", "나만의 소비 규칙", "challenge"], ["🎁", "지킨 돈 환산", "wish"], ["😴", "꼬집이 휴무일", "set"], ["👻", "지난주의 나와 대결", "home"], ["🆕", "새 기능 둘러보기", "set"]];
+    ["🧺", "1년에 한 번 나가는 돈", "analysis"], ["🎁", "지킨 돈 환산", "wish"], ["😴", "꼬집이 휴무일", "set"], ["👻", "지난주의 나와 대결", "home"], ["🆕", "새 기능 둘러보기", "set"]];
   var TABN = { home: "홈", analysis: "분석", challenge: "챌린지", history: "내역", wish: "위시", set: "설정" };
   function newSheet() {
-    sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 30가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사가 10라운드 동안 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
+    sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 28가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사가 10라운드 동안 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
       NEWF.map(function (f, i) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + "<small>" + (Math.floor(i / 3) + 1) + "라운드</small></span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }).join("") + closeBtn());
     LS.set("pp-new30", "1");
   }
-  RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 30가지 둘러보기</button>'; });
+  RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 28가지 둘러보기</button>'; });
   RXK.newf = newSheet;
   RXK.newgo = function (v) { closeSheet(); if (v === "set") { setTimeout(function () { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); }, 250); return; } go(v); window.scrollTo(0, 0); };
   rxAddSec("newf", "🆕 새 기능 안내", "dup", true);
-  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new30") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 30가지가 생겼어요! 둘러보기</button>'; };
+  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new30") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 28가지가 생겼어요! 둘러보기</button>'; };
   RXU.newf = function (parts) { return !!parts.newf; };
   // ── 🍽️ 좋아하는 먹거리 (가입할 때 최대 5개 + 가격) → 아낀 돈 환산 기준
   var FV_SUG = [["☕", "아메리카노", 4500, "잔"], ["🧋", "버블티", 5500, "잔"], ["🍗", "치킨", 23000, "마리"], ["🍕", "피자", 25000, "판"], ["🍜", "짜장면", 7000, "그릇"], ["🌶️", "떡볶이", 5000, "인분"], ["🍣", "초밥", 15000, "세트"], ["🍔", "햄버거 세트", 9000, "세트"], ["🍰", "케이크 조각", 6500, "조각"], ["🥐", "빵", 4000, "개"], ["🍺", "맥주", 5000, "잔"], ["🍦", "아이스크림", 3000, "개"]];
