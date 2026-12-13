@@ -2075,55 +2075,7 @@
   RXK.inkm = function (v, b) { var n = { some: "every", every: "off", off: "some" }[inkMode()]; LS.set("pp-ink", n); b.textContent = "⚡ 새로고침 깜빡임: " + INK_L[n]; if (n !== "off") inkFlash(); };
   RXK.glass = function () { RXK.skin(glOn() ? "" : "glass"); };
   document.addEventListener("input", function (ev) { if (!ev.target || ev.target.id !== "pxGlR") return; LS.set("pp-glass-t", String(ev.target.value)); glApply(); var o = document.getElementById("pxGlV"); if (o) o.textContent = ev.target.value + "%"; });
-  // ── 🍅 뽀모도로 타이머 (팝업). 잠금화면 표시는 단축어 "Pinch 뽀모도로"가 아이폰 시계 타이머를 같이 켜서 해요.
-  var PM_M = { focus: [25, "집중"], short: [5, "휴식"], long: [15, "긴 휴식"] };
-  var PM_SC = "Pinch 뽀모도로", PM_DL = "shortcuts/pinch-pomodoro.shortcut";
-  try { var pmcss = document.createElement("style"); pmcss.id = "px-pomo"; pmcss.textContent = "#pxPomoBg{position:fixed;inset:0;z-index:80;background:var(--sheet-dim,rgba(0,0,0,.35));display:none;align-items:center;justify-content:center;padding:20px}#pxPomoBg.on{display:flex}#pxPomo{width:min(340px,100%);background:var(--card);color:var(--text);border-radius:var(--r-card,24px);padding:20px 20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center}html[data-skin=paper] #pxPomo{border-radius:4px;box-shadow:0 0 0 1.5px var(--text)}html[data-skin=glass] #pxPomo{background:var(--gs-nav);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}#pxPomo .pm-hd{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:17px;margin-bottom:12px}#pxPomo .pm-x{border:0;background:var(--fill);color:var(--text2);width:32px;height:32px;border-radius:50%;font-size:16px}#pxPomo .pm-ring{position:relative;width:210px;height:210px;margin:6px auto 10px}#pxPomo .pm-ring svg{width:100%;height:100%;transform:rotate(-90deg)}#pxPomo .pm-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}#pxPomo .pm-t b{font-size:46px;font-weight:800;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}#pxPomo .pm-t small{font-size:13px;color:var(--text3)}#pxPomo .pm-bt{display:flex;gap:8px;margin-top:8px}#pxPomo .pm-bt button{flex:1;height:48px;border:0;border-radius:var(--r-ctl,14px);font-size:15px;font-weight:700;background:var(--fill);color:var(--text)}#pxPomo .pm-bt button.pri{background:var(--accent);color:#fff}html[data-skin=paper] #pxPomo .pm-bt button.pri{background:var(--text);color:var(--bg)}#pxPomo .pm-lk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--text2);text-align:left}#pxPomo .pm-lk a{color:var(--accent);font-weight:700;white-space:nowrap}#pxPomo .pm-sw{border:0;min-width:52px;height:30px;border-radius:15px;font-size:12px;font-weight:700;background:var(--fill);color:var(--text2)}#pxPomo .pm-sw.on{background:var(--accent);color:#fff}#pxPomoPill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);z-index:70;display:none;border:0;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--text);color:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.2)}#pxPomoPill.on{display:block}html[data-skin=paper] #pxPomoPill{border-radius:3px;box-shadow:none}"; document.head.appendChild(pmcss); } catch (e) {}
-  function pmLoad() { var P = ls("pp-pomo", null) || {}; if (!PM_M[P.mode]) P.mode = "focus"; if (!P.done) P.done = {}; if (P.lock == null) P.lock = 0; return P; }
-  function pmSave(P) { lsSet("pp-pomo", P); }
-  function pmLeft(P) { var full = PM_M[P.mode][0] * 60000; if (P.end) return Math.max(0, P.end - Date.now()); return P.left != null ? P.left : full; }
-  function pmFmt(ms) { var t = Math.ceil(ms / 1000), m = Math.floor(t / 60), x = t % 60; return (m < 10 ? "0" : "") + m + ":" + (x < 10 ? "0" : "") + x; }
-  function pmEl(id, tag, parent) { var e = document.getElementById(id); if (!e) { e = document.createElement(tag || "div"); e.id = id; (parent || document.body).appendChild(e); } return e; }
-  function pmRender() {
-    var P = pmLoad(), bg = document.getElementById("pxPomoBg"), left = pmLeft(P), full = PM_M[P.mode][0] * 60000, n = P.done[TODAY] || 0;
-    var pill = pmEl("pxPomoPill", "button"); pill.setAttribute("data-px", "pmopen");
-    pill.textContent = "🍅 " + PM_M[P.mode][1] + " " + pmFmt(left); pill.classList.toggle("on", !!P.end && !(bg && bg.classList.contains("on")));
-    if (!bg || !bg.classList.contains("on")) return;
-    var C = 2 * Math.PI * 92, off = C * (1 - left / full);
-    document.getElementById("pxPomo").innerHTML =
-      '<div class="pm-hd"><span>🍅 뽀모도로</span><button class="pm-x" data-px="pmclose" aria-label="닫기">✕</button></div>' +
-      '<div class="px-rch">' + Object.keys(PM_M).map(function (k) { return '<button class="px-chip' + (P.mode === k ? " on" : "") + '" data-px="pmmode" data-v="' + k + '"' + (P.end ? " disabled" : "") + ">" + PM_M[k][1] + "<small>" + PM_M[k][0] + "분</small></button>"; }).join("") + "</div>" +
-      '<div class="pm-ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="var(--fill)" stroke-width="8"/><circle cx="100" cy="100" r="92" fill="none" stroke="' + (P.mode === "focus" ? "var(--accent)" : "var(--good,#2fb36b)") + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>' +
-      '<div class="pm-t"><b>' + pmFmt(left) + "</b><small>" + (P.end ? PM_M[P.mode][1] + " 중" : P.left != null ? "멈춤" : "오늘 🍅 " + n + "개") + "</small></div></div>" +
-      '<div class="pm-bt">' + (P.end ? '<button data-px="pmpause">일시정지</button>' : '<button class="pri" data-px="pmstart">' + (P.left != null ? "계속" : "시작") + "</button>") + '<button data-px="pmreset">처음으로</button></div>' +
-      '<div class="pm-lk"><span>📱 잠금화면에도 띄우기<br><a href="' + PM_DL + '" target="_blank" rel="noopener">단축어 설치</a></span><button class="pm-sw' + (P.lock ? " on" : "") + '" data-px="pmlock">' + (P.lock ? "켜짐" : "꺼짐") + "</button></div>";
-  }
-  function pmOpen() { var bg = pmEl("pxPomoBg"); if (!document.getElementById("pxPomo")) { var c = document.createElement("div"); c.id = "pxPomo"; bg.appendChild(c); bg.addEventListener("click", function (ev) { if (ev.target === bg) pmClose(); }); } bg.classList.add("on"); pmRender(); }
-  function pmClose() { var bg = document.getElementById("pxPomoBg"); if (bg) bg.classList.remove("on"); pmRender(); }
-  function pmDone(P) {
-    var was = P.mode; P.end = null; P.left = null;
-    if (was === "focus") { P.done[TODAY] = (P.done[TODAY] || 0) + 1; P.mode = P.done[TODAY] % 4 === 0 ? "long" : "short"; } else P.mode = "focus";
-    pmSave(P); pmRender();
-    try { if (navigator.vibrate) navigator.vibrate([300, 120, 300]); } catch (e) {}
-    toast(was === "focus" ? "🍅 집중 끝! 오늘 " + P.done[TODAY] + "개째예요. 이제 " + PM_M[P.mode][0] + "분 쉬어요" : "☕ 휴식 끝! 다시 집중해 볼까요?");
-  }
-  setInterval(function () { var P = pmLoad(); if (P.end && P.end <= Date.now()) pmDone(P); else if (P.end || (document.getElementById("pxPomoBg") || {}).className === "on") pmRender(); }, 1000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) { var P = pmLoad(); if (P.end && P.end <= Date.now()) pmDone(P); else pmRender(); } });
-  setTimeout(pmRender, 0);
-  RXK.pmopen = function () { pmOpen(); };
-  RXK.pmclose = function () { pmClose(); };
-  RXK.pmmode = function (v) { var P = pmLoad(); if (P.end || !PM_M[v]) return; P.mode = v; P.left = null; pmSave(P); pmRender(); };
-  RXK.pmstart = function () {
-    var P = pmLoad(), left = pmLeft(P), fresh = P.left == null; P.end = Date.now() + left; P.left = null; pmSave(P); pmRender();
-    if (P.lock && fresh) { var mins = PM_M[P.mode][0]; setTimeout(function () { location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(PM_SC) + "&input=text&text=" + mins; }, 150); }
-    else if (P.lock) toast("⏯ 앱 타이머만 다시 돌아가요. 잠금화면 시계 타이머는 거기서 계속 눌러 주세요");
-  };
-  RXK.pmpause = function () { var P = pmLoad(); if (!P.end) return; P.left = Math.max(0, P.end - Date.now()); P.end = null; pmSave(P); pmRender(); if (P.lock) toast("⏸ 잠금화면 시계 타이머는 거기서 직접 멈춰 주세요"); };
-  RXK.pmreset = function () { var P = pmLoad(); P.end = null; P.left = null; pmSave(P); pmRender(); };
-  RXK.pmlock = function () { var P = pmLoad(); P.lock = P.lock ? 0 : 1; pmSave(P); pmRender(); if (P.lock) toast("📱 시작할 때 단축어로 아이폰 시계 타이머도 같이 켜요. 단축어를 먼저 설치해 주세요"); };
-  RXS.push(function () { return '<button class="rowbtn" data-px="pmopen">🍅 뽀모도로 타이머</button>'; });
-  rxAddSec("pomo", "🍅 뽀모도로", "plan", true);
-  RXH.pomo = function (st) { if (!st || !st.isCurrent || BOOT.demo) return ""; var P = pmLoad(), n = P.done[TODAY] || 0; return '<div class="card px-x"><div class="title">🍅 뽀모도로 <small>' + (n ? "오늘 " + n + "개" : "25분 집중, 5분 휴식") + '</small></div><button class="rowbtn" data-px="pmopen">' + (P.end ? "⏱ " + PM_M[P.mode][1] + " 중, " + pmFmt(pmLeft(P)) + " 남음" : "▶ 타이머 열기") + "</button></div>"; };
+  try { localStorage.removeItem("pp-pomo"); } catch (e) {}   // v351 뽀모도로를 지운 뒤 남은 기록 정리
 
   // ── 4라운드 ②: ✂️ 카테고리 끊기 7일 챌린지 (챌린지 탭)
   var CUT_NEED = /식사|식비|마트|장보기|교통|의료|병원|약국|주거|월세|관리비|공과금|통신|보험|육아|교육|경조/;
