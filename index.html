@@ -3983,7 +3983,7 @@ function saveCard(s) {
     } else h += '<button class="more" data-act="profile">실수령액을 넣으면 나와 비교해 드려요</button>';
   }
   var cdo = cdLoad();
-  if (cdo.done) h += '<div class="prec" style="margin-top:12px">🃏 카드 미션 <b>' + cdo.done + "번</b> 성공, 카드로 모은 돈 <b>" + won(ledgerTotal("card")) + "</b>" + (((cdo.cnt || {})[TODAY.slice(0, 7)]) ? ", 이번 달 " + cdo.cnt[TODAY.slice(0, 7)] + "번" : "") + "</div>";
+  // (카드 미션 성공 문구는 v346에서 뺐어요)
   h += moneyFacts(p, age) + peerLifeFacts() + '</div>';
   return h;
 }
