@@ -1890,6 +1890,59 @@
       H.map(function (h) { return '<div class="px-xrow"><span>' + esc(h.n) + "<small>" + won(h.a0) + " → " + won(h.a1) + ", 1년이면 " + won((h.a1 - h.a0) * 12) + ' 더</small></span><b class="px-up">▲' + Math.round((h.a1 - h.a0) / h.a0 * 100) + '%</b><button style="border:0;border-radius:10px;padding:7px 10px;background:var(--fill);color:var(--text);font-size:13px;font-weight:600" data-px="hikeok" data-v="' + esc(h.k + "|" + h.a1) + '">확인</button></div>'; }).join("") + "</div>";
   };
   RXK.hikeok = function (v) { var i = v.lastIndexOf("|"), m = ls("pp-hikeok", {}); m[v.slice(0, i)] = +v.slice(i + 1); lsSet("pp-hikeok", m); renderApp(); toast("👌 확인했어요. 또 오르면 알려 줄게요"); };
+  // ── 4라운드 ①: 🔠 큰 글씨 모드
+  function bigOn() { return LS.get("pp-big") === "1"; }
+  try { var bgcss = document.createElement("style"); bgcss.textContent = "body.px-big #app,body.px-big #sheet{zoom:1.13}"; document.head.appendChild(bgcss); } catch (e) {}
+  function bigApply() { document.body.classList.toggle("px-big", bigOn()); }
+  setTimeout(bigApply, 0);
+  RXS.push(function () { return '<button class="rowbtn" data-px="bigtxt">🔠 큰 글씨 모드 ' + (bigOn() ? "(켜짐)" : "(꺼짐)") + "</button>"; });
+  RXK.bigtxt = function (v, b) { LS.set("pp-big", bigOn() ? "0" : "1"); bigApply(); b.textContent = "🔠 큰 글씨 모드 " + (bigOn() ? "(켜짐)" : "(꺼짐)"); toast(bigOn() ? "🔠 글씨를 크게 했어요" : "글씨를 원래 크기로 돌렸어요"); };
+
+  // ── 4라운드 ②: ✂️ 카테고리 끊기 7일 챌린지 (챌린지 탭)
+  var CUT_NEED = /식사|식비|마트|장보기|교통|의료|병원|약국|주거|월세|관리비|공과금|통신|보험|육아|교육|경조/;
+  function cutLoad() { return ls("pp-cut", null); }
+  function cutDay(cat, k) { return nowE().filter(function (e) { return e.key === k && e.cat === cat; }).reduce(function (a, e) { return a + xVar(e); }, 0); }
+  function cutCats() { var from = addDays(TODAY, -30), C = {}; nowE().forEach(function (e) { if (e.key >= from && xVar(e) > 0 && e.cat && !CUT_NEED.test(e.cat)) C[e.cat] = (C[e.cat] || 0) + xVar(e); }); return Object.keys(C).sort(function (a, b) { return C[b] - C[a]; }).slice(0, 6).map(function (c) { return { c: c, a: C[c] }; }); }
+  function cutHTML() {
+    var C = cutLoad(), hist = ls("pp-cut-hist", []) || [];
+    if (!C) {
+      var cs = cutCats(); if (!cs.length) return "";
+      return '<div class="card px-x"><div class="title">✂️ 7일 끊기 챌린지' + (hist.length ? " <small>지금까지 " + hist.filter(function (h) { return h.ok >= 7; }).length + "번 완주</small>" : "") + '</div><div class="px-xsub">딱 일주일만 한 가지를 끊어 봐요. 최근 30일에 많이 쓴 곳이에요</div><div class="px-chips">' +
+        cs.map(function (x) { return '<button class="px-chip" style="flex:1 1 30%" data-px="cutgo" data-v="' + esc(x.c) + '">' + esc(x.c) + "<small>30일 " + short(x.a) + "원</small></button>"; }).join("") + "</div></div>";
+    }
+    var days = [], i, ok = 0, bad = 0;
+    for (i = 0; i < 7; i++) { var k = addDays(C.from, i), sp = k <= TODAY ? cutDay(C.cat, k) : 0, st = k > TODAY ? "" : sp ? "bad" : k < TODAY ? "ok" : ""; if (st === "ok") ok++; if (st === "bad") bad++; days.push('<span class="px-chip ' + st + '" style="pointer-events:none">' + (st === "ok" ? "✓" : st === "bad" ? "✗" : k === TODAY ? "오늘" : i + 1) + "<small>" + keyParts(k).d + "일</small></span>"); }
+    var end = addDays(C.from, 6), over = TODAY > end, save = Math.round(C.avg * ok / 100) * 100;
+    return '<div class="card px-x"><div class="title">✂️ ' + esc(C.cat) + " 끊기 <small>" + keyParts(C.from).m + "/" + keyParts(C.from).d + "~" + keyParts(end).m + "/" + keyParts(end).d + "</small></div>" +
+      '<div class="px-xbig' + (bad ? " bad" : "") + '">' + (over ? (ok >= 7 ? "완주! 🏆" : "7일 중 " + ok + "일 성공") : TODAY < C.from ? "내일부터 시작! 🔔" : bad ? "앗, " + bad + "번 무너졌어요" : ok + "일째 참는 중 💪") + "</div>" +
+      '<div class="px-xsub">' + (ok ? "참은 " + ok + "일 동안 평소대로면 " + won(save) + "쯤 썼을 거예요. 그만큼 지켰어요" : TODAY < C.from ? "오늘은 이미 " + esc(C.cat) + "에 썼으니 내일부터 세요" : "오늘 " + esc(C.cat) + "에 안 쓰면 첫 칸이 채워져요") + "</div>" +
+      '<div class="px-chips">' + days.join("") + '</div><div class="px-xbtns">' + (over ? '<button class="pri" data-px="cutend">결과 저장하고 새로 고르기</button>' : '<button data-px="cutend">그만두기</button>') + "</div></div>";
+  }
+  RXC.push(cutHTML);
+  RXK.cutgo = function (c) { var from = addDays(TODAY, -30), a = nowE().filter(function (e) { return e.key >= from && e.key < TODAY && e.cat === c; }).reduce(function (x, e) { return x + xVar(e); }, 0); lsSet("pp-cut", { cat: c, from: cutDay(c, TODAY) ? addDays(TODAY, 1) : TODAY, avg: a / 30 }); renderApp(); toast("✂️ " + c + " 끊기 시작! 7일만 버텨요"); };
+  RXK.cutend = function (v, b) {
+    var C = cutLoad(); if (!C) return; var over = TODAY > addDays(C.from, 6);
+    if (!over && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "🐶 진짜요? 한 번 더 누르면 그만둬요"; return; }
+    var ok = 0, i; for (i = 0; i < 7; i++) { var k = addDays(C.from, i); if (k < TODAY && !cutDay(C.cat, k)) ok++; }
+    var H = ls("pp-cut-hist", []) || []; H.push({ cat: C.cat, from: C.from, ok: ok }); lsSet("pp-cut-hist", H.slice(-30)); LS.set("pp-cut", "null"); renderApp();
+    toast(over ? (ok >= 7 ? "🏆 " + C.cat + " 7일 완주를 기록했어요" : "📒 " + ok + "일 성공을 기록했어요. 다음엔 더 길게!") : "괜찮아요. 준비되면 다시 도전해요");
+  };
+
+  // ── 4라운드 ③: 📅 작년 이맘때와 비교 (분석)
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var t = xT(), ly = t.y - 1;
+    var A = monthList(ly, t.m), Lc = monthList(t.y, t.m); if (A.filter(function (e) { return xVar(e) > 0; }).length < 5) return "";
+    var Aupto = A.filter(function (e) { return e.d <= t.d; }), sum = function (L) { return L.reduce(function (a, e) { return a + xVar(e); }, 0); };
+    var now = sum(Lc), then = sum(Aupto), full = sum(A), diff = now - then;
+    var C1 = {}, C0 = {}; Lc.forEach(function (e) { if (xVar(e)) C1[e.cat] = (C1[e.cat] || 0) + xVar(e); }); Aupto.forEach(function (e) { if (xVar(e)) C0[e.cat] = (C0[e.cat] || 0) + xVar(e); });
+    var D = Object.keys(Object.assign({}, C0, C1)).map(function (c) { return { c: c, d: (C1[c] || 0) - (C0[c] || 0) }; }).filter(function (x) { return Math.abs(x.d) >= 5000; }).sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); }).slice(0, 3);
+    return '<div class="card px-x"><div class="title">📅 작년 이맘때와 비교 <small>' + ly + "년 " + t.m + "월 1~" + t.d + "일</small></div>" +
+      '<div class="px-xbig' + (diff > 0 ? " bad" : "") + '">' + (diff > 0 ? "▲ " : "▼ ") + won(Math.abs(diff)) + '</div><div class="px-xsub">작년 같은 기간보다 ' + (diff > 0 ? "더 썼어요" : "덜 썼어요" + (diff < -10000 ? " 👏" : "")) + "</div>" +
+      '<div class="px-xrow" style="margin-top:8px"><span>올해 ' + t.m + "월 1~" + t.d + "일</span><b>" + won(now) + "</b></div>" +
+      '<div class="px-xrow"><span>작년 ' + t.m + "월 1~" + t.d + "일</span><b>" + won(then) + "</b></div>" +
+      '<div class="px-xrow"><span>작년 ' + t.m + "월 한 달 전체</span><b>" + won(full) + "</b></div>" +
+      D.map(function (x) { return '<div class="px-xrow"><span>' + esc(x.c) + '</span><b class="' + (x.d > 0 ? "px-up" : "px-dn") + '">' + (x.d > 0 ? "+" : "−") + won(Math.abs(x.d)) + "</b></div>"; }).join("") + "</div>";
+  });
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
