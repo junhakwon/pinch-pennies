@@ -2028,6 +2028,23 @@
   setTimeout(bigApply, 0);
   RXS.push(function () { return '<button class="rowbtn" data-px="bigtxt">🔠 큰 글씨 모드 ' + (bigOn() ? "(켜짐)" : "(꺼짐)") + "</button>"; });
   RXK.bigtxt = function (v, b) { LS.set("pp-big", bigOn() ? "0" : "1"); bigApply(); b.textContent = "🔠 큰 글씨 모드 " + (bigOn() ? "(켜짐)" : "(꺼짐)"); toast(bigOn() ? "🔠 글씨를 크게 했어요" : "글씨를 원래 크기로 돌렸어요"); };
+  // ── 스킨: 🫧 리퀴드 글래스 (켜면 카드가 유리처럼 비쳐요, 투명도는 직접 조절)
+  function glOn() { return LS.get("pp-skin") === "glass"; }
+  function glT() { var t = +LS.get("pp-glass-t"); return t >= 0 && t <= 100 && LS.get("pp-glass-t") != null ? t : 80; }
+  try { var glcss = document.createElement("style"); glcss.id = "px-glass"; glcss.textContent = "html[data-skin=glass]{background:#eceff4}html[data-skin=glass] body::before{-webkit-mask-image:none;mask-image:none;opacity:1;background:radial-gradient(42% 26% at 88% 6%,#b9c9e4,transparent 72%),radial-gradient(38% 24% at 4% 30%,#cdd4e2,transparent 72%),radial-gradient(44% 26% at 96% 54%,#c1cfe6,transparent 72%),radial-gradient(40% 24% at 8% 76%,#c6cedc,transparent 72%),radial-gradient(44% 26% at 80% 98%,#bacae3,transparent 72%)}html[data-skin=glass] .card{--card:var(--gs-card);--fill:rgba(110,120,145,.11);background-color:var(--gs-card);-webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.42),0 10px 28px -12px rgba(40,50,90,.18)}html[data-skin=glass]{--lg-bg:var(--gs-nav)}@media (prefers-color-scheme: dark){html[data-skin=glass]{background:#0e1015}html[data-skin=glass] body::before{background:radial-gradient(42% 26% at 88% 6%,#1d2a40,transparent 72%),radial-gradient(38% 24% at 4% 30%,#202430,transparent 72%),radial-gradient(44% 26% at 96% 54%,#1b2639,transparent 72%),radial-gradient(40% 24% at 8% 76%,#21252f,transparent 72%),radial-gradient(44% 26% at 80% 98%,#1c283c,transparent 72%)}html[data-skin=glass] .card{--card:var(--gs-card-d);--fill:rgba(255,255,255,.07);background-color:var(--gs-card-d);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.07),0 10px 28px -12px rgba(0,0,0,.6)}html[data-skin=glass]{--lg-bg:var(--gs-nav-d)}}.px-glr{display:flex;align-items:center;gap:12px;padding:4px 4px 12px}.px-glr input{flex:1;accent-color:var(--accent)}.px-glr b{min-width:42px;text-align:right;font-size:14px}"; document.head.appendChild(glcss); } catch (e) {}
+  function glApply() {
+    var r = document.documentElement, t = glT(), a = Math.round((0.92 - t * 0.0086) * 100) / 100;
+    if (glOn()) r.setAttribute("data-skin", "glass"); else r.removeAttribute("data-skin");
+    r.style.setProperty("--gs-card", "rgba(255,255,255," + a + ")");
+    r.style.setProperty("--gs-card-d", "rgba(34,36,46," + Math.min(0.95, a + 0.12) + ")");
+    r.style.setProperty("--gs-nav", "rgba(255,255,255," + Math.min(0.9, a + 0.1) + ")");
+    r.style.setProperty("--gs-nav-d", "rgba(34,36,46," + Math.min(0.95, a + 0.2) + ")");
+  }
+  glApply(); setTimeout(glApply, 0);
+  function glRow() { return '<div class="px-glr"><span>투명도</span><input type="range" id="pxGlR" min="0" max="100" step="5" value="' + glT() + '"><b id="pxGlV">' + glT() + "%</b></div>"; }
+  RXS.push(function () { return '<button class="rowbtn" data-px="glass">🫧 리퀴드 글래스 스킨 ' + (glOn() ? "(켜짐)" : "(꺼짐)") + "</button>" + '<div id="pxGlBox">' + (glOn() ? glRow() : "") + "</div>"; });
+  RXK.glass = function (v, b) { LS.set("pp-skin", glOn() ? "" : "glass"); glApply(); b.textContent = "🫧 리퀴드 글래스 스킨 " + (glOn() ? "(켜짐)" : "(꺼짐)"); var bx = document.getElementById("pxGlBox"); if (bx) bx.innerHTML = glOn() ? glRow() : ""; toast(glOn() ? "🫧 유리 스킨을 켰어요. 아래 막대로 투명도를 조절해요" : "원래 화면으로 돌렸어요"); };
+  document.addEventListener("input", function (ev) { if (!ev.target || ev.target.id !== "pxGlR") return; LS.set("pp-glass-t", String(ev.target.value)); glApply(); var o = document.getElementById("pxGlV"); if (o) o.textContent = ev.target.value + "%"; });
 
   // ── 4라운드 ②: ✂️ 카테고리 끊기 7일 챌린지 (챌린지 탭)
   var CUT_NEED = /식사|식비|마트|장보기|교통|의료|병원|약국|주거|월세|관리비|공과금|통신|보험|육아|교육|경조/;
