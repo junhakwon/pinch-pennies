@@ -1373,7 +1373,7 @@ html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}#sheet{overscroll-beh
 @media (prefers-reduced-motion: reduce){.pd-fly,.pd-rc,.pd-rc .rc-stamp{animation:none}}
 
 /* 🫧 매끄러운 움직임 */
-.pg.tabin>:not(.top){animation:pgin .18s ease-out both}
+.pg.tabin>:not(.top){animation:pgin .18s ease-out both}.pg.tabin>:nth-child(n+7){animation:none}
 @keyframes pgin{from{opacity:.35}to{opacity:1}}
 nav#tabs button{position:relative;z-index:1}
 .tabpill{position:absolute;left:0;top:5px;width:58px;height:32px;margin-left:-29px;border-radius:16px;background:var(--fill);z-index:0;pointer-events:none}
@@ -2574,14 +2574,19 @@ function openPaste() {
 
 // 문장 경계(". ", "! ", "? ", ", ")마다 문장을 한 덩어리(inline-block)로 묶어서, 줄이 넘치면 문장 중간이 아니라 다음 문장부터 새 줄에 놓여요
 var SW_RE = /([.!?…])\s+(?=\S)|\s+\u00B7\s+(?=\S)/g, SW_INLINE = { B: 1, STRONG: 1, EM: 1, I: 1, SMALL: 1, SPAN: 1, A: 1, BR: 1, U: 1, S: 1, MARK: 1, SUB: 1, SUP: 1 };
-function swOne(el) {
-  if (!el || el.nodeType !== 1 || el.dataset.sw === "1" || el.closest("[data-nosw],.px-plq,svg,.cal,.chips,.tabs,input,textarea,select")) return;
+function swCheck(el) {
+  if (!el || el.nodeType !== 1 || el.dataset.sw === "1" || el.closest("[data-nosw],.px-plq,svg,.cal,.chips,.tabs,input,textarea,select")) return false;
   var kids = el.childNodes, txt = el.textContent || "";
-  if (txt.length < 18 || !(/[.!?…]\s+\S|\s\u00B7\s+\S/.test(txt))) return;
-  for (var i = 0; i < kids.length; i++) { var k = kids[i]; if (k.nodeType === 1 && (!SW_INLINE[k.tagName] || (k.className && /\bss\b/.test(k.className)) || k.querySelector("div,p,button,input,ul,ol,table,svg,img"))) return; }
+  if (txt.length < 18 || !(/[.!?…]\s+\S|\s\u00B7\s+\S/.test(txt))) return false;
+  for (var i = 0; i < kids.length; i++) { var k = kids[i]; if (k.nodeType === 1 && (!SW_INLINE[k.tagName] || (k.className && /\bss\b/.test(k.className)) || k.querySelector("div,p,button,input,ul,ol,table,svg,img"))) return false; }
   var cs = getComputedStyle(el); // Safari는 text-wrap:pretty가 있으면 white-space를 ""로 돌려줘요 → nowrap/pre만 걸러요
   var ws = String(cs.whiteSpace || "") + " " + String(cs.textWrapMode || "") + " " + String(cs.textWrap || "");
-  if (!/^(block|inline-block|list-item|table-cell|flow-root)$/.test(cs.display) || ws.split(" ").some(function (w) { return w === "nowrap" || w === "pre" || w === "pre-wrap" || w === "break-spaces"; }) || cs.textOverflow === "ellipsis") return;
+  if (!/^(block|inline-block|list-item|table-cell|flow-root)$/.test(cs.display) || ws.split(" ").some(function (w) { return w === "nowrap" || w === "pre" || w === "pre-wrap" || w === "break-spaces"; }) || cs.textOverflow === "ellipsis") return false;
+  return true;
+}
+function swOne(el) { if (swCheck(el)) swWrap(el); }
+function swWrap(el) {
+  var kids = el.childNodes;
   var segs = [[]], nodes = Array.prototype.slice.call(kids);
   nodes.forEach(function (n) {
     if (n.nodeType === 3) {
@@ -2597,14 +2602,18 @@ function swOne(el) {
   segs.forEach(function (g, i) { var sp = document.createElement("span"); sp.className = "ss"; g.forEach(function (n) { sp.appendChild(n); }); frag.appendChild(sp); if (i < segs.length - 1 && g[g.length - 1].tagName !== "BR") frag.appendChild(document.createTextNode(" ")); });
   el.dataset.sw = "1"; el.textContent = ""; el.appendChild(frag);
 }
-function swScan(root) {
+// ⚡ 화면 위쪽 카드 3장까지만 바로 묶고, 그 아래 카드는 첫 화면이 그려진 다음에 묶어요
+function swFar(e) { var c = e.closest && e.closest("#app .pg > *"); if (!c) return false; for (var i = 0, p = c; p && i < 3; i++) p = p.previousElementSibling; return !!p; }
+function swScan(root, later) {
   if (!root || root.nodeType !== 1) return;
-  var list = root.querySelectorAll("p,small,div,span,em,label,b"), n = 0;
-  swOne(root);
-  for (var i = 0; i < list.length && n < 1500; i++) { var e = list[i]; if (e.children.length > 12) continue; n++; swOne(e); }
+  var list = root.querySelectorAll("p,small,div,span,em,label,b"), n = 0, all = [root], ok = [];
+  for (var i = 0; i < list.length && n < 1500; i++) { var e = list[i]; if (e.children.length > 12) continue; n++; all.push(e); }
+  all.forEach(function (e) { if (later && swFar(e)) later.push(e); else if (swCheck(e)) ok.push(e); });
+  ok.forEach(function (e) { try { if (e.dataset.sw !== "1") swWrap(e); } catch (x) {} });
 }
-var SW_Q = [], SW_T = 0;
-function swFlush() { SW_T = 0; var q = SW_Q; SW_Q = []; q.forEach(function (r) { if (r.isConnected) { try { swScan(r); } catch (e) {} } }); }
+var SW_Q = [], SW_T = 0, SW_L = [], SW_LT = 0;
+function swLater() { SW_LT = 0; var q = SW_L; SW_L = []; var ok = q.filter(function (e) { try { return e.isConnected && swCheck(e); } catch (x) { return false; } }); ok.forEach(function (e) { try { if (e.dataset.sw !== "1") swWrap(e); } catch (x) {} }); }
+function swFlush() { SW_T = 0; var q = SW_Q; SW_Q = []; q.forEach(function (r) { if (r.isConnected) { try { swScan(r, SW_L); } catch (e) {} } }); if (SW_L.length && !SW_LT) SW_LT = setTimeout(swLater, 220); }
 if (window.MutationObserver) new MutationObserver(function (ms) {
   ms.forEach(function (m) {
     var t = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (!t) return;
@@ -3966,7 +3975,9 @@ function saveScoreHTML(p, age) {
 function saveCard(s) {
   var p = SET.profile; if (!p || !p.by || s.isFuture) return "";
   var age = profAge(p), S = age < 40 ? PEER_SAVE.young : age < 60 ? PEER_SAVE.mid : null;
-  var h = '<div class="card savecard"><div class="title">또래는 얼마나 모을까</div>' + saveScoreHTML(p, age);
+  // 🧹 v353: 길어서 처음엔 접어 둬요 (누르면 펼치고, 펼친 상태는 기억해요)
+  if (!OPEN.savecard) return '<div class="card fold">' + foldHead("savecard", "또래는 얼마나 모을까", "", "저축 점수, 또래 이야기") + "</div>";
+  var h = '<div class="card savecard fold open">' + foldHead("savecard", "또래는 얼마나 모을까", "", "접기") + saveScoreHTML(p, age);
   if (S) {
     var rate = Math.round(S.sur / (S.inc - S.nonc) * 100);
     h += '<div class="label">' + S.label + " 한 달 평균</div>" +
@@ -4470,7 +4481,7 @@ function axisY(ticks, max, L, W, T, H) {
 
 function drawDaily(s) {
   var el = document.getElementById("daily"); if (!el) return;
-  var W = el.clientWidth || 340, H = 170, L = 34, T = 10, B = 22, ph = H - T - B, n = s.days, bw = (W - L) / n;
+  var W = chartW(el), H = 170, L = 34, T = 10, B = 22, ph = H - T - B, n = s.days, bw = (W - L) / n;
   var max = Math.max.apply(null, s.cal.map(function (c) { return c.amount; }).concat([1000]));
   var ticks = niceTicks(max, 3), top = ticks[ticks.length - 1];
   var g = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="일별 지출 막대 그래프">' + axisY(ticks, top, L, W, T, ph);
@@ -4496,7 +4507,7 @@ function prevPace(s) {
 }
 function drawCum(s) {
   var el = document.getElementById("cum"); if (!el) return;
-  var W = el.clientWidth || 340, H = 190, L = 40, R = 8, T = 12, B = 22, pw = W - L - R, ph = H - T - B, n = s.days;
+  var W = chartW(el), H = 190, L = 40, R = 8, T = 12, B = 22, pw = W - L - R, ph = H - T - B, n = s.days;
   var CUM = s.cumFx && s.fixedPlan ? s.cumFx : s.cum, FXA = s.fixedPlan ? s.fixedAt : null;
   var last = 0; CUM.forEach(function (v) { if (v != null) last = v; });
   var fxMax = 0; (FXA || []).forEach(function (v) { if (v > fxMax) fxMax = v; });
@@ -4545,7 +4556,7 @@ function drawCum(s) {
 
 function drawWeekday(s) {
   var el = document.getElementById("wd"); if (!el) return;
-  var W = el.clientWidth || 340, H = 150, L = 34, T = 18, B = 22, ph = H - T - B, bw = (W - L) / 7;
+  var W = chartW(el), H = 150, L = 34, T = 18, B = 22, ph = H - T - B, bw = (W - L) / 7;
   var order = [1, 2, 3, 4, 5, 6, 0], max = Math.max.apply(null, s.weekday.map(function (w) { return w.avg; }).concat([1000]));
   var ticks = niceTicks(max, 3), top = ticks[ticks.length - 1];
   var best = s.weekday.slice().sort(function (a, b) { return b.avg - a.avg; })[0];
@@ -4645,6 +4656,7 @@ function openSettings() {
       '<button class="rowbtn danger" data-sh="clear">이 기기에서 데이터 지우기</button></div>' +
       '<div class="hint">지출 내역은 이 기기 브라우저에만 저장돼요. 서버로 보내지 않아요.</div></div>' + '<div class="hint" style="text-align:center;margin-top:18px">Pinch Pennies, 앱 버전 ' + (window.PP_VER || "") + '</div>';
     document.getElementById("sheet").innerHTML = h;
+    if (typeof ppxSetGroups === "function") try { ppxSetGroups(); } catch (e) {}
     Array.prototype.forEach.call(document.querySelectorAll("[data-bm]"), function (inp) {
       inp.addEventListener("input", function () {
         var v = parseInt(inp.value.replace(/[^0-9]/g, ""), 10) || 0, key = inp.getAttribute("data-bm");
@@ -5802,15 +5814,23 @@ function renderApp() {
 var ANIM = true;
 // 🫧 매끄러운 움직임: 탭 방향 슬라이드, 탭 알약, 카드 순차 등장
 var TAB_IN = "up", TAB_PILL_X = null, VTX = null;
+// ⚡ 탭 버튼 위치는 화면 폭이 같으면 그대로라서 한 번 재고 기억해요 (탭마다 전체 화면을 다시 재지 않게)
+var TAB_GEO = {}, TAB_GEO_W = 0, CHART_W = {}, VW_NOW = window.innerWidth, CALM_NOW = false;
+try { var CALM_MQ = matchMedia("(prefers-reduced-motion: reduce)"); CALM_NOW = CALM_MQ.matches; if (CALM_MQ.addEventListener) CALM_MQ.addEventListener("change", function () { CALM_NOW = CALM_MQ.matches; }); } catch (e) {}
 function tabPill() {
   var nav = document.getElementById("tabs"), on = nav && nav.querySelector("button.on"); if (!on) return;
   var pill = document.createElement("i"); pill.className = "tabpill"; pill.setAttribute("aria-hidden", "true"); nav.insertBefore(pill, nav.firstChild);
-  var x = on.offsetLeft + on.offsetWidth / 2;
-  if (TAB_PILL_X != null && Math.abs(TAB_PILL_X - x) > 1) { pill.style.transform = "translateX(" + TAB_PILL_X + "px)"; void pill.offsetWidth; pill.classList.add("mv"); }
-  pill.style.width = on.offsetWidth + "px"; pill.style.marginLeft = -on.offsetWidth / 2 + "px";
+  if (TAB_GEO_W !== VW_NOW) { TAB_GEO = {}; TAB_GEO_W = VW_NOW; }
+  var key = on.getAttribute("data-tab") + "|" + geoKey(), g = TAB_GEO[key];
+  if (!g) { g = [on.offsetLeft + on.offsetWidth / 2, on.offsetWidth]; if (g[1] > 0) TAB_GEO[key] = g; }
+  var x = g[0], from = TAB_PILL_X;
+  pill.style.width = g[1] + "px"; pill.style.marginLeft = -g[1] / 2 + "px";
   pill.style.transform = "translateX(" + x + "px)"; TAB_PILL_X = x;
+  if (from != null && Math.abs(from - x) > 1 && pill.animate) { if (!CALM_NOW) try { pill.animate([{ transform: "translateX(" + from + "px)" }, { transform: "translateX(" + x + "px)" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" }); } catch (e) {} }
 }
-window.addEventListener("resize", function () { TAB_PILL_X = null; var p = document.querySelector("#tabs .tabpill"), on = document.querySelector("#tabs button.on"); if (p && on) { p.classList.remove("mv"); TAB_PILL_X = on.offsetLeft + on.offsetWidth / 2; p.style.transform = "translateX(" + TAB_PILL_X + "px)"; } });
+function geoKey() { var b = document.body; return document.documentElement.className + "|" + (document.documentElement.getAttribute("data-skin") || "") + "|" + (b && b.classList.contains("px-big") ? "big" : ""); }
+function chartW(el) { var k = el.id + "|" + VW_NOW + "|" + geoKey(); if (CHART_W[k]) return CHART_W[k]; var w = el.clientWidth; if (w > 0) CHART_W[k] = w; return w || 340; }
+window.addEventListener("resize", function () { VW_NOW = window.innerWidth; TAB_PILL_X = null; TAB_GEO = {}; CHART_W = {}; var p = document.querySelector("#tabs .tabpill"), on = document.querySelector("#tabs button.on"); if (p && on) { p.classList.remove("mv"); TAB_PILL_X = on.offsetLeft + on.offsetWidth / 2; p.style.transform = "translateX(" + TAB_PILL_X + "px)"; } });
 // 남은 돈을 탭할 때마다 무작위로 한마디 (같은 말이 연달아 나오지 않게)
 var CHEERS = ["쓰지마","아껴","참아내","이겨내","버텨","멈춰","내려놔","지갑 닫아","카드 넣어","숨 쉬어","한 번 더 생각해","오늘은 참자","넌 할 수 있어","잘하고 있어","조금만 더","거의 다 왔어","흔들리지 마","유혹 금지","장바구니 비워","결제 금지","정말 필요해?","내일 다시 봐","그냥 걷자","집에 가자","물 마셔","냉장고 열어","참는 자가 이긴다","0원의 기적","오늘도 0원","지켜내","단단하게","흔들려도 괜찮아","오늘 또 한 번","포기하지 마","할 수 있다","멋져","대단해","최고야","지갑이 웃는다","통장이 고마워해","미래의 내가 고마워해","적금이 자란다","꾹 참아","눈 감아","쇼핑앱 닫아","알림 꺼","세일은 함정","1+1은 함정","배달 금지","택시 금지","편의점 패스","커피는 회사에서","오늘은 도시락","걸어가자","한 정거장 더","무지출 히어로","짠테크 장인","절약 천재","지갑 닌자","버티면 이긴다","이 순간만 넘겨","3초만 참아","10초만 버텨","없어도 돼","이미 충분해","있는 걸 써","위시에 심어","익을 때까지 기다려","스스로를 믿어","넌 강하다","오늘의 승리","한 걸음씩","습관이 된다","작은 돈이 큰 돈","티끌 모아 태산","아낀 만큼 자유","충동은 지나간다","꾹","참자","잘 참았어","브라보","파이팅","가보자고","다 왔어","금고가 응원 중","정신 줄 꽉","진정해","심호흡","내려놓기","비워내기","단호하게","안 사도 행복해","지름신 퇴치","통장을 지켜","나를 믿어","오늘만 버텨","지출 제로","미리보기만 하자","천천히","이길 수 있어","지갑은 잠금 중","오늘은 쉬는 날","돈은 잠들었다","그냥 지나쳐","뒤돌아 걷기","카트에서 빼","결제 창 닫아","할인 알림 무시","구경만 하자","눈으로만 쇼핑","그 돈이면 짜장면","아아 한 잔도 참자","배부르면 안 산다","배고플 땐 마트 금지","밤 쇼핑 금지","새벽 결제 금지","내일의 나를 믿어","어제의 나보다 낫다","오늘도 해냈다","끝까지 간다","흔들리면 숨 고르기","3번 생각하기","통장 잔고 봐","적금 생각해","목표를 떠올려","왜 아끼는지 기억해","꿈에 가까워진다","자유가 다가온다","부자는 참는다","부자 습관 장착","짠돌이 모드 ON","절약 모드","방어력 +10","인내력 만렙","의지력 충전 완료","레벨 업","새싹이 자란다","지갑 다이어트","소비 단식 중","무지출 수행 중","마음의 평화","미니멀하게","필요와 욕구 구분","사고 싶다 ≠ 필요하다","장바구니는 전시장","택배 상자 그만","포장지에 속지 마","광고는 광고일 뿐","한정판은 또 나온다","품절이 나를 구한다","할인도 지출이다","공짜 배송의 덫","포인트에 낚이지 마","쿠폰은 미끼","충동은 10분이면 끝","기다리면 식는다","생각보다 안 필요해","이미 비슷한 거 있어","집에 다 있어","빌려 쓰자","중고로 생각해","다음 달에 보자","월급날까지 버텨","월말의 나를 위해","휴대폰 내려놔","산책하고 와","샤워하고 생각해","양치하고 자자","일찍 자자","수다로 대신해","책 한 장 읽기","스트레칭 하자","물 한 잔 하고 다시","심장 진정","손 떼","놓아줘","보내줘","잊어버려","미련 버려","쿨하게 패스","노 땡큐","거절도 실력","단호박","오늘은 NO","내 돈은 소중해","한 푼도 소중해","동전도 모이면 태산","아낀 돈은 번 돈","저축은 미래 선물","돈 모으는 재미","잔고가 웃는다","통장 근육 키우기","재테크의 시작은 참기","부자 되는 중","절약왕 등극","오늘의 MVP","넌 이미 이기고 있어"];
 var CHEER_Q = [];

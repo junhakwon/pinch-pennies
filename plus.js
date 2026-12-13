@@ -785,6 +785,78 @@
   function homePref() { var P = ls("pp-home", null) || {}; var o = (P.order || []).filter(function (k) { return SEC[k]; }); DEF.forEach(function (k, i) { if (o.indexOf(k) < 0) { var prev = DEF.slice(0, i).reverse().filter(function (x) { return o.indexOf(x) >= 0; })[0]; o.splice(prev ? o.indexOf(prev) + 1 : 0, 0, k); } }); var W = {}; o.forEach(function (k) { W[k] = (P.where || {})[k] || ((P.hide || {})[k] ? "hide" : HOME_CORE.indexOf(k) >= 0 ? "main" : "more"); }); if (!P.m317) { var qi = o.indexOf("plan"); if (qi >= 0) { o.splice(qi, 1); o.splice(o.indexOf("quick") + 1, 0, "plan"); } if (P.where) { delete P.where.plan; delete P.where.efund; } }
     var W2 = {}; o.forEach(function (k) { W2[k] = (P.where || {})[k] || ((P.hide || {})[k] ? "hide" : HOME_CORE.indexOf(k) >= 0 ? "main" : "more"); }); return { order: o, where: W2, hide: P.hide || {}, m317: 1 }; }
   var HOME_CORE = ["dup", "week", "recur", "quote", "budget", "quick", "plan", "efund", "today", "recent", "remind", "ntfybox"], HOME_MORE = false;
+  // ───────── 🧹 v353 기능 대청소: 쉬는 카드 제안 + 설정 5묶음 ─────────
+  // 홈 카드마다 마지막으로 누른 날을 기억해요. 30일 동안 안 누른 카드는 "더 보기로 옮길까요?"만 물어요 (지우지 않아요)
+  // pp-hk {since: 기록 시작일, use: {카드: 마지막으로 누른 날}, keep: {카드: 1 = 그대로 두기로 함}}
+  var HK_ESS = ["budget", "today", "recent", "quick", "dup", "efund", "payday", "ntfybox", "remind"], HK_IDLE = [];
+  function hkLoad() { var o = ls("pp-hk", null); if (!o || typeof o !== "object") o = {}; o.use = o.use || {}; o.keep = o.keep || {}; return o; }
+  function hkDays(a, b) { var A = String(a).split("-"), B = String(b).split("-"); return Math.round((new Date(+B[0], +B[1] - 1, +B[2]) - new Date(+A[0], +A[1] - 1, +A[2])) / 864e5) || 0; }
+  function hkTag(html, k) { return String(html).replace(/^(\s*<[a-zA-Z][\w-]*)/, "$1 data-hk=\"" + k + "\""); }
+  function hkIdle(keys) {
+    if (BOOT.demo) return [];
+    var o = hkLoad();
+    if (!o.since) { o.since = TODAY; lsSet("pp-hk", o); return []; }
+    if (hkDays(o.since, TODAY) < 30) return [];
+    return keys.filter(function (k) { return HK_ESS.indexOf(k) < 0 && !o.keep[k] && hkDays(o.use[k] || o.since, TODAY) >= 30; });
+  }
+  function hkRestHTML(keys) {
+    HK_IDLE = hkIdle(keys); if (!HK_IDLE.length) return "";
+    return '<div class="card px-rest"><b>🧹 한 달 동안 안 누른 카드 ' + HK_IDLE.length + "개</b><p>" + HK_IDLE.map(function (k) { return esc(SEC[k] || k); }).join(", ") + "</p>" +
+      "<small>더 보기로 옮겨 두면 홈이 가벼워져요. 지우지 않아요. 🧩 홈 화면 편집에서 언제든 되돌려요</small>" +
+      '<div class="px-xbtns"><button class="pri" data-px="hkmove">📂 더 보기로 옮기기</button><button data-px="hkkeep">그대로 둘게요</button></div></div>';
+  }
+  function hkMove() { var P = homePref(), n = 0; HK_IDLE.forEach(function (k) { if (P.where[k] === "main") { P.where[k] = "more"; n++; } }); lsSet("pp-home", P); HK_IDLE = []; renderApp(); toast("🧹 카드 " + n + "개를 더 보기로 옮겼어요. 🧩 홈 화면 편집에서 되돌릴 수 있어요"); }
+  function hkKeep() { var o = hkLoad(); HK_IDLE.forEach(function (k) { o.keep[k] = 1; }); lsSet("pp-hk", o); HK_IDLE = []; renderApp(); toast("👌 그대로 둘게요. 이 카드들은 다시 묻지 않아요"); }
+  document.addEventListener("click", function (e) {
+    var c = e.target && e.target.closest && e.target.closest("[data-hk]"); if (!c || BOOT.demo) return;
+    var k = c.getAttribute("data-hk"), o = hkLoad(); if (o.use[k] === TODAY) return;
+    o.use[k] = TODAY; if (!o.since) o.since = TODAY; lsSet("pp-hk", o);
+  }, true);
+
+  // ⚙︎ 설정 아래쪽 줄들을 5묶음으로 접어요. 연 묶음은 기억해요 (pp-sg-open)
+  var SG = [
+    ["rec", "📝 기록", ["sh:help", "sh:clip", "px:scset", "px:trip", "px:favs", "sh:unhide"]],
+    ["money", "💰 예산과 분석", ["px:cbedit", "px:annual", "px:iou", "sh:profile"]],
+    ["ntf", "🔔 알림과 꼬집이", ["px:remind", "px:ntfy", "px:naglv", "px:quiet", "px:off"]],
+    ["look", "🎨 화면 꾸미기", ["px:theme", "skin", "px:bigtxt", "px:simple", "px:priv", "px:home"]],
+    ["data", "💾 데이터와 도움말", ["px:backup", "px:export", "px:csv", "px:guide", "px:newf"]]
+  ];
+  function sgKey(el) { if (el.classList && el.classList.contains("px-skn")) return "skin"; var x = el.getAttribute("data-px"); if (x) return "px:" + x; x = el.getAttribute("data-sh"); return x ? "sh:" + x : ""; }
+  window.ppxSetGroups = function () {
+    var sh = document.getElementById("sheet"), clr = sh && sh.querySelector('.list > [data-sh="clear"]'); if (!clr) return;
+    var list = clr.parentNode; if (list.classList.contains("px-sgl")) return;
+    var open = ls("pp-sg-open", {}) || {}, B = {};
+    SG.forEach(function (g) { B[g[0]] = []; });
+    [].slice.call(list.children).forEach(function (el) {
+      if (el === clr) return;
+      var k = sgKey(el), gi = -1; SG.forEach(function (g, i) { if (g[2].indexOf(k) >= 0) gi = i; });
+      B[gi >= 0 ? SG[gi][0] : "rec"].push(el);   // 모르는 줄은 기록 묶음으로 (빠뜨리지 않게)
+    });
+    var frag = document.createDocumentFragment();
+    SG.forEach(function (g) {
+      var els = B[g[0]]; if (!els.length) return;
+      var d = document.createElement("details"); d.className = "px-sg"; d.setAttribute("data-g", g[0]); if (open[g[0]]) d.open = true;
+      var s = document.createElement("summary"); s.innerHTML = "<span>" + g[1] + "</span><small>" + els.length + "개</small>"; d.appendChild(s);
+      var box = document.createElement("div"); box.className = "list"; els.forEach(function (el) { box.appendChild(el); }); d.appendChild(box);
+      d.addEventListener("toggle", function () { var o = ls("pp-sg-open", {}) || {}; if (d.open) o[g[0]] = 1; else delete o[g[0]]; lsSet("pp-sg-open", o); });
+      frag.appendChild(d);
+    });
+    list.insertBefore(frag, clr); list.classList.add("px-sgl");
+    var lab = list.parentNode && list.parentNode.querySelector(":scope > label"); if (lab && lab.textContent === "데이터") lab.textContent = "더 많은 설정";
+  };
+  try {
+    var sgcss = document.createElement("style"); sgcss.id = "px-v353";
+    sgcss.textContent = ".px-sg{border-radius:16px;background:var(--fill);margin:0 0 10px;padding:0 16px}" +
+      ".px-sg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:15px 0;font-size:16px;font-weight:700;color:var(--text-strong,var(--text));cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+      ".px-sg>summary::-webkit-details-marker{display:none}" +
+      ".px-sg>summary small{margin-left:auto;font-size:13px;font-weight:600;color:var(--text3)}" +
+      ".px-sg>summary::after{content:\"\";width:7px;height:7px;border-right:2px solid var(--text3);border-bottom:2px solid var(--text3);transform:rotate(45deg);margin:-4px 2px 0 6px;transition:transform .2s}" +
+      ".px-sg[open]>summary::after{transform:rotate(-135deg);margin-top:4px}" +
+      ".px-sg>.list{padding-bottom:6px}.px-sg .rowbtn{font-size:15px;padding:13px 0}.px-sg .px-skn{padding:6px 0 10px}" +
+      ".list.px-sgl>.rowbtn.danger{margin-top:8px}" +
+      ".px-rest p{margin:6px 0 4px;font-size:14px;font-weight:600;color:var(--text)}.px-rest small{display:block;font-size:13px;color:var(--text3);line-height:1.5}";
+    document.head.appendChild(sgcss);
+  } catch (e) {}
   var WHERE_TXT = { main: "🏠 홈", more: "📂 더 보기", hide: "🙈 숨김" };
   function homeSheet() {
     var P = homePref();
@@ -2560,7 +2632,8 @@
       return head + SIMPLE_K.filter(function (k) { return parts[k] && (k !== "payday" || urgent(k)); }).map(function (k) { return parts[k]; }).join("") +
         '<button class="px-more" data-px="simple">🧘 심플 모드 끄기 <small>(숨긴 카드 ' + nAll + "개)</small></button>";
     }
-    P.order.forEach(function (k) { var w = P.where[k], html = parts[k] || ""; if (w === "hide" || !html) return; (w === "main" || urgent(k) ? main : more).push(html); });
+    var mainK = []; P.order.forEach(function (k) { var w = P.where[k], html = parts[k] || ""; if (w === "hide" || !html) return; if (w === "main" || urgent(k)) { main.push(hkTag(html, k)); if (w === "main" && !urgent(k)) mainK.push(k); } else more.push(hkTag(html, k)); });
+    if (isCur) main.push(hkRestHTML(mainK));
     return head + main.join("") +
       (more.length ? '<button class="px-more" data-px="hmore" aria-expanded="' + HOME_MORE + '">' + (HOME_MORE ? "접기" : "📂 카드 " + more.length + "개 더 보기") + "</button>" + (HOME_MORE ? more.join("") : "") : "") +
       '<div class="px-editrow"><button class="px-edit" data-px="simple">🧘 심플 모드</button><button class="px-edit" data-px="home">🧩 홈 화면 편집</button></div>';
@@ -2724,6 +2797,8 @@
     if (a === "home") { homeSheet(); return; }
     if (a === "hup" || a === "hdn" || a === "hhide") { homeEdit(a.slice(1), v); return; }
     if (a === "hreset") { homeEdit("reset"); return; }
+    if (a === "hkmove") { hkMove(); return; }
+    if (a === "hkkeep") { hkKeep(); return; }
     if (a === "hmore") { HOME_MORE = !HOME_MORE; var y0 = b.getBoundingClientRect().top; renderApp(); var b2 = document.querySelector("[data-px=hmore]"); if (b2) window.scrollBy(0, b2.getBoundingClientRect().top - y0); return; }
   });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target && (ev.target.id === "pxAmt" || ev.target.id === "pxItem")) { ev.preventDefault(); quickAdd(false); } });
