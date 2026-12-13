@@ -1,5 +1,5 @@
 // 오프라인 캐시: 화면 파일만 저장해요 (지출 데이터는 캐시하지 않아요)
-const CACHE = "pinch-pennies-v340";
+const CACHE = "pinch-pennies-v341";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "town.js","plus.js"];
 
 self.addEventListener("install", (e) => {
@@ -22,6 +22,12 @@ self.addEventListener("fetch", (e) => {
       try {
         const fd = await e.request.formData();
         const f = fd.get("file");
+        // 📷 스크린샷(이미지)을 공유하면 기기 안에 잠깐 맡겨 두고, 앱이 열리면 바로 읽어요
+        if (f && f.type && f.type.indexOf("image/") === 0) {
+          const ci = await caches.open("pp-share");
+          await ci.put("./__shared_img", new Response(f, { headers: { "content-type": f.type } }));
+          return Response.redirect(new URL("./?shared=2", self.registration.scope).href, 303);
+        }
         if (f && typeof f.text === "function") t = await f.text();
         if (!t) t = fd.get("text") || "";
         const ti = fd.get("title") || "";

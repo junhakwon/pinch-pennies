@@ -5967,6 +5967,15 @@ document.addEventListener("click", function (ev) {
 var lastW = window.innerWidth;
 window.addEventListener("resize", function () { if (window.innerWidth !== lastW) { lastW = window.innerWidth; if (st.tab === "analysis") renderApp(); } });
 renderApp();
+// 📷 안드로이드 공유하기로 받은 스크린샷 (결제 알림이나 영수증)
+if (/[?&]shared=2/.test(location.search)) {
+  history.replaceState(null, "", location.pathname);
+  try {
+    caches.open("pp-share").then(function (c) {
+      return c.match("./__shared_img").then(function (r) { c.delete("./__shared_img"); return r ? r.blob() : null; });
+    }).then(function (b) { if (b && window.ppxShotFile) setTimeout(function () { window.ppxShotFile(b); }, 500); else toast("공유한 사진을 찾지 못했어요. 📷 버튼으로 다시 골라 주세요"); });
+  } catch (e) {}
+}
 // 📤 안드로이드 공유하기로 받은 메모 (서비스 워커가 기기 안에 잠깐 맡겨 둔 것)
 if (/[?&]shared=1/.test(location.search)) {
   history.replaceState(null, "", location.pathname);

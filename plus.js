@@ -54,7 +54,7 @@
       (cards.length ? '<div class="px-chips sm" id="pxCards">' + cards.map(function (k) { var c = cardOf(k, CARDS); return '<button class="' + (k === PXQ.card ? "on" : "") + '" data-px="qcard" data-v="' + esc(k) + '">💳 ' + esc(c.label) + "</button>"; }).join("") + "</div>" : "") + quickInstHTML() +
       '<button class="px-primary" data-px="qadd">기록하기</button><button class="px-ghost px-paybtn" data-px="paynew">📩 결제 알림 붙여 넣어 기록</button>' +
       (appMode() ? '<div class="px-hint">📒 장부에 바로 저장돼요. 고치거나 지우려면 내역을 눌러요</div>' : Q.length ? '<div class="px-hint">📱 <button class="px-link" data-px="qlist" style="padding:0;color:inherit;font-weight:500">아직 메모에 없는 기록 <b>' + Q.length + '건</b> ›</button>, ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요. 메모에 같은 날/같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
-      '<input type="file" id="pxCamIn" accept="image/*" capture="environment" hidden></div>';
+      '<input type="file" id="pxCamIn" accept="image/*" hidden></div>';
   }
   // 빠른 기록 칸에 적던 내용을 지키면서 다시 그려요
   function keepQuick() {
@@ -324,18 +324,78 @@
     var shop = ""; for (var i = 0; i < Math.min(6, lines.length); i++) { var l = lines[i]; if (/[가-힣]{2,}/.test(l) && !/영수증|전표|사업자|대표|주소|전화|tel|카드|승인/i.test(l) && (l.match(/\d/g) || []).length < 4) { shop = l.replace(/[^가-힣a-zA-Z0-9 &()]/g, "").trim().slice(0, 20); break; } }
     return { amt: amt, shop: shop };
   }
+  // 📷 사진 읽기: 종이 영수증이면 영수증으로, 카드 결제 알림 스크린샷이면 알림으로 읽어요 (한 장에 여러 건도)
+  function shotNorm(t) { return String(t || "").replace(/(\d)[.](\d{3})(?!\d)/g, "$1,$2").replace(/(\d)\s*,\s*(\d{3})/g, "$1,$2").replace(/(\d)\s+원/g, "$1원").replace(/[|]/g, " "); }
+  function shotBlocks(t) {
+    var lines = shotNorm(t).split(/\n/).map(function (l) { return l.replace(/\s+/g, " ").trim(); }).filter(function (l) { return l && !/^\d{1,2}:\d{2}$/.test(l) && !/^\d{1,2}월\s*\d{1,2}일\s*[월화수목금토일]요일$/.test(l); }), B = [], cur = [];   // 잠금화면 시계, 날짜 줄은 빼요
+    var hasAmt = function (L) { return /\d[\d,]*원/.test(L.join(" ")); };
+    lines.forEach(function (l) { var head = PAY_CARD.test(l) || /(승인|결제|사용)/.test(l) || /^(지금|now|\d+\s*(분|시간)\s*전|오전|오후)/i.test(l); if (head && cur.length && hasAmt(cur)) { B.push(cur); cur = []; } cur.push(l); });
+    if (cur.length) B.push(cur);
+    var out = [];
+    B.forEach(function (L) { var tx = L.join("\n"); if (!/(승인|결제|사용|일시불|할부|체크|신용|페이|출금)/.test(tx) && !PAY_CARD.test(tx)) return; var r = payParse(tx); if (r && r.amt >= 10 && r.amt <= 50000000) { r.shop = String(r.shop || "").replace(/\s*(사용|결제|승인|일시불)$/, "").trim(); r.raw = tx; out.push(r); } });
+    return out;
+  }
+  function shotRead(text) {
+    var t = String(text || ""), isRcpt = /(합\s*계|사업자|부가세|과세|면세|대표자|영수증|전표)/.test(t), P = shotBlocks(t);
+    if (P.length && !(isRcpt && P.length < 2)) {
+      var live = P.filter(function (r) { return !r.cancel; });
+      if (!live.length) { toast("↩️ 취소 알림만 있어요. 이미 적은 기록이 있다면 내역에서 지워 주세요"); return true; }
+      if (live.length === 1 && P.length === 1) { payOpen(live[0].raw); return true; }
+      shotSheet(P); return true;
+    }
+    return false;
+  }
+  var SHOT = [];
+  function shotDup(r) { return (typeof ENTRIES !== "undefined" ? ENTRIES : []).some(function (e) { return e.key === r.k && e.amount === r.amt; }); }
+  function shotSheet(P) {
+    var cats = topCats(40, 12); if (!cats.length) cats = ["식비", "카페", "편의점", "교통", "쇼핑", "기타"];
+    SHOT = P.map(function (r) { var c = guessCat("", r.shop); if (!c || c === "기타" || cats.indexOf(c) < 0) c = cats.indexOf(c) >= 0 ? c : ""; return { amt: r.amt, k: r.k, shop: r.shop, card: r.card, cat: c, on: !r.cancel && !shotDup(r), dup: shotDup(r), cancel: r.cancel }; });
+    var html = SHOT.map(function (x, i) {
+      var p = keyParts(x.k);
+      return '<div class="px-shot' + (x.on ? "" : " off") + '"><label class="px-shotck"><input type="checkbox" data-shot="' + i + '"' + (x.on ? " checked" : "") + (x.cancel ? " disabled" : "") + '></label><div class="px-shotm"><b>' + won(x.amt) + "</b> <span>" + esc(x.shop || "가게 이름 없음") + "</span><small>" + p.m + "/" + p.d + (x.card ? ", " + esc(x.card) : "") + (x.cancel ? ", ↩️ 취소 알림이라 빼 뒀어요" : x.dup ? ", 🔁 이미 적은 것 같아서 빼 뒀어요" : "") + "</small>" +
+        (x.cancel ? "" : '<select class="px-shotc" data-shotc="' + i + '"><option value="">소비 성격 고르기</option>' + cats.map(function (c) { return '<option value="' + esc(c) + '"' + (c === x.cat ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>") + "</div></div>";
+    }).join("");
+    sheet('<div class="title" style="font-size:20px">📷 알림에서 ' + SHOT.length + '건 찾았어요</div><p class="px-sub">맞는 것만 체크하고 소비 성격을 골라요. 금액이 틀리면 체크를 빼고 직접 적어 주세요</p>' + html +
+      '<button class="px-primary" data-px="shotsave" id="pxShotGo"></button>' + closeBtn());
+    shotBtn();
+  }
+  function shotBtn() { var b = document.getElementById("pxShotGo"); if (!b) return; var n = SHOT.filter(function (x) { return x.on; }), sum = n.reduce(function (a, x) { return a + x.amt; }, 0); b.textContent = n.length ? n.length + "건 " + won(sum) + " 기록하기" : "기록할 것을 골라 주세요"; }
+  document.addEventListener("change", function (ev) {
+    var t = ev.target; if (!t || !t.getAttribute) return;
+    var i = t.getAttribute("data-shot"); if (i != null && SHOT[+i]) { SHOT[+i].on = t.checked; t.closest(".px-shot").classList.toggle("off", !t.checked); shotBtn(); return; }
+    var c = t.getAttribute("data-shotc"); if (c != null && SHOT[+c]) { SHOT[+c].cat = t.value; t.classList.toggle("need", !t.value); }
+  });
+  function shotSave() {
+    var L = SHOT.filter(function (x) { return x.on; }); if (!L.length) { toast("기록할 것을 골라 주세요"); return; }
+    var miss = L.filter(function (x) { return !x.cat; }); if (miss.length) { document.querySelectorAll(".px-shotc").forEach(function (sl) { if (!sl.value && SHOT[+sl.getAttribute("data-shotc")].on) sl.classList.add("need"); }); toast("🏷️ 소비 성격을 골라 주세요 (" + miss.length + "건)"); return; }
+    var Q = appMode() ? null : quickLoad(), sum = 0;
+    L.forEach(function (x, n) {
+      var cd = x.card || "", match = (typeof CARDS !== "undefined" ? CARDS : []).filter(function (c) { return x.card && (c.label.indexOf(x.card) >= 0 || (c.aliases || []).some(function (y) { return y.indexOf(x.card) >= 0; })); })[0]; if (match) cd = match.label;
+      if (appMode()) bookAdd(x.k, x.cat, x.shop, x.amt, cd); else Q.push({ id: "q" + Date.now().toString(36) + n, k: x.k, cat: x.cat, item: x.shop, amt: x.amt, card: cd, t: Date.now() + n });
+      sum += x.amt; catWarnCheck(x.cat);
+    });
+    if (Q) { quickSave(Q); rebuildNote(); }
+    closeSheet(); renderApp(); toast("📷 " + L.length + "건, " + won(sum) + " 기록했어요"); if (window.pinchSay) pinchSay("spend", { amt: sum, cat: L[0].cat, delay: 1400 });
+  }
   function receiptRun(file) {
     if (!file) return;
-    toast("📷 영수증 읽는 중… (기기 안에서 처리, 처음엔 조금 걸려요)");
+    toast("📷 사진 읽는 중… (기기 안에서 처리, 처음엔 조금 걸려요)");
     loadTess().then(function (T) { return T.recognize(file, "kor+eng"); }).then(function (r) {
-      var o = parseReceipt(r && r.data && r.data.text);
-      var a = document.getElementById("pxAmt"), it = document.getElementById("pxItem");
-      if (o.amt && a) a.value = num(o.amt);
-      if (o.shop && it) { it.value = o.shop; try { var g = guessCat("", o.shop); if (g && g !== "기타") { PXQ.cat = g; } } catch (e) {} }
-      toast(o.amt ? "🧾 " + won(o.amt) + (o.shop ? ", " + o.shop : "") + ", 맞으면 기록하기를 눌러요" : "금액을 못 찾았어요. 직접 적어 주세요");
-      if (a) a.focus();
-    }).catch(function () { toast("영수증 읽기에 실패했어요. 인터넷 연결을 확인하고 다시 해 봐요"); });
+      var text = r && r.data && r.data.text;
+      if (shotRead(text)) return;
+      var o = parseReceipt(text);
+      if (st.tab !== "home") { go("home"); }
+      setTimeout(function () {
+        var a = document.getElementById("pxAmt"), it = document.getElementById("pxItem");
+        if (o.amt && a) a.value = num(o.amt);
+        if (o.shop && it) { it.value = o.shop; try { var g = guessCat("", o.shop); if (g && g !== "기타") { PXQ.cat = g; } } catch (e) {} }
+        toast(o.amt ? "🧾 " + won(o.amt) + (o.shop ? ", " + o.shop : "") + ", 맞으면 기록하기를 눌러요" : "금액을 못 찾았어요. 직접 적어 주세요");
+        if (a) a.focus();
+      }, st.tab === "home" ? 0 : 400);
+    }).catch(function () { toast("사진 읽기에 실패했어요. 인터넷 연결을 확인하고 다시 해 봐요"); });
   }
+  window.ppxShotFile = receiptRun; window.ppxShotText = shotRead;
+  try { var shcss = document.createElement("style"); shcss.textContent = ".px-shot{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line,rgba(127,127,127,.15))}.px-shot.off{opacity:.5}.px-shotck input{width:22px;height:22px;margin-top:2px;accent-color:var(--accent)}.px-shotm{flex:1;min-width:0}.px-shotm b{font-size:17px;font-variant-numeric:tabular-nums}.px-shotm span{font-size:15px;color:var(--text);word-break:keep-all}.px-shotm small{display:block;font-size:12px;color:var(--text2);margin-top:2px}.px-shotc{margin-top:8px;width:100%;border:1.5px solid var(--line,#e5e8eb);border-radius:10px;padding:8px 10px;font-size:14px;background:var(--card);color:var(--text)}.px-shotc.need{border-color:var(--bad,#f04452)}"; document.head.appendChild(shcss); } catch (e) {}
 
   // ───────── 2. 반복 지출 예측 ─────────
   function upcoming(s0) {
@@ -2451,6 +2511,7 @@
     if (a === "qsend") { scSend(quickLoad()); return; }
     if (a === "scset") { scSheet(); return; }
     if (a === "scsave") { var nm = ((document.getElementById("pxScN") || {}).value || "").trim() || "Pinch Pennies 기록", on = (document.getElementById("pxScOn") || {}).checked; lsSet("pp-qsc", { on: on ? 1 : 0, name: nm }); closeSheet(); renderApp(); toast(on ? "🔗 이제 기록하면 메모에도 자동으로 적어요" : "메모 자동 저장을 껐어요"); return; }
+    if (a === "shotsave") { shotSave(); return; }
     if (a === "qcam") { var ci = document.getElementById("pxCamIn"); if (ci) { ci.onchange = function () { receiptRun(ci.files && ci.files[0]); ci.value = ""; }; ci.click(); } return; }
     if (a === "coolfridge") { if (WISH.filter(function (w) { return !wishState(w).done; }).length >= 9) { toast("🧊 냉장고가 꽉 찼어요 (9칸), 위시에서 하나를 결정하면 자리가 생겨요"); return; } var fa = +b.getAttribute("data-a"), fn = b.getAttribute("data-n"); WISH.push({ id: Date.now(), name: fn, price: fa, purpose: "", reasons: [], date: TODAY, status: "wait", img: "" }); saveWish(); var ea = document.getElementById("pxAmt"); if (ea) ea.value = ""; closeSheet(); renderApp(); toast("🧊 위시 냉장고에 넣었어요. " + wishTier(fa).wl + " 뒤에 꺼내 봐요"); return; }
     if (a === "coolstart") { coolStart(+b.getAttribute("data-a"), b.getAttribute("data-n")); return; }
