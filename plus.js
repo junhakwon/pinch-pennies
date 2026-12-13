@@ -2213,6 +2213,68 @@
       '<div class="px-xbtns"><button class="pri" data-px="ltx">읽었어요 💌</button></div></div>';
   };
   RXK.ltx = function () { LS.set("pp-letter-x", ltCur()); renderApp(); toast("💌 이번 달도 같이 꼬집어요"); };
+  // ── 9라운드 ①: 🧺 1년에 한 번 나가는 돈 (연간 지출 적립)
+  function anLoad() { return ls("pp-annual", []) || []; }
+  var AN_SUG = [["🚗 자동차세", 6], ["🛡️ 보험료 (연납)", 3], ["🧧 설날", 1], ["🌕 추석", 9], ["🎂 가족 생일", 5], ["🏖️ 여름 휴가", 7], ["💳 카드 연회비", 4]];
+  function anSheet() {
+    var L = anLoad(), mon = L.reduce(function (a, x) { return a + x.amt / 12; }, 0), opt = ""; for (var i = 1; i <= 12; i++) opt += '<option value="' + i + '">' + i + "월</option>";
+    sheet('<div class="title" style="font-size:20px">🧺 1년에 한 번 나가는 돈</div><p class="px-sub">자동차세, 명절, 연회비처럼 가끔 크게 나가는 돈을 매달 조금씩 미리 모아 두면 그달이 무너지지 않아요</p>' +
+      (L.length ? L.map(function (x) { return '<div class="px-xrow"><span>' + esc(x.name) + "<small>매년 " + x.m + "월, 한 달에 " + won(Math.ceil(x.amt / 12 / 100) * 100) + '씩</small></span><b>' + won(x.amt) + '</b><button style="border:0;border-radius:10px;padding:7px 10px;background:var(--fill);color:var(--text2);font-size:13px" data-px="andel" data-v="' + x.id + '">빼기</button></div>'; }).join("") + '<div class="px-xrow"><span><b style="filter:none">매달 모을 돈</b></span><b style="color:var(--accent-ink)">' + won(Math.ceil(mon / 1000) * 1000) + "</b></div>" : "") +
+      '<div class="px-fl" style="margin-top:12px">추가하기</div><div class="px-rch">' + AN_SUG.map(function (x) { return '<button class="px-chip" style="flex:1 1 30%;padding:8px 4px" data-px="ansug" data-v="' + x[1] + "|" + esc(x[0]) + '">' + esc(x[0]) + "</button>"; }).join("") + "</div>" +
+      '<input id="anN" class="px-in" style="margin-top:10px" maxlength="16" autocomplete="off" placeholder="이름"><div class="px-qrow" style="margin-top:8px"><input id="anA" inputmode="numeric" data-cb="1" autocomplete="off" placeholder="1년에 얼마?"><span class="px-won">원</span></div>' +
+      '<select id="anM" class="px-in" style="margin-top:8px">' + opt + '</select><button class="px-primary" data-px="anadd">추가</button>' + closeBtn());
+  }
+  RXK.annual = anSheet;
+  RXS.push(function () { return '<button class="rowbtn" data-px="annual">🧺 1년에 한 번 나가는 돈</button>'; });
+  RXK.ansug = function (v) { var i = v.indexOf("|"), n = document.getElementById("anN"), m = document.getElementById("anM"); if (n) n.value = v.slice(i + 1).replace(/^\S+\s/, ""); if (m) m.value = v.slice(0, i); var a = document.getElementById("anA"); if (a) a.focus(); };
+  RXK.anadd = function () { var n = ((document.getElementById("anN") || {}).value || "").trim(), a = parseWon((document.getElementById("anA") || {}).value), m = +(document.getElementById("anM") || {}).value || 1; if (!n) { toast("이름을 적어 주세요"); return; } if (!(a > 0)) { toast("금액을 적어 주세요"); return; } var L = anLoad(); L.push({ id: "a" + Date.now().toString(36), name: n.slice(0, 16), amt: Math.min(a, 999999999), m: m }); lsSet("pp-annual", L); anSheet(); renderApp(); toast("🧺 " + n + " 추가! 한 달에 " + won(Math.ceil(a / 12 / 100) * 100) + "씩이에요"); };
+  RXK.andel = function (id) { lsSet("pp-annual", anLoad().filter(function (x) { return x.id !== id; })); anSheet(); renderApp(); };
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var L = anLoad(), t = xT();
+    if (!L.length) return '<div class="card px-x"><div class="title">🧺 1년에 한 번 나가는 돈</div><div class="px-xsub">자동차세, 명절, 연회비처럼 가끔 크게 나가는 돈 때문에 그달 예산이 무너지곤 해요. 미리 적어 두면 매달 얼마씩 모을지 알려 줘요</div><div class="px-xbtns"><button class="pri" data-px="annual">적어 보기</button></div></div>';
+    var mon = Math.ceil(L.reduce(function (a, x) { return a + x.amt / 12; }, 0) / 1000) * 1000;
+    var next = L.map(function (x) { var d = (x.m - t.m + 12) % 12; return { x: x, d: d }; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 3);
+    return '<div class="card px-x"><div class="title">🧺 1년에 한 번 나가는 돈 <small>' + L.length + "개</small></div>" +
+      '<div class="px-xbig">매달 ' + won(mon) + '</div><div class="px-xsub">이만큼 따로 모아 두면 큰 달이 와도 끄떡없어요</div>' +
+      next.map(function (n) { return '<div class="px-xrow"><span>' + esc(n.x.name) + "<small>" + (n.d === 0 ? "이번 달!" : n.d + "달 뒤, " + n.x.m + "월") + "</small></span><b" + (n.d <= 1 ? ' class="px-up"' : "") + ">" + won(n.x.amt) + "</b></div>"; }).join("") +
+      '<div class="px-xbtns"><button data-px="annual">고치기</button></div></div>';
+  });
+
+  // ── 9라운드 ②: 📏 나만의 소비 규칙 (예: 카페는 하루 1번)
+  function rxEun(w) { var c = String(w || "").charCodeAt(String(w || "").length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "은" : "는"; }
+  function ruLoad() { return ls("pp-rules", []) || []; }
+  function ruCount(r) { var from = r.per === "week" ? mondayOf(TODAY) : TODAY; return nowE().filter(function (e) { return e.cat === r.cat && e.key >= from && e.key <= TODAY && xVar(e) > 0; }).length; }
+  var RUD = { cat: "", lim: 1, per: "day" };
+  function ruHTML() {
+    var L = ruLoad(), cs = topCats(40, 3).filter(function (c) { return !CUT_NEED.test(c); }).slice(0, 8);
+    return '<div class="card px-x"><div class="title">📏 나만의 소비 규칙 <small>지키면 ✓, 넘으면 꼬집이가 짖어요</small></div>' +
+      L.map(function (r, i) { var n = ruCount(r), over = n > r.lim; return '<div class="px-xrow"><span>' + esc(r.cat) + rxEun(r.cat) + " " + (r.per === "week" ? "일주일에" : "하루에") + " " + r.lim + "번까지<small>" + (r.per === "week" ? "이번 주 " : "오늘 ") + n + "번" + (over ? ", 넘었어요!" : n === r.lim ? ", 딱 맞게 썼어요" : "") + '</small></span><b class="' + (over ? "px-up" : "px-dn") + '">' + (over ? "✗" : "✓") + '</b><button style="border:0;border-radius:10px;padding:7px 10px;background:var(--fill);color:var(--text2);font-size:13px" data-px="rudel" data-v="' + i + '">빼기</button></div>'; }).join("") +
+      (L.length < 5 && cs.length ? '<div class="px-fl" style="margin-top:10px">규칙 만들기</div><div class="px-rch">' + cs.map(function (c) { return '<button class="px-chip' + (RUD.cat === c ? " on" : "") + '" style="flex:1 1 22%;padding:8px 2px" data-px="rucat" data-v="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + "</div>" +
+        '<div class="px-rch"><button class="px-chip' + (RUD.per === "day" ? " on" : "") + '" data-px="ruper" data-v="day">하루에</button><button class="px-chip' + (RUD.per === "week" ? " on" : "") + '" data-px="ruper" data-v="week">일주일에</button>' + [1, 2, 3].map(function (n) { return '<button class="px-chip' + (RUD.lim === n ? " on" : "") + '" data-px="rulim" data-v="' + n + '">' + n + "번</button>"; }).join("") + "</div>" +
+        '<div class="px-xbtns"><button class="pri" data-px="ruadd">' + (RUD.cat ? esc(RUD.cat) + rxEun(RUD.cat) + " " + (RUD.per === "week" ? "일주일에" : "하루에") + " " + RUD.lim + "번까지!" : "카테고리를 골라요") + "</button></div>" : "") + "</div>";
+  }
+  RXC.push(ruHTML);
+  RXK.rucat = function (v) { RUD.cat = v; renderApp(); };
+  RXK.ruper = function (v) { RUD.per = v; renderApp(); };
+  RXK.rulim = function (v) { RUD.lim = +v; renderApp(); };
+  RXK.ruadd = function () { if (!RUD.cat) { toast("카테고리를 먼저 골라요"); return; } var L = ruLoad().filter(function (r) { return r.cat !== RUD.cat; }); L.push({ cat: RUD.cat, lim: RUD.lim, per: RUD.per }); lsSet("pp-rules", L); toast("📏 규칙을 정했어요: " + RUD.cat + rxEun(RUD.cat) + " " + (RUD.per === "week" ? "일주일에" : "하루에") + " " + RUD.lim + "번까지"); RUD.cat = ""; renderApp(); };
+  RXK.rudel = function (i) { var L = ruLoad(); L.splice(+i, 1); lsSet("pp-rules", L); renderApp(); };
+  function ruCheck() {
+    if (BOOT.demo) return; var W = ls("pp-rules-w", {}) || {}, ch = false;
+    ruLoad().forEach(function (r) { var n = ruCount(r), k = r.cat + "|" + (r.per === "week" ? mondayOf(TODAY) : TODAY); if (n > r.lim && W[k] !== n) { W[k] = n; ch = true; var msg = "멍멍! " + r.cat + " " + (r.per === "week" ? "이번 주" : "오늘") + " " + n + "번째예요. 규칙은 " + r.lim + "번까지였어요 🐶"; toast("📏 " + msg); if (typeof window.pinchSay === "function") window.pinchSay("text", { text: msg, delay: 5000 }); } });
+    if (ch) { var keep = {}; Object.keys(W).forEach(function (k) { if (k.slice(k.indexOf("|") + 1) >= addDays(TODAY, -14)) keep[k] = W[k]; }); lsSet("pp-rules-w", keep); }
+  }
+  var rxHome1 = RX.home; RX.home = function (parts, s) { rxHome1(parts, s); if (s && s.isCurrent) setTimeout(ruCheck, 600); };
+
+  // ── 9라운드 ③: 🎁 지킨 돈을 물건으로 환산 (위시 탭)
+  var TANG = [["🍗", "치킨", 23000, "마리"], ["☕", "아메리카노", 4500, "잔"], ["🎬", "영화", 15000, "편"], ["🍜", "라면", 1000, "봉지"], ["✈️", "제주 왕복 항공권", 120000, "번"], ["📚", "책", 17000, "권"]];
+  RXW.push(function () {
+    var W2 = typeof WISH !== "undefined" ? WISH : [], gave = W2.filter(function (w) { return w.status === "gaveup"; }), tot = gave.reduce(function (a, w) { return a + (+w.price || 0); }, 0); if (!tot) return "";
+    var T = TANG.filter(function (x) { return tot >= x[2]; }).slice(0, 4);
+    return '<div class="card px-x"><div class="title">🎁 지금까지 지킨 돈 <small>놓아준 물건 ' + gave.length + "개</small></div>" +
+      '<div class="px-xbig">' + won(tot) + '</div><div class="px-xsub">안 사기로 한 덕분에 이만큼이 남았어요. 이걸로 치면…</div>' +
+      '<div class="px-rch">' + T.map(function (x) { return '<span class="px-chip" style="pointer-events:none;flex:1 1 40%;padding:10px 4px;font-size:15px">' + x[0] + " " + num(Math.floor(tot / x[2])) + x[3] + "<small>" + x[1] + "</small></span>"; }).join("") + "</div></div>";
+  });
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
