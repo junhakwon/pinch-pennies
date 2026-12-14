@@ -4673,7 +4673,7 @@ function openSettings() {
       (draft.fixed.length ? '<div class="lockrow" style="margin:0 0 12px"><span><b>🔓 ' + FM + '월 고정비 고정하기</b><small>' + (appMode() ? "기록" : "메모") + '이 바뀌어도 ' + FM + '월은 그대로예요</small></span><button class="pill blue" id="fxlockS">고정하기</button></div>' : "") +
       '<button class="fxprev" id="fxprev"' + (prevL.length ? "" : " disabled") + '><span>📋 지난달 고정비 가져오기</span><small>' + (prevL.length ? PM + "월 " + (PF.memo && !PF.base ? "메모 " : "") + prevL.length + "개, " + won(prevSum) : PM + "월 고정비가 없어요") + "</small></button>" +
       draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 이체" : appMode() ? "📝 기록 확인" : "메모 확인") + '</button></span><select class="fxday" data-fxd="' + i + '" aria-label="' + esc(f.name) + ' 나가는 날"><option value="">날짜</option>' + (function () { var o = ""; for (var dd = 1; dd <= 31; dd++) o += '<option value="' + dd + '"' + (+f.day === dd ? " selected" : "") + ">" + dd + "일</option>"; return o; })() + '</select><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
-      '<div class="hint">나가는 날을 고르면 분석의 누적 그래프가 그날 올라가요' + (appMode() ? "" : ', 메모에는 <b>고정비: 넷플릭스 17,000 25일</b>처럼 적어도 돼요') + '</div>' + (NOTE_CFG.fixed && !appMode() ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" placeholder="이름 (예: 넷플릭스)" aria-label="고정비 이름"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액" aria-label="고정비 금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
+      '<div class="hint">나가는 날을 고르면 분석의 누적 그래프가 그날 올라가요' + (appMode() ? "" : ', 메모에는 <b>고정비: 넷플릭스 17,000 25일</b>처럼 적어도 돼요') + '</div>' + (NOTE_CFG.fixed && !appMode() ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" maxlength="24" placeholder="이름 (예: 넷플릭스)" aria-label="고정비 이름"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액" aria-label="고정비 금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
       (draft.fixed.length ? '<div class="hint">고정비 ' + won(FTsp) + (FTsav ? "<br>적금/저축 이체 " + won(FTsav) + "은 예산 밖으로 따로 쳐요" : "") + (draft.budget ? "<br>생활비 한도 = 예산 " + won(draft.budget) + " − 고정비 " + won(FTsp) + " = <b>" + won(draft.budget - FTsp) + "</b>" : "") + "</div>" : "") + "</div>";
     }
     var crd = (CARDS || []).filter(function (c) { return c.type === "신용" && (c.active !== false || draft.perfs[c.key]); });
@@ -4908,8 +4908,8 @@ function openReimb(tag) {
     return '<div class="it"><div class="main"><div class="n">' + esc(r.who || "이름 없음") + ", " + won(r.amt) + '</div><div class="m"><span class="mt">' + esc(r.date || "") + ", " + (r.st === "got" ? "받았어요" : "받을 예정") + (r.dep ? ", " + esc(r.dep) : "") + "</span></div></div>" +
       (r.st === "got" ? "" : '<button class="chip" data-rb="got:' + i + '">받았어요</button>') + '<button class="linkbtn danger" data-rb="del:' + i + '">삭제</button></div>';
   }).join("") + "</div>";
-  h += '<div class="field"><label>환급 추가</label><input class="tin" id="rbWho" placeholder="보낼 사람, 예: 민수" autocomplete="off"><div class="edrow" style="margin-top:6px"><input id="rbAmt" inputmode="numeric" placeholder="금액" aria-label="금액"><span>원</span><input id="rbDate" type="date" value="' + TODAY + '" aria-label="날짜"></div>' +
-    '<div class="txrow" style="margin-top:6px"><select id="rbSt" aria-label="상태"><option value="exp">받을 예정</option><option value="got">받았어요</option></select><input class="tin" id="rbDep" placeholder="입금 메모 (선택), 예: 토스 입금" autocomplete="off"></div>' +
+  h += '<div class="field"><label>환급 추가</label><input class="tin" id="rbWho" maxlength="12" placeholder="보낼 사람, 예: 민수" autocomplete="off"><div class="edrow" style="margin-top:6px"><input id="rbAmt" inputmode="numeric" placeholder="금액" aria-label="금액"><span>원</span><input id="rbDate" type="date" value="' + TODAY + '" aria-label="날짜"></div>' +
+    '<div class="txrow" style="margin-top:6px"><select id="rbSt" aria-label="상태"><option value="exp">받을 예정</option><option value="got">받았어요</option></select><input class="tin" id="rbDep" maxlength="30" placeholder="입금 메모 (선택), 예: 토스 입금" autocomplete="off"></div>' +
     '<button class="primary" data-rb="add" style="margin-top:8px">추가</button><div class="hint">받을 예정인 돈은 현금으로 치지 않아요. ‘받았어요’만 내 부담에서 빠져요. 원래 결제 기록은 그대로예요</div></div>' +
     '<button class="ghost" data-rb="back" style="margin-top:10px">← 내역으로</button>';
   sh.innerHTML = h;
@@ -4965,7 +4965,7 @@ function openPayMethods(keep) {
       '<div class="txrow pmft"><button class="chip' + (c.active ? " on" : "") + '" data-pma="' + i + '">' + (c.active ? "사용 중" : "숨김") + "</button><small>기록 " + (used[c.key] || 0) + "건</small>" +
       '<button class="linkbtn danger" data-pmx="' + i + '">삭제</button></div></div>';
   }).join("") + "</div>" +
-    '<div class="field"><label>결제 수단 추가</label><div class="txrow"><input class="tin" id="pmNew" placeholder="예: 삼성카드" autocomplete="off"><select id="pmNewT">' + PM_TYPES.map(function (t) { return "<option>" + t + "</option>"; }).join("") + '</select><button class="chip" id="pmAdd">추가</button></div></div>' +
+    '<div class="field"><label>결제 수단 추가</label><div class="txrow"><input class="tin" id="pmNew" maxlength="16" placeholder="예: 삼성카드" autocomplete="off"><select id="pmNewT">' + PM_TYPES.map(function (t) { return "<option>" + t + "</option>"; }).join("") + '</select><button class="chip" id="pmAdd">추가</button></div></div>' +
     '<button class="primary" id="pmSave">저장</button><div class="hint">신용카드에 결제일을 정하면 언제 빠져나가는지 결제일에 회색으로 보여 드려요 (지출은 산 날 그대로 반영돼요), 기록이 있는 결제 수단은 지우지 않고 숨겨요</div>' +
     '<button class="ghost" id="pmBack" style="margin-top:10px">← 설정으로</button>';
   sh.innerHTML = h;
@@ -5044,7 +5044,7 @@ function openDetail(id) {
   if (appMode()) {
     h = h.replace('<span>메모 원문</span>', '<span>장부 원문</span>').replace("앱에서만 바뀌어요. 메모의 그 줄을 고치면 메모 내용이 우선이에요.", "누르면 장부에 바로 반영돼요.");
     h += '<div class="field"><label>고치기</label><div class="edrow"><input id="edAmt" inputmode="numeric" value="' + num(e.amtOrig != null ? e.amtOrig : e.amount) + '" aria-label="금액"><span>원</span><input id="edDate" type="date" value="' + e.key + '" aria-label="날짜"></div>' +
-      '<input id="edItem" class="edin" value="' + esc(e.item || "") + '" placeholder="내용" aria-label="내용"><button class="primary" id="dsave" style="margin-top:8px">저장</button></div>';
+      '<input id="edItem" class="edin" maxlength="40" value="' + esc(e.item || "") + '" placeholder="내용" aria-label="내용"><button class="primary" id="dsave" style="margin-top:8px">저장</button></div>';
   }
   h += '<button class="ghost danger" id="ddel" style="margin-top:18px">이 내역 삭제</button>';
   sh.innerHTML = h;

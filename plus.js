@@ -50,7 +50,7 @@
       '<div class="px-qrow"><input id="pxAmt" inputmode="numeric" autocomplete="off" placeholder="얼마 썼어요?" aria-label="금액"><span class="px-won">원</span><button class="px-plus" data-px="qplus" aria-label="지금 금액 더해 두고 다음 금액 적기">＋</button><button class="px-cam" data-px="qcam" aria-label="영수증 사진으로 읽기">📷</button></div>' +
       (PXQ.acc ? '<div class="px-acc">🧮 ' + PXQ.accL.map(num).join(" + ") + ' + … <button data-px="qaccx" aria-label="더하기 취소">✕</button></div>' : "") +
       '<div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PXQ.cat, function (k) { return 'data-px="qcat" data-v="' + esc(k) + '"'; }, -1) + "</div>" +
-      '<input id="pxItem" class="px-in" autocomplete="off" placeholder="내용 (선택), 예: 아메리카노" aria-label="내용">' +
+      '<input id="pxItem" class="px-in" maxlength="40" autocomplete="off" placeholder="내용 (선택), 예: 아메리카노" aria-label="내용">' +
       (cards.length ? '<div class="px-chips sm" id="pxCards">' + cards.map(function (k) { var c = cardOf(k, CARDS); return '<button class="' + (k === PXQ.card ? "on" : "") + '" data-px="qcard" data-v="' + esc(k) + '">💳 ' + esc(c.label) + "</button>"; }).join("") + "</div>" : "") + quickInstHTML() +
       '<button class="px-primary" data-px="qadd">기록하기</button><button class="px-ghost px-paybtn" data-px="paynew">📩 결제 알림 붙여 넣어 기록</button>' +
       (appMode() ? '<div class="px-hint">📒 장부에 바로 저장돼요. 고치거나 지우려면 내역을 눌러요</div>' : Q.length ? '<div class="px-hint">📱 <button class="px-link" data-px="qlist" style="padding:0;color:inherit;font-weight:500">아직 메모에 없는 기록 <b>' + Q.length + '건</b> ›</button>, ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요. 메모에 같은 날/같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
@@ -130,6 +130,7 @@
   function hm(min) { min = Math.max(1, Math.round(min)); var h = Math.floor(min / 60), m = min % 60; return (h ? h + "시간 " : "") + (m || !h ? m + "분" : ""); }
   function payOpen(t) {
     var r = payParse(t);
+    if (!r && /(USD|JPY|EUR|CNY|GBP|\$\s?\d|€|￥|해외)/i.test(String(t || ""))) { toast("🌏 해외 결제 알림이에요. 원화로 청구된 금액을 카드 앱에서 보고 직접 적어 주세요"); return; }
     if (!r) { toast("결제 금액을 못 찾았어요. ‘12,500원’ 같은 금액이 있는 알림을 붙여 넣어 주세요"); return; }
     if (r.cancel) { toast("↩️ 취소 알림이에요. 이미 적은 기록이 있다면 내역에서 지워 주세요"); return; }
     pqStop(); PAY = { amt: r.amt, k: r.k, shop: r.shop, card: r.card, cat: guessCat("", r.shop) };
@@ -158,7 +159,7 @@
       (PAY.dup ? '<div class="px-pqdup">⚠️ 같은 날 같은 금액이 이미 기록돼 있어요. 같은 결제라면 건너뛰어 주세요</div>' : "") +
       '<div class="px-qrow"><input id="payAmt" inputmode="numeric" autocomplete="off" value="' + num(PAY.amt) + '"><span class="px-won">원</span></div>' +
       '<div class="px-pause" id="payPause">' + payPause() + '<p>이 돈, 다시 봐도 괜찮은 지출이었나요?</p></div>' +
-      '<input id="payShop" class="px-in" autocomplete="off" placeholder="어디서 썼어요?" value="' + esc(PAY.shop) + '">' +
+      '<input id="payShop" class="px-in" maxlength="40" autocomplete="off" placeholder="어디서 썼어요?" value="' + esc(PAY.shop) + '">' +
       '<div class="px-fl">날짜 <em>' + planDay(PAY.k) + "</em>" + (PAY.card ? ', 💳 ' + esc(PAY.card) : "") + '</div>' +
       '<div class="px-fl">소비 성격' + (PAY.cat ? "" : ' <em>골라 주세요</em>') + '</div><div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PAY.cat, function (k) { return 'data-px="paycat" data-v="' + esc(k) + '"'; }, PAY.cat ? catGroupOf(PAY.cat, topCats(40, 12)) : -1) + "</div>" +
       '<button class="px-primary" data-px="paysave" id="paySave" disabled>잠깐 돌아보는 중… 5</button>' +
@@ -272,7 +273,7 @@
     var sh = sheet('<div class="title" style="font-size:20px">🗓️ ' + (x ? "계획 소비 고치기" : "계획 소비 추가") + '</div><p class="px-sub">그날이 지나면 이 금액대로 장부에 들어가요. 나중에 내역에서 실제 금액으로 고치면 돼요</p>' +
       '<div class="px-fl">날짜 <em id="plDow">' + planDay(PLD.k) + '</em></div><input type="date" id="plDate" class="px-in" min="' + TODAY + '" value="' + PLD.k + '">' +
       '<div class="px-fl">소비 성격</div><div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PLD.cat, function (k) { return 'data-px="plcat" data-v="' + esc(k) + '"'; }, PLD.cat ? catGroupOf(PLD.cat, topCats(40, 12)) : -1) + "</div>" +
-      '<div class="px-fl">내용 (선택)</div><input id="plItem" class="px-in" autocomplete="off" placeholder="예: ' + esc(planEv(PLD.k).join(", ")) + '" value="' + esc(PLD.item || "") + '">' +
+      '<div class="px-fl">내용 (선택)</div><input id="plItem" class="px-in" maxlength="40" autocomplete="off" placeholder="예: ' + esc(planEv(PLD.k).join(", ")) + '" value="' + esc(PLD.item || "") + '">' +
       '<div class="px-fl">추정 금액</div><div class="px-qrow"><input id="plAmt" inputmode="numeric" autocomplete="off" placeholder="얼마 쓸 것 같아요?" value="' + (PLD.amt ? num(PLD.amt) : "") + '"><span class="px-won">원</span></div>' +
       '<button class="px-primary" data-px="plsave">' + (x ? "저장" : "계획 추가") + "</button>" + (x ? '<button class="px-ghost" data-px="pldel" style="color:var(--bad, #f04452)">🗑 이 계획 지우기</button>' : "") + closeBtn());
     if (!sh) return;
