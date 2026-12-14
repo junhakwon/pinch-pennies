@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v428"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v429"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -5513,7 +5513,7 @@
     "#town .tw-board{max-width:min(100%,max(480px,calc((100dvh - 150px) * .7)));width:100%}",
     "#town{padding-left:4px;padding-right:4px}",
     ".nwhud{flex-wrap:wrap;column-gap:8px;row-gap:1px;padding:6px 10px}.nwhud .nwm{flex:1;min-width:0}.nwhud .nwm b{display:block;line-height:1.15}.nwhud .nwr{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;width:82px;flex:none}.nwhud .nwr .spark{width:82px;height:20px;flex:none;min-width:0}.nwhud .nwx{flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:0}",
-    ".tw-center{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tw-center::-webkit-scrollbar{display:none}",
+    ".tw-center{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}#twfs.fs-paper,.tw-center,#twres{overscroll-behavior:contain}.tw-center::-webkit-scrollbar{display:none}",
     ".tw-t .tbg{position:absolute;top:-5px;right:-4px;z-index:6;font-style:normal;font-size:10px;line-height:1;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #c9cfdc,0 1px 3px rgba(0,0,0,.3);pointer-events:none}",
     ".tw-t .tbg.me{box-shadow:0 0 0 2px #18a058,0 1px 3px rgba(0,0,0,.3)}.tw-t .tbg.dv,.tw-t .tbg.bad{box-shadow:0 0 0 2px #e0453a,0 1px 3px rgba(0,0,0,.3)}.tw-t .tbg.gd{box-shadow:0 0 0 2px #12a150,0 1px 3px rgba(0,0,0,.3)}.tw-t .tbg.mort{box-shadow:0 0 0 2px #3c5a8a}.tw-t .tbg.cl,.tw-t .tbg.sale{box-shadow:0 0 0 2px #ff8a00}",
     ".tw-t.owned .ol{font-size:clamp(9px,2.6vw,12px)}",
