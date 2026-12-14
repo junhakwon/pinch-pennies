@@ -6087,6 +6087,8 @@ autoClipboard();
 setTimeout(function () {
   if (BOOT.demo || !PARSED || (SET.profile && SET.profile.by) || LS.get("pp-profile-asked")) return;
   if (document.body.classList.contains("sheet-open")) return;
+  // 🙋 또래 비교용 질문은 기록이 3일 넘게 쌓인 뒤에 (처음 켜자마자 묻지 않아요)
+  var pfDays = {}; (ENTRIES || []).forEach(function (e) { if (e && e.key) pfDays[e.key] = 1; }); if (Object.keys(pfDays).length < 3) return;
   openProfile();
 }, 900);
 cdMission(false);
