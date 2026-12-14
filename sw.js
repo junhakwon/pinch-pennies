@@ -1,5 +1,5 @@
 // 오프라인 캐시: 화면 파일만 저장해요 (지출 데이터는 캐시하지 않아요)
-const CACHE = "pinch-pennies-v362";
+const CACHE = "pinch-pennies-v363";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "town.js","plus.js"];
 
 self.addEventListener("install", (e) => {
@@ -8,7 +8,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== "pp-share").map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== "pp-share" && k !== "pp-fonts").map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -37,6 +37,11 @@ self.addEventListener("fetch", (e) => {
       await c.put("./__shared", new Response(t, { headers: { "content-type": "text/plain; charset=utf-8" } }));
       return Response.redirect(new URL("./?shared=1", self.registration.scope).href, 303);
     })());
+    return;
+  }
+  // 🔤 글꼴(구글 폰트, Pretendard)은 처음 한 번 받으면 pp-fonts에 보관해 두고 그다음부터는 폰에서 꺼내요
+  if (e.request.method === "GET" && /^(fonts\.googleapis\.com|fonts\.gstatic\.com)$|^cdn\.jsdelivr\.net$/.test(new URL(e.request.url).hostname) && /fonts\.g|pretendard/i.test(e.request.url)) {
+    e.respondWith(caches.open("pp-fonts").then((c) => c.match(e.request).then((hit) => hit || fetch(e.request).then((res) => { if (res.ok || res.type === "opaque") c.put(e.request, res.clone()); return res; }))));
     return;
   }
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;

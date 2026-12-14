@@ -795,7 +795,8 @@
   var SEC = { dup: "🧹 중복 기록 확인", week: "🗓️ 이번 주", recur: "🔁 매달 나가는 지출", work: "⏱️ 일한 시간으로 보기", quote: "🏅 기록 명언", ntfybox: "📩 카드 문자 (ntfy)", remind: "🔔 기록 알림", payday: "💸 월급날 의식", budget: "💰 예산/쓴 돈", quick: "⚡ 빠른 기록", plan: "🗓️ 계획 소비", efund: "🛟 비상금 워터탱크", ystax: "🚦 연말정산 신호등", fxr: "🔍 고정비 심사", forecast: "📉 월말 예상", retro: "🧠 주간 회고", catbud: "🚦 카테고리 예산", cool: "⏳ 참는 중", wrap: "🏆 월말 결산", upcoming: "🔁 예정 지출", fixed: "📌 고정비", unk: "🏷️ 분류 확인", today: "📅 오늘/최근 7일", cards: "💳 결제수단", cdchip: "🃏 카드 미션", recent: "🧾 최근 내역", habit: "🌱 좋은 습관" };
   var DEF = ["dup", "ntfybox", "remind", "payday", "budget", "week", "quick", "plan", "quote", "work", "recur", "efund", "fxr", "ystax", "forecast", "retro", "catbud", "cool", "wrap", "ledger", "upcoming", "fixed", "unk", "today", "cards", "cdchip", "recent", "habit"];
   function homePref() { var P = ls("pp-home", null) || {}; var o = (P.order || []).filter(function (k) { return SEC[k]; }); DEF.forEach(function (k, i) { if (o.indexOf(k) < 0) { var prev = DEF.slice(0, i).reverse().filter(function (x) { return o.indexOf(x) >= 0; })[0]; o.splice(prev ? o.indexOf(prev) + 1 : 0, 0, k); } }); var W = {}; o.forEach(function (k) { W[k] = (P.where || {})[k] || ((P.hide || {})[k] ? "hide" : HOME_CORE.indexOf(k) >= 0 ? "main" : "more"); }); if (!P.m317) { var qi = o.indexOf("plan"); if (qi >= 0) { o.splice(qi, 1); o.splice(o.indexOf("quick") + 1, 0, "plan"); } if (P.where) { delete P.where.plan; delete P.where.efund; } }
-    var W2 = {}; o.forEach(function (k) { W2[k] = (P.where || {})[k] || ((P.hide || {})[k] ? "hide" : HOME_CORE.indexOf(k) >= 0 ? "main" : "more"); }); return { order: o, where: W2, hide: P.hide || {}, m317: 1 }; }
+    if (!P.m363) { var bi = o.indexOf("budget"); if (bi > 0) { o.splice(bi, 1); o.unshift("budget"); } }   // 🧹 v363: 남은 돈 카드를 맨 위로 (한 번만)
+    var W2 = {}; o.forEach(function (k) { W2[k] = (P.where || {})[k] || ((P.hide || {})[k] ? "hide" : HOME_CORE.indexOf(k) >= 0 ? "main" : "more"); }); return { order: o, where: W2, hide: P.hide || {}, m317: 1, m363: 1 }; }
   var HOME_CORE = ["dup", "week", "recur", "quote", "budget", "quick", "plan", "efund", "today", "recent", "remind", "ntfybox"], HOME_MORE = false;
   // ───────── 🧹 v353 기능 대청소: 쉬는 카드 제안 + 설정 5묶음 ─────────
   // 홈 카드마다 마지막으로 누른 날을 기억해요. 30일 동안 안 누른 카드는 "더 보기로 옮길까요?"만 물어요 (지우지 않아요)
@@ -857,6 +858,12 @@
     var lab = list.parentNode && list.parentNode.querySelector(":scope > label"); if (lab && lab.textContent === "데이터") lab.textContent = "더 많은 설정";
   };
   try {
+    var c363 = document.createElement("style"); c363.id = "px-v363";
+    c363.textContent = ".px-link,.trbtn,.px-ghx,.foldhd,.pill,.px-mini,[data-px=qday],#app details>summary{position:relative}" +
+      ".px-link::before,.trbtn::before,.px-ghx::before,.foldhd::before,.pill::before,.px-mini::before,.px-svedit::before,[data-px=qday]::before,#app details>summary::before{content:\"\";position:absolute;inset:-10px -2px}" +
+      "select.fxday{min-height:36px}.bmmore{display:block;width:100%;margin:8px 0 2px;padding:12px;border:0;border-radius:12px;background:var(--fill);color:var(--text2);font:inherit;font-size:14px;font-weight:700}" +
+      ".px-refold{display:block;margin:12px auto 0;padding:10px 18px;border:0;border-radius:999px;background:var(--fill);color:var(--text2);font:inherit;font-size:13px;font-weight:700}";
+    document.head.appendChild(c363);
     var sgcss = document.createElement("style"); sgcss.id = "px-v353";
     sgcss.textContent = ".px-sg{border-radius:16px;background:var(--fill);margin:0 0 10px;padding:0 16px}" +
       ".px-sg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:15px 0;font-size:16px;font-weight:700;color:var(--text-strong,var(--text));cursor:pointer;-webkit-tap-highlight-color:transparent}" +
@@ -1760,7 +1767,7 @@
     ".px-x .title small{font-weight:500}.px-xrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line,rgba(127,127,127,.15));font-size:14px}.px-xrow:first-of-type{border-top:0}.px-xrow span{color:var(--text);word-break:keep-all}.px-xrow span small{display:block;font-size:12px;color:var(--text2)}.px-xrow b{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-strong)}" +
     ".px-xbig{font-size:26px;font-weight:800;letter-spacing:-.5px;color:var(--text-strong);margin:6px 0 2px;font-variant-numeric:tabular-nums}.px-xsub{font-size:13px;color:var(--text2);word-break:keep-all;line-height:1.5}" +
     ".px-xbtns{display:flex;gap:8px;margin-top:12px}.px-xbtns button{flex:1;border:0;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:600;background:var(--fill);color:var(--text)}.px-xbtns button.pri{background:var(--accent);color:#fff}" +
-    ".px-bars{display:flex;align-items:flex-end;gap:8px;height:130px;margin:14px 0 4px;position:relative}.px-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--text2)}.px-bars i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--accent);opacity:.85}.px-bars .cur i{opacity:.4;background:repeating-linear-gradient(45deg,var(--accent) 0 5px,transparent 5px 9px);border:1px solid var(--accent)}.px-bars .hi i{background:var(--bad)}.px-bars em{font-style:normal;height:14px;line-height:14px}.px-bars small{font-size:10px;font-variant-numeric:tabular-nums;color:var(--text2)}.px-avg{position:absolute;left:0;right:0;border-top:1.5px dashed var(--text2);opacity:.6}" +
+    ".px-bars{display:flex;align-items:flex-end;gap:8px;height:130px;margin:14px 0 4px;position:relative}.px-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--text2)}.px-bars i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--accent);opacity:.85}.px-bars .cur i{opacity:.4;background:repeating-linear-gradient(45deg,var(--accent) 0 5px,transparent 5px 9px);border:1px solid var(--accent)}.px-bars .hi i{background:var(--bad)}.px-bars em{font-style:normal;height:14px;line-height:14px}.px-bars small{font-size:11px;font-variant-numeric:tabular-nums;color:var(--text2)}.px-avg{position:absolute;left:0;right:0;border-top:1.5px dashed var(--text2);opacity:.6}" +
     "body.px-priv #app b,body.px-priv #app .big,body.px-priv #app .num,body.px-priv #app .px-xbig,body.px-priv #app .px-bars small,body.px-priv #sheet b{filter:blur(7px);transition:filter .2s}" +
     "#pxpriv{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:60;border:0;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;background:rgba(20,20,24,.82);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none}body.px-priv #pxpriv{display:block}";
   try { var x10css = document.createElement("style"); x10css.textContent = X10_CSS; document.head.appendChild(x10css); } catch (e) {}
@@ -2761,7 +2768,9 @@
   window.ppxChallenge = function () { var r = ""; try { r = RX.ch(); } catch (e) { console.error(e); } return heatHTML() + r; };
   window.ppxWish = function () { var r = ""; try { r = RX.wish(); } catch (e) { console.error(e); } return wishGoalHTML() + r; };
   window.ppxFin = finHTML;
-  window.ppxAnalysis = function (s) { return (s && s.isCurrent ? yearHTML() + trendHTML() + budRecHTML(s) : "") + '<button class="px-retrobtn" data-px="retro">🧠 주간 돈 회고 보기</button>' + badgesHTML(s) + convHTML(s) + riskHTML() + (function () { try { return RX.an(s); } catch (e) { console.error(e); return ""; } })(); };
+  // 🧹 v363: 접어 두는 카드. 닫혀 있으면 제목 한 줄, 열면 원래 카드 + 접기
+  function pxFold(key, title, right, html) { if (!html) return ""; if (!OPEN[key]) return '<div class="card fold">' + foldHead(key, title, "", right) + "</div>"; return html.replace(/<\/div>\s*$/, '<button class="px-refold" data-toggle="' + key + '">접기</button></div>'); }
+  window.ppxAnalysis = function (s) { return (s && s.isCurrent ? pxFold("anyear", "🗓️ " + xT().y + "년 결산", "달마다 쓴 돈", yearHTML()) + trendHTML() + budRecHTML(s) : "") + '<button class="px-retrobtn" data-px="retro">🧠 주간 돈 회고 보기</button>' + badgesHTML(s) + convHTML(s) + pxFold("anrisk", "⚠️ 위험 요일", "최근 90일", riskHTML()) + (function () { try { return RX.an(s); } catch (e) { console.error(e); return ""; } })(); };
   window.ppxBackup = backupSheet; window.ppxSettingsRows = function () {
     return '' + (appMode() ? '<button class="rowbtn" data-px="export">📤 텍스트로 내보내기, 가져오기</button>' : IS_AND ? "" : '<button class="rowbtn" data-px="scset">🔗 빠른 기록 → 메모 자동 저장</button>') + '<button class="rowbtn" data-px="naglv">' + nagLabel() + '</button><button class="rowbtn" data-px="simple">🧘 홈 심플 모드 ' + (LS.get("pp-simple") === "1" ? "(켜짐)" : "(꺼짐)") + '</button><button class="rowbtn" data-px="priv">🙈 금액 가리기 모드 ' + (privOn() ? "(켜짐)" : "(꺼짐)") + '</button><button class="rowbtn" data-px="csv">📊 CSV로 내보내기 (엑셀, 구글 시트)</button><button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="ntfy">📣 폰 알림 (ntfy)</button><button class="rowbtn" data-px="guide">🧭 처음 사용 가이드</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서/숨기기</button><button class="rowbtn" data-px="backup">💾 백업, 복원</button>' + (function () { try { return RX.set(); } catch (e) { return ""; } })();
   };
@@ -3041,7 +3050,7 @@
     ".px-edit{display:block;margin:4px auto 16px;border:0;background:none;color:var(--text2);font-size:13px;font-weight:700;padding:8px 12px}.px-retrobtn{display:block;width:100%;border:0;border-radius:16px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:15px;min-height:50px;margin-bottom:12px}"
   ].join("\n");
   document.head.appendChild(css);
-  try { renderApp(); } catch (e) {}
+  try { clearTimeout(window.PP_BOOT_T); renderApp(); } catch (e) {}
 })();
 
 // 🦮 꼬집이(강아지): 이 앱의 마음. 장난스럽고, 얄밉고, 가끔은 아주아주 귀찮게 짖고 꼬집지만 —
@@ -3201,7 +3210,7 @@
     ".px-efrow{display:flex;gap:14px;align-items:stretch;margin-top:8px}.px-eftank{position:relative;flex:none;width:86px;height:112px;border-radius:10px 10px 16px 16px;background:linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,.1) 30%,rgba(255,255,255,.35));box-shadow:inset 0 0 0 2.5px #9fc3e0,inset 0 -6px 0 rgba(90,140,190,.12);overflow:hidden;background-color:#eef6fc}",
     ".px-efw{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#7cc4f5,#3b8fd9);transition:height 1.2s cubic-bezier(.2,.8,.2,1)}.px-efw .wvb{position:absolute;left:0;right:0;top:-9px;height:11px;overflow:hidden;animation:efbob 3.4s ease-in-out infinite alternate}.px-efw .wvb svg{display:block;width:200%;height:100%;animation:efwave 3.6s linear infinite}.px-efw .w1 path{fill:#7cc4f5}.px-efw .w2{top:-11px;height:13px;animation-duration:4.6s;animation-delay:-1.7s}.px-efw .w2 path{fill:#b4e0fb;opacity:.75}.px-efw .w2 svg{animation-duration:6.2s;animation-direction:reverse}",
     "@keyframes efwave{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes efbob{0%{transform:translateY(0)}100%{transform:translateY(1.6px)}}.px-effish{position:absolute;left:30%;bottom:12%;font-size:16px;animation:effish 5s ease-in-out infinite}@keyframes effish{50%{transform:translateX(26px) scaleX(-1)}}",
-    ".px-eftank em{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(60,110,160,.45);font-style:normal;font-size:9px;color:#3e6b92;text-align:right;padding-right:3px;line-height:1.2;font-weight:700}",
+    ".px-eftank em{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(60,110,160,.45);font-style:normal;font-size:11px;color:#3e6b92;text-align:right;padding-right:3px;line-height:1.2;font-weight:700}",
     ".px-efio{display:flex;gap:8px;margin-top:14px}.px-efadd{flex:1;padding:13px 10px;border:0;border-radius:14px;background:var(--accent,#3182f6);color:#fff;font:inherit;font-weight:800;font-size:15px}.px-efadd small{font-weight:600;opacity:.8;font-size:12px;margin-left:4px}.px-eflog{padding:13px 14px;border:0;border-radius:14px;background:var(--fill,#f2f4f6);color:var(--text2);font:inherit;font-weight:700;font-size:14px}.px-eflist{margin-top:12px}",
     ".px-efinfo{flex:1;min-width:0}.px-effish{display:none}.px-efinfo>b{display:block;font-size:22px;font-weight:900;letter-spacing:-.5px}.px-efinfo>small{display:block;font-size:12px;color:var(--text3)}.px-efinfo p{font-size:13px;line-height:1.55;color:var(--text2);margin:6px 0 0;word-break:keep-all}.px-efinfo p b{color:var(--text)}",
     ".px-efreset{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.px-efreset b{font-size:14.5px}.px-efreset p{font-size:12.5px;line-height:1.5;color:var(--text2);margin:4px 0 8px;word-break:keep-all}.px-efreset .px-ghost{color:var(--bad)}.px-efreset .px-ghost.warn{background:var(--bad);color:#fff}",
@@ -3311,7 +3320,7 @@
 })();
 (function () {
   if (!document.getAnimations) return;
-  var MAX = 2, q = 0;
+  var MAX = 2, q = 0, GEN = 0, REST = 20000;
   function run() {
     q = 0;
     var vh = window.innerHeight || 800, groups = [];
@@ -3326,13 +3335,15 @@
     groups.sort(function (x, y) { return x.top - y.top; });
     var n = 0;
     groups.forEach(function (G) {
-      var go = G.vis && n < MAX; if (go) n++;
+      var g = G.g, live = /\b(kkj|wander)\b/.test(g.className || "");
+      if (G.vis) { if (g._mvGen !== GEN) { g._mvGen = GEN; g._mvAt = Date.now(); } } else g._mvGen = -1;
+      var go = G.vis && n < MAX && (live || Date.now() - (g._mvAt || 0) < REST); if (go) n++;
       G.a.forEach(function (a) { try { if (go && a.playState === "paused") a.play(); else if (!go && a.playState === "running") a.pause(); } catch (e) {} });
     });
   }
   function soon(ms) { if (q) return; q = setTimeout(run, ms || 250); }
-  window.addEventListener("scroll", function () { soon(200); }, { passive: true });
-  document.addEventListener("visibilitychange", function () { soon(100); });
+  window.addEventListener("scroll", function () { GEN++; soon(200); }, { passive: true });
+  document.addEventListener("visibilitychange", function () { GEN++; soon(100); });
   try { new MutationObserver(function () { soon(350); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
   setInterval(function () { soon(10); }, 2000);
   soon(800);
