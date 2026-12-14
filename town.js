@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v366"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v367"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -5849,10 +5849,10 @@
   var WD_BAM = ["빰!", "짠!", "까꿍!", "놀랐지?!", "여기다!", "나야 나!"];
   function wdBam(el, fresh, done) {
     if (!el || !el.isConnected) return;
-    var W = innerWidth, H = innerHeight;
     el.classList.add("lurk"); el.classList.remove("bam");
     var go = function () {
       if (!el.isConnected || el.classList.contains("die")) return;
+      var W = innerWidth, H = innerHeight;   // ⚡ 화면 크기는 숨은 다음에 읽어요 (탭을 바꾸는 순간 읽으면 레이아웃을 한 번 더 계산해요)
       el.style.transition = "none";
       el.style.left = (16 + Math.random() * Math.max(40, W - 96)) + "px"; el.style.top = (96 + Math.random() * Math.max(60, H - 300)) + "px";
       void el.offsetWidth;
