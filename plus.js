@@ -2931,7 +2931,8 @@
     if (a === "hkkeep") { hkKeep(); return; }
     if (a === "hmore") { HOME_MORE = !HOME_MORE; var y0 = b.getBoundingClientRect().top; renderApp(); var b2 = document.querySelector("[data-px=hmore]"); if (b2) window.scrollBy(0, b2.getBoundingClientRect().top - y0); return; }
   });
-  document.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target && (ev.target.id === "pxAmt" || ev.target.id === "pxItem")) { ev.preventDefault(); quickAdd(false); } });
+  // ⌨️ 엔터: 한글을 조합하는 중에 오는 엔터는 건너뛰어요 (두 번 눌린 것처럼 되는 걸 막아요). 다음 달 편지 칸도 엔터로 저장
+  document.addEventListener("keydown", function (ev) { if (ev.key !== "Enter" || ev.isComposing || !ev.target) return; if (ev.target.id === "pxAmt" || ev.target.id === "pxItem") { ev.preventDefault(); quickAdd(false); } else if (ev.target.id === "ltIn" && RXK.ltsave) { ev.preventDefault(); RXK.ltsave(); } });
   // 금액 칸: 입력하면서 쉼표
   document.addEventListener("input", function (ev) { var t = ev.target; if (t && (t.id === "pxAmt" || t.hasAttribute && t.hasAttribute("data-cb"))) { var n = +String(t.value).replace(/[^\d]/g, ""); t.value = n ? n.toLocaleString("ko-KR") : ""; } });
 
