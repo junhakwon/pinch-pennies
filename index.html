@@ -6337,6 +6337,29 @@ function linkLabels(root) {
 <script>
 // 🎲 티끌 타운(town.js, 650KB)은 첫 화면이 뜬 다음에 읽어요. 읽히면 스스로 홈/챌린지를 다시 그려요
 window.addEventListener("load", function () { setTimeout(function () { var s = document.createElement("script"); s.src = "town.js"; document.body.appendChild(s); }, 300); });
+/* 🔥 시트 미리 데우기: 그 세션에서 처음 여는 시트는 글꼴, 스타일 계산이 처음이라 0.3~0.4초 늦게 올라와요.
+   앱이 쉬는 틈에 설정 시트를 한 번 보이지 않게 짜 두면 첫 시트도 바로 미끄러져 올라와요 (같은 작업 안에서 열고 닫아서 화면엔 안 그려져요) */
+(function () {
+  var lastTouch = 0, step = 0;
+  var STEPS = [
+    function () { openSettings(); },
+    function () { var e = (window.ENTRIES || []).filter(function (x) { return !x.synth; }).slice(-1)[0]; if (e) openDetail(e.id); } /* 날짜 칸, 고르기 칸이 처음 그려질 때 특히 무거워요 */
+  ];
+  document.addEventListener("pointerdown", function () { lastTouch = Date.now(); }, { capture: true, passive: true });
+  function warm() {
+    if (step >= STEPS.length) return;
+    var c = document.body.classList;
+    if (document.hidden || c.contains("sheet-open") || c.contains("town-open") || c.contains("cd-open") || typeof openSettings !== "function" || !document.getElementById("tabs")) { later(4000); return; }
+    if (Date.now() - lastTouch < 1500) { later(1500); return; }
+    var keep = SHEET_AT;
+    try { STEPS[step++](); document.getElementById("sheet").offsetHeight; } catch (e) {}
+    try { if (document.body.classList.contains("sheet-open")) closeSheet(); } catch (e) {}
+    SHEET_AT = keep;
+    if (step < STEPS.length) later(400);
+  }
+  function later(ms) { setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 3000 }); else warm(); }, ms); }
+  window.addEventListener("load", function () { later(3000); });
+})();
 </script>
 </body>
 </html>
