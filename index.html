@@ -6230,6 +6230,16 @@ document.addEventListener("keydown", function (ev) {
   if (ev.key === "Enter") { b = id === "fxn" || id === "fxa" ? "fxadd" : id === "edAmt" || id === "edItem" ? "dsave" : ""; b = b && document.getElementById(b); if (b) { ev.preventDefault(); b.click(); } }
   else if (ev.key === "Escape" && document.body.classList.contains("sheet-open")) { try { closeSheet(); } catch (e) {} }
 });
+/* .field 안의 <label>을 그 칸의 입력과 이어요: 화면 낭독기가 칸 이름을 읽고, 글자를 눌러도 칸이 잡혀요 */
+var LBL_N = 0;
+function linkLabels(root) {
+  (root || document).querySelectorAll(".field > label:not([for])").forEach(function (lb) {
+    if (lb.querySelector("input,select,textarea,button")) return;
+    var c = lb.parentNode.querySelector("input:not([type=hidden]),select,textarea"); if (!c) return;
+    if (!c.id) c.id = "fld" + (++LBL_N);
+    lb.htmlFor = c.id;
+  });
+}
 (function () {
   var was = false, back = null;
   new MutationObserver(function () {
@@ -6238,6 +6248,7 @@ document.addEventListener("keydown", function (ev) {
       back = document.activeElement;
       setTimeout(function () {
         var tt = sh.querySelector(".title,h2,h3"); sh.setAttribute("aria-label", tt ? tt.textContent.trim().slice(0, 40) : "시트");
+        linkLabels(sh);
         if (!sh.contains(document.activeElement)) try { sh.focus({ preventScroll: true }); } catch (e) {}
       }, 60);
     } else if (back && back.isConnected && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) {} back = null; }

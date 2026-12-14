@@ -2071,7 +2071,7 @@
     var q = QZ[Q.cur] || QZ[0], body;
     if (done) body = '<div class="px-xbig">오늘 3문제 끝! 🎓</div><div class="px-xsub">내일 또 3문제가 기다려요. 지금까지 ' + Q.tot + "문제 중 " + Q.ok + "문제 맞혔어요</div>";
     else if (Q.ans) body = '<div class="px-xsub" style="font-size:15px;color:var(--text);margin-top:6px">' + esc(q[0]) + '</div><div class="px-xbig' + (Q.ans === "ok" ? "" : " bad") + '">' + (Q.ans === "ok" ? "정답이에요! ⭕" : "아쉬워요, 정답은 " + (q[1] ? "⭕" : "❌")) + '</div><div class="px-xsub">' + esc(q[2]) + '</div><div class="px-xbtns"><button class="pri" data-px="qznext">' + (Q.today >= 3 ? "오늘은 여기까지" : "다음 문제 (" + (Q.today + 1) + "/3)") + "</button></div>";
-    else body = '<div class="px-xsub" style="font-size:16px;font-weight:600;color:var(--text);margin-top:6px;line-height:1.5">' + esc(q[0]) + '</div><div class="px-xbtns"><button data-px="qzans" data-v="1" style="font-size:22px">⭕</button><button data-px="qzans" data-v="0" style="font-size:22px">❌</button></div>';
+    else body = '<div class="px-xsub" style="font-size:16px;font-weight:600;color:var(--text);margin-top:6px;line-height:1.5">' + esc(q[0]) + '</div><div class="px-xbtns"><button data-px="qzans" data-v="1" aria-label="맞아요" style="font-size:22px">⭕</button><button data-px="qzans" data-v="0" aria-label="아니에요" style="font-size:22px">❌</button></div>';
     return '<div class="card px-x"><div class="title">❓ 돈 OX 퀴즈 <small>' + (Q.tot ? "정답률 " + Math.round(Q.ok / Q.tot * 100) + "%" : "하루 3문제") + "</small></div>" + body + "</div>";
   }
   RXC.push(qzHTML);
