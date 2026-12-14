@@ -916,8 +916,9 @@
     2027: "0101 0206 0207 0208 0209 0301 0501 0505 0513 0606 0815 0816 0914 0915 0916 1003 1004 1009 1011 1225 1227",
     2028: "0101 0126 0127 0128 0301 0501 0502 0505 0606 0815 1002 1003 1004 1005 1009 1225"
   };
+  var KR_FIX = "0101 0301 0501 0505 0606 0815 1003 1009 1225"; /* 표에 없는 해는 날짜가 정해진 휴일만이라도 */
   function pdKey(y, m, d) { return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + d).slice(-2); }
-  function pdOff(k) { var p = keyParts(k), w = new Date(p.y, p.m - 1, p.d).getDay(), H = KR_HOL[p.y]; return w === 0 || w === 6 || !!(H && H.indexOf(k.slice(5, 7) + k.slice(8, 10)) >= 0); }
+  function pdOff(k) { var p = keyParts(k), w = new Date(p.y, p.m - 1, p.d).getDay(), H = KR_HOL[p.y] || KR_FIX; return w === 0 || w === 6 || !!(H && H.indexOf(k.slice(5, 7) + k.slice(8, 10)) >= 0); }
   function pdRaw(y, m) { var P = pdLoad(); return pdKey(y, m, Math.min(P.day || 25, dIn(y, m))); }
   function pdDateIn(y, m) { var P = pdLoad(), k = pdRaw(y, m), n = 0; if (P.shift === false) return k; while (pdOff(k) && n++ < 10) k = addDays(k, -1); return k; }
   function pdCands() { var p = keyParts(TODAY), out = []; [-1, 0, 1].forEach(function (o) { var d = new Date(p.y, p.m - 1 + o, 1), y = d.getFullYear(), m = d.getMonth() + 1; out.push({ ym: pdKey(y, m, 1).slice(0, 7), key: pdDateIn(y, m), raw: pdRaw(y, m) }); }); return out; }
