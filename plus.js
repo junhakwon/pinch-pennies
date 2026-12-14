@@ -1902,11 +1902,11 @@
     var hi = ms.slice().sort(function (a, b) { return b.v - a.v; })[0], lo = (full.length ? full : ms).slice().sort(function (a, b) { return a.v - b.v; })[0];
     var C = catSum(nowE().filter(function (e) { return e.y === y && !(e.fx >= 0); })), top = Object.keys(C).sort(function (a, b) { return C[b] - C[a]; }).slice(0, 3);
     var saved = (typeof WISH !== "undefined" ? WISH : []).filter(function (w) { return w.status === "gaveup" && String(w.doneAt || "").slice(0, 4) === String(y); }).reduce(function (a, w) { return a + (+w.price || 0); }, 0);
-    return '<div class="card px-x"><div class="title">🎁 ' + y + "년 결산 <small>" + ms[0].m + "월~" + ms[ms.length - 1].m + "월 기록 기준</small></div>" +
+    return '<div class="card px-x"><div class="title">🎁 ' + y + "년 결산 <small>" + ms[0].m + "월" + (ms.length > 1 ? "~" + ms[ms.length - 1].m + "월" : "") + " 기록 기준</small></div>" +
       '<div class="px-xbig">' + won(tot) + '</div><div class="px-xsub">올해 생활비 (고정비 빼고), 기록 ' + num(cnt) + "건</div>" +
-      '<div class="px-xrow" style="margin-top:8px"><span>한 달 평균</span><b>' + won(Math.round(tot / ms.length)) + "</b></div>" +
+      (ms.length > 1 ? '<div class="px-xrow" style="margin-top:8px"><span>한 달 평균</span><b>' + won(Math.round(tot / ms.length)) + "</b></div>" +
       '<div class="px-xrow"><span>가장 많이 쓴 달</span><b>' + hi.m + "월 " + short(hi.v) + "원</b></div>" +
-      '<div class="px-xrow"><span>가장 아낀 달</span><b>' + lo.m + "월 " + short(lo.v) + "원</b></div>" +
+      (lo !== hi ? '<div class="px-xrow"><span>가장 아낀 달</span><b>' + lo.m + "월 " + short(lo.v) + "원</b></div>" : "") : "") +
       (top.length ? '<div class="px-xrow"><span>많이 쓴 곳 TOP ' + top.length + "</span><b>" + top.map(function (c) { return esc(c); }).join(", ") + "</b></div>" : "") +
       (saved ? '<div class="px-xrow"><span>🧊 위시 냉장고로 지킨 돈</span><b style="color:var(--good-ink)">' + won(saved) + "</b></div>" : "") + "</div>";
   }
