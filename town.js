@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v403"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v404"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -3814,7 +3814,7 @@
     return '<div class="tw-pl">' + G.pl.map(function (p, k) {
       var props = Object.keys(G.own).filter(function (i) { return G.own[i].by === k; }), blds = props.reduce(function (a, i) { return a + (G.own[i].lv || 0); }, 0);
       var tg = k ? (knownType(p) && DEVIL_TAG[p.id] ? DEVIL_TAG[p.id].split(" ")[0] : guessTag(p) ? guessTag(p).split(" ")[0] + "?" : "❓") : "";
-      return '<div class="pl' + (p.out ? " out" : "") + (p.rival && !p.out ? " rival" : "") + (p.mm ? " goat" : "") + (G.finale === k && !p.out ? " boss" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"' + (k ? ' data-town="prof' + k + '" role="button" aria-label="' + esc(p.n) + ' 프로필"' : "") + '><i class="av">' + (p.out ? "💀" : p.e) + (G.order && !p.out ? '<i class="ordn">' + (G.order.indexOf(k) + 1) + "</i>" : "") + (tg && !p.out ? '<i class="tg">' + tg + "</i>" : "") + devilMark(p, k) + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (p.loan ? " 🦈" : "") + ((p.irr || 0) >= 70 ? " 😡" : (p.irr || 0) >= 35 ? " 😤" : "") + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
+      return '<div class="pl' + (p.out ? " out" : "") + (p.rival && !p.out ? " rival" : "") + (p.mm ? " goat" : "") + (G.finale === k && !p.out ? " boss" : "") + ((busy ? G.turnOf === k : k === 0) ? " now" : "") + '" style="--pc:' + p.c + '"' + (k ? ' data-town="prof' + k + '" role="button" tabindex="0" aria-label="' + esc(p.n) + ' 프로필"' : "") + '><i class="av">' + (p.out ? "💀" : p.e) + (G.order && !p.out ? '<i class="ordn">' + (G.order.indexOf(k) + 1) + "</i>" : "") + (tg && !p.out ? '<i class="tg">' + tg + "</i>" : "") + devilMark(p, k) + '</i><div class="pm"><span>' + (allyLeader() === p ? "👑 " : k && allyLeader() && !p.out ? "🤝 " : "") + p.n + (p.loan ? " 🦈" : "") + ((p.irr || 0) >= 70 ? " 😡" : (p.irr || 0) >= 35 ? " 😤" : "") + (k && devilLevel() > 1 ? " <small>Lv." + devilLevel() + "</small>" : "") + "</span><b>" +
         (p.out ? "파산" : short(p.cash) + "원") + "</b><small>" + (p.out ? "탈락" : "땅 " + props.length + (blds ? ", 🏨" + blds : "") + (p.jail ? ", 🛒" : "") + (p.wary ? ", 😰" + p.wary : "") + (p.sal && p.sal !== 1 ? ", 💼" + short(payday(p)) : "")) + "</small></div></div>";
     }).join("") + "</div>";
   }

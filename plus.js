@@ -1747,7 +1747,7 @@
   window.addEventListener("resize", function () { qtWrap(); });
   function quoteHTML() {
     var q = QT[(QT_IDX % QT.length + QT.length) % QT.length]; QT_CUR = q[0]; if (!BOOT.demo) LS.set("pp-qt-last", String(QT_IDX));
-    return '<div class="px-flip' + (QT_FLIP ? " on" : "") + '" data-px="qtflip" role="button" aria-label="' + (QT_FLIP ? "명언 보기" : "뒤집어서 나의 저축 목표 보기") + '"><div class="px-flipin">' +
+    return '<div class="px-flip' + (QT_FLIP ? " on" : "") + '" data-px="qtflip" role="button" tabindex="0" aria-label="' + (QT_FLIP ? "명언 보기" : "뒤집어서 나의 저축 목표 보기") + '"><div class="px-flipin">' +
       '<div class="px-plq gold"><i class="sc"></i><i class="sc"></i><i class="sc"></i><i class="sc"></i><div class="px-plq-in">' +
       '<small>기록의 힘</small><p><span class="qt">' + qtBody(q[0], 0) + '</span></p><i class="orn"></i><b>' + esc(q[1]) + "</b><em>" + (q[2] ? esc(q[2]) : "&nbsp;") + "</em>" + '</div><i class="gl"></i><i class="sw"></i></div>' +
       '<div class="px-plq silver"><i class="sc"></i><i class="sc"></i><i class="sc"></i><i class="sc"></i>' + goalBackHTML() + '<i class="sv1"></i></div>' +
