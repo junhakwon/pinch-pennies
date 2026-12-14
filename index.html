@@ -4916,6 +4916,15 @@ var SHEET_AT = 0;
   }
   sh.addEventListener("touchend", end);
   sh.addEventListener("touchcancel", end);
+  /* 📏 열린 시트 안 내용이 늘어나면(더 보기 등) 윗변이 툭 튀지 않고 미끄러져 올라가요 */
+  if (window.ResizeObserver) {
+    var lastH = 0;
+    new ResizeObserver(function () {
+      var hNow = sh.offsetHeight, d = hNow - lastH; lastH = hNow;
+      if (!document.body.classList.contains("sheet-open") || on || CALM_NOW || Date.now() - SHEET_AT < 650 || !sh.animate) return;
+      if (d > 4) try { sh.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.32,.72,0,1)" }); } catch (e) {}
+    }).observe(sh);
+  }
 })();
 // ── 꾹 눌러 삭제 ──
 // 앱에서는 바로 숨기고 메모 앱을 열어요. 메모의 그 줄은 직접 지워요 (단축어는 메모를 고칠 수 없어서 메모는 건드리지 않아요).
