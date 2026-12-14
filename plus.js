@@ -41,6 +41,7 @@
     n = parseFloat(s.slice(end)); if (!isNaN(n)) grp += n;
     return Math.round(tot + grp) || 0;
   }
+  window.ppParseWon = parseWon;
 
   // ───────── 1. 빠른 기록 ─────────
   var PXQ = { cat: "", card: "", day: 0, more: 0, inst: 1, acc: 0, accL: [] };
