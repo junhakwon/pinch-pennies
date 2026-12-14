@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v360"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v361"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -2354,8 +2354,10 @@
             if (groupFull(t.g, 0)) unlock("mono");
             buzz(20);
           } else {
-            if (!bOk) G.passed = null; else if (p.cash < pr) log("😢", t.n + " 살 돈이 부족해요"); else G.passed = i;
+            var poor = bOk && p.cash < pr;
+            if (!bOk) G.passed = null; else if (poor) { log("😢", t.n + " 살 돈이 " + won(pr - p.cash) + " 모자라요"); arcade("💸 " + short(pr - p.cash) + "원 모자라요", t.n + " " + won(pr) + ", 경매로 넘어가요", "#ff8a65"); toast("💸 " + t.n + "을 사기엔 " + won(pr - p.cash) + " 모자라요. 경매가 열려요"); await sleep(900); } else G.passed = i;
             if (bankHeld(i)) { if (bOk) log("🏦", t.n + "은 은행 보유 땅, 정가로만 팔아서 경매가 없어요"); G.passed = null; }
+            else if (poor) await auction(i, null, "주인 없는 땅, 🐷 내가 살 돈이 모자라서 경매가 열렸어요");   // 💸 돈이 모자라 못 산 건 일부러 넘긴 게 아니라서 선매수 없이 경매로
             else {
               // ⚡ 악마 선매수: 내가 안 산 땅은 실력 있는 악마가 경매 전에 정가로 먼저 사들여요
               var mmP0 = devilsAlive().filter(function (P) { return P.mm && P.cash >= pr + 30000; })[0];   // 🐐 기회가 보이면 회장님은 반드시 파고들어요
@@ -2363,6 +2365,7 @@
               if (pre) {
                 pre.cash -= pr; G.own[i] = { by: pi(pre), lv: 0, pay: pr }; tx(pre, -pr, "buy", t.n + " 선매수", null, i); G.passed = null;
                 log("⚡", nm(pre) + "이 경매가 열리기 전에 " + t.n + "을 정가 " + won(pr) + "에 선매수했어요. 헐값 경매는 없어요");
+                arcade("⚡ " + pre.e + " " + pre.n + " 선매수!", "내가 패스한 " + t.n + "을 정가 " + won(pr) + "에", "#ffd45c"); toast("⚡ " + pre.n + "이 " + t.n + "을 정가로 먼저 사 갔어요");
                 sayText(pre, ["경매까지 기다릴 줄 알았지? ㅋㅋ", "안 살 거면 내가 산다", "헐값은 없어 😈"][Math.floor(Math.random() * 3)]);
               } else await auction(i, null, "주인 없는 땅, 🐷 내가 안 사서 경매가 열렸어요");
             }
@@ -3818,6 +3821,7 @@
       if (fsp) h += '<div class="tw-ask"><b>🏷️ ' + t.n + " 부도 매물 인수? " + won(fsp.price) + "</b><small>" + esc(fsp.from) + "의 " + (fsp.lv ? "<b>호텔 포함</b>, " : "") + "원래 가치의 40%, 이용료 " + won(Math.round(t.p * (fsp.lv ? HOTEL_RENT : 0.15))) + '</small><div class="tw-btns"><button class="primary" data-town="yes">인수할래요</button><button class="ghost" data-town="no">패스</button></div></div>';
       else h += '<div class="tw-ask"><b>📜 ' + t.n + " 땅을 살까요? " + won(price(i)) + "</b><small>" + GROUPS[t.g].name + " " + groupTiles(t.g).length + "칸 중 " +
         groupTiles(t.g).filter(function (x) { return G.own[x] && G.own[x].by === 0; }).length + "칸 보유, 이용료 " + won(Math.round(t.p * 0.15)) + " → 호텔이면 " + won(Math.round(t.p * HOTEL_RENT)) + " (건설비 " + won(Math.round(t.p * HOTEL_COST)) + ")" + "</small>" +
+        (!bankHeld(i) && devilsAlive().some(function (P) { return P.cash >= price(i) + 30000; }) ? '<small class="tw-prewarn">⚡ 패스하면 돈 많은 악마가 경매 전에 정가로 바로 사 갈 수 있어요</small>' : "") +
         '<div class="tw-btns"><button class="primary" data-town="yes">살래요</button><button class="ghost" data-town="no">패스</button></div></div>';
     } else if (trading) {
       h += '<div class="tw-ask"><b>🤝 어느 땅을 사들일까요?</b><small>' + (tradable().length ? "반짝이는 악마의 땅을 탭하면 값을 제안할 수 있어요" : "거래할 수 있는 악마의 땅이 없어요 (호텔이 있는 땅은 안 팔아요)") + "</small>" +
@@ -5083,7 +5087,7 @@
     ".rgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}",
     ".rgrid button{border:0;border-radius:12px;background:var(--fill);padding:8px 2px;font-size:12px;font-weight:700;color:var(--text);line-height:1.3}",
     ".rgrid button span{display:block;font-size:20px}.rgrid button small{display:block;font-size:10.5px;color:var(--text2);font-weight:500}.rgrid button:disabled{opacity:.4}",
-    ".tw-ask b{display:block;font-size:13px}.tw-ask small{display:block;font-size:10.5px;color:#5b6b60;margin-top:2px;line-height:1.35}",
+    ".tw-prewarn{color:#c2410c!important;font-weight:700}.tw-ask b{display:block;font-size:13px}.tw-ask small{display:block;font-size:10.5px;color:#5b6b60;margin-top:2px;line-height:1.35}",
     ".tw-btns{display:flex;gap:6px;margin-top:6px}.tw-btns button{flex:1;min-height:38px;margin:0;font-size:14px;line-height:1.2}.tw-btns small{font-size:12px}",
     ".tw-setup{text-align:center;margin:auto 0}.tw-setup b{display:block;font-size:14px}.tw-setup>small{display:block;font-size:11px;color:#5b6b60;line-height:1.4}",
     ".tw-setup .tw-btns button{min-height:50px}",
