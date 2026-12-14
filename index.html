@@ -1062,7 +1062,7 @@ body.has-msn #app{padding-bottom:90px}
 .msn.angry{background:#3a1214;box-shadow:0 10px 30px rgba(240,68,82,.35)}
 .msn.angry .mt em{color:#ff8a93}
 @media (prefers-reduced-motion: reduce){.msn.shake{animation:none}}
-.perday.over{background:var(--bad-soft)}.perday.tover small{color:var(--bad)}.perday.over b{color:var(--bad)}
+.perday.over{background:var(--bad-soft)}.perday small.tbad{color:var(--bad)}.perday.over b,.perday.tzero>b{color:var(--bad)}.perday span small b{font-size:inherit;font-weight:700;color:var(--text-strong);letter-spacing:0}
 /* v46 월말 결산 */
 .wrapcard .title small{font-size:13px;color:var(--text3);font-weight:600}
 .wbig{font-size:24px;font-weight:800;letter-spacing:-.5px;color:var(--text-strong)}
@@ -3580,7 +3580,15 @@ function viewHome() {
       '<div class="big num cheerable"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>' +
       '<div class="sub">' + (s.isFuture ? "아직 시작 전이에요. 생활비 한도 <b>" + won(s.avail) + "</b>" : (F ? "생활비 " + won(s.avail) + " 중 <b>" + won(V) + "</b> 썼어요" : "예산 " + won(s.budget) + " 중 <b>" + won(V) + "</b> 썼어요")) + "</div>";
     if (s.isCurrent && s.left <= 0) h += '<div class="perday over"><span>예산을 ' + won(-s.left) + ' 넘었어요<small>남은 ' + s.remainDays + '일은 0원 모드로 버텨요. 다음 달 예산에서 이만큼 먼저 빼 두면 안전해요</small></span><b>0원</b></div>';
-    else if (s.isCurrent) h += '<div class="perday' + (s.todayLeft < 0 ? " tover" : "") + '"><span>하루에 쓸 수 있는 돈<small>' + (s.todayVar ? (s.todayLeft >= 0 ? "오늘 " + won(s.todayLeft) + " 남았어요" : "오늘 " + won(-s.todayLeft) + " 넘었어요") + " (남은 " + s.remainDays + "일)" : keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일") + "</small></span><b>" + won(s.perDay) + "</b></div>";
+    else if (s.isCurrent) {
+      // 오늘 쓴 돈이 있으면 큰 숫자를 "오늘 남은 돈"으로 바꿔요 (다 썼으면 0원). 넘었으면 내일부터 하루 몫을 다시 계산해 보여 줘요
+      var tmr = s.remainDays > 1 ? Math.floor(Math.max(0, s.left) / (s.remainDays - 1) / 10) * 10 : 0;
+      if (!s.todayVar) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>' + keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일</small></span><b>" + won(s.perDay) + "</b></div>";
+      else h += '<div class="perday' + (s.todayLeft <= 0 ? " tover tzero" : "") + '"><span>오늘 쓸 수 있는 돈' +
+        (s.todayLeft >= 0 ? "<small>하루 몫 " + won(s.perDay) + " 중 " + won(s.todayVar) + " 썼어요</small>" : '<small class="tbad">하루 몫 ' + won(s.perDay) + "보다 " + won(-s.todayLeft) + " 더 썼어요</small>") +
+        (s.todayLeft <= 0 && s.remainDays > 1 ? "<small>내일부터는 하루 <b>" + won(tmr) + "</b>씩 (남은 " + (s.remainDays - 1) + "일)</small>" : "") +
+        "</span><b>" + won(Math.max(0, s.todayLeft)) + "</b></div>";
+    }
     var paceOver = s.isCurrent && s.avail > 0 && s.left >= 0 && V > s.avail * s.pace;   // ⚠️ 오늘까지 적정 사용선을 넘었어요
     h += '<div class="bwrap' + (paceOver ? " pover" : "") + '"><div class="bbar">' +
       (F ? '<i class="fp" style="width:' + pw(F) + '" data-tip="고정비 ' + (s.isFuture ? "예정 " : "") + won(F) + '"></i>' : "") +
