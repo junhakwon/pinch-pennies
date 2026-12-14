@@ -1800,10 +1800,14 @@
     var mon = mondayOf(TODAY), sun = addDays(mon, 6), last = dkey(s.y, s.m, s.days), end = sun < last ? sun : last, rw = 0, k;
     for (k = TODAY; k <= end; k = addDays(k, 1)) rw++;
     var spent = monthList(s.y, s.m).filter(function (e) { return e.key >= mon && e.key < TODAY; }).reduce(function (a, e) { return a + xVar(e); }, 0) + (s.todayVar || 0);
-    var can = Math.max(0, s.perDay * rw - (s.todayVar || 0));
+    // 홈의 "오늘 쓸 수 있는 돈"과 같은 계산: 오늘 남은 돈 + 내일부터 하루 몫 × 남은 날 (오늘 넘게 쓴 돈은 남은 날에 나눠서 반영)
+    var tv = s.todayVar || 0, tl = Math.max(0, s.perDay - tv), R1 = Math.max(0, (s.remainDays || 1) - 1);
+    var tmr = R1 > 0 ? Math.floor(Math.max(0, s.left - tl) / R1 / 10) * 10 : 0;
+    var can = tv ? tl + tmr * (rw - 1) : s.perDay * rw;
+    var how = !tv ? "하루 " + won(s.perDay) + " 기준" : rw > 1 ? "오늘 남은 " + won(tl) + " + 내일부터 하루 " + won(tmr) + " × " + (rw - 1) + "일" : "오늘 남은 돈이에요";
     return '<div class="card px-x"><div class="title">🗓️ 이번 주 <small>' + keyParts(mon).m + "/" + keyParts(mon).d + "~" + keyParts(end).m + "/" + keyParts(end).d + "</small></div>" +
       '<div class="px-xrow"><span>이번 주 지금까지 쓴 돈</span><b>' + won(spent) + "</b></div>" +
-      '<div class="px-xrow"><span>남은 ' + rw + "일 동안 쓸 수 있는 돈<small>하루 " + won(s.perDay) + " 기준, 오늘 쓴 돈은 뺐어요</small></span><b>" + won(can) + "</b></div></div>";
+      '<div class="px-xrow"><span>남은 ' + rw + "일 동안 쓸 수 있는 돈<small>" + how + "</small></span><b>" + won(can) + "</b></div></div>";
   }
 
   // ④ 🧹 중복 기록 감지
@@ -2650,7 +2654,7 @@
     var b = document.createElement("div"); b.id = "pxWhy"; b.className = "px-why";
     b.innerHTML = '<div class="px-whyh"><b>왜 썼어요?</b><small>' + won(amt) + ', 월말에 이유별로 모아 줘요</small><button data-px="whyx" aria-label="닫기">✕</button></div><div class="px-whyc">' +
       WHY.map(function (w) { return '<button data-px="whyset" data-v="' + w[0] + '">' + w[1] + "<span>" + w[2] + "</span></button>"; }).join("") + "</div>";
-    setTimeout(function () { document.body.appendChild(b); }, 350);
+    clearTimeout(whyAsk.t); whyAsk.t = setTimeout(function () { var o = document.getElementById("pxWhy"); if (o && o.parentNode) o.parentNode.removeChild(o); document.body.appendChild(b); }, 350);
     clearTimeout(WHY_T); WHY_T = setTimeout(whyHide, 12000);
   }
   RXK.whyset = function (v) {
