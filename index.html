@@ -4420,6 +4420,7 @@ function viewAnalysis() {
 
   h += deepCard(s, vlist);
   h += peerCard(s, vlist) + saveCard(s);
+  if (s.total > 0 || s.fixedPlan || prevPace(s)) /* 쓴 돈도 비교할 지난달도 없으면 빈 그래프는 안 그려요 */
   h += '<div class="card"><div class="title">누적 지출' + (prevPace(s) ? "<small>지난달 속도와 비교</small>" : "<small>터치해서 날짜별 확인</small>") + '</div><div id="cum"></div>' +
     (prevPace(s) || s.fixedPlan ? '<div class="legend"><span><i class="sw" style="background:var(--s1);height:3px;width:14px;border-radius:2px"></i>누적 지출</span>' + (s.fixedPlan ? '<span><i class="sw" style="background:var(--fixed);opacity:.6;width:12px;height:10px;border-radius:3px"></i>고정비</span>' : "") +
     (prevPace(s) ? '<span><i class="sw" style="height:0;width:14px;border-top:2px dashed var(--text3);border-radius:0"></i>지난달(' + prevPace(s).m + "월) 속도</span>" : "") + "</div>" : "") +
