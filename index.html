@@ -4210,7 +4210,6 @@ function deepCard(s, vlist) {
   if (cur && s.avail > 0 && s.elapsed >= 3) {
     var pace = tot / s.elapsed, dayOut = Math.ceil(s.avail / Math.max(1, pace)), leftD = Math.max(1, s.days - s.elapsed);
     if (dayOut <= s.days) row("⏰", "소진 예측", "이 속도면 <b class=\"bad\">" + s.m + "월 " + dayOut + "일</b>에 생활비 한도를 다 써요. 남은 날 하루 <b>" + won(Math.max(0, Math.round((s.avail - tot) / leftD / 100) * 100)) + "</b>로 줄이면 버텨요");
-    else row("✅", "소진 예측", "이 속도면 한도 안에서 달을 마쳐요. 약 <b class=\"good\">" + won(Math.round((s.avail - pace * s.days) / 1000) * 1000) + "</b> 남아요");
   }
   // 🧊 연속 무지출
   var run = 0, best = 0; (s.cal || []).forEach(function (c) { if (c.state === "zero") { run++; if (run > best) best = run; } else if (c.state === "spend") run = 0; });
@@ -4222,7 +4221,7 @@ function deepCard(s, vlist) {
   var nW = Math.ceil(s.days / 7), wk = []; for (var w = 0; w < nW; w++) wk.push(0);
   L.forEach(function (x) { wk[Math.min(nW - 1, Math.floor((x.e.d - 1) / 7))] += x.a; });
   var mxW = Math.max.apply(null, wk.concat([1])), nowW = cur ? Math.floor((s.elapsed - 1) / 7) : -1;
-  var wkH = '<div class="dp-sec">주차별 생활비</div><div class="dp-wk">' + wk.map(function (v, k) { return '<div class="dp-w' + (k === nowW ? " now" : "") + (cur && k > nowW ? " fut" : "") + '"><b>' + (v ? short(v) : "-") + '</b><i style="height:' + Math.max(3, Math.round(v / mxW * 64)) + 'px"></i><span>' + (k + 1) + "주</span></div>"; }).join("") + "</div>";
+  var wkH = '<div class="dp-sec">주차별 생활비</div><div class="dp-wk">' + wk.map(function (v, k) { return '<div class="dp-w' + (k === nowW ? " now" : "") + (cur && k > nowW ? " fut" : "") + '"><b>' + (v ? short(v) : cur && k > nowW ? "-" : "0") + '</b><i style="height:' + Math.max(3, Math.round(v / mxW * 64)) + 'px"></i><span>' + (k + 1) + "주</span></div>"; }).join("") + "</div>";
   // 🍩 카테고리 띠
   var cat = {}; L.forEach(function (x) { cat[x.e.cat] = (cat[x.e.cat] || 0) + x.a; });
   var cats = Object.keys(cat).map(function (k) { return [k, cat[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), top = cats.slice(0, 5), rest = cats.slice(5).reduce(function (a, c) { return a + c[1]; }, 0);
