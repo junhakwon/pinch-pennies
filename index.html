@@ -5899,6 +5899,18 @@ var TAB_IN = "up", TAB_PILL_X = null, VTX = null;
 // ⚡ 탭 버튼 위치는 화면 폭이 같으면 그대로라서 한 번 재고 기억해요 (탭마다 전체 화면을 다시 재지 않게)
 var TAB_GEO = {}, TAB_GEO_W = 0, CHART_W = {}, VW_NOW = window.innerWidth, CALM_NOW = false;
 try { var CALM_MQ = matchMedia("(prefers-reduced-motion: reduce)"); CALM_NOW = CALM_MQ.matches; if (CALM_MQ.addEventListener) CALM_MQ.addEventListener("change", function () { CALM_NOW = CALM_MQ.matches; }); } catch (e) {}
+/* 👆 탭 누르면 그 프레임에 바로 알약이 출발해요. 무거운 화면 그리기는 다음 프레임에 (알약은 합성 단계에서 계속 미끄러져요) */
+var TAB_PRE = null, TAB_PEND = null, TAB_SLIDE = 320;
+function tabPreMove(btn) {
+  var nav = document.getElementById("tabs"), pill = nav && nav.querySelector(".tabpill");
+  if (!pill || !pill.animate || TAB_PILL_X == null) return false;
+  var x = btn.offsetLeft + btn.offsetWidth / 2, w = btn.offsetWidth, from = TAB_PILL_X;
+  Array.prototype.forEach.call(nav.querySelectorAll("button.on"), function (b) { b.classList.remove("on"); }); btn.classList.add("on");
+  pill.style.width = w + "px"; pill.style.marginLeft = -w / 2 + "px"; pill.style.transform = "translateX(" + x + "px)";
+  if (!CALM_NOW && Math.abs(from - x) > 1) try { pill.getAnimations().forEach(function (a) { a.cancel(); }); pill.animate([{ transform: "translateX(" + from + "px)" }, { transform: "translateX(" + x + "px)" }], { duration: TAB_SLIDE, easing: "cubic-bezier(.2,.8,.2,1)" }); } catch (e) {}
+  TAB_PILL_X = x; TAB_PRE = { from: from, to: x, t0: performance.now() };
+  return true;
+}
 function tabPill() {
   var nav = document.getElementById("tabs"), on = nav && nav.querySelector("button.on"); if (!on) return;
   var pill = document.createElement("i"); pill.className = "tabpill"; pill.setAttribute("aria-hidden", "true"); nav.insertBefore(pill, nav.firstChild);
@@ -5908,6 +5920,8 @@ function tabPill() {
   var x = g[0], from = TAB_PILL_X;
   pill.style.width = g[1] + "px"; pill.style.marginLeft = -g[1] / 2 + "px";
   pill.style.transform = "translateX(" + x + "px)"; TAB_PILL_X = x;
+  var pre = TAB_PRE; TAB_PRE = null;
+  if (pre && Math.abs(pre.to - x) < 1 && pill.animate && !CALM_NOW) { var el = performance.now() - pre.t0; if (el < TAB_SLIDE) try { pill.animate([{ transform: "translateX(" + pre.from + "px)" }, { transform: "translateX(" + x + "px)" }], { duration: TAB_SLIDE, easing: "cubic-bezier(.2,.8,.2,1)" }).currentTime = el; } catch (e) {} return; }
   if (from != null && Math.abs(from - x) > 1 && pill.animate) { if (!CALM_NOW) try { pill.animate([{ transform: "translateX(" + from + "px)" }, { transform: "translateX(" + x + "px)" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" }); } catch (e) {} }
 }
 function geoKey() { var b = document.body; return document.documentElement.className + "|" + (document.documentElement.getAttribute("data-skin") || "") + "|" + (b && b.classList.contains("px-big") ? "big" : ""); }
@@ -6047,7 +6061,12 @@ document.addEventListener("click", function (ev) {
   if (ev.target.closest("[data-wsort]")) { wishNextSort(); renderApp(); return; }
   if (t) {
     if (t.closest("#tabs") && t.getAttribute("data-tab") === st.tab && !st.sel && !st.cat) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-    st.sel = null; go(t.getAttribute("data-tab")); return;
+    st.sel = null; var nt = t.getAttribute("data-tab");
+    if (t.closest("#tabs") && nt !== st.tab && st.tab !== "wish") {
+      if (TAB_PEND === nt) return;
+      if (tabPreMove(t)) { TAB_PEND = nt; requestAnimationFrame(function () { setTimeout(function () { TAB_PEND = null; go(nt); }, 0); }); return; }
+    }
+    go(nt); return;
   }
   if (a) {
     var act = a.getAttribute("data-act");
