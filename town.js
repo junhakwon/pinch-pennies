@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v390"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v391"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -5831,12 +5831,14 @@
   }
   function wdKeepIn() {
     var W = document.documentElement.clientWidth || innerWidth;
-    document.querySelectorAll(".wander .wd-say, .wander .wd-bam, .wander .wd-name").forEach(function (b) {
+    var bs = document.querySelectorAll(".wander .wd-say, .wander .wd-bam, .wander .wd-name"), out = [];
+    bs.forEach(function (b) {
       var m = parseFloat(b.style.marginLeft) || 0, r = b.getBoundingClientRect(), l0 = r.left - m, r0 = r.right - m, dx = 0;
       if (r.width > W - 16) dx = 8 - l0; else if (l0 < 8) dx = 8 - l0; else if (r0 > W - 8) dx = W - 8 - r0;
-      b.style.marginLeft = dx ? dx + "px" : "";
-      var k = -(parseFloat(b.style.marginBottom) || 0), t0 = r.top - k, nk = Math.max(0, 6 - t0); b.style.marginBottom = nk ? -nk + "px" : "";
+      var k = -(parseFloat(b.style.marginBottom) || 0), t0 = r.top - k, nk = Math.max(0, 6 - t0);
+      out.push([b, dx ? dx + "px" : "", nk ? -nk + "px" : ""]);
     });
+    out.forEach(function (o) { var s = o[0].style; if (s.marginLeft !== o[1]) s.marginLeft = o[1]; if (s.marginBottom !== o[2]) s.marginBottom = o[2]; });
   }
   function wdGo(el, x, y, dur, ease, moon) {
     var W = innerWidth, H = innerHeight, cx = parseFloat(el.style.left) || 0, wz = el.offsetWidth || 46;
