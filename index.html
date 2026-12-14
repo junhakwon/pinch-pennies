@@ -3069,7 +3069,7 @@ function openMonthPicker() {
     h += '<button class="mrow' + (i === st.mk ? " on" : "") + '" data-mk="' + i + '"><span>' + y + "년 " + m + "월" + tagx + "</span><b>" + (tot ? won(tot) : MK[i] > nowK ? "" : "0원") + "</b>" + (i === st.mk ? I.check : "") + "</button>";
   }
   sh.innerHTML = h + "</div>";
-  sh.onclick = function (ev) { var b = ev.target.closest("[data-mk]"); if (!b) return; st.mk = Number(b.getAttribute("data-mk")); st.sel = null; ANIM = true; closeSheet(); renderApp(); };
+  sh.onclick = function (ev) { var b = ev.target.closest("[data-mk]"); if (!b) return; st.mk = Number(b.getAttribute("data-mk")); st.sel = null; ANIM = st.tab === "history"; closeSheet(); renderApp(); }; /* 다른 달로 가면 숫자가 그 달 값으로 굴러가요 (내역은 이모지 날기 유지) */
   SHEET_AT = Date.now(); document.body.classList.add("sheet-open");
 }
 function fixDay(name) { var d = null, k = ""; ENTRIES.forEach(function (e) { if (e.fxName === name && e.key > k) { k = e.key; d = e.d; } }); return d; }
@@ -6077,7 +6077,7 @@ function flyIn() {
 /* 🔢 바뀐 큰 숫자는 예전 값에서 새 값으로 굴러가요 (지갑 앱처럼). 탭에 들어올 때는 countUp이 맡아요 */
 var NUM_LAST = {};
 function numEls() { return document.querySelectorAll("#app .big.num, #app .hero-streak .n"); }
-function numKey(i) { return st.tab + "|" + st.mk + "|" + i; }
+function numKey(i) { return st.tab + "|" + i; }
 function numMorph() {
   var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   Array.prototype.forEach.call(numEls(), function (el, i) {
