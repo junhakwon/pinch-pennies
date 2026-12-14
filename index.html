@@ -2827,7 +2827,34 @@ var I = {
 var OPEN = {};
 try { OPEN = JSON.parse(LS.get("pp-open") || "{}") || {}; } catch (e) { OPEN = {}; }
 function saveOpen() { if (!BOOT.demo) LS.set("pp-open", JSON.stringify(OPEN)); }
-function toggleOpen(k) { OPEN[k] = !OPEN[k]; saveOpen(); renderApp(); }
+/* 📂 접기 카드 열고 닫기 (iOS 펼치기처럼)
+   누른 프레임에 화살표가 바로 돌고, 다음 프레임에 그려요. 누른 머리줄은 손가락 아래 그대로 있고,
+   아래 카드들은 새 자리로 미끄러지고, 펼친 내용은 살짝 내려오며 나타나요 */
+var TOG_BUSY = false;
+function toggleOpen(k) {
+  var hd = document.querySelector('[data-toggle="' + k + '"]'), card = hd && hd.closest(".card");
+  var calm = CALM_NOW || !card || !card.animate;
+  if (!calm && TOG_BUSY) return;
+  OPEN[k] = !OPEN[k]; saveOpen();
+  if (calm) { renderApp(); return; }
+  TOG_BUSY = true;
+  var opening = !!OPEN[k]; card.classList.toggle("open", opening); hd.setAttribute("aria-expanded", opening ? "true" : "false");
+  var cards = Array.prototype.slice.call(document.querySelectorAll("#app .card")), i0 = cards.indexOf(card);
+  var vh = window.innerHeight, before = [], c0 = card.getBoundingClientRect().top;
+  for (var i = i0 + 1; i < cards.length && before.length < 10; i++) { var r = cards[i].getBoundingClientRect(); if (r.top > vh * 1.5) break; before.push(r.top); }
+  requestAnimationFrame(function () { setTimeout(function () {
+    TOG_BUSY = false;
+    renderApp();
+    var hd2 = document.querySelector('[data-toggle="' + k + '"]'), card2 = hd2 && hd2.closest(".card"); if (!card2) return;
+    /* 카드 윗변을 제자리에. 아래쪽 '접기'로 닫았는데 윗변이 화면 위로 나가 있었다면 접힌 머리줄을 상단 바 바로 아래로 */
+    var want = c0 < 64 ? 72 : c0, dy = card2.getBoundingClientRect().top - want; if (Math.abs(dy) > 1) window.scrollBy(0, dy);
+    var cards2 = Array.prototype.slice.call(document.querySelectorAll("#app .card")), j0 = cards2.indexOf(card2);
+    if (j0 < 0) return;
+    var EASE = "cubic-bezier(.32,.72,0,1)";
+    before.forEach(function (t0, n) { var el = cards2[j0 + 1 + n]; if (!el) return; var d = t0 - el.getBoundingClientRect().top; if (Math.abs(d) > 1) try { el.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 380, easing: EASE }); } catch (e) {} });
+    if (opening) Array.prototype.forEach.call(card2.children, function (c) { if (c.contains(hd2)) return; try { c.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 40, easing: "ease-out", fill: "backwards" }); } catch (e) {} });
+  }, 0); });
+}
 function foldHead(key, title, mid, right, badge) {
   return '<button class="foldhd" data-toggle="' + key + '" aria-expanded="' + !!OPEN[key] + '"><span class="ft">' + title + "</span>" + (badge ? '<span class="fbadge">' + badge + "</span>" : "") + (mid ? '<span class="fmid">' + mid + "</span>" : "") +
     '<span class="fs">' + (right || "") + '</span><span class="fchev">' + I.chev + "</span></button>";
