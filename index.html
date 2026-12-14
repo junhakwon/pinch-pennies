@@ -2749,7 +2749,7 @@ function onboardingHTML() {
     '<button class="ghost" data-boot="help">기록하는 방법 보기</button></div>' : "") +
     '<div class="card"><div class="title">예전 메모에서 가져오기</div>' +
     '<div class="sub" style="margin:0 0 14px;line-height:1.55">메모 앱에서 <b>Pinch Pennies</b> 메모 전체를 복사한 뒤 아래 버튼을 눌러 주세요.</div>' +
-    '<button class="primary" data-boot="clip">📋 복사한 메모 붙여넣기</button>' +
+    '<button class="ghost" data-boot="clip">📋 복사한 메모 붙여넣기</button>' +
     '<button class="ghost" data-boot="paste">직접 붙여넣기 창 열기</button></div>' +
     '<button class="link" data-boot="demo">예시 데이터로 먼저 둘러보기 →</button>' +
     '<p class="privacy">🔒 지출 내역은 이 기기 브라우저에만 저장돼요.<br>어떤 서버로도 보내지 않아요.</p></div>';
@@ -5973,7 +5973,7 @@ document.addEventListener("click", function (ev) {
   var bt = ev.target.closest("[data-boot]");
   if (bt) {
     var k = bt.getAttribute("data-boot");
-    if (k === "appstart") { enterAppMode(""); LS.set("pp-favs-ask", "1"); location.replace(location.pathname + "?quick=1"); return; }
+    if (k === "appstart") { enterAppMode(""); LS.set("pp-favs-ask", "1"); LS.set("pp-new30", "1");   /* 처음 쓰는 사람에겐 "새 기능 28가지" 안내가 필요 없어요 */ location.replace(location.pathname + "?quick=1"); return; }
     if (k === "clip") importFromClipboard();
     if (k === "paste") openPaste();
     if (k === "tpl") copyTemplate();
