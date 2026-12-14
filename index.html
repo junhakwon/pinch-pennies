@@ -5383,7 +5383,7 @@ function wishAv(w, size, noRing) {
   var ring = noRing ? "" : '<svg class="wring" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + " " + size + '" aria-hidden="true">' +
     '<circle cx="' + c + '" cy="' + c + '" r="' + R + '" fill="none" stroke="var(--line)" stroke-width="3"/>' +
     '<circle cx="' + c + '" cy="' + c + '" r="' + R + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (C * s.p).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 ' + c + " " + c + ')"/></svg>';
-  var img = w.img ? '<img src="' + esc(w.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.parentNode.classList.add(\'noimg\');this.remove()">' : "";
+  var img = w.img ? '<img src="' + esc(w.img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.parentNode.classList.add(\'noimg\');this.remove()">' : "";
   return '<div class="wav' + (w.img ? "" : " noimg") + (s.done && !noRing ? " done" : "") + (s.ok && !noRing ? " ripe" : "") + '" style="width:' + size + "px;height:" + size + 'px">' + ring +
     '<div class="wph" style="inset:' + (noRing ? 0 : 6) + 'px">' + img + wishNameFit(w.name, size - (noRing ? 0 : 12), size) + "</div>" +
     (!noRing ? '<span class="wgr" title="' + esc(g.t) + '">' + g.e + '</span><span class="wst">' + s.stage[0] + "</span>" : "") + "</div>";
