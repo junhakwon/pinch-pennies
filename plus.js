@@ -70,6 +70,7 @@
     var item = (document.getElementById("pxItem") || {}).value || "";
     if (!force && window.pinchCareful && !pinchCareful(amt)) { el.focus(); return; }
     if ((amt >= 30000 || (coolNight() && amt >= 10000)) && !force) { coolAsk(amt, item); return; }
+    try { if (typeof dayRoll === "function") dayRoll(); } catch (e) {}
     var k = PXQ.day ? addDays(TODAY, -1) : TODAY;
     if (appMode()) {
       var si0 = document.getElementById("pxInst"); if (si0) PXQ.inst = +si0.value || 1;
