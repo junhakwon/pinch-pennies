@@ -414,7 +414,8 @@ textarea#pastebox{width:100%;height:220px;border:0;border-radius:14px;background
 .goalrow{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);text-align:left}
 .goalrow .gl{display:flex;justify-content:space-between;font-size:14px;color:var(--text2)}
 .goalrow .gl b{color:var(--text);font-size:15px}
-.trbtn{border:0;border-radius:7px;padding:2px 6px;font-size:11px;font-weight:700;background:var(--fill);color:var(--text3);margin-left:4px;vertical-align:1px}
+.trbtn{white-space:nowrap;border:0;border-radius:7px;padding:2px 6px;font-size:11px;font-weight:700;background:var(--fill);color:var(--text3);margin-left:4px;vertical-align:1px}
+@media (max-width:360px){.fixrow .trbtn{margin-left:0}}
 .trbtn.on{background:var(--accent-soft);color:var(--accent)}
 /* ═════════ 토스 스타일 레이어 (v18) ═════════ */
 /* R1 색: 회색 단계 + 파랑 하나만 강조 */
@@ -1552,7 +1553,7 @@ var CAT_ICON_MAP = {
   "데이트": "💕", "자동차": "🚗", "친목": "🍻", "수영": "🏊", "도서": "📚", "회사": "💼",
   "식사": "🍚", "이동": "🚲", "교통": "🚇", "커피": "☕️", "카페": "☕️", "쇼핑": "🛍️",
   "생활": "🧴", "의료": "💊", "이발": "💈", "운동": "⚽️", "구독": "📺", "통신": "📱", "선물": "🎁",
-  "여행": "✈️", "이체": "🔁", "고정비": "🏠", "기타": "•", "적금": "💰", "저축": "🐷", "저금": "🐷", "투자": "📈",
+  "여행": "✈️", "이체": "🔁", "고정비": "🏠", "기타": "•", "적금": "💰", "보험": "🛡️", "저축": "🐷", "저금": "🐷", "투자": "📈",
   "간식": "🍪", "편의점": "🏪", "장보기": "🛒", "친구비": "🧑‍🤝‍🧑", "부모님": "👨‍👩‍👧", "따릉이": "🚴", "물품": "🧺", "굿즈": "🧸", "취미": "🎨", "여가": "🎡",
 };
 
@@ -3595,7 +3596,7 @@ function viewHome() {
     var F = s.fixedSpend, V = s.variable, scale = Math.max(s.budget, F + V);
     var pw = function (v) { return (Math.max(0, v) / scale * 100) + "%"; };
     var lrow = function (col, name, val, note) { return '<div class="lrow"><i style="background:' + col + '"></i><span>' + name + (note ? "<small>" + note + "</small>" : "") + "</span><b>" + val + "</b></div>"; };
-    h += '<div class="card"><div class="hhead"><div class="label">' + s.m + "월 " + (s.isFuture ? "쓸 수 있는 돈" : s.left >= 0 ? "남은 돈" : "예산 초과") + "</div>" +
+    h += '<div class="card"><div class="hhead"><div class="label">' + s.m + "월 " + (s.isFuture ? "쓸 수 있는 돈" : s.left >= 0 ? (s.isCurrent ? "남은 돈" : "남긴 돈") : "예산 초과") + "</div>" +
       '<button class="pill" data-act="settings">예산 ' + short(s.budget) + "원</button></div>" +
       '<div class="big num cheerable"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>' +
       '<div class="sub">' + (s.isFuture ? "아직 시작 전이에요. 생활비 한도 <b>" + won(s.avail) + "</b>" : (F ? "생활비 " + won(s.avail) + " 중 <b>" + won(V) + "</b> 썼어요" : "예산 " + won(s.budget) + " 중 <b>" + won(V) + "</b> 썼어요")) + "</div>";
@@ -3625,7 +3626,7 @@ function viewHome() {
     var diffB = Math.max(0, s.variable) - Math.max(0, s.prevVar || 0);
     var hfOut = s.isFuture ? s.fixedSpend : outSpend(s), hfDiff = s.prevKnown && Math.round(diffB);
     h += '<div class="hfoot">' +
-      '<div class="lrow"><span>' + (s.isFuture ? "나갈 고정비" : (/아직 안 나간/.test(outNote(s)) ? "이번 달 지출" : "이번 달 나간 돈") + "<small>" + outNote(s) + (s.reserved ? ", 주유 등 " + short(s.reserved) + "원 잡아둠" : "") + "</small>") + "</span><b>" + won(hfOut) + "</b></div>" +
+      '<div class="lrow"><span>' + (s.isFuture ? "나갈 고정비" : (/아직 안 나간/.test(outNote(s)) ? "이번 달 지출" : s.isCurrent ? "이번 달 나간 돈" : s.m + "월에 나간 돈") + "<small>" + outNote(s) + (s.reserved ? ", 주유 등 " + short(s.reserved) + "원 잡아둠" : "") + "</small>") + "</span><b>" + won(hfOut) + "</b></div>" +
       (hfDiff ? '<div class="lrow"><span>' + (s.isCurrent ? "지난달 이맘때보다" : "지난달보다") + "<small>생활비</small></span><b class=\"" + (diffB > 0 ? "up" : "down") + '">' + (diffB > 0 ? "+" : "−") + won(Math.abs(diffB)) + "</b></div>" : "") + "</div>";
     h += "</div>";
   } else {
@@ -4665,7 +4666,7 @@ function openSettings() {
     }
     var crd = (CARDS || []).filter(function (c) { return c.type === "신용" && (c.active !== false || draft.perfs[c.key]); });
     h += '<div class="field"><label>신용카드 실적 알림, 카드별</label>' + (crd.length ? '<div class="pfl">' + crd.map(function (c) {
-        return '<label class="pfrow2"><span>💳 ' + esc(c.label) + '</span><input class="tin" data-pfk="' + esc(c.key) + '" inputmode="numeric" placeholder="실적 금액 (없으면 비워 두기)" value="' + (draft.perfs[c.key] ? num(draft.perfs[c.key]) : "") + '"><em>원</em></label>';
+        return '<label class="pfrow2"><span>💳 ' + esc(c.label) + '</span><input class="tin" data-pfk="' + esc(c.key) + '" inputmode="numeric" placeholder="실적 금액" value="' + (draft.perfs[c.key] ? num(draft.perfs[c.key]) : "") + '"><em>원</em></label>';
       }).join("") + "</div>" : '<div class="hint">신용카드가 없어요. 결제 수단 관리에서 종류를 ‘신용’으로 추가해 주세요</div>') +
       '<div class="hint">카드마다 이번 달 실적 금액을 적어 두면 홈에 남은 금액이 보이고, 채우면 알려드려요 (구매일 기준 금액), 비워 두면 그 카드는 알림이 없어요' + (NOTE_CFG.perf ? ", 지금은 장부의 ‘실적:’ 줄을 따라요" : "") + "</div></div>";
     h += '<div class="field"><label>한 달 무지출 목표</label><div class="stepper"><button data-g="-1" aria-label="줄이기">−</button><b class="num">' + draft.goal + '일</b><button data-g="1" aria-label="늘리기">+</button></div></div>';

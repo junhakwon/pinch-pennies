@@ -665,7 +665,7 @@
     if (!projOk(s)) return "";
     var A = catSum(monthList(s.y, s.m)), ks = Object.keys(A).sort(function (a, b) { return A[b] - A[a]; }).slice(0, 3); if (!ks.length) return "";
     var frac = s.isCurrent ? Math.max(0.1, s.elapsed / s.days) : 1, wl = WISH.filter(function (w) { return !wishState(w).done && w.price > 0; }).sort(function (a, b) { return a.price - b.price; });
-    return '<div class="card"><div class="title">🔍 이거 아꼈으면 <small>이번 달 속도 그대로 1년이면</small></div>' + ks.map(function (c) {
+    return '<div class="card"><div class="title">🔍 이거 아꼈으면 <small>' + (s.isCurrent ? "이번 달" : s.m + "월") + ' 속도 그대로 1년이면</small></div>' + ks.map(function (c) {
       var mo = A[c] / frac, yr = Math.round(mo * 12), half = Math.round(yr / 2), eq = EQUIV[Math.floor(yr / 1000) % EQUIV.length];
       var tag = wl.length ? (function () { var w = wl.filter(function (x) { return x.price <= half; }).pop() || wl[0]; return "반만 줄여도 <b>" + esc(w.name) + "</b> " + (half / w.price).toFixed(1) + "개"; })() : "반만 줄여도 " + eq[0] + " " + eq[1] + " " + num(Math.floor(half / eq[2])) + eq[3];
       return '<div class="px-row"><span>' + icon(c) + " " + esc(c) + "<small>월 " + short(mo) + "원 → 1년 " + short(yr) + "원</small></span><em>" + tag + "</em></div>";
