@@ -6246,18 +6246,27 @@ function linkLabels(root) {
   });
 }
 (function () {
-  var was = false, back = null, pushed = false, popping = false, leaving = false;
+  var was = false, back = null, pushed = false, popping = false, leaving = false, wasOv = false;
+  function ovOn() { var c = document.body.classList; return c.contains("sheet-open") || c.contains("town-open"); }
   window.addEventListener("beforeunload", function () { leaving = true; });
   window.addEventListener("pageshow", function () { leaving = false; });
   /* 📱 안드로이드 뒤로 가기: 시트가 열려 있으면 앱을 나가지 않고 시트만 닫아요 */
   window.addEventListener("popstate", function () {
     if (popping) { popping = false; return; }
-    if (pushed) { pushed = false; if (document.body.classList.contains("sheet-open")) try { closeSheet(); } catch (e) {} }
+    if (!pushed) return; pushed = false;
+    var c = document.body.classList;
+    if (c.contains("sheet-open")) { try { closeSheet(); } catch (e) {} }
+    else if (c.contains("town-open") && window.closeTown) { try { window.closeTown(); } catch (e) {} }
+    if (ovOn()) { try { history.pushState({ ppSheet: 1 }, ""); pushed = true; } catch (e) {} } /* 타운 위 시트를 닫았으면 타운은 남아 있어요 */
   });
   new MutationObserver(function () {
+    var ov = ovOn();
+    if (ov !== wasOv) {
+      wasOv = ov;
+      if (ov && !pushed) { try { history.pushState({ ppSheet: 1 }, ""); pushed = true; } catch (e) {} }
+      if (!ov && pushed) { pushed = false; setTimeout(function () { if (leaving || ovOn()) return; popping = true; try { history.back(); } catch (e) { popping = false; } }, 0); } /* 닫자마자 페이지를 옮기는 중이면 뒤로 가기를 하지 않아요 */
+    }
     var on = document.body.classList.contains("sheet-open"), sh = document.getElementById("sheet"); if (on === was || !sh) return; was = on;
-    if (on && !pushed) { try { history.pushState({ ppSheet: 1 }, ""); pushed = true; } catch (e) {} }
-    if (!on && pushed) { pushed = false; setTimeout(function () { if (leaving || document.body.classList.contains("sheet-open")) return; popping = true; try { history.back(); } catch (e) { popping = false; } }, 0); } /* 닫자마자 페이지를 옮기는 중이면 뒤로 가기를 하지 않아요 */
     if (on) {
       back = document.activeElement;
       setTimeout(function () {
