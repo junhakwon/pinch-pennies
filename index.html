@@ -6094,10 +6094,12 @@ function numMorph() {
     })(t0);
   });
 }
+/* 그 세션에서 처음 보는 숫자만 세어 올라가요. 이미 본 숫자는 바뀐 것만 굴러가요 (매번 다시 세면 읽기만 늦어져요) */
 function countUp() {
-  Array.prototype.forEach.call(numEls(), function (el, i) { var tn = el.firstChild, m = tn && tn.nodeType === 3 && tn.nodeValue.match(/^(-?)([\d,]+)$/); if (m) NUM_LAST[numKey(i)] = Number(m[2].replace(/,/g, "")) * (m[1] ? -1 : 1); });
+  var fresh = Array.prototype.filter.call(numEls(), function (el, i) { return NUM_LAST[numKey(i)] == null; });
+  numMorph();
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  Array.prototype.forEach.call(document.querySelectorAll("#app .big.num, #app .hero-streak .n"), function (el) {
+  fresh.forEach(function (el) {
     var tn = el.firstChild; if (!tn || tn.nodeType !== 3) return;
     var m = tn.nodeValue.match(/^(-?)([\d,]+)$/); if (!m) return;
     var to = Number(m[2].replace(/,/g, "")); if (!to) return;
