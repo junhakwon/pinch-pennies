@@ -6036,7 +6036,17 @@ function countUp() {
     })(t0);
   });
 }
-window.addEventListener("scroll", function () { document.body.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
+/* 📜 상단 바 그림자: 스크롤할 때마다 scrollY를 읽으면 애니메이션 중인 화면에서 레이아웃을 강제로 다시 계산해요.
+   맨 위 4px 지점에 1px 표시를 두고 IntersectionObserver로 보면 브라우저가 알아서 알려 줘요 */
+(function () {
+  var set = function (on) { if (document.body.classList.contains("scrolled") !== on) document.body.classList.toggle("scrolled", on); };
+  if (!window.IntersectionObserver) { window.addEventListener("scroll", function () { set(window.scrollY > 4); }, { passive: true }); return; }
+  var s = document.createElement("i"); s.setAttribute("aria-hidden", "true"); s.style.cssText = "position:absolute;top:4px;left:0;width:1px;height:1px;pointer-events:none;visibility:hidden";
+  document.body.insertBefore(s, document.body.firstChild);
+  new IntersectionObserver(function (es) { set(!es[es.length - 1].isIntersecting); }).observe(s);
+})();
+/* 👆 iOS Safari는 touchstart 리스너가 있어야 :active(눌림 모양)를 보여 줘요. 빈 리스너 하나로 모든 단추가 눌리는 느낌을 줘요 */
+document.addEventListener("touchstart", function () {}, { passive: true });
 function go(tab) {
   if (st.tab === "wish" && tab !== "wish" && typeof frOutro === "function" && frOutro(function () { goNow(tab); })) return;
   goNow(tab);

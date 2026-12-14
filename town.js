@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v414"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v416"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -5829,6 +5829,10 @@
     if (!L) { L = document.createElement("div"); L.id = "wdlayer"; L.setAttribute("aria-live", "off"); document.body.appendChild(L); }
     return L;
   }
+  /* 📜 악마 층은 화면에 고정이라 스크롤해도 말풍선 위치가 안 바뀌어요. 스크롤 중엔 매 프레임 재기(레이아웃 강제 계산)를 쉬어요 */
+  var WD_SCROLL_AT = 0;
+  window.addEventListener("scroll", function () { WD_SCROLL_AT = performance.now(); }, { passive: true });
+  function wdScrolling() { return performance.now() - WD_SCROLL_AT < 200; }
   function wdKeepIn() {
     var W = document.documentElement.clientWidth || innerWidth;
     var bs = document.querySelectorAll(".wander .wd-say, .wander .wd-bam, .wander .wd-name"), out = [];
@@ -5854,6 +5858,7 @@
     el.classList.add("lurk"); el.classList.remove("bam");
     var go = function () {
       if (!el.isConnected || el.classList.contains("die")) return;
+      if (wdScrolling()) { setTimeout(go, 300); return; } /* 스크롤이 멈춘 뒤에 빰! */
       var W = innerWidth, H = innerHeight;   // ⚡ 화면 크기는 숨은 다음에 읽어요 (탭을 바꾸는 순간 읽으면 레이아웃을 한 번 더 계산해요)
       el.style.transition = "none";
       el.style.left = (16 + Math.random() * Math.max(40, W - 96)) + "px"; el.style.top = (96 + Math.random() * Math.max(60, H - 300)) + "px";
@@ -5905,7 +5910,7 @@
   function wdLeave() { var el = WD.el; if (!el) return;
     if (!wdSaveOn()) { wdSplit(el, WD.who); clearTimeout(WD.life); WD.life = setTimeout(function () { if (WD.el === el && !el.classList.contains("hold")) wdLeave(); }, 60000); return; }   // 꺼져 있으면 떠나지 않고 계속 춤추며 불어나요
     clearTimeout(WD.tk); var S0 = wdState(), mul = 2 + (Math.random() < 0.5 ? 1 : 0), n0 = wdTotal(); S0.count = Math.min(3, n0 + 1); wdSave(S0); wdCurse(n0); wdcLeaveAll(); wdBubble(["친구 " + (S0.count - 1) + "명 데리고 다시 올게~ 👋", "다음엔 " + S0.count + "마리로 불어나서 온다! 😈", "안 무찔렀지? 복제돼서 돌아올게~ 🧬"][Math.floor(Math.random() * 3)], "happy", 2400); clearTimeout(WD.mv); clearTimeout(WD.life); el.classList.add("hold"); WD.el = null; setTimeout(function () { el.style.transition = "left 1.2s ease-in, opacity 1.2s"; el.style.left = (innerWidth + 80) + "px"; el.style.opacity = "0"; setTimeout(function () { el.remove(); }, 1300); }, 1800); wdSchedule(60000 + Math.random() * 60000); }
-  function wdBubble(text, cls, ms) { var el = WD.el; if (!el) return; var o = el.querySelector(".wd-say"); if (o) o.remove(); var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b); var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px"; wdKeepIn(); if (!WD.raf) WD.raf = requestAnimationFrame(function lp() { wdKeepIn(); WD.raf = document.querySelector(".wander .wd-say, .wander .wd-bam") ? requestAnimationFrame(lp) : 0; }); setTimeout(function () { b.remove(); }, ms || 1800); }
+  function wdBubble(text, cls, ms) { var el = WD.el; if (!el) return; var o = el.querySelector(".wd-say"); if (o) o.remove(); var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b); var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px"; wdKeepIn(); if (!WD.raf) WD.raf = requestAnimationFrame(function lp() { if (!wdScrolling()) wdKeepIn(); WD.raf = document.querySelector(".wander .wd-say, .wander .wd-bam") ? requestAnimationFrame(lp) : 0; }); setTimeout(function () { b.remove(); }, ms || 1800); }
   var WD_TALK = ["이 돈으로 떡볶이 시켜 먹어야지~ 🍢", "친구 데리고 와야겠다! 같이 털자 👯", "오~ 통장에 돈 있네? 치킨 각 🍗", "배달비 따위 상관없지! 주문 완료~", "이번 달 카드값? 몰라몰라~ 💳", "마라탕에 꿔바로우 추가요! 🌶️", "택시 타자 택시! 걷긴 무슨~ 🚕", "새벽 쇼핑은 못 참지 🛒", "구독 하나 더 해야겠다~ 📺", "편의점 털러 간다~ 🏪", "커피 두 잔 시켜야지, 한 잔은 심심하니까 ☕", "통장이 날 부른다… 쓰라고! 💸", "할부면 공짜나 마찬가지지? 히히", "다들 모여~ 오늘 이 통장으로 회식이다! 🍻"];
   var WD_TALK_MAD = ["친구들아 다 모여! 여기 통장 열려 있다!! 😈😈", "떡볶이로는 부족해, 오마카세 가자! 🍣", "어차피 안 막을 거잖아? 전부 다 쓴다~ 🔥", "월급날까지 버틸 수 있을까? 크크크"];
   function wdTalk() {
@@ -6003,7 +6008,7 @@
     var el = c && c.el; if (!el || !el.isConnected) return; var o = el.querySelector(".wd-say"); if (o) o.remove();
     var b = document.createElement("i"); b.className = "wd-say " + (cls || ""); b.textContent = text; el.appendChild(b);
     var r = b.getBoundingClientRect(), dx = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0); if (dx) b.style.marginLeft = dx + "px";
-    wdKeepIn(); if (!WD.raf) WD.raf = requestAnimationFrame(function lp() { wdKeepIn(); WD.raf = document.querySelector(".wander .wd-say, .wander .wd-bam") ? requestAnimationFrame(lp) : 0; }); setTimeout(function () { b.remove(); }, ms || 1800);
+    wdKeepIn(); if (!WD.raf) WD.raf = requestAnimationFrame(function lp() { if (!wdScrolling()) wdKeepIn(); WD.raf = document.querySelector(".wander .wd-say, .wander .wd-bam") ? requestAnimationFrame(lp) : 0; }); setTimeout(function () { b.remove(); }, ms || 1800);
   }
   function wdcNew(x, y, who) {
     if (wdTotal() >= wdMaxN()) return null;
@@ -6066,7 +6071,7 @@
   // ⏱️ 복제까지 남은 시간을 악마 머리 위에 작게
   setInterval(function () {
     var els = document.querySelectorAll(".wander"); if (!els.length) return;
-    if (!WD.raf) WD.raf = requestAnimationFrame(function lp() { wdKeepIn(); WD.raf = document.querySelector(".wander .wd-say, .wander .wd-bam") ? requestAnimationFrame(lp) : 0; });
+    if (!WD.raf) WD.raf = requestAnimationFrame(function lp() { if (!wdScrolling()) wdKeepIn(); WD.raf = document.querySelector(".wander .wd-say, .wander .wd-bam") ? requestAnimationFrame(lp) : 0; });
     var full = wdTotal() >= wdMaxN(), busy0 = wdBusy();
     els.forEach(function (el) {
       var cd = el.querySelector(".wd-cd");
