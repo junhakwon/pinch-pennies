@@ -3353,7 +3353,7 @@
       G.a.forEach(function (a) { try { if (go && a.playState === "paused") a.play(); else if (!go && a.playState === "running") a.pause(); } catch (e) {} });
     });
   }
-  function soon(ms) { if (q) return; q = setTimeout(run, ms || 250); }
+  function soon(ms) { if (q) return; q = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 1200 }); else run(); }, ms || 250); } /* 탭 그린 직후 레이아웃 강제 계산을 쉬는 틈으로 */
   window.addEventListener("scroll", function () { GEN++; soon(200); }, { passive: true });
   document.addEventListener("visibilitychange", function () { GEN++; soon(100); });
   try { new MutationObserver(function () { soon(350); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
