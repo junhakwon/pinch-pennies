@@ -5994,7 +5994,7 @@ document.addEventListener("click", function (ev) {
   if (row) { if (Date.now() - LP_AT > 700) openDetail(Number(row.getAttribute("data-id"))); return; }
   if (ev.target.closest('[data-fridge="all"]')) { fridgeSaveAll(); return; }
   var wpEl = ev.target.closest("[data-w]");
-  if (wpEl) { var wid = Number(wpEl.getAttribute("data-w")); if (wpEl.hasAttribute("data-fridge")) { var wf = WISH.filter(function (x) { return x.id === wid; })[0]; if (wf) fridgeSave(wf); return; } openWish(wid); return; }
+  if (wpEl) { var wraw = wpEl.getAttribute("data-w"), wid = /^\d+$/.test(wraw) ? Number(wraw) : wraw; /* 백업에서 온 "w1" 같은 글자 id도 열려요 */ if (wpEl.hasAttribute("data-fridge")) { var wf = WISH.filter(function (x) { return x.id === wid; })[0]; if (wf) fridgeSave(wf); return; } openWish(wid); return; }
   var wfil = ev.target.closest("[data-wfil]");
   if (wfil) { wst.filter = wfil.getAttribute("data-wfil"); renderApp(); return; }
   if (ev.target.closest("[data-wsort]")) { wishNextSort(); renderApp(); return; }
