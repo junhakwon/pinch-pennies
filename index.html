@@ -626,6 +626,7 @@ body.sheet-open #sheet{transition:transform .5s cubic-bezier(.32,.72,0,1)}
 .tin{height:48px;border-radius:14px;font-size:16px;padding:0 14px}
 .fixrow{border-top:0;padding:10px 0;font-size:16px}
 .fixrow b{font-weight:600}
+#sheet:focus{outline:none}
 .fixrow>b.num{min-width:86px;text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:360px){.fixrow>b.num{min-width:74px}}
 .xbtn{border-radius:50%}
@@ -1537,8 +1538,8 @@ button:disabled{cursor:default}
 </head>
 <body>
 <div id="app"></div>
-<nav id="tabs"></nav>
-<div id="sheet-bg"></div><div id="sheet"></div>
+<nav id="tabs" aria-label="화면 바꾸기"></nav>
+<div id="sheet-bg"></div><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>
 <div id="tip" role="status"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -6229,6 +6230,19 @@ document.addEventListener("keydown", function (ev) {
   if (ev.key === "Enter") { b = id === "fxn" || id === "fxa" ? "fxadd" : id === "edAmt" || id === "edItem" ? "dsave" : ""; b = b && document.getElementById(b); if (b) { ev.preventDefault(); b.click(); } }
   else if (ev.key === "Escape" && document.body.classList.contains("sheet-open")) { try { closeSheet(); } catch (e) {} }
 });
+(function () {
+  var was = false, back = null;
+  new MutationObserver(function () {
+    var on = document.body.classList.contains("sheet-open"), sh = document.getElementById("sheet"); if (on === was || !sh) return; was = on;
+    if (on) {
+      back = document.activeElement;
+      setTimeout(function () {
+        var tt = sh.querySelector(".title,h2,h3"); sh.setAttribute("aria-label", tt ? tt.textContent.trim().slice(0, 40) : "시트");
+        if (!sh.contains(document.activeElement)) try { sh.focus({ preventScroll: true }); } catch (e) {}
+      }, 60);
+    } else if (back && back.isConnected && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) {} back = null; }
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+})();
 </script>
 <script src="plus.js" onerror="clearTimeout(PP_BOOT_T);renderApp()"></script>
 <script>
