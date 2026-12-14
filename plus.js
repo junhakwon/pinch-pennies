@@ -90,13 +90,14 @@
     try { if (typeof dayRoll === "function") dayRoll(); } catch (e) {}
     var k = PXQ.day ? addDays(TODAY, -1) : TODAY;
     if (appMode()) {
+      var fq = window.ppFlipStart ? ppFlipStart() : null; /* 장부를 바꾸기 전 줄 위치 */
       var si0 = document.getElementById("pxInst"); if (si0) PXQ.inst = +si0.value || 1;
       var ni0 = PXQ.inst > 1 && PXQ.card && cardOf(PXQ.card, CARDS).type === "신용" ? PXQ.inst : 0, tg0 = ni0 ? newTag() : null;
       var cat0 = PXQ.cat || "기타", cd0 = PXQ.card ? cardOf(PXQ.card, CARDS).label : "", ln0 = bookAdd(k, cat0, item.trim(), amt, cd0, tg0);
       if (tg0) { txmSet(tg0, { inst: { n: ni0, kind: "free", apr: 0 } }); reparse(); } PXQ.inst = 1;
       var ydTxt = PXQ.day ? "어제(" + (+k.slice(5, 7)) + "/" + (+k.slice(8)) + ")에 " : ""; PXQ.day = 0;
-      renderApp(); if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
-      toastAction("✍️ " + ydTxt + cat0 + " " + won(amt) + " 장부에 적었어요", "되돌리기", function () { bookSetLine(k, ln0, null, null); renderApp(); toast("기록을 지웠어요"); }, 5000);
+      renderApp(); if (fq) ppFlipEnd(fq); if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
+      toastAction("✍️ " + ydTxt + cat0 + " " + won(amt) + " 장부에 적었어요", "되돌리기", function () { var fu = window.ppFlipStart ? ppFlipStart() : null; bookSetLine(k, ln0, null, null); renderApp(); if (fu) ppFlipEnd(fu); toast("기록을 지웠어요"); }, 5000);
       catWarnCheck(cat0); if (window.pinchSay) pinchSay("spend", { amt: amt, cat: cat0 }); return;
     }
     var Q = quickLoad(), q = { id: "q" + Date.now().toString(36), k: k, cat: PXQ.cat || "기타", item: item.trim(), amt: amt, card: PXQ.card ? cardOf(PXQ.card, CARDS).label : "", t: Date.now() };

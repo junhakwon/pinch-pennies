@@ -2320,6 +2320,37 @@ function demoNote() {
 var HIDDEN = {};
 try { HIDDEN = JSON.parse(LS.get("pp-hidden") || "{}") || {}; } catch (e) { HIDDEN = {}; }
 function sigOf(e) { return e.key + "|" + e.raw; }
+/* 🧩 목록 줄 이어 움직이기 (iOS 목록처럼): 지우면 아래 줄이 미끄러져 올라오고, 새 줄은 살짝 내려오며 나타나요.
+   줄 번호(id)는 다시 읽을 때 바뀌니까 날짜+원문 줄로 같은 줄을 찾아요 */
+function ppRowSigs() {
+  var byId = {}, occ = {}, out = [];
+  (window.ENTRIES || []).forEach(function (e) { byId[e.id] = e; });
+  Array.prototype.forEach.call(document.querySelectorAll("#app .it[data-id]"), function (el) {
+    var e = byId[el.getAttribute("data-id")]; if (!e) return;
+    var s = sigOf(e); occ[s] = (occ[s] || 0) + 1; out.push([el, s + "#" + occ[s]]);
+  });
+  return out;
+}
+/* 장부를 바꾸기 '전'에 ppFlipStart(), 다시 그린 '뒤'에 ppFlipEnd(그 값) */
+function ppFlipStart() {
+  if (CALM_NOW || !document.body.animate) return null;
+  var vh = window.innerHeight, old = {};
+  ppRowSigs().forEach(function (p) { var r = p[0].getBoundingClientRect(); if (r.bottom > -60 && r.top < vh + 60) old[p[1]] = r.top; });
+  return old;
+}
+function ppFlip(run) { var o = ppFlipStart(); run(); ppFlipEnd(o); }
+function ppFlipEnd(old) {
+  if (!old) return;
+  var vh = window.innerHeight, E = "cubic-bezier(.32,.72,0,1)", n = 0, had = Object.keys(old).length;
+  ppRowSigs().forEach(function (p) {
+    var el = p[0], r = el.getBoundingClientRect(); if (n > 40 || r.bottom < -60 || r.top > vh + 60) return; n++;
+    var t0 = old[p[1]];
+    try {
+      if (t0 == null) { if (had) el.animate([{ opacity: 0, transform: "translateY(-8px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 340, delay: 80, easing: E, fill: "backwards" }); }
+      else if (Math.abs(t0 - r.top) > 1) el.animate([{ transform: "translateY(" + (t0 - r.top) + "px)" }, { transform: "none" }], { duration: 400, easing: E });
+    } catch (e) {}
+  });
+}
 function saveHidden() { if (!BOOT.demo) { if (Object.keys(HIDDEN).length) LS.set("pp-hidden", JSON.stringify(HIDDEN)); else LS.del("pp-hidden"); } }
 function applyHidden(entries) {
   var count = {}, seen = {};
@@ -4897,11 +4928,11 @@ function reparse() {
 var NOTES_T = null;
 function deleteEntry(e) {
   if (appMode()) {
-    var k0 = e.key, raw0 = e.raw;
+    var k0 = e.key, raw0 = e.raw, fs0 = ppFlipStart();
     if (!bookSetLine(e.key, e.raw, e.ln, null)) { toast("장부에서 그 줄을 못 찾았어요"); return; }
-    closeSheet(); renderApp();
+    closeSheet(); renderApp(); ppFlipEnd(fs0);
     if (typeof pinchSay === "function") pinchSay("del", { delay: 1200 });
-    toastAction("🗑 장부에서 지웠어요", "되돌리기", function () { bookCommit(bookInsert(NOTE_RAW, k0, raw0)); renderApp(); toast("되돌렸어요"); }, 4500);
+    toastAction("🗑 장부에서 지웠어요", "되돌리기", function () { var f1 = ppFlipStart(); bookCommit(bookInsert(NOTE_RAW, k0, raw0)); renderApp(); ppFlipEnd(f1); toast("되돌렸어요"); }, 4500);
     return;
   }
   var k = sigOf(e), all = PARSED.entries.filter(function (x) { return sigOf(x) === k; }).length;
@@ -5141,7 +5172,7 @@ function setCat(e, cat) {
   toast(cat == null || cat === orig ? "메모의 카테고리로 되돌렸어요" : "카테고리를 ‘" + cat + "’(으)로 바꿨어요");
 }
 function saveEdit(e) {
-  var amv = String((document.getElementById("edAmt") || {}).value || ""), amt = window.ppParseWon ? window.ppParseWon(amv) : parseAmount(amv); /* 고칠 때도 1.5만, 만원처럼 적을 수 있어요 */
+  var fsE = ppFlipStart(), amv = String((document.getElementById("edAmt") || {}).value || ""), amt = window.ppParseWon ? window.ppParseWon(amv) : parseAmount(amv); /* 고칠 때도 1.5만, 만원처럼 적을 수 있어요 */
   var item = String((document.getElementById("edItem") || {}).value || "").trim(), k = (document.getElementById("edDate") || {}).value || e.key;
   if (!(amt > 0)) { toast("금액을 적어 주세요"); return; }
   if (amt > 100000000) { toast("금액이 너무 커요. 0을 더 누르지 않았는지 봐 주세요"); return; }
@@ -5149,7 +5180,7 @@ function saveEdit(e) {
   var nl = bookLineOf(e, { amt: amt, item: item });
   if (k === e.key) { if (!bookSetLine(e.key, e.raw, e.ln, nl)) { toast("장부에서 그 줄을 못 찾았어요"); return; } }
   else { if (!bookSetLine(e.key, e.raw, e.ln, null)) { toast("장부에서 그 줄을 못 찾았어요"); return; } bookCommit(bookInsert(NOTE_RAW, k, nl)); }
-  closeSheet(); renderApp(); toast("✏️ 고쳤어요");
+  closeSheet(); renderApp(); ppFlipEnd(fsE); toast("✏️ 고쳤어요");
 }
 // 📤 메모로 내보내기 (앱이 원본, 메모는 보관용)
 var EXP = { all: false };
