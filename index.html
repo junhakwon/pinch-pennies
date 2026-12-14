@@ -448,7 +448,7 @@ body{font-size:16px}
 /* R5 누를 때 살짝 작아지는 탭 피드백 */
 button,.it[data-id],.wp,.hb{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .16s,opacity .16s}
 button:not(:disabled):active,.it[data-id]:active{transform:scale(.97)}
-nav#tabs button:active{transform:scale(.9)}
+nav#tabs button:active{transform:scale(.94)}
 .card button.foldhd:active,.rowbtn:active,.mrow:active{transform:scale(.985)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 /* R6 상단 바: 스크롤해도 붙어 있고, 내려가면 얇은 선 */
@@ -1535,6 +1535,12 @@ button:disabled{cursor:default}
   #toast{background:#2a2e36!important}.top::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}}
 @media (min-width:768px){#app{max-width:600px;padding-left:20px;padding-right:20px}nav#tabs{max-width:460px}#sheet{max-width:560px}.top{margin-left:-20px;margin-right:-20px;padding-left:28px;padding-right:20px}}
 @media (prefers-reduced-motion: reduce){nav#tabs,.top h1,#toast{transition:none!important}body.navmin nav#tabs{scale:1;translate:none}}
+
+/* 👆 눌림은 빠르게(80ms), 놓을 때는 iOS 곡선으로 천천히 돌아와요 */
+@media (prefers-reduced-motion: no-preference){
+button,.it[data-id],.wp,.hb{transition-property:transform,background-color,box-shadow,opacity,filter;transition-duration:.38s,.2s,.25s,.2s,.2s;transition-timing-function:cubic-bezier(.32,.72,0,1),ease,ease,ease,ease}
+button:not(:disabled):active,.it[data-id]:active,.wp:active,.hb:active{transition-duration:.08s;transition-timing-function:ease-out}
+}
 </style>
 </head>
 <body>
