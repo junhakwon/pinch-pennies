@@ -4708,10 +4708,10 @@ function openSettings() {
       });
     });
     var budb = document.getElementById("budb");
-    if (budb) budb.addEventListener("input", function () { var v = parseInt(budb.value.replace(/[^0-9]/g, ""), 10) || 0; baseB = v; budb.value = v ? num(v) : ""; baseChanged = true;
+    if (budb) budb.addEventListener("input", function () { var v = Math.min(99999999, parseInt(budb.value.replace(/[^0-9]/g, ""), 10) || 0); baseB = v; budb.value = v ? num(v) : ""; baseChanged = true;
       Array.prototype.forEach.call(document.querySelectorAll("[data-bm]"), function (x) { x.placeholder = "기본 " + (v ? num(v) : "없음"); }); });
     var fxa = document.getElementById("fxa");
-    if (fxa) fxa.addEventListener("input", function () { var v = parseInt(fxa.value.replace(/[^0-9]/g, ""), 10) || 0; fxa.value = v ? num(v) : ""; });
+    if (fxa) fxa.addEventListener("input", function () { var v = Math.min(99999999, parseInt(fxa.value.replace(/[^0-9]/g, ""), 10) || 0); fxa.value = v ? num(v) : ""; });
     if (fxa) document.getElementById("fxadd").onclick = function () {
       var n = document.getElementById("fxn").value.trim(), v = parseInt(fxa.value.replace(/[^0-9]/g, ""), 10) || 0;
       if (!n || !v) { toast("이름과 금액을 적어 주세요"); return; }
