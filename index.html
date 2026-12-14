@@ -6246,9 +6246,18 @@ function linkLabels(root) {
   });
 }
 (function () {
-  var was = false, back = null;
+  var was = false, back = null, pushed = false, popping = false, leaving = false;
+  window.addEventListener("beforeunload", function () { leaving = true; });
+  window.addEventListener("pageshow", function () { leaving = false; });
+  /* 📱 안드로이드 뒤로 가기: 시트가 열려 있으면 앱을 나가지 않고 시트만 닫아요 */
+  window.addEventListener("popstate", function () {
+    if (popping) { popping = false; return; }
+    if (pushed) { pushed = false; if (document.body.classList.contains("sheet-open")) try { closeSheet(); } catch (e) {} }
+  });
   new MutationObserver(function () {
     var on = document.body.classList.contains("sheet-open"), sh = document.getElementById("sheet"); if (on === was || !sh) return; was = on;
+    if (on && !pushed) { try { history.pushState({ ppSheet: 1 }, ""); pushed = true; } catch (e) {} }
+    if (!on && pushed) { pushed = false; setTimeout(function () { if (leaving || document.body.classList.contains("sheet-open")) return; popping = true; try { history.back(); } catch (e) { popping = false; } }, 0); } /* 닫자마자 페이지를 옮기는 중이면 뒤로 가기를 하지 않아요 */
     if (on) {
       back = document.activeElement;
       setTimeout(function () {
