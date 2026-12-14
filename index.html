@@ -256,6 +256,10 @@ textarea#pastebox{width:100%;height:220px;border:0;border-radius:14px;background
 .delta{font-size:12px;font-weight:700;margin-left:4px}
 .tin{height:42px;border:0;border-radius:12px;background:var(--fill);color:var(--text);padding:0 12px;font-size:15px;min-width:0;width:100%;outline:none}
 .fixin{display:grid;grid-template-columns:1fr 112px 42px;gap:6px;margin-top:10px}
+/* v365 */
+.fixin{grid-template-columns:minmax(0,1fr) 112px 42px}
+@media (max-width:400px){.fixin{grid-template-columns:minmax(0,1fr) 42px}.fixin #fxn{grid-column:1/-1}}
+@media (max-width:360px){#pxAmt::placeholder{font-size:22px}}
 .fixrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
 .fixrow span{flex:1;min-width:0}
 .xbtn{border:0;background:var(--fill);width:42px;height:42px;border-radius:12px;color:var(--text2);font-size:18px;flex:none}
@@ -4654,7 +4658,7 @@ function openSettings() {
       (draft.fixed.length ? '<div class="lockrow" style="margin:0 0 12px"><span><b>🔓 ' + FM + '월 고정비 고정하기</b><small>' + (appMode() ? "기록" : "메모") + '이 바뀌어도 ' + FM + '월은 그대로예요</small></span><button class="pill blue" id="fxlockS">고정하기</button></div>' : "") +
       '<button class="fxprev" id="fxprev"' + (prevL.length ? "" : " disabled") + '><span>📋 지난달 고정비 가져오기</span><small>' + (prevL.length ? PM + "월 " + (PF.memo && !PF.base ? "메모 " : "") + prevL.length + "개, " + won(prevSum) : PM + "월 고정비가 없어요") + "</small></button>" +
       draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 이체" : appMode() ? "📝 기록 확인" : "메모 확인") + '</button></span><select class="fxday" data-fxd="' + i + '" aria-label="' + esc(f.name) + ' 나가는 날"><option value="">날짜</option>' + (function () { var o = ""; for (var dd = 1; dd <= 31; dd++) o += '<option value="' + dd + '"' + (+f.day === dd ? " selected" : "") + ">" + dd + "일</option>"; return o; })() + '</select><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
-      '<div class="hint">나가는 날을 고르면 분석의 누적 그래프가 그날 올라가요' + (appMode() ? "" : ', 메모에는 <b>고정비: 넷플릭스 17,000 25일</b>처럼 적어도 돼요') + '</div>' + (NOTE_CFG.fixed && !appMode() ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" placeholder="이름 (예: 넷플릭스)"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
+      '<div class="hint">나가는 날을 고르면 분석의 누적 그래프가 그날 올라가요' + (appMode() ? "" : ', 메모에는 <b>고정비: 넷플릭스 17,000 25일</b>처럼 적어도 돼요') + '</div>' + (NOTE_CFG.fixed && !appMode() ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" placeholder="이름 (예: 넷플릭스)" aria-label="고정비 이름"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액" aria-label="고정비 금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
       (draft.fixed.length ? '<div class="hint">고정비 ' + won(FTsp) + (FTsav ? "<br>적금/저축 이체 " + won(FTsav) + "은 예산 밖으로 따로 쳐요" : "") + (draft.budget ? "<br>생활비 한도 = 예산 " + won(draft.budget) + " − 고정비 " + won(FTsp) + " = <b>" + won(draft.budget - FTsp) + "</b>" : "") + "</div>" : "") + "</div>";
     }
     var crd = (CARDS || []).filter(function (c) { return c.type === "신용" && (c.active !== false || draft.perfs[c.key]); });
@@ -5258,7 +5262,9 @@ function wishNameFit(name, d, size) {
   var lines = L <= 3.2 ? 1 : L <= 9 ? 2 : 3, per = Math.max(1, L / lines + (lines > 1 ? 0.6 : 0));
   var fs = Math.min(size * 0.34, (d * 0.74) / per, (d * 0.7) / (lines * 1.18));
   fs = Math.max(8, Math.floor(fs));
-  return '<span class="wnm" style="font-size:' + fs + "px;-webkit-line-clamp:" + lines + '">' + esc(name) + "</span>";
+  var body = esc(name);
+  if (lines > 1 && !/\s/.test(name) && name.length <= lines * 4) { var per2 = Math.ceil(name.length / lines), parts = []; for (var j = 0; j < name.length; j += per2) parts.push(esc(name.slice(j, j + per2))); body = parts.join("<br>"); }
+  return '<span class="wnm" style="font-size:' + fs + "px;-webkit-line-clamp:" + lines + '">' + body + "</span>";
 }
 function wishAvail() {
   var b0 = budgetFor(SET, NOW.getFullYear(), NOW.getMonth() + 1);

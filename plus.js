@@ -2369,7 +2369,7 @@
     return '<div class="card px-x" id="pxBuy"><div class="title">🤔 살까 말까 계산기</div><div class="px-xsub">사기 전에 숫자로 한 번 보면 마음이 차분해져요</div>' +
       '<input id="pxBuyN" class="px-in" style="margin-top:10px" maxlength="20" autocomplete="off" placeholder="뭘 사려고요? (선택)">' +
       '<div class="px-qrow" style="margin-top:8px"><input id="pxBuyP" inputmode="numeric" data-cb="1" autocomplete="off" placeholder="가격"><span class="px-won">원</span></div>' +
-      '<div class="px-qrow" style="margin-top:8px"><input id="pxBuyU" inputmode="numeric" autocomplete="off" placeholder="몇 번 쓸 것 같아요? (선택)"><span class="px-won">번</span></div><div id="pxBuyR"><div class="px-xsub">가격을 넣으면 꼬집이가 계산해요</div></div></div>';
+      '<div class="px-qrow" style="margin-top:8px"><input id="pxBuyU" inputmode="numeric" autocomplete="off" placeholder="몇 번 쓸까요?"><span class="px-won">번</span></div><div id="pxBuyR"><div class="px-xsub">가격을 넣으면 꼬집이가 계산해요</div></div></div>';
   });
   document.addEventListener("input", function (ev) { var t = ev.target; if (t && /^pxBuy[PUN]$/.test(t.id || "")) buyCalc(); });
   // ── 7라운드 ①: 💧 새는 돈 (만 원 이하 자잘한 결제)
@@ -2475,7 +2475,7 @@
     if (!s || !s.isCurrent) return ""; var Lt = ltLoad(), mine = Lt && Lt.for === ltNext(), nm = +ltNext().slice(5);
     return '<div class="card px-x"><div class="title">📮 ' + nm + "월의 나에게 <small>" + nm + "월 1일에 홈에서 열려요</small></div>" +
       (mine ? '<div class="px-xsub" style="font-size:15px;color:var(--text);margin-top:6px">"' + esc(Lt.text) + '"</div><div class="px-xbtns"><button data-px="ltedit">다시 쓰기</button></div>' :
-        '<div class="px-xsub">이번 달에 배운 걸 다음 달의 나에게 한 줄로 남겨요. 생각보다 큰 힘이 돼요</div><input id="ltIn" class="px-in" style="margin-top:10px" maxlength="60" autocomplete="off" placeholder="예: 배달은 주말에만! 너 할 수 있어"><div class="px-xbtns"><button class="pri" data-px="ltsave">편지 봉하기 ✉️</button></div>') + "</div>";
+        '<div class="px-xsub">이번 달에 배운 걸 다음 달의 나에게 한 줄로 남겨요. 생각보다 큰 힘이 돼요</div><input id="ltIn" class="px-in" style="margin-top:10px" maxlength="60" autocomplete="off" placeholder="예: 배달은 주말에만!"><div class="px-xbtns"><button class="pri" data-px="ltsave">편지 봉하기 ✉️</button></div>') + "</div>";
   });
   RXK.ltsave = function () { var v = ((document.getElementById("ltIn") || {}).value || "").replace(/\s+/g, " ").trim(); if (!v) { toast("✉️ 한 줄만 적어 주세요"); return; } lsSet("pp-letter", { for: ltNext(), text: v.slice(0, 60), at: TODAY }); renderApp(); toast("✉️ 편지를 봉했어요. " + (+ltNext().slice(5)) + "월 1일에 열려요"); };
   RXK.ltedit = function () { LS.set("pp-letter", "null"); renderApp(); };
