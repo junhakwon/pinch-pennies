@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v427"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v428"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -5832,7 +5832,7 @@
   /* 📜 악마 층은 화면에 고정이라 스크롤해도 말풍선 위치가 안 바뀌어요. 스크롤 중엔 매 프레임 재기(레이아웃 강제 계산)를 쉬어요 */
   var WD_SCROLL_AT = 0;
   window.addEventListener("scroll", function () { WD_SCROLL_AT = performance.now(); }, { passive: true });
-  function wdScrolling() { return performance.now() - WD_SCROLL_AT < 200; }
+  function wdScrolling() { return performance.now() - WD_SCROLL_AT < 200 || document.body.classList.contains("sheet-open"); } /* 시트가 떠 있는 동안에도 쉬어요 */
   function wdKeepIn() {
     var W = document.documentElement.clientWidth || innerWidth;
     var bs = document.querySelectorAll(".wander .wd-say, .wander .wd-bam, .wander .wd-name"), out = [];
