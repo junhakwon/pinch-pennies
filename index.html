@@ -6207,6 +6207,13 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
   document.addEventListener("visibilitychange", function () { if (!document.hidden) check(false); });
   window.ppCheckUpdate = check;
 })();
+// ⌨️ 엔터로 저장: 고정비 추가 칸, 내역 고치기 칸 (한글 조합 중 엔터는 건너뛰어요). Esc는 열린 시트 닫기
+document.addEventListener("keydown", function (ev) {
+  if (ev.isComposing || ev.defaultPrevented) return;
+  var id = ev.target && ev.target.id, b;
+  if (ev.key === "Enter") { b = id === "fxn" || id === "fxa" ? "fxadd" : id === "edAmt" || id === "edItem" ? "dsave" : ""; b = b && document.getElementById(b); if (b) { ev.preventDefault(); b.click(); } }
+  else if (ev.key === "Escape" && document.body.classList.contains("sheet-open")) { try { closeSheet(); } catch (e) {} }
+});
 </script>
 <script src="plus.js" onerror="clearTimeout(PP_BOOT_T);renderApp()"></script>
 <script>
