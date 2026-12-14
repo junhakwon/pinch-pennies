@@ -24,7 +24,23 @@
     list.forEach(function (e) { c[e.cat] = (c[e.cat] || 0) + 1; });
     return Object.keys(g).sort(function (a, b) { return (c[b] || 0) - (c[a] || 0) || g[b] - g[a]; }).slice(0, n);
   }
-  function parseWon(v) { if (/\+/.test(String(v || ""))) return String(v).split("+").reduce(function (a, x) { return a + parseWon(x); }, 0); var s = String(v || "").replace(/[^\d.만천]/g, ""); if (!s) return 0; var m = s.match(/^([\d.]+)만([\d.]*)천?$/); if (m) return Math.round(+m[1] * 10000 + (+m[2] || 0) * (/천/.test(s) ? 1000 : 1)); if (/천$/.test(s)) return Math.round(parseFloat(s) * 1000); return Math.round(+s.replace(/[^\d]/g, "")) || 0; }
+  /* 금액 읽기: 12,500 / 1.5만 / 1만5천 / 만원 / 천원 / 1억2천만 / 4500+3000. "10,000.50"처럼 쉼표와 소수점이 같이 있으면 소수점 아래는 버려요 */
+  function parseWon(v) {
+    v = String(v || "");
+    if (/\+/.test(v)) return v.split("+").reduce(function (a, x) { return a + parseWon(x); }, 0);
+    var s = v.replace(/[^\d.,억만천]/g, "");
+    if (/,/.test(s) && /\.\d{1,2}$/.test(s)) s = s.replace(/\.\d{1,2}$/, "");
+    s = s.replace(/,/g, ""); if (!s) return 0;
+    if (!/[억만천]/.test(s)) return Math.round(+s.replace(/[^\d]/g, "")) || 0;
+    var tot = 0, grp = 0, re = /([\d.]*)([억만천])/g, m, end = 0, n;
+    while ((m = re.exec(s))) {
+      n = parseFloat(m[1]); end = re.lastIndex;
+      if (m[2] === "천") grp += (isNaN(n) ? 1 : n) * 1000;
+      else { tot += ((grp + (isNaN(n) ? 0 : n)) || 1) * (m[2] === "억" ? 1e8 : 1e4); grp = 0; }
+    }
+    n = parseFloat(s.slice(end)); if (!isNaN(n)) grp += n;
+    return Math.round(tot + grp) || 0;
+  }
 
   // ───────── 1. 빠른 기록 ─────────
   var PXQ = { cat: "", card: "", day: 0, more: 0, inst: 1, acc: 0, accL: [] };
