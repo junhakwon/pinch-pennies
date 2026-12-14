@@ -6232,6 +6232,7 @@ document.addEventListener("keydown", function (ev) {
   if ((ev.key === "Enter" || ev.key === " ") && ev.target && ev.target.getAttribute && ev.target.getAttribute("role") === "button" && ev.target.tagName !== "BUTTON") { ev.preventDefault(); ev.target.click(); return; }
   var id = ev.target && ev.target.id, b;
   if (ev.key === "Enter") { b = id === "fxn" || id === "fxa" ? "fxadd" : id === "edAmt" || id === "edItem" ? "dsave" : ""; b = b && document.getElementById(b); if (b) { ev.preventDefault(); b.click(); } }
+  else if (ev.key === "Escape" && document.body.classList.contains("cd-open")) { var cx = (document.querySelector("#cdov .cdx") || document.querySelector("#cdov .cdlater")); if (cx && !cx.disabled) cx.click(); }
   else if (ev.key === "Escape" && document.body.classList.contains("sheet-open")) { try { closeSheet(); } catch (e) {} }
 });
 /* .field 안의 <label>을 그 칸의 입력과 이어요: 화면 낭독기가 칸 이름을 읽고, 글자를 눌러도 칸이 잡혀요 */
@@ -6247,7 +6248,7 @@ function linkLabels(root) {
 }
 (function () {
   var was = false, back = null, pushed = false, popping = false, leaving = false, wasOv = false;
-  function ovOn() { var c = document.body.classList; return c.contains("sheet-open") || c.contains("town-open"); }
+  function ovOn() { var c = document.body.classList; return c.contains("sheet-open") || c.contains("town-open") || c.contains("cd-open"); }
   window.addEventListener("beforeunload", function () { leaving = true; });
   window.addEventListener("pageshow", function () { leaving = false; });
   /* 📱 안드로이드 뒤로 가기: 시트가 열려 있으면 앱을 나가지 않고 시트만 닫아요 */
@@ -6255,7 +6256,8 @@ function linkLabels(root) {
     if (popping) { popping = false; return; }
     if (!pushed) return; pushed = false;
     var c = document.body.classList;
-    if (c.contains("sheet-open")) { try { closeSheet(); } catch (e) {} }
+    if (c.contains("cd-open")) { var cx = (document.querySelector("#cdov .cdx") || document.querySelector("#cdov .cdlater")); if (cx && !cx.disabled) cx.click(); }
+    else if (c.contains("sheet-open")) { try { closeSheet(); } catch (e) {} }
     else if (c.contains("town-open") && window.closeTown) { try { window.closeTown(); } catch (e) {} }
     if (ovOn()) { try { history.pushState({ ppSheet: 1 }, ""); pushed = true; } catch (e) {} } /* 타운 위 시트를 닫았으면 타운은 남아 있어요 */
   });
