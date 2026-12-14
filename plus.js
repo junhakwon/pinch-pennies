@@ -2551,18 +2551,33 @@
 
   // ── 10라운드 ②: 👻 지난주의 나와 대결
   rxAddSec("ghost", "👻 지난주의 나와 대결", "week", true);
+  // 꼭 필요한 지출(✅ 필요해서, 🎁 선물/모임으로 고른 것, 또는 "대결에서 빼기"를 누른 것)은 비교에서 빼요. 필요한 데 쓴 돈으로 "졌다"고 하지 않게
+  function ghSkip() { return ls("pp-ghost-skip", {}) || {}; }
+  function ghOut(e) { var id = e.key + "|" + e.raw, r = whyLoad()[id]; return r === "need" || r === "people" || !!ghSkip()[id]; }
   RXH.ghost = function (s) {
     if (!s || !s.isCurrent) return ""; var mon = mondayOf(TODAY), lmon = addDays(mon, -7), n = 0, k;
     for (k = mon; k <= TODAY; k = addDays(k, 1)) n++;
-    var sum = function (a, b) { return nowE().filter(function (e) { return e.key >= a && e.key <= b; }).reduce(function (x, e) { return x + xVar(e); }, 0); };
-    var me = sum(mon, TODAY), gh = sum(lmon, addDays(lmon, n - 1)), ghAll = sum(lmon, addDays(lmon, 6)); if (!ghAll && !me) return "";
-    var mx = Math.max(me, gh, 1), win = me <= gh, d = Math.abs(gh - me);
+    var inW = function (a, b) { return nowE().filter(function (e) { return e.key >= a && e.key <= b && xVar(e) > 0; }); };
+    var sum = function (L) { return L.reduce(function (x, e) { return x + (ghOut(e) ? 0 : xVar(e)); }, 0); };
+    var meL = inW(mon, TODAY), me = sum(meL), gh = sum(inW(lmon, addDays(lmon, n - 1))), ghAll = sum(inW(lmon, addDays(lmon, 6)));
+    var outL = meL.filter(ghOut), outSum = outL.reduce(function (x, e) { return x + xVar(e); }, 0);
+    if (!ghAll && !me && !outSum) return "";
+    var mx = Math.max(me, gh, 1), win = me <= gh, d = Math.abs(gh - me), early = n <= 2;
+    var big = meL.filter(function (e) { return !ghOut(e) && xVar(e) >= 20000; }).sort(function (a, b) { return xVar(b) - xVar(a); })[0];
     var bar = function (lbl, v, c) { return '<div class="px-xrow" style="border:0;padding:6px 0 2px"><span>' + lbl + "</span><b>" + won(v) + '</b></div><div style="height:10px;border-radius:5px;background:var(--fill);overflow:hidden"><i style="display:block;height:100%;width:' + Math.max(2, Math.round(v / mx * 100)) + "%;background:" + c + ';border-radius:5px"></i></div>'; };
-    return '<div class="card px-x"><div class="title">👻 지난주의 나와 대결<small style="margin-left:auto">월~' + DOW[dow(TODAY)] + "요일</small></div>" +
-      '<div class="px-xbig' + (win ? "" : " bad") + '">' + (d < 1000 ? "막상막하! 🤝" : win ? won(d) + " 앞서는 중 🏃" : won(d) + " 뒤처지는 중 👻") + "</div>" +
-      bar("🙋 이번 주의 나", me, win ? "var(--accent)" : "var(--bad,#f04452)") + bar("👻 지난주의 나", gh, "var(--text3,#999)") +
-      '<div class="px-xsub" style="margin-top:8px">' + (win ? "덜 쓴 쪽이 이겨요. 지난주 나는 결국 한 주에 " + won(ghAll) + " 썼어요. 이대로 가요!" : "지난주의 나는 이맘때 " + won(gh) + "만 썼어요. 남은 " + (7 - n) + "일 동안 만회해 봐요") + "</div></div>";
+    var head = d < 1000 ? "막상막하! 🤝" : win ? won(d) + " 앞서는 중 🏃" : short(d) + "원 더 쓰는 중";
+    var sub = win ? "덜 쓴 쪽이 이겨요. 지난주 나는 결국 한 주에 " + won(ghAll) + " 썼어요. 이대로 가요!"
+      : early ? "한 주는 이제 시작이에요. 남은 " + (7 - n) + "일 동안 천천히 가면 충분해요"
+      : "지난주의 나는 이맘때 " + won(gh) + " 썼어요. 남은 " + (7 - n) + "일, 조금만 천천히 가 봐요";
+    return '<div class="card px-x"><div class="title">👻 지난주의 나와 대결<small style="margin-left:auto">' + (n === 1 ? "오늘, 월요일" : "월~" + DOW[dow(TODAY)] + "요일") + "</small></div>" +
+      '<div class="px-xbig"' + (win || d < 1000 ? "" : ' style="color:var(--text-strong)"') + ">" + head + "</div>" +
+      bar("🙋 이번 주의 나", me, win ? "var(--accent)" : "#f2a33a") + bar("👻 지난주의 나", gh, "var(--text3,#999)") +
+      '<div class="px-xsub" style="margin-top:8px">' + sub + "</div>" +
+      (outSum ? '<div class="px-xsub" style="margin-top:6px">✅ 꼭 필요했던 지출 ' + won(outSum) + "은 대결에서 뺐어요" + (outL.some(function (e) { return ghSkip()[e.key + "|" + e.raw]; }) ? ' <button class="px-ghx" data-px="ghundo">되돌리기</button>' : "") + "</div>" : "") +
+      (big && !win ? '<button class="px-more" data-px="ghskip" data-v="' + esc(big.key + "|" + big.raw) + '" style="margin-top:10px">' + esc(big.item || big.cat) + " " + won(xVar(big)) + ", 꼭 필요했던 거면 대결에서 빼기</button>" : "") + "</div>";
   };
+  RXK.ghskip = function (v) { var G = ghSkip(); G[v] = 1; var ks = Object.keys(G); if (ks.length > 200) ks.sort().slice(0, ks.length - 200).forEach(function (k) { delete G[k]; }); lsSet("pp-ghost-skip", G); renderApp(); toast("✅ 필요한 데 쓴 돈은 진 게 아니에요. 대결에서 뺐어요"); };
+  RXK.ghundo = function () { var G = ghSkip(), mon = mondayOf(TODAY); Object.keys(G).forEach(function (k) { if (k.slice(0, 10) >= mon) delete G[k]; }); lsSet("pp-ghost-skip", G); renderApp(); };
 
   // ── 10라운드 ③: 🆕 새 기능 둘러보기 (10라운드에서 생긴 30가지)
   var NEWF = [["⚡", "빠른 기록 ＋로 금액 더하기", "home"], ["🌶️", "꼬집이 맛 (잔소리 강도)", "set"], ["🧘", "홈 심플 모드", "set"], ["🌗", "화면 테마 고르기", "set"], ["🌱", "무지출 데이 예약", "home"], ["🏷️", "자주 사는 것 가격 변화", "analysis"],
@@ -2624,7 +2639,7 @@
   if (LS.get("pp-favs-ask") === "1" && !fvLoad() && !BOOT.demo) setTimeout(function () { fvSheet(true); }, 1400);
   try { var fvcss = document.createElement("style"); fvcss.textContent = ".px-fv{display:flex;gap:6px;align-items:center;margin-bottom:6px}.px-fv .px-in{margin:0}.px-fve{flex:0 0 26px;text-align:center;font-size:20px}.px-fvn{flex:1;min-width:0}.px-fvp{flex:0 0 112px;position:relative}.px-fvp .px-in{padding-right:26px;text-align:right;font-variant-numeric:tabular-nums}.px-fvp i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--text2)}"; document.head.appendChild(fvcss); } catch (e) {}
   // ── ✍️ 키들린의 법칙: 지출 이유 태그 (기록하자마자 "왜 썼어요?" 한 번 누르기)
-  var WHY = [["hungry", "😋", "배고파서"], ["bored", "🥱", "심심해서"], ["stress", "😤", "스트레스"], ["need", "✅", "필요해서"], ["people", "👥", "약속이라서"]];
+  var WHY = [["hungry", "😋", "배고파서"], ["bored", "🥱", "심심해서"], ["stress", "😤", "스트레스"], ["need", "✅", "필요해서"], ["people", "🎁", "선물, 모임"]];
   function whyLoad() { return ls("pp-why", {}) || {}; }
   function whyOf(e) { return whyLoad()[e.key + "|" + e.raw] || ""; }
   var WHY_T = null, WHY_K = null;
@@ -2709,7 +2724,7 @@
   try { var whycss = document.createElement("style"); whycss.textContent = ".px-why{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top, 0px) + 10px);z-index:9000;max-width:496px;margin:0 auto;background:var(--card);color:var(--text);border-radius:18px;padding:12px 12px 10px;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:pxwhyin .25s cubic-bezier(.2,.8,.2,1)}.px-why.out{opacity:0;transform:translateY(-10px);transition:.2s}@keyframes pxwhyin{from{opacity:0;transform:translateY(-12px)}}" +
     ".px-whyh{display:flex;align-items:baseline;gap:8px;padding:0 4px}.px-whyh b{font-size:15px}.px-whyh small{flex:1;min-width:0;font-size:12px;color:var(--text2)}.px-whyh button{border:0;background:none;color:var(--text3,#999);font-size:15px;padding:0 2px}" +
     ".px-whyc{display:flex;gap:6px;margin-top:10px}.px-whyc button{flex:1 1 0;min-width:0;border:0;border-radius:12px;background:var(--fill);color:var(--text);padding:8px 0 7px;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:3px}.px-whyc button span{font-size:11px;font-weight:600;color:var(--text2);white-space:nowrap}.px-whyc button:active{transform:scale(.95)}" +
-    ".px-whyl{margin-top:12px}.px-whyr{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.px-whyr span{flex:0 0 96px}.px-whyr i{flex:1;height:8px;border-radius:4px;background:var(--fill);overflow:hidden}.px-whyr i b{display:block;height:100%;border-radius:4px;background:var(--accent)}.px-whyr em{flex:0 0 60px;text-align:right;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}" +
+    ".px-ghx{border:0;background:none;padding:0;margin-left:4px;font-size:12.5px;font-weight:700;color:var(--accent-ink,#3182f6);text-decoration:underline}.px-whyl{margin-top:12px}.px-whyr{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.px-whyr span{flex:0 0 96px}.px-whyr i{flex:1;height:8px;border-radius:4px;background:var(--fill);overflow:hidden}.px-whyr i b{display:block;height:100%;border-radius:4px;background:var(--accent)}.px-whyr em{flex:0 0 60px;text-align:right;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}" +
     ".px-fixc{display:flex;flex-direction:column;gap:8px;margin-top:12px}.px-fixc button{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;align-items:center;text-align:left;border:0;border-radius:14px;background:var(--fill);color:var(--text);padding:11px 14px}.px-fixc i{grid-row:1/3;font-style:normal;font-size:22px}.px-fixc b{font-size:15px}.px-fixc small{font-size:12.5px;color:var(--text2)}.px-fixc button:active{transform:scale(.98)}"; document.head.appendChild(whycss); } catch (e) {}
   // ═══ ROUNDS END
 
