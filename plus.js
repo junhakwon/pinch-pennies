@@ -171,6 +171,7 @@
   function paySave() {
     var amt = parseWon((document.getElementById("payAmt") || {}).value), shop = ((document.getElementById("payShop") || {}).value || "").trim();
     if (!(amt > 0)) { toast("금액을 적어 주세요"); return; }
+    if (amt > 100000000) { toast("금액이 너무 커요. 0을 더 누르지 않았는지 봐 주세요"); return; }
     if (!PAY.cat) { toast("소비 성격을 골라 주세요"); return; }
     var cd = PAY.card ? (cardOf(PAY.card, CARDS).label || PAY.card) : "";
     var match = (typeof CARDS !== "undefined" ? CARDS : []).filter(function (c) { return PAY.card && (c.label.indexOf(PAY.card) >= 0 || (c.aliases || []).some(function (x) { return x.indexOf(PAY.card) >= 0; })); })[0];
