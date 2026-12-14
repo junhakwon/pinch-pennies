@@ -1908,7 +1908,7 @@
 
   // ⑨ 📤 CSV 내보내기 (엑셀, 구글 시트용)
   function csvExport() {
-    var q = function (v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var q = function (v) { var num0 = typeof v === "number"; v = String(v == null ? "" : v); if (!num0 && /^[=+@\t\r-]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var rows = [["날짜", "카테고리", "항목", "금액", "결제수단", "고정비"]].concat(ENTRIES.slice().sort(function (a, b) { return a.key < b.key ? -1 : a.key > b.key ? 1 : a.id - b.id; }).map(function (e) { return [e.key, e.cat, e.item, e.amount, e.card || "", e.fx >= 0 ? "고정비" : ""]; }));
     var csv = "﻿" + rows.map(function (r) { return r.map(q).join(","); }).join("\r\n"), name = "pinch-pennies-" + TODAY + ".csv";
     try {
