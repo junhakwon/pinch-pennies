@@ -727,9 +727,16 @@
   function backupApply(o) {
     if (!o || o.app !== "pinch-pennies" || !o.data) { toast("Pinch Pennies 백업이 아니에요"); return; }
     var n = Object.keys(o.data).filter(function (k) { return /^pp-/.test(k); }).length;
+    if (!n) { toast("이 백업에는 데이터가 없어요. 지금 데이터는 그대로예요"); return; }
     if (!confirm((o.at || "").slice(0, 10) + " 백업 (" + n + "개 항목)으로 지금 기기의 데이터를 바꿀까요?\n지금 데이터는 덮어써져요.")) return;
-    for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (/^pp-/.test(k)) localStorage.removeItem(k); }
-    Object.keys(o.data).forEach(function (k) { if (/^pp-/.test(k)) try { localStorage.setItem(k, o.data[k]); } catch (e) {} });
+    var old = {}, i, k;
+    for (i = localStorage.length - 1; i >= 0; i--) { k = localStorage.key(i); if (/^pp-/.test(k)) { old[k] = localStorage.getItem(k); localStorage.removeItem(k); } }
+    try { Object.keys(o.data).forEach(function (k2) { if (/^pp-/.test(k2)) localStorage.setItem(k2, o.data[k2]); }); }
+    catch (e) {   // 저장 공간이 모자라면 반쯤 바뀐 채로 두지 않고 원래대로
+      for (i = localStorage.length - 1; i >= 0; i--) { k = localStorage.key(i); if (/^pp-/.test(k)) localStorage.removeItem(k); }
+      Object.keys(old).forEach(function (k3) { try { localStorage.setItem(k3, old[k3]); } catch (e2) {} });
+      toast("저장 공간이 모자라 복원하지 못했어요. 원래 데이터로 돌려놨어요"); return;
+    }
     toast("📂 복원했어요. 다시 불러오는 중…"); setTimeout(function () { location.reload(); }, 900);
   }
   function backupFromText(t) {
