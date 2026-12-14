@@ -4415,7 +4415,7 @@ function viewAnalysis() {
   }
   // ⑥ 가장 많이 쓴 곳
   if (vcats.length) { var tc = vcats[0]; ins.push(["비중@" + tc.name, ICONS[tc.name] || "📌", "<b>" + esc(tc.name) + "</b>이 생활비의 <b>" + Math.round(tc.amount / Math.max(1, vtot) * 100) + "%</b>, " + won(tc.amount)]); }
-  if (s.tracked && s.isCurrent) ins.push(["예측", "🗓️", "이 페이스면 이번 달 무지출은 약 <b>" + Math.round(s.noSpend / s.tracked * s.days) + "일</b>" + (SET.goal ? ", 목표 " + SET.goal + "일" : "")]);
+  if (s.tracked >= 3 && s.isCurrent) ins.push(["예측", "🗓️", "이 페이스면 이번 달 무지출은 약 <b>" + Math.round(s.noSpend / s.tracked * s.days) + "일</b>" + (SET.goal ? ", 목표 " + SET.goal + "일" : "")]);
   if (ins.length) h += '<div class="card"><div class="title">' + (s.isCurrent ? "이번 달" : s.m + "월") + ' 분석<small>생활비 기준</small></div>' + ins.map(function (t) { var tg = t[0].split("@"); return tg[1] ? '<button class="insight ai tap" data-cat="' + esc(tg[1]) + '"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + '</div><i class="chev">›</i></button>' : '<div class="insight ai"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + "</div></div>"; }).join("") + "</div>";
 
   h += deepCard(s, vlist);
