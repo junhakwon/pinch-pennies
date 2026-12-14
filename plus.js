@@ -66,6 +66,7 @@
     var el = document.getElementById("pxAmt"); if (!el) return;
     if (PXQ.acc) { el.value = num(parseWon(el.value) + PXQ.acc); PXQ.acc = 0; PXQ.accL = []; var ac0 = document.querySelector(".px-acc"); if (ac0) ac0.remove(); }
     var amt = parseWon(el.value); if (!(amt > 0)) { toast("금액을 적어 주세요"); el.focus(); return; }
+    if (amt > 100000000) { toast("금액이 너무 커요. 0을 더 누르지 않았는지 봐 주세요"); el.focus(); return; }
     var item = (document.getElementById("pxItem") || {}).value || "";
     if (!force && window.pinchCareful && !pinchCareful(amt)) { el.focus(); return; }
     if ((amt >= 30000 || (coolNight() && amt >= 10000)) && !force) { coolAsk(amt, item); return; }
