@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v361"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v362"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -2302,6 +2302,34 @@
     p.pos = idx; draw(); await sleep(250);
     await landInner(p);
   }
+  // ✊ 내 선매수 도전: 악마가 안 산 땅은 가위바위보로 이기면 경매 전에 정가로 먼저 살 수 있어요 (비기면 다시, 지면 경매로)
+  var RPS = { r: ["✊", "바위"], s: ["✌️", "가위"], p: ["🖐️", "보"] };
+  async function rpsPreBuy(i, dv) {
+    var m = me(), t = TILES[i], pr = price(i);
+    if (AUTO || !m || m.out || m.cash < pr || !bankOk(i, 0)) return false;
+    var tie = 0;
+    while (true) {
+      var pick = await ask("rps", i); G.rpsDv = null; G.rpsNote = null;
+      if (!pick || !RPS[pick]) { log("🔨", "선매수 도전 안 하고 " + t.n + " 경매로 가요"); return false; }
+      var dp = ["r", "s", "p"][Math.floor(Math.random() * 3)], win = (pick === "r" && dp === "s") || (pick === "s" && dp === "p") || (pick === "p" && dp === "r");
+      var line = "🙋 " + RPS[pick][0] + " vs " + RPS[dp][0] + " " + dv.e;
+      if (pick === dp) {
+        tie++; arcade(line, "비겼어요! 한 번 더", "#9ecbff"); if (SND) tone(440, 0.08, "square", 0.04);
+        if (tie >= 3) { log("🤝", t.n + " 가위바위보 세 번 연속 무승부, 경매로 가요"); toast("🤝 세 번 비겨서 경매로 가요"); await sleep(900); return false; }
+        G.rpsDv = pi(dv); G.rpsNote = "비겼어요! 한 번 더 (" + RPS[pick][0] + " vs " + RPS[dp][0] + ")"; await sleep(700); continue;
+      }
+      if (!win) {
+        arcade(line, "졌어요… " + t.n + "은 경매로 가요", "#ff8a65"); log("✊", "가위바위보 " + RPS[pick][1] + " vs " + RPS[dp][1] + ", " + nm(dv) + "에게 져서 " + t.n + " 선매수 실패");
+        sayText(dv, ["가위바위보도 내가 위지 ㅋㅋ", "어림없지 😈", "다음엔 보를 내 봐 ㅋ"][Math.floor(Math.random() * 3)]); await sleep(900); return false;
+      }
+      m.cash -= pr; G.own[i] = { by: 0, lv: 0, pay: pr }; tx(m, -pr, "buy", t.n + " 선매수", null, i); unlock("first"); gs("bought", 1); notify(-pr, t.n + " - 가위바위보 선매수");
+      arcade(line, "이겼어요! " + t.n + " 정가 " + won(pr) + "에 선매수", "#ffd45c");
+      log("⚡", "가위바위보 " + RPS[pick][1] + "로 " + nm(dv) + "을 이기고 " + t.n + "을 정가 " + won(pr) + "에 선매수했어요" + (groupFull(t.g, 0) ? ", " + GROUPS[t.g].name + " 독점!" : ""));
+      if (groupFull(t.g, 0)) unlock("mono");
+      sayText(dv, ["아 그걸 내네…", "다시 해! 다시!", "운 좋은 줄 알아 😤"][Math.floor(Math.random() * 3)]);
+      buzz(25); burst(["✊", "📜", "✨"]); draw(); await sleep(900); return true;
+    }
+  }
   function ask(kind, i) {
     G.pending = { kind: kind, i: i }; draw();
     return new Promise(function (r) { pendingResolve = r; });
@@ -2398,7 +2426,8 @@
             if ((d.prefer === "pricey" && t.p >= 70000) || (d.prefer === "cheap" && t.p <= 60000) || (d.boom && disOn(t.g) && disOn(t.g).kind === "good") || (d.yolo && resv === 0) || (d.fav && fav) || (d.id === "hal" && p.cash < 40000) || d.id === "jir") tell(p);
           } else {   // 🔨 악마가 안 사면 항상 경매
             if (frugal) log(p.e, nm(p) + "은 빚이 있어서 " + t.n + "을 침착하게 넘겼어요");
-            if (bankHeld(i)) log("🏦", t.n + "은 은행 보유 땅, 경매 없이 넘어가요"); else await auction(i, null, "주인 없는 땅, " + p.e + " " + p.n + "이 안 사서 경매가 열렸어요");
+            if (bankHeld(i)) log("🏦", t.n + "은 은행 보유 땅, 경매 없이 넘어가요");
+            else if (!(await rpsPreBuy(i, p))) await auction(i, null, "주인 없는 땅, " + p.e + " " + p.n + "이 안 사서 경매가 열렸어요");
           }
         }
       } else if (o.by !== k && G.pl[o.by] && !G.pl[o.by].out && isAlly(p, G.pl[o.by])) {
@@ -3818,7 +3847,14 @@
     else if (G.pending) {
       var i = G.pending.i, t = TILES[i];
       var fsp = G.pending.kind === "sale" && G.sale && G.sale[i];
-      if (fsp) h += '<div class="tw-ask"><b>🏷️ ' + t.n + " 부도 매물 인수? " + won(fsp.price) + "</b><small>" + esc(fsp.from) + "의 " + (fsp.lv ? "<b>호텔 포함</b>, " : "") + "원래 가치의 40%, 이용료 " + won(Math.round(t.p * (fsp.lv ? HOTEL_RENT : 0.15))) + '</small><div class="tw-btns"><button class="primary" data-town="yes">인수할래요</button><button class="ghost" data-town="no">패스</button></div></div>';
+      if (G.pending.kind === "rps") {
+        var dvx = G.pl[G.rpsDv != null ? G.rpsDv : -1];
+        h += '<div class="tw-ask"><b>⚡ ' + t.n + " 선매수 도전? 정가 " + won(price(i)) + "</b><small>가위바위보로 이기면 경매 전에 먼저 사요. 비기면 다시, 지면 경매로</small>" +
+          (G.rpsNote ? '<small class="tw-prewarn">' + esc(G.rpsNote) + "</small>" : "") +
+          '<div class="tw-btns tw-rps"><button class="primary" data-town="rpsr">✊ 바위</button><button class="primary" data-town="rpss">✌️ 가위</button><button class="primary" data-town="rpsp">🖐️ 보</button></div>' +
+          '<div class="tw-btns"><button class="ghost" data-town="no" style="padding-top:8px;padding-bottom:8px">도전 안 하고 경매로</button></div></div>';
+      }
+      else if (fsp) h += '<div class="tw-ask"><b>🏷️ ' + t.n + " 부도 매물 인수? " + won(fsp.price) + "</b><small>" + esc(fsp.from) + "의 " + (fsp.lv ? "<b>호텔 포함</b>, " : "") + "원래 가치의 40%, 이용료 " + won(Math.round(t.p * (fsp.lv ? HOTEL_RENT : 0.15))) + '</small><div class="tw-btns"><button class="primary" data-town="yes">인수할래요</button><button class="ghost" data-town="no">패스</button></div></div>';
       else h += '<div class="tw-ask"><b>📜 ' + t.n + " 땅을 살까요? " + won(price(i)) + "</b><small>" + GROUPS[t.g].name + " " + groupTiles(t.g).length + "칸 중 " +
         groupTiles(t.g).filter(function (x) { return G.own[x] && G.own[x].by === 0; }).length + "칸 보유, 이용료 " + won(Math.round(t.p * 0.15)) + " → 호텔이면 " + won(Math.round(t.p * HOTEL_RENT)) + " (건설비 " + won(Math.round(t.p * HOTEL_COST)) + ")" + "</small>" +
         (!bankHeld(i) && devilsAlive().some(function (P) { return P.cash >= price(i) + 30000; }) ? '<small class="tw-prewarn">⚡ 패스하면 돈 많은 악마가 경매 전에 정가로 바로 사 갈 수 있어요</small>' : "") +
@@ -4170,7 +4206,7 @@
       "<li><b>나 🐷 + 악마 AI 2~3명</b>이 동네를 돌아요. 판마다 3인전/4인전을 골라요.</li>" +
       "<li>빈 땅에 서면 <b>땅을 살 수 있어요.</b> 다른 사람 땅에 서면 임대료를 내요.</li>" +
       "<li><b>같은 색 지역을 모두 사면</b> 🏨 버튼으로 <b>호텔</b>을 지을 수 있어요. 건설비는 <b>땅값의 2배</b>로 만만치 않아요.</li>" +
-      "<li>이용료: 땅 = 땅값의 15% (같은 색 독점이면 1.2배), <b>🏨 호텔 = 땅값의 1.2배</b> (' + TILES[29].n + ' 호텔은 16만 8천 원!)</li>" +
+      "<li>이용료: 땅 = 땅값의 15% (같은 색 독점이면 1.2배), <b>🏨 호텔 = 땅값의 1.2배</b> (" + TILES[29].n + " 호텔은 " + won(Math.round(TILES[29].p * HOTEL_RENT)) + "!)</li>" +
       "<li><b>🧠 악마 실력</b> 내가 이길수록 0%에서 100%까지 올라가요. 돈은 똑같고, 땅/호텔/경매/연합 판단만 날카로워져요</li>" +
       "<li><b>🧾 유지비</b> 호텔 한 채마다 라운드마다 " + won(MAINT_FEE) + " (빈 땅은 0원), 악마도 똑같이 내요</li>" +
       "<li><b>🐷 내 자금</b>은 시작 25만(모두 같은 돈, 지난 판 승자만 +3만) + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션). <b>악마 자금</b>은 시작 20만 + <b>내가 실제로 쓴 생활비의 10%</b>를 나눠 가져요.</li>" +
@@ -4182,6 +4218,7 @@
       "<li>😈 악마는 판마다 성격 8가지 중에서 뽑히고 이름도 새로 지어져요(리볼빙신, 마통백작, 커피흡혈귀님…). 🛍️ 충동구매형은 웬만하면 사고, 💳 빚부터 쓰는 형은 돈이 없어도 사고, 🛵 티끌 새는 형은 핫플을 노리고 침착해요. 💎 허세형은 비싼 땅만 사고 호텔부터 짓고, 📈 FOMO형은 호재에 올인하고 피해 나면 던져요. 🎰 욜로형은 반은 그냥 지르고, 📺 구독 중독형은 매 턴 구독료가 새고, 🧾 가성비 착각형은 싼 땅만 줍줍해요.</li>" +
       "<li>🐐 <b>레어 악마 마스터마인드 회장</b>: 가끔(약 8%) 돈관리계의 GOAT가 나타나요. 매 턴 복리 이자를 받고, 빚을 지지 않고, 독점이 보이면 과감하게 사요. 파산시키면 업적 🐐 GOAT 격파! 한 번 우승하면 유유히 모습을 감추고, 다음 10판은 5% 확률로만 다시 나타나요.</li>" +
       "<li>🧠 <b>판매 심리</b>: 피해 지역/현금 바닥이면 팔고 싶어하고, 호재/독점/대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
+      "<li>⚡ <b>선매수</b>: 내가 살 돈이 있는데 패스하면 실력 있는 악마가 경매 전에 정가로 먼저 사 갈 수 있어요. 반대로 악마가 안 산 땅은 내가 <b>✊✌️🖐️ 가위바위보</b>로 도전해서, 이기면 경매 전에 정가로 먼저 사요 (비기면 다시, 세 번 비기거나 지면 경매로). 살 돈이 모자라서 못 산 땅은 선매수 없이 바로 경매로 가요</li>" +
       "<li>🔨 <b>경매 (비공개 봉투 입찰)</b>: 빈 땅에 서서 안 사면 경매가 열려요. 봉투를 내려면 참가비 3,000원(돌려받지 못하고 🐷 티끌 저금통으로)을 내요. 모두 봉투에 금액을 한 번만 적어 내고, 남이 얼마를 냈는지는 끝까지 몰라요. 마감 뒤 봉투를 작은 금액부터 한 장씩 열고, 가장 높게 쓴 사람이 자기 금액을 내고 가져가요. 내 땅도 🔨 버튼으로 경매에 붙일 수 있어요.</li>" +
       "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. <b>한 판에 딱 한 번</b>만 빌릴 수 있어서 돌려막기는 안 돼요. 만기에 못 갚으면 <b>내 땅과 호텔을 전부</b> 반값에 강제 매각하고 연체료 30%까지 떼어 가요. 그래도 모자라면 파산!</li>" +
       "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
@@ -4954,6 +4991,7 @@
     if (/^toklock\d+$/.test(a)) { var xt = XTOK[+a.slice(7)]; toast("🔒 " + xt[0] + " " + xt[1] + ", " + xt[3]); return; }
     if (a.indexOf("tok") === 0) { G.tok = a.slice(3); save(); draw(); buzz(10); return; }
     if (a === "n2" || a === "n3") { if (BOOT.demo) startGame(a === "n2" ? 2 : 3); else feeGate(a === "n2" ? 2 : 3); return; }
+    if (/^rps[rsp]$/.test(a) && pendingResolve) { var rr = pendingResolve; pendingResolve = null; G.pending = null; draw(); buzz(10); rr(a.slice(3)); return; }
     if ((a === "yes" || a === "no") && pendingResolve) { var r = pendingResolve; pendingResolve = null; G.pending = null; r(a === "yes"); return; }
     if (a === "new") { toSetup(); }
     if (a === "daily") { if (busy) return; startDaily(); return; }
