@@ -110,7 +110,7 @@
     t = String(t || "").replace(/\[Web발신\]/g, "").replace(/\r/g, "");
     if (!/\d[\d,]*\s*원/.test(t)) return null;
     var cancel = /취소/.test(t) && !/승인\s*거절/.test(t);
-    var lines = t.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), amts = [];
+    var lines = t.split(/\n|\s\|\s/).map(function (x) { return x.trim(); }).filter(Boolean), amts = [];
     t.replace(/(누적|잔액|한도|잔여|포인트|적립|캐시백)?[^\d\n]{0,6}?(\d{1,3}(?:,\d{3})+|\d+)\s*원/g, function (m, bad, n) { var v = +n.replace(/,/g, ""); if (!bad && v > 0) amts.push(v); return m; });
     if (!amts.length) return null;
     var amt = amts[0], card = (t.match(PAY_CARD) || [])[1] || "";
@@ -119,8 +119,8 @@
     var shop = "", tm = t.match(/\d{1,2}:\d{2}\s*([^\n]+)/);
     if (tm) shop = tm[1];
     if (!shop) { var em = t.match(/([^\n|:\u00B7]{1,30}?)\s*에서\s*[\d,]+\s*원/); if (em) shop = em[1]; }
-    if (!shop) { var cand = lines.filter(function (x) { return !/원|승인|결제|누적|잔액|님|\d{1,2}[\/:]\d|카드|일시불|할부/.test(x) && x.length <= 24; }); shop = cand[cand.length - 1] || ""; }
-    shop = shop.replace(/(누적|잔액|잔여)[\s\S]*$/, "").replace(/[\d,]+\s*원/g, "").replace(/^(승인|결제|사용)\s*/, "").replace(/\s{2,}/g, " ").trim().slice(0, 24);
+    if (!shop) { var cand = lines.filter(function (x) { return !/원|승인|결제|누적|잔액|님|\d{1,2}[\/:]\d|\d{1,2}월\s*\d{1,2}일|카드|일시불|할부/.test(x) && x.length <= 24; }); shop = cand[cand.length - 1] || ""; }
+    shop = shop.replace(/(누적|잔액|잔여)[\s\S]*$/, "").replace(/[\d,]+\s*원/g, "").replace(/^(승인|결제|사용)\s*/, "").replace(/^\s*(\(주\)|㈜|주식회사)\s*/, "").replace(/\s{2,}/g, " ").trim().slice(0, 24);
     return { amt: amt, k: k, shop: shop, card: card, cancel: cancel };
   }
   function payIs(t) { t = String(t || ""); return t.length < 600 && /\d[\d,]*\s*원/.test(t) && /(승인|결제|사용|체크|신용|일시불|할부|페이)/.test(t); }
