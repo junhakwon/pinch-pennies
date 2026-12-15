@@ -2337,7 +2337,7 @@
   function trSheet() {
     var T = trLoad() || { name: "", from: TODAY, to: addDays(TODAY, 2), bud: 0 };
     sheet('<div class="title" style="font-size:20px">✈️ 여행 모드</div><p class="px-sub">여행 기간에 쓴 돈만 따로 모아서 여행 예산이랑 비교해 줘요. 기록은 평소처럼 하면 돼요</p>' +
-      '<div class="px-fl">어디 가요?</div><input id="trN" class="px-in" maxlength="16" autocomplete="off" placeholder="예: 제주도, 부산" value="' + esc(T.name) + '">' +
+      '<div class="px-fl">어디 가요?</div><input id="trN" class="px-in" maxlength="16" autocomplete="off" placeholder="예: 제주도, 부산" value="' + esc(T.name || "") + '">' +
       '<div class="px-fl">출발</div><input type="date" id="trF" class="px-in" value="' + T.from + '"><div class="px-fl">돌아오는 날</div><input type="date" id="trT" class="px-in" value="' + T.to + '">' +
       '<div class="px-fl">여행 예산 (숙소, 교통 미리 낸 건 빼고)</div><div class="px-qrow"><input id="trB" inputmode="numeric" data-cb="1" autocomplete="off" placeholder="얼마까지 쓸까요?" value="' + (T.bud ? num(T.bud) : "") + '"><span class="px-won">원</span></div>' +
       '<button class="px-primary" data-px="trsave">' + (trLoad() ? "저장" : "여행 모드 켜기") + "</button>" + (trLoad() ? '<button class="px-ghost" data-px="trdel" style="color:var(--bad, #f04452)">여행 모드 끄기</button>' : "") + closeBtn());
@@ -3796,8 +3796,8 @@
     if (c[0] !== "KRW" && A) { var v = fxVal(); if (v > 0) { A.value = String(fxKrw(v)); if (I) I.value = (I.value.trim() + " (" + (c[0] === "USD" ? "US" : "") + c[1] + (Math.round(v * 100) / 100) + ")").trim(); } PXQ.cur = "KRW"; }
     return _qa13(force);
   };
-  RXS.push(function () { var R = fxRates(); return '<button class="rowbtn" data-px="fxr">💱 환율: $1 ' + num(R.USD) + "원, ¥100 " + num(R.JPY) + "원, €1 " + num(R.EUR) + "원</button>"; });
-  RXK.fxr = function () { var R = fxRates(); sheet('<div class="title" style="font-size:20px">💱 해외 결제 환율</div><p class="px-sub">빠른 기록에서 ‘원’ 글자를 누르면 $ ¥ € 로 적을 수 있어요. 카드사 환율과 조금 다를 수 있으니 여행 전에 한 번 맞춰 두세요</p>' + [["USD", "$1"], ["JPY", "¥100"], ["EUR", "€1"]].map(function (x) { return '<div class="px-fl">' + x[1] + " = ? 원</div><input class=\"px-in\" id=\"fx" + x[0] + '" inputmode="numeric" value="' + R[x[0]] + '">'; }).join("") + '<button class="px-primary" data-px="fxsave" style="margin-top:12px">저장</button>' + closeBtn()); };
+  RXS.push(function () { var R = fxRates(); return '<button class="rowbtn" data-px="fxrate">💱 환율: $1 ' + num(R.USD) + "원, ¥100 " + num(R.JPY) + "원, €1 " + num(R.EUR) + "원</button>"; });
+  RXK.fxrate = function () { var R = fxRates(); sheet('<div class="title" style="font-size:20px">💱 해외 결제 환율</div><p class="px-sub">빠른 기록에서 ‘원’ 글자를 누르면 $ ¥ € 로 적을 수 있어요. 카드사 환율과 조금 다를 수 있으니 여행 전에 한 번 맞춰 두세요</p>' + [["USD", "$1"], ["JPY", "¥100"], ["EUR", "€1"]].map(function (x) { return '<div class="px-fl">' + x[1] + " = ? 원</div><input class=\"px-in\" id=\"fx" + x[0] + '" inputmode="numeric" value="' + R[x[0]] + '">'; }).join("") + '<button class="px-primary" data-px="fxsave" style="margin-top:12px">저장</button>' + closeBtn()); };
   RXK.fxsave = function () { var R = {}; ["USD", "JPY", "EUR"].forEach(function (k) { var n = parseWon((document.getElementById("fx" + k) || {}).value); if (n > 0) R[k] = n; }); lsSet("pp-fxr", R); closeSheet(); renderApp(); toast("💱 환율을 저장했어요"); };
   try { new MutationObserver(function () { try { if (st.tab === "home") { curPaint(); if (!document.getElementById("pxSug")) sgPaint(); } } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   setTimeout(function () { try { curPaint(); sgPaint(); } catch (e) {} }, 0);
@@ -4490,6 +4490,14 @@
   // 경조사 장부에서 '얼마가 좋을까' 가이드로
   var _gf26 = RXK.gift; RXK.gift = function (v) { _gf26(v); var c = document.querySelector('#sheet [data-px="gstd"]'); if (c && !document.querySelector('#sheet [data-px="gguide"]')) c.insertAdjacentHTML("afterend", rxBtn("gguide", null, "💐 얼마가 좋을까")); };
   rxLoop("v470", "점검 1 버그와 터치", [["🐞", "설정 묶음 안 단추를 누르면 무지출 목표가 깨지던 버그", "set"], ["🧩", "홈 화면 편집에 이름 없이 뜨던 카드 이름", "set"], ["💐", "축의금 가이드가 다시 가이드로 열려요", "set"], ["🔗", "경조사 장부에서 얼마가 좋을까 바로 보기", "set"], ["👆", "원 글자 누르기 쉽게", "home"], ["👆", "결제 수단 삭제, 텍스트 가져오기 누르기 쉽게", "set"], ["👆", "분석 발견 숨기기 누르기 쉽게", "analysis"], ["⌨️", "마트 모드에서 담아도 키보드가 안 닫혀요", "home"], ["📜", "마트 모드 개수 바꿔도 화면이 위로 안 튀어요", "home"], ["➡️", "바로가기 줄 오른쪽에 더 있으면 흐리게", "analysis"]]);
+  // ═══ 루프 27 (v471): 점검 2
+  // 시트가 열려 있으면 떠다니는 악마는 흐리게, 눌러도 뒤 칸이 눌리게 (입력 방해 금지)
+  try { var wdx = document.createElement("style"); wdx.textContent = "body.sheet-open .wander{opacity:.22;pointer-events:none;transition:opacity .2s}"; document.head.appendChild(wdx); } catch (e) {}
+  // 고지서 막대는 두 달 이상 적었을 때만
+  var _bl27 = RXK.bill; RXK.bill = function (ym) { _bl27(ym); var n = Object.keys(blLoad()).length, c = document.querySelector("#sheet .px-bch"); if (c && n < 2) { var lab = c.previousElementSibling; c.remove(); if (lab && /최근 12달/.test(lab.textContent)) lab.remove(); } };
+  // 경조사 장부 가이드 단추 이름 짧게
+  var _gf27 = RXK.gift; RXK.gift = function (v) { _gf27(v); var b = document.querySelector('#sheet [data-px="gguide"]'); if (b) b.textContent = "💐 가이드"; };
+  rxLoop("v471", "점검 2 엉뚱한 반응", [["💱", "설정 환율 줄을 누르면 엉뚱한 해지 안내가 뜨던 버그", "set"], ["✈️", "여행 모드 이름 칸에 undefined가 보이던 버그", "set"], ["😈", "시트를 열면 떠다니는 악마가 흐려지고 입력을 안 가려요", "home"], ["🧾", "고지서를 두 달 이상 적어야 막대가 보여요", "set"], ["💐", "경조사 장부 가이드 단추 이름 짧게", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
