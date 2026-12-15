@@ -3446,6 +3446,62 @@
   RXK.fdshow = function () { lsSet("pp-fdhide", {}); renderApp(); };
   JUMPS.splice(1, 0, ["💡 발견", "새로운 발견"]);
   rxLoop("v443", "루프 7 분석의 새 발견", [["📈", "이번 주 갑자기 늘어난 카테고리", "analysis"], ["📆", "요일마다 버릇 (금요일엔 배달 같은)", "analysis"], ["🎢", "무지출 다음 날 반동 소비", "analysis"], ["🧾", "하루 평균 결제 횟수", "analysis"], ["🪜", "3달 연속 늘어난 카테고리", "analysis"], ["📌", "고정비 1년 합계", "analysis"], ["🆕", "최근 한 달 새로 생긴 지출", "analysis"], ["🔁", "자주 사는 것의 평균 간격", "analysis"], ["💸", "월급 전 1주와 후 1주", "analysis"], ["🗓️", "올해 지금까지, 작년 이맘때와", "analysis"], ["🏷️", "한 번에 쓰는 돈이 오른 카테고리", "analysis"], ["💡", "발견을 한 카드에 모아 보기", "analysis"], ["⭐", "매일 바뀌는 오늘의 발견 한 줄", "analysis"], ["🙈", "필요 없는 발견은 숨기기", "analysis"], ["🧭", "바로가기에 발견 추가", "analysis"]]);
+
+  // ═══ 루프 8 (v444): 안정성과 접근성
+  try { var l8css = document.createElement("style"); l8css.textContent =
+    "button,a,[role=button],input,select,label{touch-action:manipulation}" +
+    "button:focus-visible,[role=button]:focus-visible,summary:focus-visible{outline:3px solid var(--accent,#3182f6)!important;outline-offset:2px;border-radius:8px}" +
+    ".px-fd .px-fr button,.px-link{position:relative}.px-fd .px-fr button::before{content:\"\";position:absolute;inset:-12px -8px}" +
+    ".px-qx button{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    "@media (prefers-contrast: more){:root{--text2:#3a3f47;--text3:#555b64}.px-xsub,.px-sub,.px-hint,small{color:var(--text)!important}}" +
+    ".px-off{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top, 0px));transform:translateX(-50%);z-index:9500;padding:7px 14px;border-radius:999px;background:#3a3f47;color:#fff;font-size:12.5px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.2)}" +
+    ".px-chk li{margin:6px 0;font-size:14px;line-height:1.5}.px-chk ul{padding-left:18px;margin:8px 0}";
+    document.head.appendChild(l8css); } catch (e) {}
+  // ① 저장 공간
+  function lsSize() { var n = 0; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || "").length; } } catch (e) {} return n * 2; }
+  setTimeout(function () { try { var b = lsSize(); if (b > 4.2e6 && LS.get("pp-lswarn") !== TODAY) { LS.set("pp-lswarn", TODAY); toastAction("💾 이 폰에 저장 공간이 거의 찼어요 (" + (Math.round(b / 1e5) / 10) + "MB). 백업해 두면 안심이에요", "백업", function () { backupSheet(); }, 8000); } } catch (e) {} }, 6000);
+  // ② 예상 못 한 오류가 나면 한 번만 부드럽게 알려요
+  var ERR_N = 0;
+  window.addEventListener("error", function (ev) { try { var f = String(ev.filename || ""); if (!/pinch-pennies|localhost|plus\.js|town\.js|index\.html|\/$/.test(f) || ERR_N++) return; setTimeout(function () { toastAction("😵 화면에 작은 문제가 생겼어요. 기록은 안전해요", "새로고침", function () { location.reload(); }, 7000); }, 300); } catch (e) {} });
+  // ③ 오프라인 표시
+  function offBar() { var e = document.getElementById("pxOff"); if (navigator.onLine) { if (e) e.remove(); return; } if (!e) { e = document.createElement("div"); e.id = "pxOff"; e.className = "px-off"; e.textContent = "📴 오프라인이에요. 기록은 그대로 저장돼요"; document.body.appendChild(e); setTimeout(function () { if (e.parentNode) e.style.opacity = ".85"; }, 4000); } }
+  window.addEventListener("online", function () { offBar(); toast("📶 다시 연결됐어요"); }); window.addEventListener("offline", offBar); setTimeout(offBar, 1000);
+  // ④ 앱 아이콘 배지 (숙성 끝난 위시 수, 지원하는 폰만)
+  function appBadge() { try { if (!navigator.setAppBadge) return; var n = ((typeof WISH !== "undefined" && WISH) || []).filter(function (w) { var x = wishState(w); return !x.done && x.ok; }).length; if (n) navigator.setAppBadge(n).catch(function () {}); else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function () {}); } catch (e) {} }
+  // ⑨ 알림(토스트)은 눌러서 바로 닫기
+  document.addEventListener("click", function (ev) { var t = ev.target.closest && ev.target.closest("#toast"); if (!t || ev.target.closest("button")) return; t.classList.remove("on"); });
+  // ⑩ 빠른 기록에 적던 내용은 탭을 옮겨도 남아요
+  var QDRAFT = { a: "", i: "" };
+  document.addEventListener("input", function (ev) { if (!ev.target) return; if (ev.target.id === "pxAmt") QDRAFT.a = ev.target.value; else if (ev.target.id === "pxItem") QDRAFT.i = ev.target.value; });
+  document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest('[data-px="qadd"]')) setTimeout(function () { var A = document.getElementById("pxAmt"); if (A && !A.value) QDRAFT = { a: "", i: "" }; }, 400); }, true);
+  function qRestore() { var A = document.getElementById("pxAmt"), I = document.getElementById("pxItem"); if (A && !A.value && QDRAFT.a) { A.value = QDRAFT.a; amtRead(); var x = document.getElementById("pxAmtX"); if (x) x.classList.add("on"); } if (I && !I.value && QDRAFT.i) I.value = QDRAFT.i; }
+  var _amtx = RXK.amtx; RXK.amtx = function () { QDRAFT.a = ""; _amtx(); };
+  // ⑧ 데이터 점검
+  RXK.dcheck = function () {
+    var L = ENTRIES, fut = L.filter(function (e) { return e.key > TODAY && !e.synth && !e.fut; }).length, zero = L.filter(function (e) { return !e.synth && !(e.amount > 0); }).length, big = L.filter(function (e) { return !e.synth && e.amount >= 5000000; }).length, D = {}, dup = 0;
+    L.forEach(function (e) { if (e.synth) return; var k = e.key + "|" + e.amount + "|" + String(e.item || "").trim(); D[k] = (D[k] || 0) + 1; }); Object.keys(D).forEach(function (k) { if (D[k] > 1) dup += D[k] - 1; });
+    var b = lsSize(), at = +(LS.get("pp-backup-at") || 0), items = [];
+    items.push((fut ? "⚠️ 오늘보다 미래 날짜 기록 " + fut + "건" : "✅ 미래 날짜 기록 없음"));
+    items.push((zero ? "⚠️ 금액이 0원인 기록 " + zero + "건" : "✅ 0원 기록 없음"));
+    items.push((big ? "⚠️ 500만원 넘는 기록 " + big + "건 (0을 더 누르지 않았는지)" : "✅ 너무 큰 금액 없음"));
+    items.push((dup ? "🤔 같은 날, 같은 금액, 같은 내용 " + dup + "건 (진짜 두 번 샀으면 괜찮아요)" : "✅ 겹치는 기록 없음"));
+    items.push("💾 이 폰에 쓰는 공간 " + (Math.round(b / 1e4) / 100) + "MB" + (b > 4e6 ? " (거의 참)" : ""));
+    items.push(at ? "📝 마지막 백업 " + Math.floor((Date.now() - at) / 864e5) + "일 전" : "📝 아직 백업한 적이 없어요");
+    sheet('<div class="title" style="font-size:20px">🩺 데이터 점검</div><p class="px-sub">기록 ' + L.filter(function (e) { return !e.synth; }).length + "건을 훑어봤어요. 고칠 건 내역에서 눌러서 고쳐요</p><div class=\"px-gd px-chk\"><ul>" + items.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>" + (dup ? rxBtn("dckgo", null, "🧾 내역 보러 가기", "px-ghost") : "") + closeBtn());
+  };
+  RXK.dckgo = function () { closeSheet(); go("history"); window.scrollTo(0, 0); };
+  RXS.push(function () { return '<button class="rowbtn" data-px="dcheck">🩺 데이터 점검</button>'; });
+  // ⑬ 최신 버전 받기
+  RXK.upchk = function () { toast("🔎 최신 버전을 찾는 중…"); try { navigator.serviceWorker.getRegistration().then(function (g) { return g ? g.update() : 0; }).catch(function () {}); } catch (e) {}
+    fetch("sw.js?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) { var m = String(t).match(/pinch-pennies-(v\d+)/); if (m && m[1] !== window.PP_VER && +m[1].slice(1) > +String(window.PP_VER).slice(1)) { toastAction("✨ " + m[1] + "가 나왔어요", "지금 받기", function () { location.reload(); }, 8000); } else toast("👍 지금이 최신이에요 (" + window.PP_VER + ")"); }).catch(function () { toast("📴 인터넷이 연결되면 다시 해 봐요"); }); };
+  RXS.push(function () { return '<button class="rowbtn" data-px="upchk">🔄 최신 버전 확인 <span class="px-bk">지금 ' + esc(window.PP_VER || "") + "</span></button>"; });
+  // ⑭ 큰 숫자를 꾹 누르면 금액 가리기 (화면 캡처할 때)
+  var PV_T = null;
+  document.addEventListener("pointerdown", function (ev) { var b = ev.target.closest && ev.target.closest("#app .big.cheerable"); if (!b) return; clearTimeout(PV_T); PV_T = setTimeout(function () { PV_T = "done"; privSet(!privOn()); }, 650); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { document.addEventListener(t, function () { if (PV_T !== "done") clearTimeout(PV_T); }); });
+  document.addEventListener("click", function (ev) { if (PV_T === "done" && ev.target.closest && ev.target.closest("#app .big.cheerable")) { PV_T = null; ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
+  try { new MutationObserver(function () { try { qRestore(); appBadge(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
+  rxLoop("v444", "루프 8 안정성과 접근성", [["💾", "저장 공간이 거의 차면 알려줘요", "set"], ["😵", "화면 오류가 나면 부드럽게 안내", "home"], ["📴", "오프라인 표시", "home"], ["🔴", "앱 아이콘에 숙성 끝난 위시 수 (지원 폰)", "wish"], ["👆", "단추 두 번 눌러도 화면 확대 안 돼요", "home"], ["⌨️", "키보드로 쓸 때 초점 테두리", "home"], ["🎯", "작은 숨기기 단추 누르기 쉽게", "analysis"], ["🩺", "데이터 점검 (미래 날짜, 0원, 겹침, 공간)", "set"], ["👋", "알림은 눌러서 바로 닫기", "home"], ["✍️", "적던 기록은 탭을 옮겨도 남아요", "home"], ["✂️", "긴 내용 칩은 말줄임", "home"], ["🔆", "고대비 설정이면 글씨를 더 진하게", "home"], ["🔄", "설정에서 최신 버전 확인", "set"], ["🙈", "큰 숫자를 꾹 누르면 금액 가리기", "home"], ["🧾", "점검에서 바로 내역으로", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
