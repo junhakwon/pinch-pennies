@@ -3126,7 +3126,7 @@ function entryRow(e, showDate) {
   var c = cardOf(e.card, CARDS), gray = !!(e.pend || e.info || e.excl), bn = billNote(e);
   return '<div class="it' + (gray ? " pend" : "") + '" data-id="' + e.id + '"><div class="av">' + eIcon(e) + '</div><div class="main"><div class="n">' + esc(dispName(e)) + "</div>" +
     '<div class="m"><span class="mt">' + [cleanName(e.item) ? esc(e.cat) : "", e.fx >= 0 && !/고정/.test(e.cat) ? '<b class="fxt">고정비</b>' : "", esc(c.label) + (c.type === "신용" ? ' <em class="cr">신용</em>' : "")].filter(Boolean).join(", ") + "</span></div>" + (bn ? '<div class="bn">' + esc(bn) + "</div>" : "") + "</div>" +
-    '<div class="a' + (e.fx >= 0 && !e.varAmt && !gray ? " fxa" : "") + '">-' + num(gray ? e.amtOrig : e.amount) + "원" + (showDate ? "<small>" + e.m + "." + e.d + "</small>" : "") + "</div></div>";
+    '<div class="a' + (e.fx >= 0 && !e.varAmt && !gray ? " fxa" : "") + '">-' + num(gray ? e.amtOrig : e.amount) + "원" + (showDate ? "<small> " + e.m + "/" + e.d + "</small>" : "") + "</div></div>";
 }
 
 function calendar(s, interactive) {
@@ -4556,6 +4556,7 @@ function viewHistory() {
   var chips = [["all", "전체"], ["체크", "체크카드"], ["신용", "신용카드"]].concat(CARDS.map(function (c) { return ["card:" + c.key, c.label]; }));
   h += '<div class="chips">' + (st.cat ? '<button class="chip on" data-cat-clear="1">' + esc(st.cat) + " ✕</button>" : "") +
     chips.map(function (c) { return '<button class="chip' + (st.filter === c[0] ? " on" : "") + '" data-filter="' + c[0] + '">' + c[1] + "</button>"; }).join("") + "</div>";
+  var fLab = st.filter === "체크" ? "체크카드" : st.filter === "신용" ? "신용카드" : st.filter.indexOf("card:") === 0 ? cardOf(st.filter.slice(5), CARDS).label + " 카드" : "";
   var q = st.q.trim().toLowerCase();
   var list = s.entries.filter(function (e) {
     var c = cardOf(e.card, CARDS);
@@ -4570,19 +4571,24 @@ function viewHistory() {
   var total = list.reduce(function (a, e) { return a + e.amount; }, 0);
   var plans = !q && st.filter === "all" && !st.cat && !st.sel ? fixedPlans(s) : [], planSum = plans.reduce(function (a, p) { return a + p.amount; }, 0);
   var futureView = s.isFuture && plans.length;
-  h += '<div class="card hsum"><div><div class="label">' + (st.sel ? esc(dateLabel(st.sel)) : st.cat ? esc(st.cat) + ", " + s.m + "월" : futureView ? s.m + "월에 나갈 돈 (예정)" : s.m + "월에 쓴 돈 <small>기록한 지출</small>") + '</div><div class="mid num">' + won(total + (futureView ? planSum : 0)) + "</div>" +
+  h += '<div class="card hsum"><div><div class="label">' + (st.sel ? esc(dateLabel(st.sel)) : st.cat ? esc(st.cat) + ", " + s.m + "월" + (fLab ? ", " + esc(fLab) : "") : q ? "‘" + esc(st.q.trim()) + "’ 찾은 결과, " + s.m + "월" : futureView ? s.m + "월에 나갈 돈 (예정)" : fLab ? esc(fLab) + "로 " + s.m + "월에 쓴 돈" : s.m + "월에 쓴 돈 <small>기록한 지출</small>") + '</div><div class="mid num">' + won(total + (futureView ? planSum : 0)) + "</div>" +
     (function () { var fxl = list.reduce(function (a, e) { return a + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); }, 0); return fxl ? '<div class="hplan">생활비 ' + won(total - fxl) + ", 고정비 " + won(fxl) + " (따로 계산)</div>" : ""; })() +
-    (!q && !st.sel && list.length && s.elapsed > 0 && !futureView ? '<div class="hplan">하루 평균 ' + won(Math.round((total - list.reduce(function (a, e) { return a + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); }, 0)) / s.elapsed / 10) * 10) + " (생활비)</div>" : "") +
+    (!q && !st.sel && !st.cat && st.filter === "all" && list.length && s.elapsed > 0 && !futureView ? '<div class="hplan">하루 평균 약 ' + won(Math.round((total - list.reduce(function (a, e) { return a + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); }, 0)) / s.elapsed / 100) * 100) + " (생활비)</div>" : "") +
     (plans.length && !futureView ? '<div class="hplan">+ 남은 고정비 ' + won(planSum) + " 예정</div>" : "") + (function () { var bd = list.reduce(function (a, e) { return a + (e.synth && e.fut ? e.amtOrig || 0 : 0); }, 0); return bd ? '<div class="hplan">💳 카드 결제 예정 ' + won(bd) + " (지출엔 이미 포함)</div>" : ""; })() + "</div>" +
     '<div class="hcnt">' + (futureView && !list.length ? "예정 " + plans.length + "건" : list.filter(function (e) { return !e.synth; }).length + "건" + (plans.length ? ", 예정 " + plans.length : "")) + (st.sel ? '<button class="pill" data-sel-clear="1">전체 보기</button>' : "") + "</div></div>";
   if (q && typeof ppxSearchAll === "function") { try { h += ppxSearchAll(q, st.filter, st.cat); } catch (e) { console.error(e); } }
   if (plans.length) h += planCard(s, plans);
-  if (!list.length) return h + (plans.length ? "" : !s.entries.length ? '<div class="card"><div class="empty"><div class="e">📝</div>' + s.m + "월에는 아직 기록이 없어요" + (s.isCurrent ? '<br><small>홈의 ⚡ 빠른 기록으로 적으면 여기에 모여요</small>' : "") + "</div></div>" : '<div class="card"><div class="empty"><div class="e">🔍</div>조건에 맞는 내역이 없어요</div></div>');
+  if (!list.length) return h + (plans.length ? "" : !s.entries.length ? '<div class="card"><div class="empty"><div class="e">📝</div>' + s.m + "월에는 아직 기록이 없어요" + (s.isCurrent ? '<br><small>홈의 ⚡ 빠른 기록으로 적으면 여기에 모여요</small>' : "") + "</div></div>" : '<div class="card"><div class="empty"><div class="e">🔍</div>' + (q ? s.m + "월에는 ‘" + esc(st.q.trim()) + "’ 내역이 없어요<br><small>띄어쓰기를 빼거나 짧게 찾아보세요</small>" : "조건에 맞는 내역이 없어요") + '<div style="margin-top:12px"><button class="pill" data-px="hxreset">' + (q ? "검색 지우기" : "전체 보기") + "</button></div></div></div>");
+  function sortSeg() { return list.length > 1 ? '<div class="hseg" role="group" aria-label="정렬"><button data-px="hsort" data-v="date"' + (st.hsort === "amt" ? "" : ' class="on" aria-pressed="true"') + ">날짜순</button><button data-px=\"hsort\" data-v=\"amt\"" + (st.hsort === "amt" ? ' class="on" aria-pressed="true"' : "") + ">금액 큰 순</button></div>" : ""; }
+  if (st.hsort === "amt") {
+    var amtOf = function (e) { return e.pend || e.info || e.excl ? e.amtOrig || 0 : e.amount; }, A = list.slice().sort(function (a, b) { return amtOf(b) - amtOf(a) || (a.key < b.key ? 1 : -1); });
+    return h + '<div class="card hist hamt">' + sortSeg() + (function () { if (A.length < 6 || !total) return ""; var t3 = A.slice(0, 3).reduce(function (a, e) { return a + amtOf(e); }, 0), p = Math.round(t3 / total * 100); return p >= 30 && p <= 100 ? '<div class="hamtn">큰 지출 3건이 ' + (q || fLab || st.cat ? "이 목록" : "이번 달 기록") + "의 <b>" + p + "%</b>예요. 큰 것 하나 줄이는 게 커피 열 잔 아끼는 것보다 빨라요</div>" : ""; })() + "<div class=\"dsec\"><div class=\"dhd\" hidden><span>금액 큰 순</span></div><div class=\"list\">" + A.map(function (e) { return entryRow(e, true); }).join("") + '</div></div></div><div class="presshint">내역을 꾹 누르면 삭제할 수 있어요</div>';
+  }
   var groups = [], cur = null;
   list.forEach(function (e) { if (!cur || cur.key !== e.key) { cur = { key: e.key, items: [], sum: 0 }; groups.push(cur); } cur.items.push(e); cur.sum += e.fx >= 0 ? (e.varAmt || 0) : e.amount; cur.fx = (cur.fx || 0) + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); });
   var zOn = !q && st.filter === "all" && !st.cat && !st.sel, zPrev = s.isCurrent ? TODAY : null;
   function zRow(from, to) { var L = [], k = addDays(from, -1), n = 0; while (k > to && n < 40) { if (k < TODAY) L.push(k); k = addDays(k, -1); n++; } if (!L.length) return ""; var p = L.map(function (x) { return keyParts(x).d + "일"; }); return '<div class="px-zd">🌱 무지출 ' + keyParts(L[0]).m + "월 " + (p.length > 4 ? p[p.length - 1] + "~" + p[0] + ", " + p.length + "일" : p.slice().reverse().join(", ")) + " <small>잘 참았어요</small></div>"; }
-  h += '<div class="card hist">' + groups.map(function (g) {
+  h += '<div class="card hist">' + sortSeg() + groups.map(function (g) {
     var zr = zOn && zPrev ? zRow(zPrev, g.key) : ""; if (zOn) zPrev = g.key;
     return zr + '<div class="dsec"><div class="dhd"><span>' + dateLabel(g.key) + '</span><span class="num">' + (g.sum ? "-" + num(g.sum) + "원" : "") + (g.fx ? '<small class="fxs">' + (g.sum ? " + " : "") + "고정비 " + num(g.fx) + "원</small>" : "") + '</span></div><div class="list">' +
       billRows(g) + "</div></div>";
