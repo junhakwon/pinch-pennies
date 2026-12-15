@@ -722,7 +722,8 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .plancard{padding-bottom:10px}
 /* 지난달 고정비 가져오기 */
 .fxprev{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;border-radius:16px;background:var(--accent-soft);color:var(--accent-ink);padding:15px 16px;font-size:15px;font-weight:700;text-align:left;margin-bottom:6px}
-.fxprev small{font-size:13px;font-weight:600;opacity:.8;white-space:nowrap}
+.fxprev small{font-size:13px;font-weight:600;opacity:.8;white-space:nowrap;margin-left:auto}
+.fxprev{flex-wrap:wrap;row-gap:2px}
 .fxprev:disabled{background:var(--fill);color:var(--text4)}
 .bbar .fp{background:var(--fixed)}
 /* 고정비 잠그기 */
@@ -4771,19 +4772,22 @@ function openSettings() {
     var FTsav = draft.fixed.reduce(function (a, f) { return a + (isSavFx(f) ? +f.amount || 0 : 0); }, 0), FTsp = FT - FTsav;
     var FM = +FXYM.slice(5, 7), PYM = prevYMOf(FXYM), PM = +PYM.slice(5, 7), PF = prevFixedFor(PYM), prevL = PF.list, curInfo = fixedListFor(SET, FXYM);
     var prevSum = prevL.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
+    // 🧾 v506: 지난달과 똑같으면 가져오기 버튼을 잠가요 (눌러도 바뀌는 게 없으니)
+    var fxSig = function (L) { return L.map(function (f) { return f.name + "|" + (+f.amount || 0); }).sort().join(","); }, fxSame = prevL.length > 0 && fxSig(prevL) === fxSig(draft.fixed);
     var stLine = fxChanged ? "저장하면 " + FM + "월부터 이 목록을 써요" : curInfo.own === FXYM ? FM + "월에 정한 고정비예요. 다음 달도 이어서 써요" : curInfo.memo ? +curInfo.memo.slice(5, 7) + "월 메모에 '고정비'로 적은 지출로 만든 목록이에요. 다음 달도 이어서 써요" : curInfo.own ? +curInfo.own.slice(5, 7) + "월에 정한 고정비를 이어 쓰는 중이에요" : "매달 같은 고정비를 이어 쓰는 중이에요";
     if (curInfo.locked) {
       h += '<div class="field"><label>' + FM + '월 고정비 🔒 고정됨</label><div class="hint" style="margin:-4px 0 10px">고정한 달은 메모나 설정을 바꿔도 그대로예요.</div>' +
-        curInfo.list.map(function (f) { return '<div class="fixrow"><span>' + esc(f.name) + (f.transfer ? ' <span class="trbtn on">💸 이체</span>' : "") + (f.day ? ' <span class="trbtn">매월 ' + f.day + "일</span>" : "") + '</span><b class="num">' + won(+f.amount || 0) + "</b></div>"; }).join("") +
+        curInfo.list.map(function (f) { return '<div class="fixrow"><span>' + esc(f.name) + (f.transfer ? ' <span class="trbtn on">💸 자동이체</span>' : "") + (f.day ? ' <span class="trbtn">매월 ' + f.day + "일</span>" : "") + '</span><b class="num">' + won(+f.amount || 0) + "</b></div>"; }).join("") +
         '<div class="hint">합계 ' + won(curInfo.list.reduce(function (a, f) { return a + (+f.amount || 0); }, 0)) + "</div>" +
         '<div class="lockrow on"><span><b>🔒 ' + FM + '월 고정비 고정됨</b><small>바꾸려면 먼저 풀어 주세요</small></span><button class="pill" id="fxunlockS">고정 풀기</button></div></div>';
     } else {
     h += '<div class="field"><label>' + FM + '월 고정비, 예산에서 먼저 빼둬요</label><div class="hint" style="margin:-4px 0 10px">' + stLine + "</div>" +
       (draft.fixed.length ? '<div class="lockrow" style="margin:0 0 12px"><span><b>🔓 ' + FM + '월 고정비 고정하기</b><small>' + (appMode() ? "기록" : "메모") + '이 바뀌어도 ' + FM + '월은 그대로예요</small></span><button class="pill blue" id="fxlockS">고정하기</button></div>' : "") +
-      '<button class="fxprev" id="fxprev"' + (prevL.length ? "" : " disabled") + '><span>📋 지난달 고정비 가져오기</span><small>' + (prevL.length ? PM + "월 " + (PF.memo && !PF.base ? "메모 " : "") + prevL.length + "개, " + won(prevSum) : PM + "월 고정비가 없어요") + "</small></button>" +
-      draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 이체" : appMode() ? "📝 기록 확인" : "메모 확인") + '</button></span><select class="fxday" data-fxd="' + i + '" aria-label="' + esc(f.name) + ' 나가는 날"><option value="">날짜</option>' + (function () { var o = ""; for (var dd = 1; dd <= 31; dd++) o += '<option value="' + dd + '"' + (+f.day === dd ? " selected" : "") + ">" + dd + "일</option>"; return o; })() + '</select><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
+      '<button class="fxprev" id="fxprev"' + (prevL.length && !fxSame ? "" : " disabled") + '><span>📋 지난달 고정비 가져오기</span><small>' + (fxSame ? PM + "월과 같아요 ✓" : prevL.length ? PM + "월 " + (PF.memo && !PF.base ? "메모 " : "") + prevL.length + "개, " + won(prevSum) : PM + "월 고정비가 없어요") + "</small></button>" +
+      draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 자동이체" : appMode() ? "📝 기록에서 확인" : "📝 메모에서 확인") + '</button></span><select class="fxday" data-fxd="' + i + '" aria-label="' + esc(f.name) + ' 나가는 날"><option value="">날짜</option>' + (function () { var o = ""; for (var dd = 1; dd <= 31; dd++) o += '<option value="' + dd + '"' + (+f.day === dd ? " selected" : "") + ">" + dd + "일</option>"; return o; })() + '</select><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
+      (draft.fixed.length ? '<div class="hint">이름 옆 버튼을 누르면 바뀌어요. <b>📝 ' + (appMode() ? "기록" : "메모") + '에서 확인</b>은 적은 지출로 냈는지 봐요. <b>💸 자동이체</b>는 안 적어도 그날 나간 걸로 쳐요</div>' : "") +
       '<div class="hint">나가는 날을 고르면 분석의 누적 그래프가 그날 올라가요' + (appMode() ? "" : ', 메모에는 <b>고정비: 넷플릭스 17,000 25일</b>처럼 적어도 돼요') + '</div>' + (NOTE_CFG.fixed && !appMode() ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" maxlength="24" placeholder="이름 (예: 넷플릭스)" aria-label="고정비 이름"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액" aria-label="고정비 금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
-      (draft.fixed.length ? '<div class="hint">고정비 ' + won(FTsp) + (FTsav ? "<br>적금/저축 이체 " + won(FTsav) + "은 예산 밖으로 따로 쳐요" : "") + (draft.budget ? "<br>생활비 한도 = 예산 " + won(draft.budget) + " − 고정비 " + won(FTsp) + " = <b>" + won(draft.budget - FTsp) + "</b>" : "") + "</div>" : "") + "</div>";
+      (draft.fixed.length ? '<div class="hint">고정비 ' + won(FTsp) + (FTsp > 0 ? ", 1년이면 <b>" + won(FTsp * 12) + "</b>" : "") + (FTsav ? "<br>적금/저축 이체 " + won(FTsav) + "은 예산 밖으로 따로 쳐요" : "") + (draft.budget ? "<br>생활비 한도 = 예산 " + won(draft.budget) + " − 고정비 " + won(FTsp) + " = <b>" + won(draft.budget - FTsp) + "</b>" : "") + "</div>" : "") + "</div>";
     }
     var crd = (CARDS || []).filter(function (c) { return c.type === "신용" && (c.active !== false || draft.perfs[c.key]); });
     h += '<div class="field"><label>신용카드 실적 알림, 카드별</label>' + (crd.length ? '<div class="pfl">' + crd.map(function (c) {
