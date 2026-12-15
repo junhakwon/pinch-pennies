@@ -2266,7 +2266,7 @@
     var rows = []; for (i = 5; i >= 0; i--) { var ym = xPrevYM(t.y, t.m, i); rows.push({ m: ym[1], v: M[ym[0] * 12 + ym[1]] || 0 }); }
     var mx = Math.max.apply(null, rows.map(function (r) { return r.v; })) || 1;
     return '<div class="card px-x"><div class="title">🔎 "' + esc(q) + '" 전체 기간 <small>' + f.y + "." + f.m + "." + f.d + "부터</small></div>" +
-      '<div class="px-xbig">' + won(tot) + '</div><div class="px-xsub">' + num(L.length) + "건, 한 달 평균 " + won(Math.round(tot / months / 10) * 10) + ", 한 번에 평균 " + won(Math.round(tot / L.length / 10) * 10) + "</div>" +
+      '<div class="px-xbig">' + won(tot) + '</div><div class="px-xsub">' + num(L.length) + "건, 한 달 평균 약 " + won(Math.round(tot / months / 1000) * 1000) + ", 한 번에 평균 " + won(Math.round(tot / L.length / 10) * 10) + "</div>" +
       (rows.filter(function (r) { return r.v; }).length < 2 ? "" : '<div class="px-bars" style="height:100px"><span></span>' + rows.map(function (r, j) { return '<div class="' + (j === 5 ? "cur" : "") + '"><small>' + (r.v ? short(r.v) : "") + '</small><i style="height:' + Math.max(2, Math.round(r.v / mx * 56)) + 'px"></i><em>' + r.m + "월</em></div>"; }).join("") + "</div>") +
       '<div class="px-xsub">1년이면 약 ' + won(Math.round(tot / months * 12 / 1000) * 1000) + "이에요</div></div>";
   };
@@ -2308,7 +2308,7 @@
     c.fillStyle = T2; c.font = F(500, 34); c.fillText(s.isCurrent ? m + "월 " + xT().d + "일까지 쓴 생활비" : m + "월에 쓴 생활비", 96, 310);
     c.fillStyle = TX; c.font = F(800, 92); c.fillText(hide ? "••••••원" : won(V), 96, 420);
     c.fillStyle = T2; c.font = F(500, 32);
-    var sub = s.budget ? (hide ? "예산의 " + Math.round(V / s.budget * 100) + "% 사용" : "예산 " + won(s.budget) + " 중 " + Math.round(V / s.budget * 100) + "% 사용") : "기록 " + L.length + "건"; c.fillText(sub, 96, 490);
+    var lim = s.budget ? (s.avail > 0 ? s.avail : s.budget) : 0, sub = lim ? (hide ? "생활비 한도의 " + Math.round(V / lim * 100) + "% 사용" : "생활비 한도 " + won(lim) + " 중 " + Math.round(V / lim * 100) + "% 사용") : "기록 " + L.length + "건"; c.fillText(sub, 96, 490);
     rr(48, 580, W - 96, 520, 40); c.fillStyle = CARD; c.fill();
     c.fillStyle = TX; c.font = F(700, 40); c.fillText("많이 쓴 곳", 96, 650);
     var C = {}; L.forEach(function (e) { if (xVar(e)) C[e.cat] = (C[e.cat] || 0) + xVar(e); }); var cs = Object.keys(C).sort(function (a, b) { return C[b] - C[a]; }).slice(0, 5), mx = cs.length ? C[cs[0]] : 1;
@@ -3657,7 +3657,7 @@
   // ②~⑪ 돌아보기 시트
   RXK.yr = function () {
     var R = yrStats(yrYear()); if (!R) { toast("기록이 조금 더 쌓이면 보여드릴게요"); return; } var row = function (e, t) { return '<div class="px-yrow"><span>' + e + "</span><div>" + t + "</div></div>"; }, s = window.PP_LAST_S;
-    var h = '<div class="title" style="font-size:20px">🎞️ ' + R.y + '년 돌아보기</div><div class="px-yhero"><small>올해 생활비</small><b>' + won(R.vr) + "</b>" + (R.avg ? "<small>한 달 평균 " + won(R.avg) + (R.fx ? ", 고정비 " + short(R.fx) + "는 따로" : "") + "</small>" : "") + '</div><div class="px-ytiles"><div><b>' + num(R.n) + "</b><small>기록</small></div><div><b>" + R.zero + "일</b><small>무지출</small></div><div><b>" + R.zrun + "일</b><small>최장 연속</small></div></div><div class=\"px-ytitle\">올해의 나: <b>" + esc(yrTitle(R)) + "</b></div>";
+    var h = '<div class="title" style="font-size:20px">🎞️ ' + R.y + '년 돌아보기</div><div class="px-yhero"><small>올해 생활비</small><b>' + won(R.vr) + "</b>" + (R.avg ? "<small>한 달 평균 약 " + won(Math.round(R.avg / 1000) * 1000) + (R.fx ? ", 고정비 " + short(R.fx) + "는 따로" : "") + "</small>" : "") + '</div><div class="px-ytiles"><div><b>' + num(R.n) + "</b><small>기록</small></div><div><b>" + R.zero + "일</b><small>무지출</small></div><div><b>" + R.zrun + "일</b><small>최장 연속</small></div></div><div class=\"px-ytitle\">올해의 나: <b>" + esc(yrTitle(R)) + "</b></div>";
     if (R.cats.length) h += row("🏷️", "가장 많이 쓴 곳: " + R.cats.map(function (c, i) { return (i ? "" : "<b>") + esc(c) + (i ? "" : "</b>") + " " + short(R.C[c]); }).join(", "));
     if (R.big) h += row("🎯", "가장 큰 한 번: " + keyParts(R.big.key).m + "/" + keyParts(R.big.key).d + " <b>" + esc(dispName(R.big)) + "</b> " + won(R.big.amount));
     if (R.place && R.P[R.place] >= 3) h += row("📍", "가장 자주 쓴 곳: <b>" + esc(R.place) + "</b> " + R.P[R.place] + "번");
@@ -4426,7 +4426,7 @@
       '<div class="px-wsum" style="margin-top:12px"><div><small>' + (+ym.slice(5)) + "월 고지서</small><b>" + won(t) + "</b></div><div><small>지난달보다</small><b>" + (t && pt ? (t >= pt ? "+" : "-") + num(Math.abs(t - pt)) + "원" : "-") + "</b></div></div>" +
       (t ? BLK.map(function (k) { var v = cur[k[0]] || 0; if (!v) return ""; var av = blAvg(B, k[0], ym), bs = ly[k[0]] || av, hot = bs && v > bs * 1.3; return '<div class="px-wl"><span>' + k[1] + "</span><div><b>" + k[2] + blDiff(v, prev[k[0]]) + "</b><small>" + (hot ? "⚠️ " + (ly[k[0]] ? "작년 " + (+ym.slice(5)) + "월" : "최근 평균") + " " + won(Math.round(bs)) + "보다 " + Math.round((v / bs - 1) * 100) + "% 많아요" : ly[k[0]] ? "작년 " + (+ym.slice(5)) + "월엔 " + won(ly[k[0]]) : av ? "최근 평균 " + won(Math.round(av)) : "첫 기록이에요") + '</small></div><em style="color:var(--text)">' + won(v) + "</em></div>"; }).join("") : '<div class="px-xsub" style="margin:10px 0">' + (+ym.slice(5)) + "월 고지서를 아직 안 적었어요</div>") +
       '<div class="px-fl" style="margin-top:16px">최근 12달</div><div class="px-bch">' + bars.map(function (k) { var v = blTot(B[k]); return '<div class="' + (k === ym ? "on" : "") + '"><i style="height:' + Math.round(v / mx * 64) + 'px"></i><small>' + +k.slice(5) + "</small></div>"; }).join("") + "</div>" +
-      (ysum ? '<div class="px-xsub">' + yr + "년 합계 " + won(ysum) + ", 한 달 평균 " + won(Math.round(ysum / yms.length)) + (top ? ". 가장 많이 나온 달은 " + +top.slice(5) + "월 (" + won(blTot(B[top])) + ")" : "") + "</div>" : "") +
+      (ysum ? '<div class="px-xsub">' + yr + "년 합계 " + won(ysum) + ", 한 달 평균 약 " + won(Math.round(ysum / yms.length / 1000) * 1000) + (top ? ". 가장 많이 나온 달은 " + +top.slice(5) + "월 (" + won(blTot(B[top])) + ")" : "") + "</div>" : "") +
       (lt && t ? '<div class="px-xsub">작년 ' + +ym.slice(5) + "월보다 " + won(Math.abs(t - lt)) + (t > lt ? " 더 나왔어요" : " 덜 나왔어요") + "</div>" : "") +
       '<div class="px-xsub" style="margin-top:10px;color:var(--text)">' + blTip(ym) + "</div>" +
       (Object.keys(B).length ? '<button class="px-link" data-px="billcopy" style="margin-top:10px">📋 고지서 기록 복사</button>' : "") + closeBtn());
@@ -4966,6 +4966,7 @@
   rxLoop("v498", "💳 카드값 날짜 바로잡기", [["📅", "신용카드 결제일 계산을 실제 카드사 방식으로, 결제일 약 2주 전까지 쓴 돈만 그달에 나가요", "home"], ["🚫", "13일에 긁은 돈이 17일에 빠져나간다던 잘못된 알림이 사라져요 (다음 달 17일로)", "home"], ["⚙️", "설정 > 결제 수단 관리에서 카드값 청구 기준을 14일, 10일, 7일 전, 예전 방식 중에 골라요", "set"], ["⚡", "빠른 기록에서 신용카드를 고르면 이번 지출이 몇 월 며칠 결제일에 나가는지 바로 보여요", "home"], ["🧾", "할부도 같은 기준으로 첫 결제달이 정해져요", "history"]]);
   rxLoop("v499", "👋 처음 쓰는 날 덜 복잡하게", [["🐶", "처음 시작하면 꼬집이 안내만 차례로, 다른 창이 겹쳐 뜨지 않아요", "home"], ["🍽️", "좋아하는 먹거리 질문은 안내가 끝나고 기록이 3건쯤 쌓인 뒤에", "home"], ["🆕", "처음 쓰는 사람에겐 이번 업데이트 배너를 안 보여요", "home"]]);
   rxLoop("v500", "📒 결산 숫자 바로잡기", [["🐷", "결산의 고정비에 섞여 있던 적금을 저축 이체로 따로 보여 줘요 (쓴 돈이 아니라 모은 돈)", "home"], ["🧮", "생활비는 예산이 아니라 고정비를 뺀 한도 기준으로 남은 돈을 계산해요", "home"], ["🧾", "이제 생활비 + 고정비가 쓴 돈과 딱 맞아요", "home"], ["⏳", "진행 중인 달은 남김 대신 남았어요로", "home"]]);
+  rxLoop("v501", "🧮 숫자 기준 맞추기", [["🖼️", "월간 리포트 이미지도 생활비를 고정비 뺀 한도와 비교해요", "analysis"], ["🎞️", "올해 돌아보기, 연간 합계의 한 달 평균을 약 몇천 원 단위로 읽기 쉽게", "analysis"], ["🔎", "모든 화면 문구 1,300여 줄에서 깨진 숫자와 어색한 조사를 다시 점검했어요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
