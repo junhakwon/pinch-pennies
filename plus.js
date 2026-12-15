@@ -4845,6 +4845,42 @@
   ["결산", "리뷰", "돌아보기", "월말", "정산"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["결산"]); });
   RXA.push(function (s) { if (!s || !s.isCurrent) return ""; var ym = mrYm(); return '<button class="px-more" data-px="mrev" data-v="' + ym + '" style="margin-top:4px">📒 ' + +ym.slice(5) + "월 결산 한 장으로 보기</button>"; });
   rxLoop("v485", "📒 지난달 결산", [["📒", "설정 > 지난달 결산: 들어온 돈, 쓴 돈, 저축률을 한 장으로", "mrev"], ["💳", "생활비가 예산 안이었는지, 얼마 남겼는지", "mrev"], ["🏦", "순자산이 지난달보다 늘었는지", "mrev"], ["🍩", "많이 쓴 카테고리 3개와 지난달 대비", "mrev"], ["🌱", "무지출 날 수, 고지서 합계", "mrev"], ["🎯", "다음 달 할 한 가지를 내 숫자에 맞춰 골라 줘요", "mrev"], ["‹", "달을 앞뒤로 넘겨 보기", "mrev"], ["📋", "결산 복사", "mrev"], ["🗒️", "새 달 체크업의 지난달 보기가 결산 한 장으로, 잔고 옮겨 적기 단계 추가", "home"], ["📊", "분석 탭 아래에 결산 바로가기", "analysis"], ["🔍", "설정 찾기: 결산, 리뷰, 돌아보기, 월말", "mrev"]]);
+  // ═══ 루프 39 (v486): 🔮 미래 대비 점검 (5가지 신호등, 1년 뒤 내 돈, 월급이 끊기면 몇 달)
+  function fuBurn() { var v = []; for (var i = 1; i <= 3; i++) { var o = inOut(blYm(-i)); if (o > 0) v.push(o); } return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : nwNeed(); }
+  function fuRate() { var v = []; for (var i = 1; i <= 3; i++) { var r = inRate(blYm(-i)); if (r != null) v.push(r); } return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null; }
+  function fuChecks() {
+    var nw = nwLoad(), liq = nwLiq(nw), burn = fuBurn(), inc = pdInc() || (function () { var v = []; for (var i = 1; i <= 3; i++) { var t = inSum(blYm(-i)); if (t) v.push(t); } return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : 0; })();
+    var mo = burn > 0 && nw.acc.length ? liq / burn : null, an = anLoad(), pm = dbLoans().reduce(function (a, x) { return a + (x.p || 0); }, 0), r = fuRate(), g = svGoal(), pen = nw.acc.some(function (x) { return x.k === "pen" && x.v > 0; });
+    return [
+      ["🛟", "비상금", mo == null ? 0 : mo >= 3 ? 2 : mo >= 1 ? 1 : 0, mo == null ? "자산 장부에 통장을 적으면 계산돼요" : "통장과 적금이 쓰는 돈의 " + mo.toFixed(1) + "달치예요. 3달치면 초록", mo == null ? "nw" : "nw"],
+      ["🧺", "1년에 한 번 나가는 돈", an.length >= 2 ? 2 : an.length ? 1 : 0, an.length ? an.length + "개 적어 뒀어요. 한 달에 " + short(Math.ceil(an.reduce(function (a, x) { return a + x.amt; }, 0) / 12)) + "원씩 모아 두면 돼요" : "명절, 자동차세, 연회비를 적어 두면 그달이 안 무너져요", "annual"],
+      ["💳", "빚 부담", !dbLoans().length ? 2 : !inc ? 1 : pm / inc <= 0.2 ? 2 : pm / inc <= 0.4 ? 1 : 0, !dbLoans().length ? "적어 둔 빚이 없어요" : inc && pm ? "월급의 " + Math.round(pm / inc * 100) + "%를 갚는 데 써요. 20% 아래면 초록" : "대출에 매달 갚는 돈을 적어 주세요", "debt"],
+      ["🐷", "저축률", r == null ? 0 : r >= g ? 2 : r >= g / 2 ? 1 : 0, r == null ? "들어온 돈을 적으면 계산돼요" : "최근 3달 평균 " + r + "%, 목표 " + g + "%", "inc"],
+      ["🧓", "노후, 내 집 준비", pen ? 2 : 0, pen ? "연금이나 청약을 시작했어요" : "청약, 연금저축은 일찍 시작할수록 유리해요. 작게라도 시작해요", pen ? "nw" : "nwadd"]
+    ];
+  }
+  try { var fuc = document.createElement("style"); fuc.textContent = ".px-fu{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0}.px-fu>i{width:14px;height:14px;border-radius:7px;flex:none}.px-fu>span{font-size:20px;flex:none}.px-fu>div{flex:1;min-width:0}.px-fu>div b{display:block;font-size:15px}.px-fu>div small{display:block;font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.4}.px-fu>em{font-style:normal;color:var(--text3);flex:none}.px-fusc{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px}.px-fusc b{font-size:34px;font-weight:800}.px-fusc small{font-size:14px;color:var(--text2)}"; document.head.appendChild(fuc); } catch (e) {}
+  var FUC = ["#ef4444", "#f59e0b", "#22c55e"];
+  function fuScore(C) { return Math.round(C.reduce(function (a, c) { return a + c[2]; }, 0) / (C.length * 2) * 100); }
+  RXK.future = function () {
+    var C = fuChecks(), sc = fuScore(C), nw = nwLoad(), t = nwSum(nw), burn = fuBurn(), liq = nwLiq(nw), r = fuRate(), inc = pdInc();
+    var save = r != null && inc ? inc * r / 100 : null, an = anLoad().reduce(function (a, x) { return a + x.amt; }, 0);
+    sheet('<div class="title" style="font-size:20px">🔮 미래 대비 점검</div><p class="px-sub">지금 쓰는 돈 말고, 앞으로 생길 일에 얼마나 준비됐는지 다섯 가지로 봐요</p>' +
+      '<div class="px-fusc"><b>' + sc + '점</b><small>' + (sc >= 80 ? "아주 든든해요 💪" : sc >= 50 ? "기본은 갖췄어요. 노란 불부터 초록으로" : "하나씩 채워 가요. 빨간 불 하나만 고쳐도 크게 달라져요") + "</small></div>" +
+      C.map(function (c) { return '<button class="px-fu" data-px="' + c[4] + '"><i style="background:' + FUC[c[2]] + '"></i><span>' + c[0] + "</span><div><b>" + c[1] + "</b><small>" + c[3] + "</small></div><em>›</em></button>"; }).join("") +
+      (nw.acc.length && burn ? '<div class="px-fl" style="margin-top:16px">월급이 갑자기 끊기면</div><div class="px-xsub" style="margin-top:4px;color:var(--text)">🧯 지금 통장과 적금(' + short(liq) + "원)으로 <b>" + (liq / burn).toFixed(1) + "달</b> 버텨요 (한 달 " + short(burn) + "원 쓰는 기준). 고정비만 남기면 더 오래 버틸 수 있어요</div>" : "") +
+      (nw.acc.length && save != null ? '<div class="px-fl" style="margin-top:14px">이 속도로 1년 뒤</div><div class="px-xsub" style="margin-top:4px;color:var(--text)">📈 한 달 ' + short(save) + "원씩 남기면 1년 뒤 순자산은 <b>" + short(t + save * 12 - an) + "원</b>쯤이에요" + (an ? ". 1년에 한 번 나가는 돈 " + short(an) + "원을 뺀 숫자예요" : "") + "</div>" : "") +
+      '<div class="px-xsub" style="margin-top:12px">어림한 숫자예요. 줄을 누르면 고칠 곳으로 가요</div>' + closeBtn());
+  };
+  // 설정 줄, 분석 카드, 검색
+  RXS.push(function () { var C = fuChecks(); return '<button class="rowbtn" data-px="future">🔮 미래 대비 점검 (' + fuScore(C) + "점)</button>"; });
+  (function () { var a = SG.filter(function (g) { return g[0] === "asset"; })[0]; if (a) a[2].splice(1, 0, "px:future"); })();
+  ["미래", "노후", "비상금", "대비", "점수", "준비"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["미래 대비"]); });
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var C = fuChecks(), sc = fuScore(C), bad = C.filter(function (c) { return c[2] === 0; })[0] || C.filter(function (c) { return c[2] === 1; })[0];
+    return '<div class="card px-x"><div class="title">🔮 미래 대비 <small>다섯 가지 신호등</small></div><div class="px-xbig">' + sc + '점 <span style="font-size:15px;letter-spacing:2px">' + C.map(function (c) { return ["🔴", "🟡", "🟢"][c[2]]; }).join("") + '</span></div><div class="px-xsub">' + (bad ? "다음 할 일: " + bad[0] + " " + bad[1] + ". " + bad[3] : "다섯 가지 모두 초록이에요. 아주 든든해요") + '</div><div class="px-xbtns">' + rxBtn("future", null, "점검 보기") + "</div></div>";
+  });
+  rxLoop("v486", "🔮 미래 대비 점검", [["🔮", "설정 > 미래 대비 점검: 비상금, 1년 돈, 빚 부담, 저축률, 노후를 신호등으로", "future"], ["💯", "다섯 가지를 합친 미래 대비 점수", "future"], ["🧯", "월급이 갑자기 끊기면 지금 통장으로 몇 달 버티는지 (최근 3달 실제 쓴 돈 기준)", "future"], ["📈", "이 속도로 1년 뒤 순자산", "future"], ["👉", "신호등 줄을 누르면 고칠 곳으로 바로", "future"], ["📊", "분석: 미래 대비 점수와 다음 할 일 한 가지", "analysis"], ["🔍", "설정 찾기: 미래, 노후, 비상금, 대비", "future"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
