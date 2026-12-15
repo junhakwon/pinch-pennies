@@ -180,7 +180,7 @@
       '<div class="px-pause" id="payPause">' + payPause() + '<p>이 돈, 다시 봐도 괜찮은 지출이었나요?</p></div>' +
       '<input id="payShop" class="px-in" maxlength="40" autocomplete="off" placeholder="어디서 썼어요?" value="' + esc(PAY.shop) + '">' +
       '<div class="px-fl">날짜 <em>' + planDay(PAY.k) + "</em>" + (PAY.card ? ', 💳 ' + esc(PAY.card) : "") + '</div>' +
-      '<div class="px-fl">소비 성격' + (PAY.cat ? "" : ' <em>골라 주세요</em>') + '</div><div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PAY.cat, function (k) { return 'data-px="paycat" data-v="' + esc(k) + '"'; }, PAY.cat ? catGroupOf(PAY.cat, topCats(40, 12)) : -1) + "</div>" +
+      '<div class="px-fl">카테고리' + (PAY.cat ? "" : ' <em>골라 주세요</em>') + '</div><div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PAY.cat, function (k) { return 'data-px="paycat" data-v="' + esc(k) + '"'; }, PAY.cat ? catGroupOf(PAY.cat, topCats(40, 12)) : -1) + "</div>" +
       '<button class="px-primary" data-px="paysave" id="paySave" disabled>잠깐 돌아보는 중… 5</button>' +
       (inQ ? '<button class="px-ghost" data-px="payskip">이 건 건너뛰기' + (PQ.length ? "" : ", 끝내기") + '</button><button class="px-ghost" data-px="paystop">그만하기</button>' : closeBtn()));
     if (!sh) return;
@@ -192,7 +192,7 @@
     var amt = parseWon((document.getElementById("payAmt") || {}).value), shop = ((document.getElementById("payShop") || {}).value || "").trim();
     if (!(amt > 0)) { toast("금액을 적어 주세요"); return; }
     if (amt > 100000000) { toast("금액이 너무 커요. 0을 더 누르지 않았는지 봐 주세요"); return; }
-    if (!PAY.cat) { toast("소비 성격을 골라 주세요"); return; }
+    if (!PAY.cat) { toast("카테고리를 골라 주세요"); return; }
     var cd = PAY.card ? (cardOf(PAY.card, CARDS).label || PAY.card) : "";
     var match = (typeof CARDS !== "undefined" ? CARDS : []).filter(function (c) { return PAY.card && (c.label.indexOf(PAY.card) >= 0 || (c.aliases || []).some(function (x) { return x.indexOf(PAY.card) >= 0; })); })[0];
     if (match) cd = match.label;
@@ -291,7 +291,7 @@
     PLD = x ? Object.assign({}, x) : { id: "", k: addDays(TODAY, 1), cat: "", item: "", amt: 0 };
     var sh = sheet('<div class="title" style="font-size:20px">🗓️ ' + (x ? "계획 소비 고치기" : "계획 소비 추가") + '</div><p class="px-sub">그날이 지나면 이 금액대로 장부에 들어가요. 나중에 내역에서 실제 금액으로 고치면 돼요</p>' +
       '<div class="px-fl">날짜 <em id="plDow">' + planDay(PLD.k) + '</em></div><input type="date" id="plDate" class="px-in" min="' + TODAY + '" value="' + PLD.k + '">' +
-      '<div class="px-fl">소비 성격</div><div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PLD.cat, function (k) { return 'data-px="plcat" data-v="' + esc(k) + '"'; }, PLD.cat ? catGroupOf(PLD.cat, topCats(40, 12)) : -1) + "</div>" +
+      '<div class="px-fl">카테고리</div><div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PLD.cat, function (k) { return 'data-px="plcat" data-v="' + esc(k) + '"'; }, PLD.cat ? catGroupOf(PLD.cat, topCats(40, 12)) : -1) + "</div>" +
       '<div class="px-fl">내용 (선택)</div><input id="plItem" class="px-in" maxlength="40" autocomplete="off" placeholder="예: ' + esc(planEv(PLD.k).join(", ")) + '" value="' + esc(PLD.item || "") + '">' +
       '<div class="px-fl">추정 금액</div><div class="px-qrow"><input id="plAmt" inputmode="numeric" autocomplete="off" placeholder="얼마 쓸 것 같아요?" value="' + (PLD.amt ? num(PLD.amt) : "") + '"><span class="px-won">원</span></div>' +
       '<button class="px-primary" data-px="plsave">' + (x ? "저장" : "계획 추가") + "</button>" + (x ? '<button class="px-ghost" data-px="pldel" style="color:var(--bad, #f04452)">🗑 이 계획 지우기</button>' : "") + closeBtn());
@@ -303,7 +303,7 @@
     var amt = parseWon((document.getElementById("plAmt") || {}).value), k = (document.getElementById("plDate") || {}).value || PLD.k;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) { toast("날짜를 골라 주세요"); return; }
     if (k < TODAY) { toast("오늘이나 앞으로의 날짜만 계획할 수 있어요"); return; }
-    if (!PLD.cat) { toast("소비 성격을 골라 주세요"); return; }
+    if (!PLD.cat) { toast("카테고리를 골라 주세요"); return; }
     if (!(amt > 0)) { toast("추정 금액을 적어 주세요"); return; }
     var L = planLoad().filter(function (y) { return y.id !== PLD.id; });
     L.push({ id: PLD.id || "p" + Date.now().toString(36), k: k, cat: PLD.cat, item: ((document.getElementById("plItem") || {}).value || "").trim(), amt: amt });
@@ -420,9 +420,9 @@
     var html = SHOT.map(function (x, i) {
       var p = keyParts(x.k);
       return '<div class="px-shot' + (x.on ? "" : " off") + '"><label class="px-shotck"><input type="checkbox" data-shot="' + i + '"' + (x.on ? " checked" : "") + (x.cancel ? " disabled" : "") + '></label><div class="px-shotm"><b>' + won(x.amt) + "</b> <span>" + esc(x.shop || "가게 이름 없음") + "</span><small>" + p.m + "/" + p.d + (x.card ? ", " + esc(x.card) : "") + (x.cancel ? ", ↩️ 취소 알림이라 빼 뒀어요" : x.dup ? ", 🔁 이미 적은 것 같아서 빼 뒀어요" : "") + "</small>" +
-        (x.cancel ? "" : '<select class="px-shotc" data-shotc="' + i + '"><option value="">소비 성격 고르기</option>' + cats.map(function (c) { return '<option value="' + esc(c) + '"' + (c === x.cat ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>") + "</div></div>";
+        (x.cancel ? "" : '<select class="px-shotc" data-shotc="' + i + '"><option value="">카테고리 고르기</option>' + cats.map(function (c) { return '<option value="' + esc(c) + '"' + (c === x.cat ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select>") + "</div></div>";
     }).join("");
-    sheet('<div class="title" style="font-size:20px">📷 알림에서 ' + SHOT.length + '건 찾았어요</div><p class="px-sub">맞는 것만 체크하고 소비 성격을 골라요. 금액이 틀리면 체크를 빼고 직접 적어 주세요</p>' + html +
+    sheet('<div class="title" style="font-size:20px">📷 알림에서 ' + SHOT.length + '건 찾았어요</div><p class="px-sub">맞는 것만 체크하고 카테고리를 골라요. 금액이 틀리면 체크를 빼고 직접 적어 주세요</p>' + html +
       '<button class="px-primary" data-px="shotsave" id="pxShotGo"></button>' + closeBtn());
     shotBtn();
   }
@@ -434,7 +434,7 @@
   });
   function shotSave() {
     var L = SHOT.filter(function (x) { return x.on; }); if (!L.length) { toast("기록할 것을 골라 주세요"); return; }
-    var miss = L.filter(function (x) { return !x.cat; }); if (miss.length) { document.querySelectorAll(".px-shotc").forEach(function (sl) { if (!sl.value && SHOT[+sl.getAttribute("data-shotc")].on) sl.classList.add("need"); }); toast("🏷️ 소비 성격을 골라 주세요 (" + miss.length + "건)"); return; }
+    var miss = L.filter(function (x) { return !x.cat; }); if (miss.length) { document.querySelectorAll(".px-shotc").forEach(function (sl) { if (!sl.value && SHOT[+sl.getAttribute("data-shotc")].on) sl.classList.add("need"); }); toast("🏷️ 카테고리를 골라 주세요 (" + miss.length + "건)"); return; }
     var Q = appMode() ? null : quickLoad(), sum = 0;
     L.forEach(function (x, n) {
       var cd = x.card || "", match = (typeof CARDS !== "undefined" ? CARDS : []).filter(function (c) { return x.card && (c.label.indexOf(x.card) >= 0 || (c.aliases || []).some(function (y) { return y.indexOf(x.card) >= 0; })); })[0]; if (match) cd = match.label;
@@ -2641,7 +2641,7 @@
   function newRow(f, tag) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + (tag ? "<small>" + tag + "</small>" : "") + "</span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }
   function newSheet() {
     sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 ' + NEW_N + '가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사, 사회초년생이 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
-      NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[465, 469, "✨ 이번 5루프"], [453, 457, "지난 5루프"], [442, 451, "그전 10루프"], [436, 440, "처음 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
+      NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[470, 479, "🔧 이번 점검 10루프"], [465, 469, "✨ 지난 5루프"], [453, 457, "두 번 전 5루프"], [442, 451, "세 번 전 10루프"], [436, 440, "처음 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
       '<div class="px-fl" style="margin-top:18px">그전 10라운드</div>' + NEWF.map(function (f, i) { return newRow(f, (Math.floor(i / 3) + 1) + "라운드"); }).join("") + closeBtn());
     LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1"); LS.set("pp-new465", "1");
   }
@@ -4530,6 +4530,7 @@
     ["먹거리", ["먹거리"]], ["음식", ["먹거리"]], ["고향", ["경조사"]], ["빌려", ["빌려준"]], ["갚", ["빌려준"]], ["연회비", ["1년에 한 번"]], ["자동차세", ["1년에 한 번"]]].forEach(function (x) { SS_AL[x[0]] = (SS_AL[x[0]] || []).concat(x[1]); }); } catch (e) {}
   rxLoop("v475", "점검 6 위시와 설정 찾기", [["🧊", "냉장고 이름표의 가격, 날짜가 종이 밖으로 삐져나가지 않게", "wish"], ["🧾", "청구서와 넣기 화면의 아메리카노 몇 잔 숫자가 서로 다르던 것", "wish"], ["🍽️", "청구서도 내가 좋아하는 먹거리로 계산해요", "wish"], ["🐷", "1만원씩이면 13일이면 모여요 같은 어색한 문장 고침", "wish"], ["🔍", "설정 찾기에 다크, 통신비, 비상금, 가계부, 이자 같은 말 추가", "home"], ["🎯", "쿠폰을 찾으면 폰이 들어간 엉뚱한 설정까지 나오던 것", "home"]]);
   rxLoop("v476", "점검 7 줄바꿈", [["↩️", "문장 사이 줄바꿈이 화면 전환 효과에 묻혀 사라지던 것, 앱 전체에서 바로잡았어요", "home"], ["🧩", "미니 챌린지 1일 지킴오늘은 처럼 문장이 붙던 것", "challenge"], ["🧊", "빈 냉장고 안내 문장을 짧게", "wish"], ["📝", "새 기능 안내의 단추 이름 문장을 읽기 쉽게", "home"]]);
+  rxLoop("v477", "점검 8 말 맞추기", [["🏙️", "티끌 타운에서 임대료와 이용료를 섞어 쓰던 것, 이용료로 통일", "challenge"], ["🏷️", "계획 소비, 결제 알림 기록에서 카테고리를 소비 성격이라 부르던 것 (분석의 소비 성격과 헷갈려요)", "home"], ["🆕", "새 기능 안내에 이번 점검 루프 묶음 머리글", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
