@@ -6192,7 +6192,7 @@ document.addEventListener("click", function (ev) {
   var bt = ev.target.closest("[data-boot]");
   if (bt) {
     var k = bt.getAttribute("data-boot");
-    if (k === "appstart") { enterAppMode(""); LS.set("pp-favs-ask", "1"); LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1");   /* 처음 쓰는 사람에겐 "새 기능 28가지" 안내가 필요 없어요 */ location.replace(location.pathname + "?quick=1"); return; }
+    if (k === "appstart") { enterAppMode(""); LS.set("pp-favs-ask", "1"); LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1");   /* 처음 쓰는 사람에겐 "새 기능 28가지" 안내가 필요 없어요 */ location.replace(location.pathname + "?quick=1"); return; }
     if (k === "clip") importFromClipboard();
     if (k === "paste") openPaste();
     if (k === "tpl") copyTemplate();

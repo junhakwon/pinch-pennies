@@ -2640,15 +2640,15 @@
   function newRow(f, tag) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + (tag ? "<small>" + tag + "</small>" : "") + "</span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }
   function newSheet() {
     sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 ' + NEW_N + '가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사, 사회초년생이 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
-      NEWL.map(function (g, i) { var v = +((g[0].match(/\(v(\d+)\)/) || [])[1] || 0), pv = i ? +((NEWL[i - 1][0].match(/\(v(\d+)\)/) || [])[1] || 0) : 0, hd = ""; if (!i && v >= 442) hd = '<div class="px-ytitle" style="margin-top:14px">✨ 이번 10루프 <b>' + NEWL.filter(function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0) >= 442; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v442~v451)</div>"; else if (pv >= 442 && v < 442) hd = '<div class="px-ytitle" style="margin-top:22px">지난 5루프 (v436~v440)</div>'; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
+      NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[453, 457, "✨ 이번 5루프"], [442, 451, "지난 10루프"], [436, 440, "그전 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
       '<div class="px-fl" style="margin-top:18px">그전 10라운드</div>' + NEWF.map(function (f, i) { return newRow(f, (Math.floor(i / 3) + 1) + "라운드"); }).join("") + closeBtn());
-    LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1");
+    LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1");
   }
   RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 ' + NEW_N + '가지 둘러보기</button>'; });
   RXK.newf = newSheet;
   RXK.newgo = function (v) { closeSheet(); if (v === "set") { setTimeout(function () { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); }, 250); return; } go(v); window.scrollTo(0, 0); };
   rxAddSec("newf", "🆕 새 기능 안내", "dup", true);
-  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new253") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 ' + NEW_N + '가지가 생겼어요! 둘러보기</button>'; };
+  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new328") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 ' + NEW_N + '가지가 생겼어요! 둘러보기</button>'; };
   RXU.newf = function (parts) { return !!parts.newf; };
   // ── 🍽️ 좋아하는 먹거리 (가입할 때 최대 5개 + 가격) → 아낀 돈 환산 기준
   var FV_SUG = [["☕", "아메리카노", 4500, "잔"], ["🧋", "버블티", 5500, "잔"], ["🍗", "치킨", 23000, "마리"], ["🍕", "피자", 25000, "판"], ["🍜", "짜장면", 7000, "그릇"], ["🌶️", "떡볶이", 5000, "인분"], ["🍣", "초밥", 15000, "세트"], ["🍔", "햄버거 세트", 9000, "세트"], ["🍰", "케이크 조각", 6500, "조각"], ["🥐", "빵", 4000, "개"], ["🍺", "맥주", 5000, "잔"], ["🍦", "아이스크림", 3000, "개"]];
@@ -3938,14 +3938,14 @@
       var lb = sec.querySelector(".dhd span"), key = lb && M[lb.textContent.trim()]; if (!key) return; var d = dow(key);
       if (d === 0 || d === 6) sec.classList.add("px-we");
       var v = V[key] || 0; if (pd && v && hxPlain()) { var hd = sec.querySelector(".dhd"); hd.insertAdjacentHTML("afterend", '<span class="px-dbar' + (v > pd ? " over" : "") + '"><i style="width:' + Math.min(100, Math.round(v / pd * 100)) + '%"></i></span>'); if (v > pd) lb.insertAdjacentHTML("beforeend", '<span class="px-od">●</span>'); }
-      var w = mondayOf(key); if (hxPlain() && w !== lastW) { lastW = w; var ws = 0, n = 0; for (var j = 0; j < 7; j++) { var x = addDays(w, j); if (x.slice(0, 7) === key.slice(0, 7)) { ws += V[x] || 0; n++; } } sec.insertAdjacentHTML("beforebegin", '<div class="px-wk"><span>' + keyParts(w).m + "/" + keyParts(w).d + " 주</span><span>생활비 " + won(ws) + "</span></div>"); }
+      var w = mondayOf(key); if (hxPlain() && w !== lastW) { lastW = w; var w1 = w < key.slice(0, 8) + "01" ? key.slice(0, 8) + "01" : w; var ws = 0, n = 0; for (var j = 0; j < 7; j++) { var x = addDays(w, j); if (x.slice(0, 7) === key.slice(0, 7)) { ws += V[x] || 0; n++; } } sec.insertAdjacentHTML("beforebegin", '<div class="px-wk"><span>' + keyParts(w1).m + "/" + keyParts(w1).d + "~" + keyParts(addDays(w, 6) > key.slice(0, 8) + "31" ? key : addDays(w, 6)).d + "</span><span>생활비 " + won(ws) + "</span></div>"); }
     });
   }
   RXK.hxq = function (v) { st.q = v; renderApp(); };
   RXK.hxqx = function () { lsSet("pp-qhist", []); renderApp(); };
   document.addEventListener("change", function (ev) { if (ev.target && ev.target.id === "q") { var v = ev.target.value.trim(); if (v.length < 2) return; var Q = hxQh().filter(function (x) { return x !== v; }); Q.unshift(v); lsSet("pp-qhist", Q.slice(0, 8)); } });
   RXK.hxcopy = function () {
-    var out = []; document.querySelectorAll("#app .card.hist .dsec").forEach(function (sec) { var lb = sec.querySelector(".dhd span"); out.push("[" + (lb ? lb.textContent.replace("●", "").trim() : "") + "]"); sec.querySelectorAll(".it .main").forEach(function (m) { var n = m.querySelector(".n"), row = m.closest(".it"), a = row && row.querySelector(".amt, .num, .r"); out.push("- " + (n ? n.textContent.trim() : "") + (a ? " " + a.textContent.trim() : "")); }); });
+    var out = []; document.querySelectorAll("#app .card.hist .dsec").forEach(function (sec) { var lb = sec.querySelector(".dhd span"); out.push("[" + (lb ? lb.textContent.replace("●", "").trim() : "") + "]"); sec.querySelectorAll(".it .main").forEach(function (m) { var n = m.querySelector(".n"), row = m.closest(".it"), a = row && row.querySelector(".a"); out.push("- " + (n ? n.textContent.trim() : "") + (a ? " " + a.textContent.trim() : "")); }); });
     var t = out.join("\n"); if (!t) { toast("복사할 내역이 없어요"); return; } try { navigator.clipboard.writeText(t).then(function () { toast("📋 " + out.filter(function (x) { return x[0] === "-"; }).length + "건 복사했어요. 정산할 때 붙여 넣어요"); }, function () { toast("복사가 안 됐어요"); }); } catch (e) { toast("복사가 안 됐어요"); }
   };
   // ⑫ 이번 달 무지출 날 수 + ⑩ 지난달 이맘때 비교 (요약 카드 한 줄)
@@ -4100,6 +4100,33 @@
   // ⑨ 빠른 기록에 축의, 조의를 적으면 장부에도
   var _qa19 = quickAdd; quickAdd = function (f) { var it = ((document.getElementById("pxItem") || {}).value || ""), r = _qa19(f); if (/축의|조의|부의|돌잔치|결혼식/.test(it)) { var nm = it.replace(/축의금?|조의금?|부의금?|돌잔치|결혼식/g, "").trim(); setTimeout(function () { toastAction("💌 경조사 장부에도 적을까요?", "적기", function () { RXK.gadd(nm); }, 7000); }, 5600); } return r; };
   rxLoop("v456", "루프 19 경조사 장부", [["💌", "낸 돈, 받은 돈 경조사 장부", "set"], ["💍", "결혼, 장례, 돌잔치, 생일, 집들이", "set"], ["🔎", "이름으로 주고받은 내역 찾기", "set"], ["📒", "이름을 적으면 예전에 받은 금액이 바로", "set"], ["📏", "관계별 나의 경조사비 기준", "set"], ["👆", "기준 금액 칩으로 한 번에", "set"], ["📊", "올해 낸 돈, 받은 돈 합계", "set"], ["🫶", "받았는데 아직 마음 못 전한 사람", "set"], ["🗓️", "앞으로 갈 경조사 사흘 전 홈 알림", "home"], ["💼", "올해 경조사비가 월급의 몇 %", "analysis"], ["🐷", "한 달에 떼어 둘 경조사비 제안", "analysis"], ["✍️", "빠른 기록에 축의금을 적으면 장부에도", "home"], ["📝", "메모 한 줄 (식장, 화환 등)", "set"], ["📋", "장부 전체 복사", "set"], ["✕", "잘못 적은 건 지우기", "set"]]);
+  // ═══ 루프 20 (v457): 정리와 마무리 2
+  // ⑮ 경조사 알림도 홈 알림 2개 제한에 (돌봄 다음 순서)
+  NUDGE.splice(1, 0, "giftup");
+  // ③ 큰 지출 TOP 5 펼침 기억
+  document.addEventListener("toggle", function (ev) { var d = ev.target; if (d && d.classList && d.classList.contains("px-top5")) LS.set("pp-top5open", d.open ? "1" : "0"); }, true);
+  // ⑭ 카테고리를 고르면 지난달 이맘때와 비교
+  var _vh20 = viewHistory; viewHistory = function () {
+    var h = _vh20(); if (LS.get("pp-top5open") === "1") h = h.replace('<details class="card px-x px-top5">', '<details class="card px-x px-top5" open>');
+    var s = window.PP_LAST_S; if (st.cat && s && s.isCurrent && !st.q.trim()) { var py = xPrevYM(s.y, s.m, 1), pk = py[0] + "-" + pad2(py[1]) + "-", pv = 0, cv = 0; nowE().forEach(function (e) { if (e.cat !== st.cat) return; if (e.key.slice(0, 8) === pk && +e.key.slice(8) <= s.elapsed) pv += xVar(e); if (e.key.slice(0, 7) === TODAY.slice(0, 7)) cv += xVar(e); });
+      if (pv || cv) h = h.replace(/(<div class="card hsum">)/, '<div class="px-hx"><button>' + esc(st.cat) + " 지난달 이맘때<small>" + won(pv) + "</small></button><button>이번 달<small>" + won(cv) + (pv ? " (" + (cv >= pv ? "+" : "-") + short(Math.abs(cv - pv)) + ")" : "") + "</small></button></div>$1"); }
+    return h;
+  };
+  // ⑦⑧ 올해 돌아보기에 경조사비와 미니 챌린지 메달
+  var _yr20 = RXK.yr; RXK.yr = function () { _yr20(); var sh = document.getElementById("sheet"), y = String(yrYear()); if (!sh || !sh.querySelector(".px-ytitle")) return; var add = "", G = gLoad().filter(function (g) { return g.io === "out" && g.d.slice(0, 4) === y; }); if (G.length) add += '<div class="px-yrow"><span>💌</span><div>경조사 ' + G.length + "번, " + won(G.reduce(function (a, g) { return a + g.a; }, 0)) + ". 마음을 잘 챙긴 한 해예요</div></div>"; var D = (ls("pp-mchdone", []) || []).filter(function (x) { return String(x.s).slice(0, 4) === y; }); if (D.length) add += '<div class="px-yrow"><span>🏅</span><div>미니 챌린지 ' + D.length + "번 완주, " + D.map(function (x) { return x.md; }).join("") + "</div></div>"; var b = sh.querySelector(".px-xbtns"); if (add && b) b.insertAdjacentHTML("beforebegin", add); };
+  // ⑨ 안전 점검에 경조사 장부 안내
+  var _ds20 = RXK.dsafe; RXK.dsafe = function () { _ds20(); var n = gLoad().length, b = document.querySelector("#sheet .px-fl"); if (n && b) b.insertAdjacentHTML("beforebegin", '<div class="px-yrow"><span>💌</span><div>경조사 장부 ' + n + "건도 백업 메모에 같이 들어가요. 이름이 있으니 메모는 잠가 두면 좋아요</div></div>"); };
+  // ⑩⑪ 미니 챌린지 칸 읽기 라벨, 기록 안 한 날 안내
+  function mchA11y() { document.querySelectorAll("#app .px-mdots i:not([aria-label])").forEach(function (x, i) { x.setAttribute("role", "img"); x.setAttribute("aria-label", (i + 1) + "일째 " + (x.classList.contains("ok") ? "지킴" : x.classList.contains("no") ? "놓침" : x.classList.contains("now") ? "오늘, 지키는 중" : "아직")); }); var d = document.querySelector("#app .px-mdots"); if (d && !d.parentNode.querySelector(".px-mnote")) d.parentNode.querySelector(".px-xsub").insertAdjacentHTML("beforeend", '<br><small class="px-mnote">기록이 없는 날은 지킨 걸로 쳐요. 쓴 건 꼭 적어 주세요</small>'); }
+  // ⑫ 받은 적 있는 사람에게 낼 때 ‘받은 만큼’ 칩
+  var _gh20 = gHint; gHint = function () { _gh20(); var P = document.getElementById("gP"), I = document.querySelector("#gIo .on"); var old = document.getElementById("gSame"); if (old) old.remove(); if (!P || !I || I.getAttribute("data-v") !== "out") return; var R = gPerson(P.value).filter(function (g) { return g.io === "in"; }).sort(function (a, b) { return a.d < b.d ? 1 : -1; })[0]; if (!R) return; var H = document.getElementById("gHint"); if (H) H.insertAdjacentHTML("afterend", '<div class="px-seg2" id="gSame">' + rxBtn("gamt", R.a, "🤝 받은 만큼 " + short(R.a)) + "</div>"); };
+  var _gio20 = RXK.gio; RXK.gio = function (v, b) { _gio20(v, b); gHint(); };
+  // ⑬ 결제수단이 하나뿐이면 막대 없이
+  function cdTidy() { var c = document.getElementById("pxCd"); if (!c || c.getAttribute("data-t")) return; c.setAttribute("data-t", "1"); var rows = c.querySelectorAll(".px-yrow"); if (rows.length === 1) { var b = rows[0].querySelector(".px-dbar"); if (b) b.remove(); } }
+  try { new MutationObserver(function () { try { mchA11y(); cdTidy(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
+  // ⑥ 분석 바로 가기에 경조사
+  JUMPS.push(["💌 경조사", "년 경조사비"]);
+  rxLoop("v457", "루프 20 정리와 마무리 2", [["✨", "새 기능 안내에 이번 5루프 묶음", "set"], ["🆕", "새 기능 배너 다시 알림", "home"], ["💰", "큰 지출 TOP 5 펼침 기억", "history"], ["📆", "주별 소계는 그달 1일부터", "history"], ["📋", "목록 복사에 금액까지 정확히", "history"], ["🧭", "분석 바로 가기에 경조사", "analysis"], ["💌", "올해 돌아보기에 경조사비", "home"], ["🏅", "올해 돌아보기에 미니 챌린지 메달", "home"], ["🔐", "안전 점검에 경조사 장부 백업 안내", "set"], ["♿", "미니 챌린지 칸 읽어 주기 라벨", "challenge"], ["📝", "기록 안 한 날은 지킨 걸로 친다는 안내", "challenge"], ["🤝", "받은 사람에게 낼 땐 ‘받은 만큼’ 칩", "set"], ["💳", "카드가 하나면 막대 없이 깔끔하게", "analysis"], ["↕️", "카테고리 고르면 지난달 이맘때와 비교", "history"], ["🔔", "경조사 알림도 홈 알림 2개 제한에", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
