@@ -3687,6 +3687,62 @@
   };
   try { var l11css = document.createElement("style"); l11css.textContent = (".px-yrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line,rgba(0,0,0,.06));font-size:15px;line-height:1.45;word-break:keep-all}.px-yrow:first-of-type{border-top:0}.px-yrow span{font-size:18px;width:24px;flex:none;text-align:center}.px-yrow small{color:var(--text2)}.px-ytitle{background:var(--fill);border-radius:14px;padding:12px;margin:8px 0 6px;font-size:15px;text-align:center}"); document.head.appendChild(l11css); } catch (e) {}
   rxLoop("v447", "루프 11 올해 돌아보기와 새해 준비", [["🎞️", "12월 중순부터 올해 돌아보기 카드", "home"], ["💸", "올해 생활비와 한 달 평균", "home"], ["🏷️", "올해 가장 많이 쓴 곳 TOP 3", "home"], ["🎯", "올해 가장 큰 한 번", "home"], ["📍", "올해 가장 자주 쓴 곳", "home"], ["🌱", "올해 무지출 날과 최장 연속", "home"], ["📅", "가장 알뜰한 달, 가장 많이 쓴 달", "home"], ["🗓️", "돈을 가장 많이 쓰는 요일", "home"], ["☕", "올해 카페 횟수와 절반 저금 환산", "home"], ["🍃", "위시를 놓아줘서 지킨 돈", "home"], ["🏅", "올해의 나 한 줄 별명", "home"], ["🎍", "새해 다짐 3개 고르고 1월에 체크", "home"], ["🧭", "내년 한 달 생활비 제안", "home"], ["🔁", "내년 고정비 1년치 미리 보기", "home"], ["📋", "금액 없이 요약 복사", "set"]]);
+  // ═══ 루프 12 (v448): 데이터 안전과 개인정보
+  // ①②③⑫⑮ 최근 지운 기록 30일 보관 (휴지통)
+  function trLoad() { var T = ls("pp-trash", []) || [], lim = Date.now() - 30 * 864e5; return T.filter(function (x) { return x.at > lim; }); }
+  function trCount(k, raw) { var cur = null, n = 0; bookLines(NOTE_RAW).forEach(function (x) { var kk = bookKeyOf(x); if (kk) { cur = kk; return; } if (cur === k && x.trim() === raw) n++; }); return n; }
+  function trLive() { return trLoad().filter(function (x) { return trCount(x.k, x.raw) <= x.left; }); }
+  if (typeof deleteEntry === "function") { var _de = deleteEntry; deleteEntry = function (e) { try { if (appMode() && e && e.raw) { var T = trLoad(); T.unshift({ k: e.key, raw: e.raw, a: e.amount || 0, n: dispName(e), at: Date.now(), left: Math.max(0, trCount(e.key, e.raw) - 1) }); lsSet("pp-trash", T.slice(0, 50)); } } catch (x) {} return _de.apply(this, arguments); }; }
+  RXS.push(function () { var n = appMode() ? trLive().length : 0; return n ? '<button class="rowbtn" data-px="trash">🗑️ 최근 지운 기록 ' + n + "개</button>" : ""; });
+  RXK.trash = function () {
+    var T = trLive(); if (!T.length) { closeSheet(); toast("최근 지운 기록이 없어요"); return; }
+    sheet('<div class="title" style="font-size:20px">🗑️ 최근 지운 기록</div><p class="px-sub">지운 지 30일이 지나면 사라져요. 실수로 지웠다면 눌러서 되살려요</p>' + T.map(function (x, i) { var p = keyParts(x.k), d = 30 - Math.floor((Date.now() - x.at) / 864e5); return '<div class="px-yrow"><span>🧾</span><div style="flex:1">' + p.m + "/" + p.d + " <b>" + esc(x.n) + "</b> " + won(x.a) + "<br><small>" + d + "일 뒤 사라져요</small></div>" + rxBtn("trres", x.at + "|" + i, "되살리기", "px-mini") + "</div>"; }).join("") + '<div class="px-xbtns">' + rxBtn("trall", null, "모두 되살리기") + rxBtn("trempty", null, "휴지통 비우기") + "</div>" + closeBtn());
+  };
+  function trRestore(x) { if (trCount(x.k, x.raw) > x.left) return false; bookCommit(bookInsert(NOTE_RAW || BOOK_HEAD, x.k, x.raw)); return true; }
+  RXK.trres = function (v) { var at = +v.split("|")[0], x = trLoad().filter(function (y) { return y.at === at; })[0]; if (x && trRestore(x)) { renderApp(); toast("↩️ " + x.n + " 되살렸어요"); } else toast("이미 장부에 있어요"); if (trLive().length) RXK.trash(); else closeSheet(); };
+  RXK.trall = function () { var n = 0; trLive().forEach(function (x) { if (trRestore(x)) n++; }); renderApp(); closeSheet(); toast("↩️ " + n + "개 되살렸어요"); };
+  RXK.trempty = function () { if (!confirm("지운 기록을 영영 지울까요? 되살릴 수 없어요")) return; lsSet("pp-trash", []); closeSheet(); renderApp(); toast("🧹 휴지통을 비웠어요"); };
+  // ④⑤⑥⑬ 하루 한 번 장부 스냅샷 (백업, 복원과 따로 보관해서 복원을 되돌릴 수도 있어요)
+  function snLoad() { try { return JSON.parse(localStorage.getItem("ppx-snap") || "[]") || []; } catch (e) { return []; } }
+  function snSave(S) { try { localStorage.setItem("ppx-snap", JSON.stringify(S.slice(0, 3))); return true; } catch (e) { return false; } }
+  function snTake(label) { if (!NOTE_RAW || !appMode() || lsSize() > 3.5e6) return; var S = snLoad(); S.unshift({ d: TODAY, l: label || "", n: ENTRIES.length, t: NOTE_RAW, at: Date.now() }); snSave(S); }
+  setTimeout(function () {
+    try { if (!appMode() || !NOTE_RAW) return; var S = snLoad(), last = S[0], n = ENTRIES.length;
+      if (last && last.n >= 20 && n < last.n * 0.7 && LS.get("pp-snwarn") !== TODAY) { LS.set("pp-snwarn", TODAY); toastAction("🚨 기록이 " + last.n + "개에서 " + n + "개로 갑자기 줄었어요", "확인", function () { RXK.snap(); }, 9000); return; }
+      if (!last || last.d !== TODAY) snTake(); } catch (e) {}
+  }, 3000);
+  RXS.push(function () { return appMode() && snLoad().length ? '<button class="rowbtn" data-px="snap">📸 장부 자동 스냅샷 ' + snLoad().length + "개</button>" : ""; });
+  RXK.snap = function () {
+    var S = snLoad(), n = ENTRIES.length; if (!S.length) { toast("아직 스냅샷이 없어요. 내일부터 하루 한 번 자동으로 찍어요"); return; }
+    sheet('<div class="title" style="font-size:20px">📸 장부 자동 스냅샷</div><p class="px-sub">하루 한 번 장부를 몰래 찍어 둬요(최근 3개). 뭔가 사라졌다면 그날로 돌아갈 수 있어요. 지금은 기록 ' + n + "개</p>" + S.map(function (x, i) { var p = keyParts(x.d), df = n - x.n; return '<div class="px-yrow"><span>📸</span><div style="flex:1">' + p.m + "/" + p.d + (x.l ? " " + esc(x.l) : "") + " <b>" + x.n + "개</b><br><small>지금과 " + (df === 0 ? "같아요" : (df > 0 ? "+" : "") + df + "개 차이") + "</small></div>" + rxBtn("snres", i, "이때로", "px-mini") + "</div>"; }).join("") + closeBtn());
+  };
+  RXK.snres = function (v) { var S = snLoad(), x = S[+v]; if (!x || !confirm(keyParts(x.d).m + "/" + keyParts(x.d).d + " 장부(" + x.n + "개)로 돌아갈까요?\n지금 장부도 스냅샷으로 남겨 둬요")) return; var t = x.t; snTake("되돌리기 전"); bookCommit(t); renderApp(); closeSheet(); toast("⏪ 그날 장부로 돌아갔어요. 마음이 바뀌면 스냅샷에서 다시 바꿀 수 있어요"); };
+  // ⑪ 백업 복원 직전에도 스냅샷
+  if (typeof backupApply === "function") { var _ba = backupApply; backupApply = function (o) { try { snTake("복원 전"); } catch (e) {} return _ba.apply(this, arguments); }; }
+  // ⑦⑧ 열 때, 5분 넘게 나갔다 오면 금액 가리기
+  var PRVO = [["0", "끔"], ["open", "열 때마다"], ["away", "5분 넘게 나갔다 오면"]];
+  function prvo() { return LS.get("pp-privopen") || "0"; }
+  RXS.push(function () { var o = prvo(); return '<button class="rowbtn" data-px="prvo">🙈 자동으로 금액 가리기: ' + PRVO.filter(function (x) { return x[0] === o; })[0][1] + "</button>"; });
+  RXK.prvo = function (v, b) { var i = 0; PRVO.forEach(function (x, j) { if (x[0] === prvo()) i = j; }); var nx = PRVO[(i + 1) % 3]; LS.set("pp-privopen", nx[0]); if (b) b.textContent = "🙈 자동으로 금액 가리기: " + nx[1]; toast(nx[0] === "0" ? "자동 가리기를 껐어요" : "🙈 " + nx[1] + " 금액을 가려요. 옆 사람 눈치 끝"); };
+  if (prvo() !== "0" && LS.get("pp-priv") !== "1") setTimeout(function () { LS.set("pp-priv", "1"); privApply(); }, 0);
+  var PRV_HID = 0; document.addEventListener("visibilitychange", function () { if (document.hidden) { PRV_HID = Date.now(); return; } if (prvo() === "away" && PRV_HID && Date.now() - PRV_HID > 3e5 && LS.get("pp-priv") !== "1") { LS.set("pp-priv", "1"); privApply(); } });
+  // ⑨⑩⑭ 내 데이터는 어디에? + 폰 바꿀 때 3단계 + 안전 점수
+  RXS.push(function () { return '<button class="rowbtn" data-px="dsafe">🔐 내 데이터 안전 점검</button>'; });
+  RXK.dsafe = function () {
+    var at = +(LS.get("pp-backup-at") || 0), dd = at ? Math.floor((Date.now() - at) / 864e5) : -1, kb = Math.round(lsSize() * 2 / 1024), sc = 40, tips = [];
+    if (dd >= 0 && dd <= 14) sc += 30; else if (dd >= 0 && dd <= 45) { sc += 15; tips.push("백업한 지 " + dd + "일 됐어요. 한 번 더 해 두면 마음 편해요"); } else tips.push("아직 백업이 없거나 오래됐어요. 폰을 잃어버리면 기록도 같이 사라져요");
+    if (snLoad().length) sc += 15; else tips.push("자동 스냅샷은 내일부터 쌓여요");
+    if (prvo() !== "0") sc += 15; else tips.push("밖에서 자주 연다면 자동으로 금액 가리기를 켜 봐요");
+    sheet('<div class="title" style="font-size:20px">🔐 내 데이터 안전 점검</div><div class="px-ytitle">안전 점수 <b>' + sc + '점</b></div>' +
+      '<div class="px-yrow"><span>📱</span><div>기록은 <b>이 폰 안에만</b> 있어요. 서버로 보내지 않아서 아무도 못 봐요. 대신 폰을 잃어버리면 같이 사라져요</div></div>' +
+      '<div class="px-yrow"><span>📦</span><div>기록 ' + ENTRIES.length + "개, 앱 데이터 약 " + kb + "KB</div></div>" +
+      '<div class="px-yrow"><span>💾</span><div>마지막 백업: <b>' + (dd < 0 ? "없음" : dd === 0 ? "오늘" : dd + "일 전") + "</b></div></div>" +
+      (tips.length ? '<div class="px-yrow"><span>💡</span><div>' + tips.join("<br>") + "</div></div>" : "") +
+      '<div class="px-fl" style="margin-top:12px">📲 폰 바꿀 때 3단계</div><div class="px-xsub" style="color:var(--text)">1. 옛 폰에서 💾 백업을 메모에 저장<br>2. 새 폰에서 메모가 동기화됐는지 확인<br>3. 새 폰 앱에서 ‘메모에서 복원’에 붙여 넣기</div>' +
+      '<div class="px-xbtns">' + rxBtn("dsbk", null, "💾 지금 백업", "pri") + "</div>" + closeBtn());
+  };
+  RXK.dsbk = function () { backupSheet(); };
+  rxLoop("v448", "루프 12 데이터 안전과 개인정보", [["🗑️", "최근 지운 기록 30일 보관", "set"], ["↩️", "지운 기록 하나씩 되살리기", "set"], ["♻️", "모두 되살리기", "set"], ["🧹", "휴지통 비우기", "set"], ["⏳", "며칠 뒤 사라지는지 표시", "set"], ["🛡️", "이미 있는 기록은 두 번 안 되살려요", "set"], ["📸", "하루 한 번 장부 자동 스냅샷", "set"], ["⏪", "스냅샷 날로 되돌리기", "set"], ["🔢", "스냅샷마다 지금과 기록 개수 차이", "set"], ["🚨", "기록이 갑자기 줄면 바로 알려요", "home"], ["🧯", "백업 복원 직전 상태도 남겨 둬요", "set"], ["🙈", "열 때마다 금액 가리기", "set"], ["🚪", "5분 넘게 나갔다 오면 금액 가리기", "set"], ["🔐", "내 데이터 안전 점검과 점수", "set"], ["📲", "폰 바꿀 때 3단계", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
