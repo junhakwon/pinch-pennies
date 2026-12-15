@@ -4156,7 +4156,7 @@
   window.addEventListener("scroll", function () {
     if (st.tab !== "analysis" && st.tab !== "challenge" || J_T) return; J_T = setTimeout(function () {
       J_T = 0; if (Date.now() - J_LOCK < 900) return; var bar = document.getElementById("pxJump"); if (!bar) return; var off = jOff() + 30, cur = null;
-      bar.querySelectorAll("button").forEach(function (b) { var v = b.getAttribute("data-v"), c = jTarget(v); if (c && c.getBoundingClientRect().top <= off) cur = v; });
+      bar.querySelectorAll("button").forEach(function (b) { var v = b.getAttribute("data-v"), c = jTarget(v); if (c && c.getClientRects().length && c.getBoundingClientRect().top <= off) cur = v; });   // v507: 접혀 숨은 카드는 건너뛰어요
       jMark(cur);
     }, 120);
   }, { passive: true });
@@ -5002,6 +5002,7 @@
   rxLoop("v504", "✏️ 내역 고치기 먼저", [["✏️", "내역을 누르면 금액, 날짜, 내용 고치기가 맨 위에 와요", "history"], ["🗂️", "카테고리 바꾸기가 바로 아래, 결제 방식과 환급은 그 뒤로", "history"], ["📄", "장부 원래 줄은 접어 두고 필요할 때만 펼쳐요", "history"], ["💳", "할부를 고르면 매달 얼마씩 몇 개월 나가는지 바로 보여요", "history"], ["🧮", "유이자 할부는 연 이자율을 적으면 이자 합계도 계산해요", "history"], ["🙈", "무이자일 땐 이자율 칸을 숨겨요", "history"]]);
   rxLoop("v505", "🎯 예산 정하기", [["🧮", "예산 추천이 예산과 같은 잣대로: 제외한 카테고리와 적금은 빼고 생활비와 고정비만 평균", "home"], ["💡", "설정의 기본 예산 칸 아래에 3달 평균, 실수령 60% 추천 버튼", "home"], ["💼", "월급 기준 추천이 월급날 설정에 적은 실수령도 읽어요", "home"], ["✏️", "비어 있는 기본 예산 칸이 0 대신 아직 없음으로 보여요", "home"]]);
   rxLoop("v506", "🧾 고정비 관리", [["🔒", "지난달 고정비와 똑같으면 가져오기 버튼에 같아요 ✓ 표시하고 잠가요", "home"], ["🏷️", "고정비 버튼 이름을 기록에서 확인, 자동이체로 바꾸고 무슨 뜻인지 설명", "home"], ["📅", "고정비 합계 옆에 1년이면 얼마인지", "home"], ["📐", "지난달 고정비 가져오기 버튼 글자가 좁은 화면에서 겹치지 않게", "home"]]);
+  rxLoop("v507", "🍩 카테고리 들여다보기", [["💸", "카테고리 증감을 %가 아니라 금액으로: 작은 돈이 ▲434%로 부풀어 보이지 않게, 1천원 미만 차이는 생략", "analysis"], ["🔎", "카테고리를 눌러 들어가면 한 번에 평균 얼마, 가장 큰 건은 언제 얼마였는지", "history"], ["🧭", "분석 위쪽 바로가기 칩이 접혀 있는 카드에 잘못 불이 켜지던 문제", "analysis"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

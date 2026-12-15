@@ -4533,7 +4533,7 @@ function viewAnalysis() {
     var dl = "";
     if (s.prevKnown) {
       if (!c.prev) dl = ' <b class="delta" style="color:var(--text2)">새로</b>';
-      else { var dp = Math.round((c.amount - c.prev) / c.prev * 100); if (dp) dl = ' <b class="delta ' + (dp > 0 ? "up" : "down") + '">' + (dp > 0 ? "▲" : "▼") + Math.abs(dp) + "%</b>"; }
+      else { var dd = c.amount - c.prev, dp = Math.round(dd / c.prev * 100); if (Math.abs(dd) >= 1000 && dp) dl = ' <b class="delta ' + (dd > 0 ? "up" : "down") + '" title="' + (dd > 0 ? "+" : "") + dp + '%">' + (dd > 0 ? "▲" : "▼") + wonS(Math.abs(dd)) + "원</b>"; }   // 💸 v507: %보다 금액 차이 (작은 금액이 434%로 부풀어 보이지 않게)
     }
     h += '<button class="hb" data-cat="' + esc(c.name) + '"><div class="av">' + icon(c.name) + '</div><div><div class="nm"><span style="color:var(--text);font-weight:600;font-size:15px">' + esc(c.name) + dl + "</span><span>" + c.count + "건, " +
       pctLabel(c.amount, s.total) + '</span></div><div class="tr"><i style="width:' + (c.amount / cmax * 100) + '%"></i></div></div><div class="amt">' + won(c.amount) + "</div></button>";
@@ -4589,6 +4589,7 @@ function viewHistory() {
   h += '<div class="card hsum"><div><div class="label">' + (st.sel ? esc(dateLabel(st.sel)) : st.cat ? esc(st.cat) + ", " + s.m + "월" + (fLab ? ", " + esc(fLab) : "") : q ? "‘" + esc(st.q.trim()) + "’ 찾은 결과, " + s.m + "월" : futureView ? s.m + "월에 나갈 돈 (예정)" : fLab ? esc(fLab) + "로 " + s.m + "월에 쓴 돈" : s.m + "월에 쓴 돈 <small>기록한 지출</small>") + '</div><div class="mid num">' + won(total + (futureView ? planSum : 0)) + "</div>" +
     (function () { var fxl = list.reduce(function (a, e) { return a + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); }, 0); return fxl ? '<div class="hplan">생활비 ' + won(total - fxl) + ", 고정비 " + won(fxl) + " (따로 계산)</div>" : ""; })() +
     (!q && !st.sel && !st.cat && st.filter === "all" && list.length && s.elapsed > 0 && !futureView ? '<div class="hplan">하루 평균 약 ' + won(Math.round((total - list.reduce(function (a, e) { return a + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); }, 0)) / s.elapsed / 100) * 100) + " (생활비)</div>" : "") +
+    (function () { if (!st.cat || st.sel || futureView) return ""; var rl = list.filter(function (e) { return !e.synth; }); if (rl.length < 2) return ""; var avg = Math.round(total / rl.length / 100) * 100, mx = rl.reduce(function (a, e) { return e.amount > a.amount ? e : a; }); return '<div class="hplan">한 번에 약 ' + won(avg) + ", 가장 큰 건 " + won(mx.amount) + " (" + mx.m + "/" + mx.d + ")</div>"; })() +   // 🔎 v507: 카테고리로 들어오면 건당 평균과 최대
     (plans.length && !futureView ? '<div class="hplan">+ 남은 고정비 ' + won(planSum) + " 예정</div>" : "") + (function () { var bd = list.reduce(function (a, e) { return a + (e.synth && e.fut ? e.amtOrig || 0 : 0); }, 0); return bd ? '<div class="hplan">💳 카드 결제 예정 ' + won(bd) + " (지출엔 이미 포함)</div>" : ""; })() + "</div>" +
     '<div class="hcnt">' + (futureView && !list.length ? "예정 " + plans.length + "건" : list.filter(function (e) { return !e.synth; }).length + "건" + (plans.length ? ", 예정 " + plans.length : "")) + (st.sel ? '<button class="pill" data-sel-clear="1">전체 보기</button>' : "") + "</div></div>";
   if (q && typeof ppxSearchAll === "function") { try { h += ppxSearchAll(q, st.filter, st.cat); } catch (e) { console.error(e); } }
