@@ -86,7 +86,9 @@
     if (amt > 100000000) { toast("금액이 너무 커요. 0을 더 누르지 않았는지 봐 주세요"); el.focus(); return; }
     var item = (document.getElementById("pxItem") || {}).value || "";
     if (!force && window.pinchCareful && !pinchCareful(amt)) { el.focus(); return; }
-    if ((amt >= 30000 || (coolNight() && amt >= 10000)) && !force) { coolAsk(amt, item); return; }
+    // 이미 쓴 필수 지출(밥, 장보기, 교통, 병원, 고정비)이나 지난 날 기록은 참아 보기를 묻지 않아요
+    var coolSkip = PXQ.day || PXQ.dk || /^(식사|배달|카페|간식|편의점|장보기|마트|교통|이동|따릉이|자동차|의료|고정비|구독|통신|이체|회사|부모님)$/.test(PXQ.cat || "");
+    if ((amt >= 30000 || (coolNight() && amt >= 10000)) && !force && !coolSkip) { coolAsk(amt, item); return; }
     try { if (typeof dayRoll === "function") dayRoll(); } catch (e) {}
     var k = PXQ.dk || (PXQ.day ? addDays(TODAY, -1) : TODAY);
     if (!force && window.ppxDupTap && ppxDupTap(amt, PXQ.cat || "기타", item)) return;
@@ -2807,7 +2809,7 @@
     var from = addDays(TODAY, -90), A = {}, I = {};
     nowE().forEach(function (e) { if (e.key < from || e.cat !== cat || !(xVar(e) > 0)) return; var a = Math.round(e.amount); A[a] = (A[a] || 0) + 1; var it = String(e.item || "").trim(); if (it && it !== cat && it.length <= 14) I[it] = (I[it] || 0) + 1; });
     var top = function (o) { return Object.keys(o).filter(function (k) { return o[k] >= 2; }).sort(function (a, b) { return o[b] - o[a]; }).slice(0, 4); };
-    return { a: top(A).map(Number), i: top(I) };
+    return { a: top(A).map(Number).sort(function (x, y) { return x - y; }), i: top(I) };
   }
   function qxHTML(cat) {
     var F = qxFreq(cat);
@@ -2818,7 +2820,7 @@
     var w = document.getElementById("pxQx"); if (!w) return; w.innerHTML = qxHTML(PXQ.cat);
     var F = qxFreq(PXQ.cat), I = document.getElementById("pxItem"); if (I) I.placeholder = "내용 (선택), 예: " + (F.i[0] || { "카페": "아메리카노", "식사": "점심", "편의점": "생수", "교통": "버스" }[PXQ.cat] || "아메리카노");
   }
-  RXK.qxa = function (v) { var A = document.getElementById("pxAmt"); if (!A) return; A.value = num(+v); amtRead(); };
+  RXK.qxa = function (v, b) { var A = document.getElementById("pxAmt"); if (!A) return; A.value = num(+v); if (typeof QDRAFT !== "undefined") QDRAFT.a = A.value; amtRead(); document.querySelectorAll('[data-px="qxa"]').forEach(function (x) { x.classList.toggle("on", x === b); }); };
   RXK.qxi = function (v) { var I = document.getElementById("pxItem"); if (I) I.value = v; };
   document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest('[data-px="qcat"]')) setTimeout(qxPaint, 0); });
   // ⑤ 그저께나 며칠 전 기록도 바로 (몰아서 적는 주말용)
@@ -4941,6 +4943,14 @@
   try { var c45 = document.createElement("style"); c45.textContent = ".hseg{display:flex;gap:2px;padding:3px;margin:2px 0 4px auto;width:max-content;border-radius:10px;background:var(--fill)}.hseg button{border:0;background:transparent;color:var(--text2);font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px}.hseg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}.hamt .it .a small{display:block;text-align:right;font-size:12px;font-weight:500;color:var(--text3);margin-top:2px}.hamtn{margin:6px 0 4px;padding:9px 12px;border-radius:10px;background:var(--fill);font-size:13px;line-height:1.5;color:var(--text2)}.hamtn b{color:var(--text)}"; document.head.appendChild(c45); } catch (e) {}
   rxLoop("v492", "🧾 내역 탭 정렬과 찾기", [["↕", "내역 목록 위 토글로 날짜순, 금액 큰 순을 바로 바꿔요", "history"], ["💾", "고른 정렬을 기억해요", "history"], ["📅", "금액순에선 줄마다 날짜를 같이 보여요", "history"], ["🎯", "큰 지출 3건이 이번 달의 몇 %인지 알려 줘요", "history"], ["💳", "카드 필터를 고르면 요약 제목도 신용카드로 쓴 돈처럼 바뀌어요", "history"], ["🔍", "검색 중엔 요약이 찾은 결과로 보여요", "history"], ["🙈", "필터나 검색 중엔 의미 없는 하루 평균을 숨겨요", "history"], ["🪙", "하루 평균은 100원 단위 어림으로 깔끔하게", "history"], ["🧹", "결과가 없으면 검색 지우기, 전체 보기 단추", "history"], ["📋", "금액순 목록도 그대로 복사돼요", "history"]]);
   rxLoop("v493", "🏠 홈 숫자 더 또렷하게", [["🪙", "하루에 쓸 수 있는 돈을 100원 단위로 (조금 넉넉히 아끼는 쪽으로 내림)", "home"], ["📉", "예산을 넘게 쓰고 있으면 하루 몫이 처음 얼마에서 얼마로 줄었는지 한 줄로", "home"], ["🗓️", "이번 주 남은 돈, 오늘 마감의 내일 하루 몫도 같은 기준으로", "home"], ["🔁", "매달 나가는 것 같아요 카드가 값이 오른 구독은 최신 금액으로 보여 줘요", "home"], ["😊", "오늘 하루 어땠어요 카드 제목이 두 줄로 깨지지 않게", "home"], ["🆕", "새 기능 안내는 누적 500여 개 대신 이번 업데이트 숫자만", "home"]]);
+  // ═══ 루프 46 (v494): 빠른 기록 다듬기
+  var _ar46 = amtRead; amtRead = function () {
+    _ar46(); var K = document.getElementById("pxAmtK"), A = document.getElementById("pxAmt"), s = window.PP_LAST_S; if (!K || !A || (PXQ.cur && PXQ.cur !== "KRW")) return;
+    var v = parseWon(A.value); if (!s || !s.isCurrent || !s.budget || !(s.perDay > 0) || PXQ.day || PXQ.dk || !(v > s.perDay) || v >= 1000000) return;
+    var r = Math.round(v / s.perDay * 10) / 10; K.textContent = (K.textContent ? K.textContent + ", " : "") + "하루 몫 " + won(s.perDay) + "의 " + (r >= 10 ? Math.round(r) : r) + "배";
+  };
+  try { var c46 = document.createElement("style"); c46.textContent = ".px-qrow{border-bottom-color:color-mix(in srgb,var(--accent) 45%,var(--line,#e5e8eb))}.px-qrow:focus-within{border-bottom-color:var(--accent)}#pxAmt:focus,#pxAmt:focus-visible{box-shadow:none!important;background:none!important}.px-qx button.on{background:var(--accent-soft,#e8f3ff);color:var(--accent-ink,#1b64da);box-shadow:inset 0 0 0 1.5px var(--accent)}"; document.head.appendChild(c46); } catch (e) {}
+  rxLoop("v494", "⚡ 빠른 기록 덜 막히게", [["🍚", "밥, 장보기, 교통, 병원, 고정비는 3만원이 넘어도 24시간 참아 보기를 묻지 않고 바로 적어요", "home"], ["📅", "어제나 지난 날짜로 적을 땐 참아 보기 없이 바로", "home"], ["🛍️", "쇼핑, 취미처럼 참을 수 있는 지출엔 그대로 물어봐요", "home"], ["📏", "금액을 적으면 하루 몫의 몇 배인지 바로 보여요", "home"], ["🔢", "자주 쓴 금액 칩을 작은 금액부터 순서대로", "home"], ["👆", "고른 금액 칩에 표시가 남아요", "home"], ["🖊️", "금액 칸을 누르면 밑줄만 진해지게 (테두리 두 겹 정리)", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
