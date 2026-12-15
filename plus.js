@@ -879,7 +879,7 @@
     var frag = document.createDocumentFragment();
     SG.forEach(function (g) {
       var els = B[g[0]]; if (!els.length) return;
-      var d = document.createElement("details"); d.className = "px-sg"; d.setAttribute("data-g", g[0]); if (open[g[0]]) d.open = true;
+      var d = document.createElement("details"); d.className = "px-sg"; d.setAttribute("data-sgk", g[0]); if (open[g[0]]) d.open = true;
       var s = document.createElement("summary"); s.innerHTML = "<span>" + g[1] + "</span><small>" + els.length + "개</small>"; d.appendChild(s);
       var box = document.createElement("div"); box.className = "list"; els.forEach(function (el) { box.appendChild(el); }); d.appendChild(box);
       d.addEventListener("toggle", function () { var o = ls("pp-sg-open", {}) || {}; if (d.open) o[g[0]] = 1; else delete o[g[0]]; lsSet("pp-sg-open", o); });
@@ -890,7 +890,8 @@
   };
   try {
     var c363 = document.createElement("style"); c363.id = "px-v363";
-    c363.textContent = ".px-link,.trbtn,.px-ghx,.foldhd,.pill,.px-mini,[data-px=qday],#app details>summary{position:relative}" +
+    c363.textContent = ".px-link,.trbtn,.px-ghx,.foldhd,.pill,.px-mini,[data-px=qday],#app details>summary,.px-won[data-px],.linkbtn,.px-fr>button{position:relative}" +
+      ".px-won[data-px]::before,.linkbtn::before,.px-fr>button::before{content:\"\";position:absolute;inset:-10px -6px}" +
       ".px-link::before,.trbtn::before,.px-ghx::before,.foldhd::before,.pill::before,.px-mini::before,.px-svedit::before,[data-px=qday]::before,#app details>summary::before{content:\"\";position:absolute;inset:-10px -2px}" +
       "select.fxday{min-height:36px}.bmmore{display:block;width:100%;margin:8px 0 2px;padding:12px;border:0;border-radius:12px;background:var(--fill);color:var(--text2);font:inherit;font-size:14px;font-weight:700}" +
       ".px-refold{display:block;margin:12px auto 0;padding:10px 18px;border:0;border-radius:999px;background:var(--fill);color:var(--text2);font:inherit;font-size:13px;font-weight:700}";
@@ -2933,8 +2934,8 @@
       '<div class="px-gd"><b>🐷 미리 모아 두기</b><p>사회초년생은 결혼식이 몰리는 봄, 가을에 경조사비가 한꺼번에 나가요. 1년에 한 번 나가는 돈에 "경조사비"를 적어 두면 매달 조금씩 나눠 준비할 수 있어요</p></div>' +
       '<button class="px-primary" data-px="annual">🧺 1년에 한 번 나가는 돈에 적기</button>' + closeBtn());
   }
-  RXK.gift = gdSheet;
-  RXS.push(function () { return '<button class="rowbtn" data-px="gift">💐 축의금, 조의금 얼마가 좋을까</button>'; });
+  RXK.gift = gdSheet; RXK.gguide = gdSheet;
+  RXS.push(function () { return '<button class="rowbtn" data-px="gguide">💐 축의금, 조의금 얼마가 좋을까</button>'; });
   // ⑧ 통장 쪼개기 가이드
   function splitAcc() {
     var b = (window.PP_LAST_S && window.PP_LAST_S.budget) || 0;
@@ -4350,7 +4351,7 @@
     var got = {}; (M.it || []).forEach(function (x) { got[mtNorm(x.n)] = 1; }); var mtGot = function (q) { q = mtNorm(q); return (M.it || []).some(function (x) { var k = mtNorm(x.n); return k.indexOf(q) >= 0 || q.indexOf(k) >= 0; }); };
     var outT = (M.it || []).filter(function (x) { return x.x; }).reduce(function (a, x) { return a + x.p * x.q; }, 0);
     var fav = {}; mtHist().slice(-10).forEach(function (h) { (h.ns || []).forEach(function (n) { fav[n] = (fav[n] || 0) + 1; }); }); var favs = Object.keys(fav).filter(function (n) { return !got[mtNorm(n)] && (M.plan || []).map(mtNorm).indexOf(mtNorm(n)) < 0; }).sort(function (a, c) { return fav[c] - fav[a]; }).slice(0, 6);
-    sheet('<div class="title" style="font-size:20px">🛒 장바구니</div>' +
+    var html = ('<div class="title" style="font-size:20px">🛒 장바구니</div>' +
       '<div class="px-mtot"><div><b class="' + (over ? "over" : "") + '">' + won(t) + "</b><small>" + (b ? (over ? won(t - b) + " 넘었어요" : won(b - t) + " 남았어요") : (M.it || []).length + "개 담았어요") + "</small></div>" + (b ? '<div class="px-mbar' + (over ? " over" : pct >= 80 ? " warn" : "") + '"><i style="width:' + pct + '%"></i></div>' : "") + "</div>" +
       ((M.plan || []).length ? '<div class="px-fl" style="margin-top:4px">살 것 ' + M.plan.filter(function (n) { return mtGot(n); }).length + "/" + M.plan.length + '</div><div class="px-mpl">' + M.plan.map(function (n) { return '<button data-px="mtpick" data-v="' + esc(n) + '"' + (mtGot(n) ? ' class="on"' : "") + ">" + esc(n) + "</button>"; }).join("") + "</div>" : "") +
       '<div class="px-madd"><input class="px-in" id="mtN" maxlength="20" placeholder="담은 것"><input class="px-in p" id="mtA" inputmode="numeric" placeholder="가격"><button data-px="mtadd">담기</button></div><div class="px-xsub" id="mtHint"></div>' +
@@ -4358,6 +4359,9 @@
       (M.it || []).slice().reverse().map(function (x, ri) { var i = M.it.length - 1 - ri; return '<div class="px-wl"><div><b>' + esc(x.n) + (x.x ? '<span class="px-mtag">목록 밖</span>' : "") + "</b><small>" + won(x.p) + (x.q > 1 ? " × " + x.q : "") + '</small></div><div class="px-mq">' + rxBtn("mtq", i + ":-1", x.q > 1 ? "−" : "✕") + "<span>" + x.q + "</span>" + rxBtn("mtq", i + ":1", "+") + "</div></div>"; }).join("") +
       (outT && t ? '<div class="px-xsub" style="margin-top:10px">🙊 목록 밖에서 담은 게 ' + won(outT) + "이에요. 계산대 가기 전에 하나만 다시 볼까요?</div>" : "") +
       '<div class="px-xbtns" style="margin-top:16px">' + rxBtn("mtdone", null, "🧾 계산 끝, 장부에 적기", "pri") + "</div>" + '<div class="px-xbtns" style="margin-top:6px">' + rxBtn("close", null, "잠깐 닫기") + rxBtn("mtquit", null, "그만두기") + "</div>");
+    var sh0 = document.getElementById("sheet"), row0 = sh0 && sh0.querySelector(".px-madd"), hint0 = sh0 && sh0.querySelector("#mtHint");
+    if (focus === "soft" && row0 && hint0) { var tmp = document.createElement("div"); tmp.innerHTML = html; var tr = tmp.querySelector(".px-madd"), th = tmp.querySelector("#mtHint"); while (row0.previousSibling && !(row0.previousSibling.classList && row0.previousSibling.classList.contains("grab"))) row0.previousSibling.remove(); while (hint0.nextSibling) hint0.nextSibling.remove(); while (tmp.firstChild !== tr) row0.parentNode.insertBefore(tmp.firstChild, row0); var after = th.nextSibling; while (after) { var nx = after.nextSibling; sh0.appendChild(after); after = nx; } return; }
+    sheet(html);
     mtWake(1);
     var N = document.getElementById("mtN"), A = document.getElementById("mtA"), Hn = document.getElementById("mtHint");
     A.addEventListener("input", function () { var n = parseWon(A.value); A.value = n ? num(n) : ""; });
@@ -4370,12 +4374,12 @@
     var M = mtCur(); if (!M) return; var N = document.getElementById("mtN"), A = document.getElementById("mtA"), n = (N.value || "").trim(), p = parseWon(A.value) || parseWon(A.placeholder); if (!n) { N.focus(); return; } if (!(p > 0)) { toast("가격을 적어 주세요"); A.focus(); return; }
     var PR = ls("pp-mprice", {}) || {}, old = PR[mtNorm(n)], inPlan = !(M.plan || []).length || M.plan.some(function (q) { q = mtNorm(q); var k = mtNorm(n); return q && (k.indexOf(q) >= 0 || q.indexOf(k) >= 0); });
     var same = M.it.filter(function (x) { return mtNorm(x.n) === mtNorm(n) && x.p === p; })[0]; if (same) same.q++; else M.it.push({ n: n.slice(0, 20), p: p, q: 1, x: inPlan ? 0 : 1 });
-    PR[mtNorm(n)] = p; lsSet("pp-mprice", PR); var was = mtSum(M) - p; mtSave(M); mtSheet("n");
+    PR[mtNorm(n)] = p; lsSet("pp-mprice", PR); var was = mtSum(M) - p; mtSave(M); mtSheet("soft"); N.value = ""; A.value = ""; A.placeholder = "가격"; var hn = document.getElementById("mtHint"); if (hn) hn.textContent = ""; N.focus();
     if (old && old !== p) toast(p > old ? "📈 지난번보다 " + won(p - old) + " 올랐어요" : "📉 지난번보다 " + won(old - p) + " 싸요!");
     else if (M.b && was <= M.b && mtSum(M) > M.b) toast("🚨 예산을 넘었어요. 꼭 필요한 것만 남겨 봐요");
     else if (M.b && was < M.b * 0.8 && mtSum(M) >= M.b * 0.8) toast("⚠️ 예산의 80%예요");
   };
-  RXK.mtq = function (v) { var M = mtCur(); if (!M) return; var p = String(v).split(":"), x = M.it[+p[0]]; if (!x) return; x.q += +p[1]; if (x.q <= 0) M.it.splice(+p[0], 1); mtSave(M); mtSheet(); if (x.q <= 0) toast("👋 내려놨어요. " + won(x.p) + " 아꼈어요"); };
+  RXK.mtq = function (v) { var M = mtCur(); if (!M) return; var p = String(v).split(":"), x = M.it[+p[0]]; if (!x) return; x.q += +p[1]; if (x.q <= 0) M.it.splice(+p[0], 1); mtSave(M); mtSheet("soft"); if (x.q <= 0) toast("👋 내려놨어요. " + won(x.p) + " 아꼈어요"); };
   // ⑧ 계산 끝: 장부에 한 줄
   RXK.mtdone = function () {
     var M = mtCur(); if (!M) return; var t = mtSum(M); if (!t) { toast("아직 담은 게 없어요"); return; }
@@ -4476,6 +4480,16 @@
   // ⑩ 설정 검색 비슷한 말 보강
   SS_AL["선물함"] = ["만료"]; SS_AL["넷플"] = ["만료", "고정비"]; SS_AL["해지"] = ["만료", "고정비"]; SS_AL["월세"] = ["고지서", "고정비"]; SS_AL["물가"] = ["마트"];
   rxLoop("v469", "루프 25 정리와 마무리 3", [["✨", "새 기능 안내에 이번 5루프 묶음과 배너", "set"], ["🧭", "분석 바로가기에 고지서, 만료 지갑, 중고, 장보기", "analysis"], ["🎞️", "올해 돌아보기에 챙긴 기프티콘과 끊은 체험", "home"], ["📦", "올해 돌아보기에 중고로 번 돈", "home"], ["🧾", "올해 돌아보기에 고지서 1년", "home"], ["🔐", "안전 점검에 새 장부들도 백업된다는 안내", "set"], ["📅", "어제 담던 장바구니는 그날로 기록", "home"], ["⌨️", "마트 모드 예전에 담은 이름 자동완성", "home"], ["🎟️", "날짜 지난 기프티콘은 홈에서 썼는지 한 번 더", "home"], ["⏰", "무료 체험 결제 당일엔 오늘 결제 표시", "home"], ["📦", "중고로 판 날은 인사말에 번 돈", "home"], ["🔍", "설정 검색에 해지, 월세, 선물함 같은 말", "set"]]);
+  // ═══ 루프 26 (v470): 점검 1
+  SEC.ledger = SEC.ledger || "🛟 워터탱크 저축 기록";
+  // 분석, 챌린지 바로가기 줄: 오른쪽이 더 있으면 흐리게
+  try { var jf = document.createElement("style"); jf.textContent = ".px-jump.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}"; document.head.appendChild(jf); } catch (e) {}
+  function jFade(b) { if (b) b.classList.toggle("more", b.scrollLeft + b.clientWidth < b.scrollWidth - 4); }
+  document.addEventListener("scroll", function (ev) { if (ev.target && ev.target.classList && ev.target.classList.contains("px-jump")) jFade(ev.target); }, true);
+  new MutationObserver(function () { var b = document.getElementById("pxJump"); if (b && !b._jf) { b._jf = 1; jFade(b); } }).observe(document.getElementById("app") || document.body, { childList: true, subtree: true });
+  // 경조사 장부에서 '얼마가 좋을까' 가이드로
+  var _gf26 = RXK.gift; RXK.gift = function (v) { _gf26(v); var c = document.querySelector('#sheet [data-px="gstd"]'); if (c && !document.querySelector('#sheet [data-px="gguide"]')) c.insertAdjacentHTML("afterend", rxBtn("gguide", null, "💐 얼마가 좋을까")); };
+  rxLoop("v470", "점검 1 버그와 터치", [["🐞", "설정 묶음 안 단추를 누르면 무지출 목표가 깨지던 버그", "set"], ["🧩", "홈 화면 편집에 이름 없이 뜨던 카드 이름", "set"], ["💐", "축의금 가이드가 다시 가이드로 열려요", "set"], ["🔗", "경조사 장부에서 얼마가 좋을까 바로 보기", "set"], ["👆", "원 글자 누르기 쉽게", "home"], ["👆", "결제 수단 삭제, 텍스트 가져오기 누르기 쉽게", "set"], ["👆", "분석 발견 숨기기 누르기 쉽게", "analysis"], ["⌨️", "마트 모드에서 담아도 키보드가 안 닫혀요", "home"], ["📜", "마트 모드 개수 바꿔도 화면이 위로 안 튀어요", "home"], ["➡️", "바로가기 줄 오른쪽에 더 있으면 흐리게", "analysis"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
