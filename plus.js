@@ -4200,6 +4200,72 @@
     var d = x.el.closest("details"); if (d) d.open = true; x.el.style.display = "";
     setTimeout(function () { var r = x.el.getBoundingClientRect(), sr = sh.getBoundingClientRect(); sh.scrollTo({ top: sh.scrollTop + r.top - sr.top - 90, behavior: "smooth" }); x.el.classList.remove("px-hit"); void x.el.offsetWidth; x.el.classList.add("px-hit"); }, 60);
   };
+  // ═══ 루프 21 (v465): 🎟️ 만료 지갑 (기프티콘, 무료 체험, 포인트, 쿠폰)
+  var WK = [["gc", "🎁 기프티콘"], ["trial", "⏳ 무료 체험"], ["pt", "🪙 포인트"], ["cp", "🎫 쿠폰, 상품권"]];
+  function wlLoad() { return ls("pp-wal", []) || []; }
+  function wlSave(L) { lsSet("pp-wal", L); }
+  function wlK(k) { return (WK.filter(function (x) { return x[0] === k; })[0] || WK[0])[1]; }
+  function wlDd(d) { return Math.round((new Date(d + "T00:00:00") - new Date(TODAY + "T00:00:00")) / 864e5); }
+  function wlLive() { return wlLoad().filter(function (w) { return !w.st; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }); }
+  function wlDdTxt(w) { var n = wlDd(w.d); return n < 0 ? "지났어요" : n === 0 ? "오늘까지" : "D-" + n; }
+  function wlCol(w) { var n = wlDd(w.d); return n < 0 ? "var(--text3)" : n <= 3 ? "#e11d48" : n <= 7 ? "#d97706" : "var(--text2)"; }
+  try { var wlc = document.createElement("style"); wlc.textContent = ".px-wl{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.px-wl>span{font-size:22px;flex:none}.px-wl>div{flex:1;min-width:0}.px-wl>div>b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.px-wl>div>small{display:block;font-size:12px;color:var(--text2);margin-top:2px}.px-wl>em{font-style:normal;font-weight:800;font-size:13px;flex:none}.px-wlb{display:flex;gap:6px;margin:-4px 0 4px 32px;padding-bottom:10px;border-bottom:1px solid var(--line)}.px-wlb button{border:0;border-radius:10px;background:var(--fill);color:var(--text);font:inherit;font-size:13px;font-weight:600;padding:7px 11px}.px-wlb button.ok{background:var(--accent);color:#fff}.px-wl.has{border-bottom:0}"; document.head.appendChild(wlc); } catch (e) {}
+  // ①②③⑧⑩ 지갑 시트
+  RXK.wal = function () {
+    var L = wlLive(), A = wlLoad(), m = TODAY.slice(0, 7), y = TODAY.slice(0, 4);
+    var soon = L.filter(function (w) { return w.d.slice(0, 7) === m && wlDd(w.d) >= 0; }).reduce(function (a, w) { return a + (w.k === "trial" ? 0 : w.a || 0); }, 0);
+    var kept = A.filter(function (w) { return (w.st === "used" || w.st === "cancel") && (w.sd || "").slice(0, 4) === y; }).reduce(function (a, w) { return a + (w.a || 0); }, 0);
+    var lost = A.filter(function (w) { return w.st === "lost" && (w.sd || "").slice(0, 4) === y; }).reduce(function (a, w) { return a + (w.a || 0); }, 0);
+    sheet('<div class="title" style="font-size:20px">🎟️ 만료 지갑</div><p class="px-sub">기프티콘, 무료 체험, 포인트처럼 날짜가 지나면 사라지는 돈. 적어 두면 사라지기 전에 홈에서 알려 줘요</p>' +
+      '<div class="px-wsum"><div><small>이번 달 사라질 돈</small><b>' + won(soon) + '</b></div><div><small>' + y + "년 챙긴 돈</small><b>" + won(kept) + "</b></div></div>" +
+      '<div class="px-xbtns" style="margin-top:0">' + rxBtn("waladd", null, "✍️ 적기", "pri") + (A.length ? rxBtn("walcopy", null, "📋 복사") : "") + "</div>" +
+      '<div class="px-fl" style="margin-top:14px">남은 것 ' + L.length + "개</div>" +
+      (L.length ? L.map(function (w) { var tr = w.k === "trial"; return '<div class="px-wl has"><span>' + wlK(w.k).slice(0, 2) + "</span><div><b>" + esc(w.n) + "</b><small>" + wlK(w.k).slice(2).trim() + (w.a ? (tr ? ", 한 달 " : ", ") + won(w.a) : "") + (w.m ? ", " + esc(w.m) : "") + ", " + keyParts(w.d).m + "월 " + keyParts(w.d).d + "일" + (tr ? " 결제" : "까지") + '</small></div><em style="color:' + wlCol(w) + '">' + wlDdTxt(w) + '</em></div><div class="px-wlb">' + (tr ? rxBtn("walst", w.id + ":cancel", "✂️ 해지했어요", "ok") + rxBtn("walst", w.id + ":keep", "계속 쓸래요") : rxBtn("walst", w.id + ":used", "✅ 썼어요", "ok") + (wlDd(w.d) < 0 ? rxBtn("walst", w.id + ":lost", "놓쳤어요") : "")) + rxBtn("waldel", w.id, "✕") + "</div>"; }).join("") : '<div class="px-xsub">아직 없어요. 카톡 선물함이나 구독 앱을 한번 열어 봐요</div>') +
+      (lost ? '<div class="px-xsub" style="margin-top:12px">🫠 올해 놓친 돈 ' + won(lost) + ". 괜찮아요, 다음엔 홈 알림이 먼저 챙길게요</div>" : "") + closeBtn());
+  };
+  RXK.waladd = function () {
+    sheet('<div class="title" style="font-size:20px">✍️ 만료 지갑에 적기</div><div class="px-seg2" id="wlK">' + WK.map(function (k, i) { return '<button data-px="wlk" data-v="' + k[0] + '"' + (i ? "" : ' class="on"') + ">" + k[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="px-fl">이름</div><input class="px-in" id="wlN" maxlength="20" placeholder="예: 아메리카노 T, 넷플릭스">' +
+      '<div class="px-fl" id="wlAL">금액</div><input class="px-in" id="wlA" inputmode="numeric" placeholder="예: 4,500">' +
+      '<div class="px-fl" id="wlDL">언제까지</div><input class="px-in" id="wlD" type="date" value="' + addDays(TODAY, 30) + '"><div class="px-seg2">' + [[7, "1주 뒤"], [30, "한 달 뒤"], [90, "3달 뒤"], [365, "1년 뒤"]].map(function (x) { return rxBtn("wld", x[0], x[1]); }).join("") + "</div>" +
+      '<div class="px-fl">어디서 (선택)</div><input class="px-in" id="wlM" maxlength="20" placeholder="예: 카톡 선물함, 스타벅스 앱">' +
+      '<div class="px-xsub" id="wlH">사라지기 7일 전, 3일 전, 하루 전에 홈에서 알려 줘요</div><button class="px-primary" data-px="walsave" style="margin-top:14px">저장</button>' + closeBtn());
+    var A = document.getElementById("wlA"); A.addEventListener("input", function () { var n = parseWon(A.value); A.value = n ? num(n) : ""; });
+  };
+  RXK.wlk = function (v, b) { document.querySelectorAll("#wlK button").forEach(function (x) { x.classList.toggle("on", x === b); }); var tr = v === "trial"; document.getElementById("wlAL").textContent = tr ? "체험 끝나면 한 달 요금" : v === "pt" ? "포인트 (원)" : "금액"; document.getElementById("wlDL").textContent = tr ? "첫 결제일" : "언제까지"; document.getElementById("wlH").textContent = tr ? "결제 사흘 전과 하루 전에 알려 줘요. 해지할지 그때 정해요" : "사라지기 7일 전, 3일 전, 하루 전에 홈에서 알려 줘요"; if (tr) document.getElementById("wlD").value = addDays(TODAY, 30); };
+  RXK.wld = function (v) { var D = document.getElementById("wlD"); if (D) D.value = addDays(TODAY, +v); };
+  RXK.walsave = function () {
+    var g = function (id) { return ((document.getElementById(id) || {}).value || "").trim(); }, k = (document.querySelector("#wlK .on") || { getAttribute: function () { return "gc"; } }).getAttribute("data-v");
+    var n = g("wlN"), d = g("wlD"); if (!n) { toast("이름을 적어 주세요"); return; } if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { toast("날짜를 골라 주세요"); return; }
+    var L = wlLoad(); L.push({ id: "w" + Date.now().toString(36), n: n.slice(0, 20), k: k, d: d, a: parseWon(g("wlA")) || 0, m: g("wlM").slice(0, 20) }); wlSave(L); renderApp(); RXK.wal();
+    toast(wlDd(d) < 0 ? "🫠 이미 지난 날짜예요. 그래도 적어 뒀어요" : k === "trial" ? "⏳ 결제 사흘 전에 꼭 알려 줄게요" : "🎟️ 적어 뒀어요. 사라지기 전에 알려 줄게요");
+  };
+  // ④⑤⑥ 썼어요, 해지했어요, 계속 쓸래요, 놓쳤어요
+  RXK.walst = function (v) {
+    var p = String(v).split(":"), L = wlLoad(), w = L.filter(function (x) { return x.id === p[0]; })[0]; if (!w) return;
+    if (p[1] === "keep") { w.st = "keep"; w.sd = TODAY; wlSave(L); renderApp(); RXK.wal(); toast(w.a ? "📌 계속 써요. 1년이면 " + won(w.a * 12) + "이에요. 고정비에도 넣어 두면 예산이 정확해져요" : "📌 계속 써요. 고정비에도 넣어 두면 예산이 정확해져요"); return; }
+    w.st = p[1]; w.sd = TODAY; wlSave(L); renderApp(); RXK.wal();
+    toast(p[1] === "used" ? "✅ 버리지 않고 챙겼어요" + (w.a ? " (+" + won(w.a) + ")" : "") : p[1] === "cancel" ? "✂️ 잘 끊었어요! " + (w.a ? "1년에 " + won(w.a * 12) + " 지켰어요" : "자동 결제를 막았어요") : "🫠 괜찮아요. 다음엔 먼저 알려 줄게요");
+  };
+  RXK.waldel = function (v) { if (!confirm("지갑에서 지울까요?")) return; wlSave(wlLoad().filter(function (w) { return w.id !== v; })); renderApp(); RXK.wal(); };
+  RXK.walcopy = function () { var t = wlLive().map(function (w) { return wlDdTxt(w) + " " + wlK(w.k).slice(2).trim() + " " + w.n + (w.a ? " " + num(w.a) + "원" : "") + (w.m ? " (" + w.m + ")" : "") + " ~" + w.d; }).join("\n"); try { navigator.clipboard.writeText("🎟️ 만료 지갑\n" + (t || "남은 것 없음")).then(function () { toast("📋 복사했어요"); }); } catch (e) {} };
+  RXS.push(function () { var n = wlLive().length; return '<button class="rowbtn" data-px="wal">🎟️ 만료 지갑 (기프티콘, 무료 체험)' + (n ? " " + n + "개" : "") + "</button>"; });
+  // ⑦ 홈 알림: 기프티콘 7, 3, 1일 전과 당일 / 무료 체험 사흘 전부터
+  rxAddSec("walup", "🎟️ 곧 사라지는 돈", "budget", true);
+  RXH.walup = function (s) {
+    if (!s || !s.isCurrent) return ""; var U = wlLive().filter(function (w) { var n = wlDd(w.d); return n >= 0 && (w.k === "trial" ? n <= 3 : n <= 7); }); if (!U.length) return "";
+    return '<div class="card px-x"><div class="title">🎟️ 곧 사라지는 돈</div>' + U.slice(0, 3).map(function (w) { return '<div class="px-wl"><span>' + wlK(w.k).slice(0, 2) + "</span><div><b>" + esc(w.n) + "</b><small>" + (w.k === "trial" ? "체험이 끝나면 " + (w.a ? won(w.a) + " 결제돼요" : "결제가 시작돼요") : (w.a ? won(w.a) + ", " : "") + (w.m ? esc(w.m) : wlK(w.k).slice(2).trim())) + '</small></div><em style="color:' + wlCol(w) + '">' + wlDdTxt(w) + "</em></div>"; }).join("") + (U.length > 3 ? '<div class="px-xsub">그 밖에 ' + (U.length - 3) + "개 더 있어요</div>" : "") + '<div class="px-xbtns">' + rxBtn("wal", null, "지갑 열기", "pri") + "</div></div>";
+  };
+  NUDGE.splice(1, 0, "walup");
+  // ⑨ 분석 탭: 올해 챙긴 돈과 끊은 구독
+  RXA.push(function () { var y = TODAY.slice(0, 4), A = wlLoad().filter(function (w) { return (w.sd || "").slice(0, 4) === y; }); var u = A.filter(function (w) { return w.st === "used"; }), c = A.filter(function (w) { return w.st === "cancel"; }); if (!u.length && !c.length) return ""; var su = u.reduce(function (a, w) { return a + (w.a || 0); }, 0), sc = c.reduce(function (a, w) { return a + (w.a || 0); }, 0);
+    return '<div class="card px-x"><div class="title">🎟️ 만료 지갑 성적 <small>' + y + '년</small></div><div class="px-xbig">' + won(su + sc * 12) + '</div><div class="px-xsub">' + (u.length ? "기프티콘, 쿠폰 " + u.length + "개를 버리지 않고 " + won(su) + " 챙겼어요. " : "") + (c.length ? "무료 체험 " + c.length + "개를 제때 끊어서 1년에 " + won(sc * 12) + "을 지켰어요" : "") + "</div>" + rxBtn("wal", null, "지갑 열기", "px-mini") + "</div>"; });
+  // ⑪ 빠른 기록에 기프티콘, 체험 같은 말을 적으면 지갑 제안
+  var _qa21 = quickAdd; quickAdd = function (f) { var it = ((document.getElementById("pxItem") || {}).value || ""), r = _qa21(f); if (/무료\s?체험|기프티콘|모바일\s?상품권/.test(it)) setTimeout(function () { toastAction("🎟️ 만료 지갑에도 적어 둘까요?", "적기", function () { RXK.waladd(); }, 7000); }, 5600); return r; };
+  // ⑫ 설정 묶음과 검색
+  SG[0][2].push("px:wal"); SS_AL["기프티콘"] = ["만료"]; SS_AL["쿠폰"] = ["만료"]; SS_AL["체험"] = ["만료"]; SS_AL["포인트"] = ["만료"]; SS_AL["상품권"] = ["만료"]; SS_AL["구독"] = ["고정비", "구독", "만료"];
+  // ⑬ 데이터 안전 점검에 지갑도 백업된다는 안내는 백업이 ls 전체를 담으니 자동
+  rxLoop("v465", "루프 21 만료 지갑", [["🎟️", "기프티콘, 무료 체험, 포인트, 쿠폰 만료 지갑", "set"], ["📅", "남은 날 D-day 순서로", "set"], ["🚦", "사흘 안은 빨강, 일주일 안은 주황", "set"], ["🏠", "7일 전부터 홈에 곧 사라지는 돈", "home"], ["⏳", "무료 체험은 결제 사흘 전부터 알림", "home"], ["✅", "썼어요를 누르면 챙긴 돈에", "set"], ["✂️", "해지했어요를 누르면 1년치 지킨 돈", "set"], ["📌", "계속 쓰면 1년 요금과 고정비 안내", "set"], ["💸", "이번 달 사라질 돈 합계", "set"], ["🫠", "놓친 돈도 다정하게 기록", "set"], ["🗓️", "1주, 한 달, 3달, 1년 날짜 칩", "set"], ["📊", "분석 탭 만료 지갑 성적", "analysis"], ["✍️", "빠른 기록에 기프티콘, 무료 체험을 적으면 지갑 제안", "home"], ["🔍", "설정 검색에서 기프티콘, 구독으로 찾기", "set"], ["📋", "지갑 목록 복사", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
