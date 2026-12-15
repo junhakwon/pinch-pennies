@@ -2265,7 +2265,7 @@
     var mx = Math.max.apply(null, rows.map(function (r) { return r.v; })) || 1;
     return '<div class="card px-x"><div class="title">🔎 "' + esc(q) + '" 전체 기간 <small>' + f.y + "." + f.m + "." + f.d + "부터</small></div>" +
       '<div class="px-xbig">' + won(tot) + '</div><div class="px-xsub">' + num(L.length) + "건, 한 달 평균 " + won(Math.round(tot / months / 10) * 10) + ", 한 번에 평균 " + won(Math.round(tot / L.length / 10) * 10) + "</div>" +
-      '<div class="px-bars" style="height:100px"><span></span>' + rows.map(function (r, j) { return '<div class="' + (j === 5 ? "cur" : "") + '"><small>' + (r.v ? short(r.v) : "") + '</small><i style="height:' + Math.max(2, Math.round(r.v / mx * 56)) + 'px"></i><em>' + r.m + "월</em></div>"; }).join("") + "</div>" +
+      (rows.filter(function (r) { return r.v; }).length < 2 ? "" : '<div class="px-bars" style="height:100px"><span></span>' + rows.map(function (r, j) { return '<div class="' + (j === 5 ? "cur" : "") + '"><small>' + (r.v ? short(r.v) : "") + '</small><i style="height:' + Math.max(2, Math.round(r.v / mx * 56)) + 'px"></i><em>' + r.m + "월</em></div>"; }).join("") + "</div>") +
       '<div class="px-xsub">1년이면 약 ' + won(Math.round(tot / months * 12 / 1000) * 1000) + "이에요</div></div>";
   };
 
@@ -3688,17 +3688,17 @@
   rxLoop("v447", "루프 11 올해 돌아보기와 새해 준비", [["🎞️", "12월 중순부터 올해 돌아보기 카드", "home"], ["💸", "올해 생활비와 한 달 평균", "home"], ["🏷️", "올해 가장 많이 쓴 곳 TOP 3", "home"], ["🎯", "올해 가장 큰 한 번", "home"], ["📍", "올해 가장 자주 쓴 곳", "home"], ["🌱", "올해 무지출 날과 최장 연속", "home"], ["📅", "가장 알뜰한 달, 가장 많이 쓴 달", "home"], ["🗓️", "돈을 가장 많이 쓰는 요일", "home"], ["☕", "올해 카페 횟수와 절반 저금 환산", "home"], ["🍃", "위시를 놓아줘서 지킨 돈", "home"], ["🏅", "올해의 나 한 줄 별명", "home"], ["🎍", "새해 다짐 3개 고르고 1월에 체크", "home"], ["🧭", "내년 한 달 생활비 제안", "home"], ["🔁", "내년 고정비 1년치 미리 보기", "home"], ["📋", "금액 없이 요약 복사", "set"]]);
   // ═══ 루프 12 (v448): 데이터 안전과 개인정보
   // ①②③⑫⑮ 최근 지운 기록 30일 보관 (휴지통)
-  function trLoad() { var T = ls("pp-trash", []) || [], lim = Date.now() - 30 * 864e5; return T.filter(function (x) { return x.at > lim; }); }
+  function trshLoad() { var T = ls("pp-trash", []) || [], lim = Date.now() - 30 * 864e5; return T.filter(function (x) { return x.at > lim; }); }
   function trCount(k, raw) { var cur = null, n = 0; bookLines(NOTE_RAW).forEach(function (x) { var kk = bookKeyOf(x); if (kk) { cur = kk; return; } if (cur === k && x.trim() === raw) n++; }); return n; }
-  function trLive() { return trLoad().filter(function (x) { return trCount(x.k, x.raw) <= x.left; }); }
-  if (typeof deleteEntry === "function") { var _de = deleteEntry; deleteEntry = function (e) { try { if (appMode() && e && e.raw) { var T = trLoad(); T.unshift({ k: e.key, raw: e.raw, a: e.amount || 0, n: dispName(e), at: Date.now(), left: Math.max(0, trCount(e.key, e.raw) - 1) }); lsSet("pp-trash", T.slice(0, 50)); } } catch (x) {} return _de.apply(this, arguments); }; }
+  function trLive() { return trshLoad().filter(function (x) { return trCount(x.k, x.raw) <= x.left; }); }
+  if (typeof deleteEntry === "function") { var _de = deleteEntry; deleteEntry = function (e) { try { if (appMode() && e && e.raw) { var T = trshLoad(); T.unshift({ k: e.key, raw: e.raw, a: e.amount || 0, n: dispName(e), at: Date.now(), left: Math.max(0, trCount(e.key, e.raw) - 1) }); lsSet("pp-trash", T.slice(0, 50)); } } catch (x) {} return _de.apply(this, arguments); }; }
   RXS.push(function () { var n = appMode() ? trLive().length : 0; return n ? '<button class="rowbtn" data-px="trash">🗑️ 최근 지운 기록 ' + n + "개</button>" : ""; });
   RXK.trash = function () {
     var T = trLive(); if (!T.length) { closeSheet(); toast("최근 지운 기록이 없어요"); return; }
     sheet('<div class="title" style="font-size:20px">🗑️ 최근 지운 기록</div><p class="px-sub">지운 지 30일이 지나면 사라져요. 실수로 지웠다면 눌러서 되살려요</p>' + T.map(function (x, i) { var p = keyParts(x.k), d = 30 - Math.floor((Date.now() - x.at) / 864e5); return '<div class="px-yrow"><span>🧾</span><div style="flex:1">' + p.m + "/" + p.d + " <b>" + esc(x.n) + "</b> " + won(x.a) + "<br><small>" + d + "일 뒤 사라져요</small></div>" + rxBtn("trres", x.at + "|" + i, "되살리기", "px-mini") + "</div>"; }).join("") + '<div class="px-xbtns">' + rxBtn("trall", null, "모두 되살리기") + rxBtn("trempty", null, "휴지통 비우기") + "</div>" + closeBtn());
   };
   function trRestore(x) { if (trCount(x.k, x.raw) > x.left) return false; bookCommit(bookInsert(NOTE_RAW || BOOK_HEAD, x.k, x.raw)); return true; }
-  RXK.trres = function (v) { var at = +v.split("|")[0], x = trLoad().filter(function (y) { return y.at === at; })[0]; if (x && trRestore(x)) { renderApp(); toast("↩️ " + x.n + " 되살렸어요"); } else toast("이미 장부에 있어요"); if (trLive().length) RXK.trash(); else closeSheet(); };
+  RXK.trres = function (v) { var at = +v.split("|")[0], x = trshLoad().filter(function (y) { return y.at === at; })[0]; if (x && trRestore(x)) { renderApp(); toast("↩️ " + x.n + " 되살렸어요"); } else toast("이미 장부에 있어요"); if (trLive().length) RXK.trash(); else closeSheet(); };
   RXK.trall = function () { var n = 0; trLive().forEach(function (x) { if (trRestore(x)) n++; }); renderApp(); closeSheet(); toast("↩️ " + n + "개 되살렸어요"); };
   RXK.trempty = function () { if (!confirm("지운 기록을 영영 지울까요? 되살릴 수 없어요")) return; lsSet("pp-trash", []); closeSheet(); renderApp(); toast("🧹 휴지통을 비웠어요"); };
   // ④⑤⑥⑬ 하루 한 번 장부 스냅샷 (백업, 복원과 따로 보관해서 복원을 되돌릴 수도 있어요)
@@ -4497,7 +4497,15 @@
   var _bl27 = RXK.bill; RXK.bill = function (ym) { _bl27(ym); var n = Object.keys(blLoad()).length, c = document.querySelector("#sheet .px-bch"); if (c && n < 2) { var lab = c.previousElementSibling; c.remove(); if (lab && /최근 12달/.test(lab.textContent)) lab.remove(); } };
   // 경조사 장부 가이드 단추 이름 짧게
   var _gf27 = RXK.gift; RXK.gift = function (v) { _gf27(v); var b = document.querySelector('#sheet [data-px="gguide"]'); if (b) b.textContent = "💐 가이드"; };
-  rxLoop("v471", "점검 2 엉뚱한 반응", [["💱", "설정 환율 줄을 누르면 엉뚱한 해지 안내가 뜨던 버그", "set"], ["✈️", "여행 모드 이름 칸에 undefined가 보이던 버그", "set"], ["😈", "시트를 열면 떠다니는 악마가 흐려지고 입력을 안 가려요", "home"], ["🧾", "고지서를 두 달 이상 적어야 막대가 보여요", "set"], ["💐", "경조사 장부 가이드 단추 이름 짧게", "set"]]);
+  rxLoop("v471", "점검 2 엉뚱한 반응", [["💱", "설정 환율 줄을 누르면 엉뚱한 해지 안내가 뜨던 버그", "set"], ["✈️", "여행 모드 이름 칸에 엉뚱한 글자가 보이던 버그", "set"], ["😈", "시트를 열면 떠다니는 악마가 흐려지고 입력을 안 가려요", "home"], ["🧾", "고지서를 두 달 이상 적어야 막대가 보여요", "set"], ["💐", "경조사 장부 가이드 단추 이름 짧게", "set"]]);
+  // ═══ 루프 28 (v472): 점검 3
+  // 탭을 옮기면 "왜 썼어요?" 쪽지는 접어요 (내역 검색창을 가리지 않게)
+  try { var _go28 = window.go; if (typeof _go28 === "function") window.go = function (t) { try { if (t !== st.tab) { clearTimeout(whyAsk.t); whyHide(); } } catch (e) {} return _go28.apply(this, arguments); }; } catch (e) {}
+  // 기록 고치기 시트의 환급, 통계 제외 줄을 눌러지는 줄처럼
+  try { var tx28 = document.createElement("style"); tx28.textContent = ".list.txl{display:flex;flex-direction:column;gap:8px}.list.txl>.rowbtn{position:relative;background:var(--fill);border-radius:14px;padding:14px 40px 14px 16px;font-size:15px;border:0}.list.txl>.rowbtn::after{content:'›';position:absolute;right:16px;top:50%;transform:translateY(-52%);font-size:22px;font-weight:400;color:var(--text3)}"; document.head.appendChild(tx28); } catch (e) {}
+  // 분석 "고정비 다시 보기"는 설정의 고정비 칸으로 바로
+  document.addEventListener("click", function (ev) { if (!(ev.target.closest && ev.target.closest('[data-px="fxgo"]'))) return; setTimeout(function () { var sh = document.getElementById("sheet"); if (!sh) return; var lb = [].filter.call(sh.querySelectorAll(".field>label"), function (l) { return /고정비, 예산에서 먼저/.test(l.textContent); })[0]; if (!lb) return; var f = lb.parentNode, d = f.closest("details"); if (d) d.open = true; var r = f.getBoundingClientRect(), sr = sh.getBoundingClientRect(); sh.scrollTo({ top: sh.scrollTop + r.top - sr.top - 90, behavior: "smooth" }); f.classList.remove("px-hit"); void f.offsetWidth; f.classList.add("px-hit"); }, 420); });
+  rxLoop("v472", "점검 3 숨은 고장", [["✈️", "여행 모드가 켜도 안 보이던 고장 수리 (휴지통과 이름이 겹쳤어요)", "home"], ["🤔", "탭을 옮기면 왜 썼어요? 쪽지가 알아서 접혀요", "home"], ["🛵", "배달, 마트가 먹고 마시기 묶음에 들어갔어요", "history"], ["🧾", "기록 고치기의 환급, 통계 제외 줄이 눌러지는 모양으로", "history"], ["🔎", "검색 결과에 한 달치만 있으면 막대 그래프는 숨겨요", "history"], ["📌", "분석의 고정비 다시 보기가 설정 고정비 칸으로 바로 가요", "analysis"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
