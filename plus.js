@@ -4915,6 +4915,25 @@
   TABN.netpay = "열기";
 
   rxLoop("v490", "💼 연봉 실수령 계산기", [["💼", "설정 > 연봉 실수령 계산기: 세전 연봉으로 한 달 실수령 어림", "netpay"], ["🧓", "국민연금, 건강보험, 장기요양, 고용보험을 2026년 요율로 하나씩", "netpay"], ["🧾", "소득세, 지방세를 연말정산 식으로 어림 (1인 가구)", "netpay"], ["🍱", "식대 비과세 월 20만원 넣고 빼기", "netpay"], ["📈", "연봉이 5% 오르면 실수령이 한 달 얼마 느는지", "netpay"], ["💸", "계산한 실수령을 버튼 하나로 내 월급으로", "netpay"], ["🚦", "연말정산 신호등에 적은 연봉을 그대로 불러와요", "netpay"], ["🔍", "설정 찾기: 실수령, 세후, 연봉, 4대보험", "netpay"]]);
+  // ═══ 루프 44 (v491): 분석 탭을 핵심만 먼저 (나머지는 접어 두기)
+  var AN_CORE = ["지출", "이번 달 분석", "이번 달 더 깊이 보기", "또래와 비교", "누적 지출", "일별 지출", "카테고리", "요일별 평균"];
+  function anFold() {
+    if (st.tab !== "analysis") return; var pg = document.querySelector("#app .pg"); if (!pg || pg.querySelector("#pxAnMore")) return;
+    var kids = [].slice.call(pg.children), lastCore = -1;
+    kids.forEach(function (c, i) { var t = (c.innerText || "").split("\n")[0]; if (c.classList.contains("card") && AN_CORE.some(function (k) { return t.indexOf(k) >= 0; })) lastCore = i; });
+    if (lastCore < 0) return; var fin = pg.querySelector(".card.px-fin"); if (fin && kids.indexOf(fin) < lastCore) { kids[lastCore].after(fin); kids = [].slice.call(pg.children); lastCore = kids.indexOf(fin); }
+    var rest = kids.slice(lastCore + 1).filter(function (c) { return !c.id || c.id !== "pxJump"; }); if (rest.length < 4) return;
+    var open = LS.get("pp-anmore") === "1", names = rest.filter(function (c) { return c.classList.contains("card"); }).map(function (c) { return (c.innerText || "").split("\n")[0].replace(/^[^\s가-힣0-9]+\s*/, "").slice(0, 12); }).filter(Boolean);
+    rest.forEach(function (c) { c.classList.toggle("px-anh", !open); });
+    var b = document.createElement("button"); b.id = "pxAnMore"; b.className = "px-more"; b.setAttribute("data-px", "anmore");
+    b.innerHTML = open ? "접기 ▲" : "📂 분석 카드 " + names.length + "개 더 보기<small>" + esc(names.slice(0, 3).join(", ")) + " 외</small>";
+    if (open) pg.appendChild(b); else rest[0].before(b);
+  }
+  RXK.anmore = function () { var open = LS.get("pp-anmore") === "1"; LS.set("pp-anmore", open ? "0" : "1"); var y = window.scrollY; renderApp(); if (open) { var b = document.getElementById("pxAnMore"); if (b) b.scrollIntoView({ block: "center" }); } else window.scrollTo(0, y); };
+  var _aj44 = RXK.anjump; RXK.anjump = function (v, b) { if (document.querySelector("#app .px-anh") && LS.get("pp-anmore") !== "1") { LS.set("pp-anmore", "1"); renderApp(); setTimeout(function () { _aj44(v, b); }, 60); return; } return _aj44(v, b); };
+  try { var c44 = document.createElement("style"); c44.textContent = ".px-anh{display:none!important}#pxAnMore small{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-top:2px}"; document.head.appendChild(c44); } catch (e) {}
+  try { new MutationObserver(function () { try { anFold(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
+  rxLoop("v491", "📊 분석 탭 핵심만 먼저", [["📊", "분석 탭은 요약, 카테고리, 흐름, 요일처럼 핵심 카드만 먼저 보여요", "analysis"], ["📂", "나머지 20여 개 카드는 분석 카드 더 보기 한 번에 펼쳐요 (어떤 카드가 있는지 미리 보여요)", "analysis"], ["💾", "펼치거나 접은 상태를 기억해요", "analysis"], ["🔖", "위쪽 바로가기 칩을 누르면 접힌 카드도 알아서 펼쳐서 데려가요", "analysis"], ["📘", "오늘의 금융 상식은 핵심 카드 아래로 옮겼어요", "analysis"], ["▲", "다 본 뒤 맨 아래 접기 단추", "analysis"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
