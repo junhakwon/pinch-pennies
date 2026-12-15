@@ -4577,7 +4577,7 @@
       '<div class="px-fl" id="nwAL">' + (x.k === "loan" ? "남은 빚" : "지금 잔고") + '</div><input class="px-in" id="nwV" inputmode="numeric" value="' + (x.v ? num(x.v) : "") + '" placeholder="예: 1,250,000"><div id="nwR" class="px-xsub" style="min-height:18px"></div>' +
       '<button class="px-primary" data-px="nwsave" data-v="' + (x.id || "") + '" style="margin-top:12px">저장</button>' + (x.id ? rxBtn("nwdel", x.id, "🗑️ 이 항목 지우기", "px-ghost") : "") + rxBtn("nw", null, "돌아가기", "px-ghost"));
     var V = document.getElementById("nwV"), R = document.getElementById("nwR");
-    function rd() { var n = parseWon(V.value); V.value = n ? num(n) : ""; R.textContent = n ? short(n) + "원" + (x.id && x.v ? ", 지금보다 " + nwSgn(n - x.v) : "") : ""; }
+    function rd() { var n = parseWon(V.value); V.value = n ? num(n) : ""; R.textContent = n ? short(n) + "원" + (x.id && x.v && n !== x.v ? ", 지금보다 " + nwSgn(n - x.v) : "") : ""; }
     V.addEventListener("input", rd); rd();
   }
   RXK.nwadd = function () { nwForm(); setTimeout(function () { var n = document.getElementById("nwN"); if (n) n.focus(); }, 250); };
@@ -4736,6 +4736,61 @@
   // ⑩ 자산 장부, 앞으로 나갈 돈에서 들어온 돈으로 바로
   var _nw35 = RXK.nw; RXK.nw = function () { _nw35(); var x = document.querySelector('#sheet [data-px="flow"].px-link'); if (x) x.insertAdjacentHTML("afterend", '<button class="px-link" data-px="inc" style="margin-top:4px;display:block">💰 이번 달 들어온 돈, 저축률 보기</button>'); };
   rxLoop("v482", "💰 들어온 돈과 진짜 저축률", [["💰", "설정 > 들어온 돈: 월급, 부수입, 보너스, 환급, 용돈을 달마다", "inc"], ["🧮", "들어온 돈, 쓴 돈(고정비 포함), 남긴 돈을 한 줄로", "inc"], ["🐷", "진짜 저축률과 목표까지 얼마 덜 쓰면 되는지", "inc"], ["📊", "최근 6달 들어온 돈과 쓴 돈 나란히 막대", "inc"], ["📅", "올해 들어온 돈 중 몇 %를 남겼는지", "inc"], ["💼", "월급은 평소 금액으로 한 번에 적기", "inc"], ["🏠", "홈: 월급날 봉투 나누기를 마친 뒤 월급 적기 알림", "home"], ["📈", "분석: 들어온 돈 대비 저축률, 지난달과 비교", "analysis"], ["🗑️", "지운 기록 되돌리기", "inc"], ["🏦", "적금, 청약, 투자로 나간 고정비는 쓴 돈이 아니라 남긴 돈으로", "inc"], ["🔍", "설정 찾기: 수입, 소득, 월급, 저축률", "inc"]]);
+  // ═══ 루프 36 (v483): 💳 빚 졸업 계획 (이자, 끝나는 달, 더 갚으면 얼마나 빨라지는지) + 설정에 "내 자산" 묶음
+  // 원리금: 남은 빚 B, 연이율 r%, 매달 p원 → 몇 달, 이자 합계
+  function dbSim(B, r, p) { var i = (r || 0) / 1200, n = 0, it = 0; if (!(B > 0) || !(p > 0)) return null; if (B * i >= p) return { n: Infinity, it: Infinity }; while (B > 0.5 && n < 600) { var x = B * i; it += x; B = B + x - p; n++; } return { n: n, it: Math.round(it) }; }
+  function dbLoans() { return nwLoad().acc.filter(function (x) { return x.k === "loan" && x.v > 0; }); }
+  function dbEnd(n) { var y = +TODAY.slice(0, 4), m = +TODAY.slice(5, 7) + n; y += Math.floor((m - 1) / 12); m = (m - 1) % 12 + 1; return y + "년 " + m + "월"; }
+  function dbLen(n) { return n >= 12 ? Math.floor(n / 12) + "년" + (n % 12 ? " " + (n % 12) + "달" : "") : n + "달"; }
+  // ① ② ③ ④ ⑤ ⑥ 빚 졸업 시트
+  RXK.debt = function (extra) {
+    extra = +extra || 0; var L = dbLoans(), inc = pdInc();
+    if (!L.length) { sheet('<div class="title" style="font-size:20px">💳 빚 졸업 계획</div><div class="px-empty" style="padding:18px 0;text-align:center"><div style="font-size:40px">🎓</div><b style="display:block;margin:6px 0 4px">적어 둔 빚이 없어요</b><small style="color:var(--text2)">학자금, 신용대출, 마이너스 통장이 있다면 자산 장부에 대출로 적어요</small></div><button class="px-primary" data-px="nwpre" data-v="d">＋ 대출 적기</button>' + closeBtn()); return; }
+    var ord = L.slice().sort(function (a, b) { return (b.r || 0) - (a.r || 0); }), pm = L.reduce(function (a, x) { return a + (x.p || 0); }, 0), tot = L.reduce(function (a, x) { return a + x.v; }, 0);
+    var miss = L.filter(function (x) { return !(x.r >= 0 && x.p > 0); });
+    var rows = ord.map(function (x, j) {
+      var s0 = dbSim(x.v, x.r, x.p), s1 = extra && j === 0 ? dbSim(x.v, x.r, (x.p || 0) + extra) : null;
+      return '<div class="px-wl nw" data-px="nwed" data-v="' + x.id + '"><span>' + (j === 0 && ord.length > 1 && x.r ? "🎯" : "💳") + "</span><div><b>" + esc(x.n) + "</b><small>" + (x.r != null && x.p ? "연 " + x.r + "%, 매달 " + short(x.p) + "원" + (s0 ? s0.n === Infinity ? ", ⚠️ 이자보다 적게 갚고 있어요" : ", " + dbEnd(s0.n) + " 졸업, 이자 " + short(s0.it) + "원" : "") : "눌러서 이율과 매달 갚는 돈 적기") + (s1 && s0 && s1.n !== Infinity && s0.n !== Infinity ? '<br><b style="color:#16a34a;display:inline;font-size:12px">+' + short(extra) + "원씩이면 " + (s0.n - s1.n) + "달 빨리, 이자 " + short(s0.it - s1.it) + "원 아껴요</b>" : "") + '</small></div><em class="neg">-' + short(x.v) + "원</em></div>";
+    }).join("");
+    sheet('<div class="title" style="font-size:20px">💳 빚 졸업 계획</div><p class="px-sub">이율과 매달 갚는 돈을 적으면 언제 끝나는지, 이자가 얼마인지 계산해요</p>' +
+      '<div class="px-wsum"><div><small>남은 빚</small><b>' + short(tot) + '원</b></div><div><small>매달 갚는 돈</small><b>' + short(pm) + "원</b></div></div>" +
+      (inc && pm ? '<div class="px-xsub" style="margin-top:0;' + (pm / inc > 0.4 ? "color:#e11d48" : "") + '">월급의 ' + Math.round(pm / inc * 100) + "%가 빚 갚는 데 나가요. " + (pm / inc > 0.4 ? "40%를 넘으면 새 대출은 멈추고 갚는 데 집중해요" : pm / inc > 0.2 ? "조금 무거워요. 새 할부는 잠시 쉬어요" : "괜찮은 수준이에요") + "</div>" : "") +
+      rows +
+      (ord.length > 1 && ord[0].r ? '<div class="px-xsub" style="margin-top:10px">🎯 여윳돈이 생기면 <b>이율이 가장 높은 ' + esc(ord[0].n) + "</b>부터 갚아요. 같은 돈으로 이자가 가장 많이 줄어요</div>" : "") +
+      (miss.length < L.length ? '<div class="px-fl" style="margin-top:14px">' + esc(ord[0].n) + "에 매달 더 갚으면</div><div class=\"px-seg2\">" + [0, 50000, 100000, 300000].map(function (v) { return '<button data-px="debt" data-v="' + v + '"' + (v === extra ? ' class="on"' : "") + ">" + (v ? "+" + short(v) : "그대로") + "</button>"; }).join("") + "</div>" : "") +
+      '<div class="px-xsub" style="margin-top:10px">원리금 균등 상환으로 어림한 값이에요. 정확한 건 대출 앱에서 확인해요</div>' + rxBtn("nw", null, "자산 장부로", "px-ghost") + closeBtn());
+  };
+  // ⑦ 대출 항목에 이율, 매달 갚는 돈 칸
+  var _nf36 = RXK.nwed; RXK.nwed = function (id) { _nf36(id); dbFields(nwLoad().acc.filter(function (a) { return a.id === id; })[0]); };
+  var _np36 = RXK.nwpre; RXK.nwpre = function (v) { _np36(v); if (v === "d") dbFields({ k: "loan" }); };
+  var _nk36 = RXK.nwk; RXK.nwk = function (v, b) { _nk36(v, b); var e = document.getElementById("dbF"); if (v === "loan" && !e) dbFields({ k: "loan" }); else if (e) e.style.display = v === "loan" ? "" : "none"; };
+  var _nad36 = RXK.nwadd; RXK.nwadd = function () { _nad36(); dbFields({ k: "bank" }); var e = document.getElementById("dbF"); if (e) e.style.display = "none"; };
+  function dbFields(x) {
+    var R = document.getElementById("nwR"); if (!R || document.getElementById("dbF") || !x) return;
+    R.insertAdjacentHTML("afterend", '<div id="dbF"' + (x.k === "loan" ? "" : ' style="display:none"') + '><div class="px-fl">연 이율 (%)</div><input class="px-in" id="dbR" inputmode="decimal" value="' + (x.r != null ? x.r : "") + '" placeholder="예: 4.5"><div class="px-fl">매달 갚는 돈</div><input class="px-in" id="dbP" inputmode="numeric" value="' + (x.p ? num(x.p) : "") + '" placeholder="예: 300,000"></div>');
+    var P = document.getElementById("dbP"); P.addEventListener("input", function () { var n = parseWon(P.value); P.value = n ? num(n) : ""; });
+  }
+  var _ns36 = RXK.nwsave; RXK.nwsave = function (id) {
+    var k = (document.querySelector("#nwK .on") || { getAttribute: function () { return ""; } }).getAttribute("data-v"), r = parseFloat(((document.getElementById("dbR") || {}).value || "").replace(",", ".")), p = parseWon((document.getElementById("dbP") || {}).value) || 0, before = nwLoad().acc.map(function (a) { return a.id; });
+    _ns36(id); if (k !== "loan") return; var o = nwLoad(), x = id ? o.acc.filter(function (a) { return a.id === id; })[0] : o.acc.filter(function (a) { return before.indexOf(a.id) < 0; })[0]; if (!x) return;
+    if (r >= 0 && r < 100) x.r = Math.round(r * 100) / 100; else delete x.r; if (p > 0) x.p = p; else delete x.p; nwSave(o); RXK.nw();
+  };
+  // ⑧ 자산 장부에 빚이 있으면 졸업 계획 줄
+  var _nw36 = RXK.nw; RXK.nw = function () { _nw36(); var L = dbLoans(), x = document.querySelector('#sheet [data-px="flow"].px-link'); if (L.length && x) x.insertAdjacentHTML("beforebegin", '<button class="px-link" data-px="debt" style="margin-top:8px;display:block">🎓 빚 졸업 계획 보기 (' + L.length + "개)</button>"); };
+  // ⑨ 분석: 빚 졸업까지
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var L = dbLoans().filter(function (x) { return x.p > 0; }); if (!L.length) return "";
+    var sims = L.map(function (x) { return dbSim(x.v, x.r || 0, x.p); }), n = Math.max.apply(null, sims.map(function (z) { return z.n; })), it = sims.reduce(function (a, z) { return a + z.it; }, 0);
+    if (n === Infinity) return '<div class="card px-x"><div class="title">💳 빚 졸업</div><div class="px-xbig bad">이자보다 적게 갚는 빚이 있어요</div><div class="px-xsub">이대로면 빚이 줄지 않아요. 매달 갚는 돈을 늘리거나 금리를 낮출 방법을 찾아봐요</div><div class="px-xbtns">' + rxBtn("debt", null, "계획 보기") + "</div></div>";
+    return '<div class="card px-x"><div class="title">🎓 빚 졸업까지 <small>' + L.length + '개</small></div><div class="px-xbig">' + dbLen(n) + '</div><div class="px-xsub">' + dbEnd(n) + "이면 다 갚아요. 그때까지 내는 이자는 " + short(it) + "원쯤이에요</div><div class=\"px-xbtns\">" + rxBtn("debt", null, "더 빨리 갚는 법") + "</div></div>";
+  });
+  // ⑩ 설정: "내 자산과 현금흐름" 묶음을 따로 (예산과 분석 묶음이 너무 길어서)
+  (function () { var mv = ["px:nw", "px:flow", "px:inc", "px:debt", "px:bill", "px:annual", "px:iou"]; SG.forEach(function (g) { g[2] = g[2].filter(function (k) { return mv.indexOf(k) < 0; }); }); SG.splice(1, 0, ["asset", "🏦 내 자산과 현금흐름", mv]); })();
+  RXS.push(function () { var L = dbLoans(); return '<button class="rowbtn" data-px="debt">🎓 빚 졸업 계획' + (L.length ? " (" + L.length + "개)" : "") + "</button>"; });
+  ["이율", "금리", "상환", "학자금", "마통", "마이너스", "신용대출", "졸업"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["빚 졸업"]); });
+  // ⑪ 내 자산 묶음 안은 자산 장부부터 정해진 순서로
+  var _sg36 = window.ppxSetGroups; window.ppxSetGroups = function () { var r = _sg36.apply(this, arguments); try { var d = document.querySelector('#sheet details[data-sgk="asset"] .list'), g = SG.filter(function (x) { return x[0] === "asset"; })[0]; if (d && g) [].slice.call(d.children).sort(function (a, b) { return g[2].indexOf(sgKey(a)) - g[2].indexOf(sgKey(b)); }).forEach(function (el) { d.appendChild(el); }); } catch (e) {} return r; };
+  rxLoop("v483", "🎓 빚 졸업 계획", [["🎓", "설정 > 빚 졸업 계획: 대출마다 언제 끝나는지, 이자가 얼마인지", "debt"], ["✍️", "자산 장부의 대출에 연 이율과 매달 갚는 돈 칸", "nw"], ["🎯", "이율이 가장 높은 빚부터 갚으라고 짚어 줘요", "debt"], ["➕", "매달 5만, 10만, 30만원 더 갚으면 몇 달 빨라지고 이자를 얼마 아끼는지", "debt"], ["⚠️", "이자보다 적게 갚고 있으면 경고", "debt"], ["💼", "월급의 몇 %가 빚 갚는 데 나가는지", "debt"], ["📊", "분석: 빚 졸업까지 남은 기간과 이자 합계", "analysis"], ["🏦", "설정에 내 자산과 현금흐름 묶음을 새로 (자산, 나갈 돈, 들어온 돈, 빚, 고지서)", "set"], ["🔢", "잔고를 안 바꿨으면 지금보다 +0원 문구를 숨겨요", "nw"], ["🔍", "설정 찾기: 금리, 이율, 상환, 학자금, 마이너스 통장", "debt"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
