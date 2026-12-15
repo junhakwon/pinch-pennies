@@ -2980,7 +2980,7 @@
     var sh = document.getElementById("sheet"), L = sh && sh.querySelector(".px-sgl"); if (!L || sh.querySelector("#pxSS")) return;
     var box = document.createElement("label"); box.className = "px-ssr"; box.innerHTML = '🔍<input id="pxSS" type="search" placeholder="설정 찾기, 예: 알림, 고정비, 백업" autocomplete="off">';
     var tt = sh.querySelector(".title, h2, .px-h"); if (tt && tt.parentNode) tt.parentNode.insertBefore(box, tt.nextSibling); else L.parentNode.insertBefore(box, L);
-    box.querySelector("input").addEventListener("input", function () {
+    box.querySelector("input").addEventListener("pp-old-input", function () {
       var q = this.value.trim(); clearTimeout(setSearch.t); setSearch.t = setTimeout(function () { if (!q) return; var f = null; L.querySelectorAll(".list > *").forEach(function (el) { if (!f && el.style.display !== "none" && el.offsetParent) f = el; }); if (f) sh.scrollTo({ top: sh.scrollTop + f.getBoundingClientRect().top - sh.getBoundingClientRect().top - 140, behavior: "smooth" }); else toast("‘" + q + "’ 설정을 못 찾았어요"); }, 700);
       L.querySelectorAll("details.px-sg").forEach(function (d) {
         var hit = 0; d.querySelectorAll(".list > *").forEach(function (el) { var ok = !q || (el.textContent || "").indexOf(q) >= 0; el.style.display = ok ? "" : "none"; if (ok && q) hit++; });
@@ -4173,6 +4173,33 @@
   };
   // ═══ v463: 위시 칩은 두 줄로 감싸서 정렬 버튼까지 다 보이게
   try { var wcfix = document.createElement("style"); wcfix.textContent = "#app .chips:has([data-wfil]){flex-wrap:wrap;overflow:visible;row-gap:8px}#app .chips:has([data-wfil]) .chip{flex:0 0 auto}"; document.head.appendChild(wcfix); } catch (e) {}
+  // ═══ v464: 설정 검색 다시 만들기 (결과만 바로 아래에, 누르면 그 설정으로)
+  try { var ssx = document.createElement("style"); ssx.textContent = ".px-ssres{margin:4px 0 14px}.px-ssres button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:var(--fill);color:var(--text);border-radius:14px;padding:13px 14px;margin-top:8px;font:inherit;font-size:15px;font-weight:600;text-align:left}.px-ssres button small{display:block;font-size:12px;color:var(--text2);font-weight:500;margin-top:2px}.px-ssres button>span{flex:1;min-width:0}.px-ssres button>i{font-style:normal;color:var(--text3)}.px-ssres .px-ssno{padding:18px 6px;text-align:center;color:var(--text2);font-size:14px;line-height:1.6}@keyframes pxhit{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}.px-hit{animation:pxhit 1.8s ease-out;border-radius:14px}"; document.head.appendChild(ssx); } catch (e) {}
+  var SS_AL = { "카드": ["결제", "카드"], "체크": ["카드", "결제"], "신용": ["카드", "실적"], "축의": ["경조사"], "조의": ["경조사"], "부의": ["경조사"], "결혼": ["경조사"], "삭제": ["지운", "지우", "휴지통", "초기화"], "초기화": ["지우"], "리셋": ["지우"], "지운": ["지운", "휴지통"], "되돌": ["스냅샷", "지운"], "색": ["꾸미기"], "글자": ["꾸미기"], "별명": ["꾸미기"], "이름": ["꾸미기"], "생일": ["꾸미기"], "디데이": ["꾸미기"], "d-day": ["꾸미기"], "시작": ["꾸미기"], "달러": ["환율"], "엔화": ["환율"], "유로": ["환율"], "해외": ["환율", "여행"], "여행": ["여행", "환율"], "숨기": ["가리기", "숨기"], "가리": ["가리기"], "비밀": ["가리기", "데이터"], "잠금": ["가리기", "데이터"], "개인정보": ["데이터", "가리기"], "알람": ["알림"], "푸시": ["알림"], "복원": ["백업"], "폰": ["백업", "데이터"], "기기": ["백업", "데이터"], "월급": ["월급", "실수령", "저축률"], "급여": ["월급", "실수령"], "적금": ["저축"], "예산": ["예산"], "목표": ["목표"], "구독": ["고정비", "구독"], "제외": ["제외"], "새기능": ["새 기능"], "업데이트": ["새 기능", "버전"], "버전": ["버전"], "제안": ["제안"], "자동완성": ["제안"], "습관": ["습관"], "엑셀": ["CSV"], "내보내": ["CSV", "백업"] };
+  function ssNorm(t) { return String(t || "").replace(/\s+/g, "").toLowerCase(); }
+  function ssIndex(sh) {
+    var out = [], seen = [];
+    sh.querySelectorAll(".field").forEach(function (f) { if (f.querySelector(".px-sgl")) return; var lb = f.querySelector("label, .lbl, .flabel") || f.firstElementChild; var t = lb ? lb.textContent.trim() : ""; if (t && t.length < 50) { out.push({ t: t.split("\n")[0], g: "기본 설정", el: f }); seen.push(f); } });
+    sh.querySelectorAll(".rowbtn, .px-sgl .list > *").forEach(function (el) { if (seen.indexOf(el) >= 0 || el.closest(".px-ssres")) return; var t = (el.textContent || "").trim().replace(/\s+/g, " "); if (!t) return; seen.push(el); var d = el.closest("details"), g = d && d.querySelector("summary") ? d.querySelector("summary").textContent.trim().replace(/\s+/g, " ").replace(/\s*\d+개$/, "") : (el.closest(".field") && el.closest(".field").querySelector("label") ? el.closest(".field").querySelector("label").textContent.trim() : "더 많은 설정"); out.push({ t: t.slice(0, 40), g: g.slice(0, 24), el: el }); });
+    return out;
+  }
+  var SS_HITS = [];
+  function ssRun(inp) {
+    var sh = document.getElementById("sheet"), box = inp.closest(".px-ssr"); if (!sh || !box) return; var q = ssNorm(inp.value), res = document.getElementById("pxSSR");
+    if (!res) { res = document.createElement("div"); res.id = "pxSSR"; res.className = "px-ssres"; box.parentNode.insertBefore(res, box.nextSibling); }
+    var kids = [].slice.call(box.parentNode.children).filter(function (c) { return c !== box && c !== res && !c.classList.contains("grab") && !c.classList.contains("title"); });
+    if (!q) { res.innerHTML = ""; res.style.display = "none"; kids.forEach(function (c) { c.style.display = c._ssd || ""; }); return; }
+    var keys = [q]; Object.keys(SS_AL).forEach(function (k) { if (q.indexOf(ssNorm(k)) >= 0) keys = keys.concat(SS_AL[k].map(ssNorm)); });
+    kids.forEach(function (c) { if (c._ssd == null) c._ssd = c.style.display; c.style.display = "none"; });
+    SS_HITS = ssIndex(sh).filter(function (x) { var n = ssNorm(x.t + " " + x.el.textContent); return keys.some(function (k) { return n.indexOf(k) >= 0; }); }).slice(0, 20);
+    res.style.display = ""; res.innerHTML = SS_HITS.length ? SS_HITS.map(function (x, i) { return '<button data-px="ssgo" data-v="' + i + '"><span>' + esc(x.t) + "<small>" + esc(x.g) + "</small></span><i>›</i></button>"; }).join("") : '<div class="px-ssno">‘' + esc(inp.value.trim()) + "’ 설정을 못 찾았어요<br>다른 말로 찾아봐요. 예: 알림, 백업, 카드, 예산</div>";
+  }
+  document.addEventListener("input", function (ev) { if (ev.target && ev.target.id === "pxSS") ssRun(ev.target); });
+  RXK.ssgo = function (v) {
+    var x = SS_HITS[+v], inp = document.getElementById("pxSS"), sh = document.getElementById("sheet"); if (!x || !inp || !sh) return; inp.value = ""; ssRun(inp); inp.blur();
+    var d = x.el.closest("details"); if (d) d.open = true; x.el.style.display = "";
+    setTimeout(function () { var r = x.el.getBoundingClientRect(), sr = sh.getBoundingClientRect(); sh.scrollTo({ top: sh.scrollTop + r.top - sr.top - 90, behavior: "smooth" }); x.el.classList.remove("px-hit"); void x.el.offsetWidth; x.el.classList.add("px-hit"); }, 60);
+  };
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
