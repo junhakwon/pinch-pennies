@@ -4155,6 +4155,14 @@
       jMark(cur);
     }, 120);
   }, { passive: true });
+  // ═══ v461: 내역 날짜 줄은 평소엔 투명, 위에 붙었을 때만 배경
+  try { var dhfix = document.createElement("style"); dhfix.textContent = "html .hist .dhd:not(.px-stuck){background:transparent!important;box-shadow:none!important}.hist .dhd{transition:background-color .12s,box-shadow .12s}html .hist .dhd.px-stuck{background:var(--card)!important;border-radius:12px;box-shadow:0 6px 14px -8px rgba(0,0,0,.18)}html[data-skin=glass] .hist .dhd.px-stuck{background:#f6f7f9!important}@media (prefers-color-scheme: dark){html[data-skin=glass] .hist .dhd.px-stuck{background:#1b1e26!important}}"; document.head.appendChild(dhfix); } catch (e) {}
+  var DH_R = 0;
+  function dhStuck() { DH_R = 0; if (st.tab !== "history") return; var L = document.querySelectorAll("#app .hist .dhd"); if (!L.length) return; var top = parseFloat(getComputedStyle(L[0]).top) || 0, cur = null;
+    L.forEach(function (d) { var r = d.getBoundingClientRect(), sec = d.parentElement.getBoundingClientRect(); if (r.top <= top + 1 && sec.bottom > top + r.height + 4 && window.scrollY > 0) cur = d; });
+    L.forEach(function (d) { d.classList.toggle("px-stuck", d === cur); }); }
+  window.addEventListener("scroll", function () { if (!DH_R) DH_R = requestAnimationFrame(dhStuck); }, { passive: true });
+  try { new MutationObserver(function () { if (!DH_R) DH_R = requestAnimationFrame(dhStuck); }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
