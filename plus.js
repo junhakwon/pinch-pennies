@@ -4954,6 +4954,9 @@
   // ═══ 루프 47 (v495): 챌린지, 오늘은 아직 진행 중
   try { var c47 = document.createElement("style"); c47.textContent = ".chero .cw.zero.today i{background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent);box-shadow:none;outline:2px dashed var(--accent);outline-offset:-2px}.chero .cw.zero.today span{color:var(--accent)}.chmsg .chtd{display:block;margin-top:4px;font-size:12px;font-weight:500;color:var(--text3)}"; document.head.appendChild(c47); } catch (e) {}
   rxLoop("v495", "🌱 챌린지 오늘은 진행 중", [["⏳", "무지출 동그라미에서 오늘은 점선으로, 오늘 진행 중이라고 보여요", "challenge"], ["🌙", "오늘은 자정까지 0원이면 확정된다는 한 줄", "challenge"], ["📆", "동그라미 아래 날짜를 요일과 날짜로 (12월은 위에 이미 있어서 빼요)", "challenge"]]);
+  // ═══ 루프 48 (v496): 위시 탭, 카드 덱 새 옷
+  try { var c48 = document.createElement("style"); c48.textContent = ".px-wg .px-h{flex-wrap:wrap;row-gap:2px}.px-wg .px-h small{flex-basis:100%;text-align:left;margin-left:0}"; document.head.appendChild(c48); } catch (e) {}
+  rxLoop("v496", "🃏 카드 덱 새 옷, 덜 끼어들게", [["🐷", "저금 카드 덱 이름을 저금통 카드, 운명 카드로 바꿨어요", "home"], ["🎨", "카드 색을 민트와 보라로, 뒷면 그림도 저금통과 별로 새로 그렸어요", "home"], ["✏️", "카드 문구 두 장을 우리 앱 말투로 (주머니 탈탈, 지갑 잠금령)", "home"], ["😴", "무서우니까 나중에를 누르면 6시간 동안 저절로 안 떠요", "home"], ["🏷️", "위시 냉장고 이름표의 D-351이 두 줄로 쪼개지지 않게", "wish"], ["🎯", "워터탱크로 위시 모으기 제목이 옆 글씨에 눌리지 않게", "wish"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
