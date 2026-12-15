@@ -4967,6 +4967,14 @@
   rxLoop("v499", "👋 처음 쓰는 날 덜 복잡하게", [["🐶", "처음 시작하면 꼬집이 안내만 차례로, 다른 창이 겹쳐 뜨지 않아요", "home"], ["🍽️", "좋아하는 먹거리 질문은 안내가 끝나고 기록이 3건쯤 쌓인 뒤에", "home"], ["🆕", "처음 쓰는 사람에겐 이번 업데이트 배너를 안 보여요", "home"]]);
   rxLoop("v500", "📒 결산 숫자 바로잡기", [["🐷", "결산의 고정비에 섞여 있던 적금을 저축 이체로 따로 보여 줘요 (쓴 돈이 아니라 모은 돈)", "home"], ["🧮", "생활비는 예산이 아니라 고정비를 뺀 한도 기준으로 남은 돈을 계산해요", "home"], ["🧾", "이제 생활비 + 고정비가 쓴 돈과 딱 맞아요", "home"], ["⏳", "진행 중인 달은 남김 대신 남았어요로", "home"]]);
   rxLoop("v501", "🧮 숫자 기준 맞추기", [["🖼️", "월간 리포트 이미지도 생활비를 고정비 뺀 한도와 비교해요", "analysis"], ["🎞️", "올해 돌아보기, 연간 합계의 한 달 평균을 약 몇천 원 단위로 읽기 쉽게", "analysis"], ["🔎", "모든 화면 문구 1,300여 줄에서 깨진 숫자와 어색한 조사를 다시 점검했어요", "home"]]);
+  // ═══ 루프 50 (v502): 손가락과 화면 읽기 프로그램을 위해
+  try { var c50 = document.createElement("style"); c50.textContent = ".px-seg button,.hseg button,.px-gbtn{position:relative}.px-seg button::before,.hseg button::before{content:\"\";position:absolute;inset:-8px 0}.px-gbtn::before{content:\"\";position:absolute;inset:-7px -2px}"; document.head.appendChild(c50); } catch (e) {}
+  function a11y50() {
+    document.querySelectorAll("#app .px-seg button[data-px=qday], #app .px-seg button[data-px=qdate]").forEach(function (b) { b.setAttribute("aria-pressed", b.classList.contains("on") ? "true" : "false"); });
+    var sh = document.getElementById("sheet"); if (sh) { var t = sh.querySelector(".title"); var nm = t ? (t.innerText || "").replace(/\s+/g, " ").trim().slice(0, 40) : ""; if (nm && sh.getAttribute("aria-label") !== nm) sh.setAttribute("aria-label", nm); }
+  }
+  try { var mo50 = new MutationObserver(function () { clearTimeout(mo50.t); mo50.t = setTimeout(a11y50, 60); }); ["app", "sheet"].forEach(function (id) { var el = document.getElementById(id); if (el) mo50.observe(el, { childList: true, subtree: id === "sheet" }); }); a11y50(); } catch (e) {}
+  rxLoop("v502", "👆 누르기 쉽게, 읽어 주기 쉽게", [["👆", "오늘, 어제, 날짜 고르기 단추와 날짜순, 금액순 토글의 누르는 영역을 넉넉하게", "home"], ["🐷", "저축 목표 세우기 단추도 누르기 쉽게", "home"], ["🔊", "화면 읽기 프로그램이 오늘, 어제 중 무엇이 골라졌는지 알려 줘요", "home"], ["📣", "창이 열리면 그 창 제목을 제대로 읽어 줘요 (예전 창 이름이 남던 것 수리)", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
