@@ -2629,16 +2629,26 @@
     ["💧", "새는 돈 찾기", "analysis"], ["🌙", "꼬집이 알림 시간", "set"], ["👥", "나눠 내기 계산", "home"], ["⚖️", "50/30/20 진단", "analysis"], ["🤝", "빌려준 돈, 빌린 돈", "set"], ["📮", "다음 달의 나에게 편지", "analysis"],
     ["🧺", "1년에 한 번 나가는 돈", "analysis"], ["🎁", "지킨 돈 환산", "wish"], ["😴", "꼬집이 휴무일", "set"], ["👻", "지난주의 나와 대결", "home"], ["🆕", "새 기능 둘러보기", "set"]];
   var TABN = { home: "홈", analysis: "분석", challenge: "챌린지", history: "내역", wish: "위시", set: "설정" };
+  var NEWL = [
+    ["5루프 ⑤ 마무리 다듬기 (v440)", [["🏅", "분석 맨 위, 이번 달 잘한 점", "analysis"], ["☀️", "하루 몫 넘친 다음 날 아침 리셋 인사", "home"], ["🧐", "평소와 너무 다른 금액이면 한 번 확인", "home"], ["🔢", "금액에 쉼표가 저절로", "home"], ["✕", "금액 한 번에 지우기", "home"], ["🔍", "금액으로도 내역 검색", "history"], ["➗", "내역에 하루 평균", "history"], ["🧭", "챌린지 탭 바로가기", "challenge"], ["↑", "긴 화면엔 맨 위로 단추", "analysis"], ["📖", "돈 용어 사전", "set"], ["🆕", "새로 생긴 설정엔 NEW 표시", "set"], ["💾", "마지막 백업 날짜 표시", "set"], ["💼", "실수령 기준 예산 추천", "home"], ["📌", "고정비 몫 카드에서 고정비 다시 보기", "analysis"], ["👆", "작은 칩 누르기 쉽게, 글래스 날짜 머리 또렷하게", "history"]]],
+    ["5루프 ④ 자잘한 불편 (v439)", [["🔔", "시트가 열리면 알림은 위로", "set"], ["👈", "내역을 왼쪽으로 밀어서 삭제", "history"], ["🎁", "탭바에 숙성 끝난 위시 개수", "wish"], ["🔴", "오늘 퀴즈 남으면 챌린지 탭에 점", "challenge"], ["✍️", "금액 칸 누르면 통째로 골라 덮어쓰기", "home"], ["🗣️", "화면 읽기(VoiceOver) 이름표", "home"], ["🌙", "다크모드 대비 보정", "history"], ["⏪", "기록 되돌리기 7초", "home"], ["🐷", "위시 가격, 하루 얼마씩 며칠", "wish"], ["🧮", "적금 계산기", "set"], ["✨", "업데이트 소식", "set"], ["↻", "내역 상세에서 같은 걸 또 적기", "history"], ["📍", "분석 바로가기에 지금 보는 곳 표시", "analysis"], ["⌨️", "시트 입력칸은 키보드 위로", "set"], ["👋", "오랜만에 오면 몰아서 적기 안내", "home"]]],
+    ["5루프 ③ 투명한 숫자 (v438)", [["📊", "하루 몫 막대", "home"], ["🧮", "하루 몫 누르면 계산 방법", "home"], ["📅", "큰 지출은 하루 몫 며칠치", "home"], ["🌱", "무지출 연속이 끊기면 다독임", "home"], ["💸", "월급날 효과 카드", "home"], ["🎉", "금요일 오후, 주말 예산", "home"], ["🚨", "리볼빙, 현금서비스 경고", "home"], ["💼", "월급 대비 이번 달", "analysis"], ["📺", "구독 1년 환산", "analysis"], ["🎊", "첫 월급 체크리스트", "set"], ["🎁", "보너스, 성과급 나누기", "set"], ["🔵", "내역에서 오늘 날짜 파랗게", "history"], ["📂", "더보기 단추에 숨은 카드 미리보기", "home"], ["🤫", "3천원 미만은 왜 썼는지 안 물어요", "home"], ["💬", "하루 몫 설명 문장 다듬기", "home"]]],
+    ["5루프 ② 손에 붙게 (v437)", [["👇", "단추 누르면 눌리는 반응", "home"], ["🐢", "동작 줄이기 설정 존중", "set"], ["📌", "내역 날짜 머리 위에 고정", "history"], ["🖍️", "검색어 형광펜", "history"], ["⚖️", "고정비 몫 진단", "analysis"], ["💳", "신용카드 비중과 연말정산 팁", "analysis"], ["💐", "축의금, 조의금 가이드", "set"], ["🏦", "통장 쪼개기 가이드", "set"], ["🌱", "어제 무지출 아침 축하", "home"], ["📝", "빠진 어제 기록 바로 적기", "home"], ["😤", "스트레스로 쓴 돈과 0원 대안", "analysis"], ["📆", "월말, 다음 달 예산 준비", "home"], ["🧊", "빈 위시 냉장고 예시 물건", "wish"], ["🔎", "설정 찾기", "set"], ["🧭", "분석 바로가기 위에 고정", "analysis"]]],
+    ["5루프 ① 쉬운 기록 (v436)", [["🔤", "금액 한글 읽기", "home"], ["⚠️", "100만원 넘으면 0 확인", "home"], ["💰", "자주 쓴 금액 칩", "home"], ["🏷️", "자주 쓴 내용 칩", "home"], ["💡", "내용 칸 예시도 내 기록으로", "home"], ["📅", "며칠 전 지출도 기록", "home"], ["🤔", "두 번 눌림 확인", "home"], ["✅", "기록하면 오늘 남은 돈", "home"], ["⌨️", "금액 칸 키보드에 안 가리게", "home"], ["🧭", "분석 탭 바로가기", "analysis"], ["🌙", "밤 9시 넘으면 오늘 마감 카드", "home"], ["👉", "나를 눌러줘는 세 번이면 그만", "home"], ["🛵", "배달, 마트 같은 빠진 아이콘", "history"], ["🌱", "내역에 무지출 날 표시", "history"], ["🫶", "지난달보다 더 썼을 때 다정한 한 줄", "home"]]]
+  ];
+  var NEW_N = NEWF.length + NEWL.reduce(function (a, g) { return a + g[1].length; }, 0);
+  function newRow(f, tag) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + (tag ? "<small>" + tag + "</small>" : "") + "</span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }
   function newSheet() {
-    sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 28가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사가 10라운드 동안 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
-      NEWF.map(function (f, i) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + "<small>" + (Math.floor(i / 3) + 1) + "라운드</small></span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }).join("") + closeBtn());
-    LS.set("pp-new30", "1");
+    sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 ' + NEW_N + '가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사, 사회초년생이 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
+      NEWL.map(function (g) { return '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
+      '<div class="px-fl" style="margin-top:18px">그전 10라운드</div>' + NEWF.map(function (f, i) { return newRow(f, (Math.floor(i / 3) + 1) + "라운드"); }).join("") + closeBtn());
+    LS.set("pp-new30", "1"); LS.set("pp-new103", "1");
   }
-  RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 28가지 둘러보기</button>'; });
+  RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 ' + NEW_N + '가지 둘러보기</button>'; });
   RXK.newf = newSheet;
   RXK.newgo = function (v) { closeSheet(); if (v === "set") { setTimeout(function () { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); }, 250); return; } go(v); window.scrollTo(0, 0); };
   rxAddSec("newf", "🆕 새 기능 안내", "dup", true);
-  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new30") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 28가지가 생겼어요! 둘러보기</button>'; };
+  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new103") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 ' + NEW_N + '가지가 생겼어요! 둘러보기</button>'; };
   RXU.newf = function (parts) { return !!parts.newf; };
   // ── 🍽️ 좋아하는 먹거리 (가입할 때 최대 5개 + 가격) → 아낀 돈 환산 기준
   var FV_SUG = [["☕", "아메리카노", 4500, "잔"], ["🧋", "버블티", 5500, "잔"], ["🍗", "치킨", 23000, "마리"], ["🍕", "피자", 25000, "판"], ["🍜", "짜장면", 7000, "그릇"], ["🌶️", "떡볶이", 5000, "인분"], ["🍣", "초밥", 15000, "세트"], ["🍔", "햄버거 세트", 9000, "세트"], ["🍰", "케이크 조각", 6500, "조각"], ["🥐", "빵", 4000, "개"], ["🍺", "맥주", 5000, "잔"], ["🍦", "아이스크림", 3000, "개"]];
