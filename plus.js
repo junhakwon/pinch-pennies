@@ -2641,15 +2641,15 @@
   function newRow(f, tag) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + (tag ? "<small>" + tag + "</small>" : "") + "</span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }
   function newSheet() {
     sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 ' + NEW_N + '가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사, 사회초년생이 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
-      NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[470, 479, "🔧 이번 점검 10루프"], [465, 469, "✨ 지난 5루프"], [453, 457, "두 번 전 5루프"], [442, 451, "세 번 전 10루프"], [436, 440, "처음 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
+      NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[480, 489, "🏦 이번 자산관리 10루프"], [470, 479, "🔧 지난 점검 10루프"], [465, 469, "✨ 그전 5루프"], [453, 457, "세 번 전 5루프"], [442, 451, "네 번 전 10루프"], [436, 440, "처음 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
       '<div class="px-fl" style="margin-top:18px">그전 10라운드</div>' + NEWF.map(function (f, i) { return newRow(f, (Math.floor(i / 3) + 1) + "라운드"); }).join("") + closeBtn());
-    LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1"); LS.set("pp-new465", "1"); LS.set("pp-new470", "1");
+    LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1"); LS.set("pp-new465", "1"); LS.set("pp-new470", "1"); LS.set("pp-new480", "1");
   }
   RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 ' + NEW_N + '가지 둘러보기</button>'; });
   RXK.newf = newSheet;
   RXK.newgo = function (v) { closeSheet(); if (v === "set") { setTimeout(function () { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); }, 250); return; } go(v); window.scrollTo(0, 0); };
   rxAddSec("newf", "🆕 새 기능 안내", "dup", true);
-  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new470") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 ' + NEW_N + '가지가 생겼어요! 둘러보기</button>'; };
+  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new480") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 ' + NEW_N + '가지가 생겼어요! 둘러보기</button>'; };
   RXU.newf = function (parts) { return !!parts.newf; };
   // ── 🍽️ 좋아하는 먹거리 (가입할 때 최대 5개 + 가격) → 아낀 돈 환산 기준
   var FV_SUG = [["☕", "아메리카노", 4500, "잔"], ["🧋", "버블티", 5500, "잔"], ["🍗", "치킨", 23000, "마리"], ["🍕", "피자", 25000, "판"], ["🍜", "짜장면", 7000, "그릇"], ["🌶️", "떡볶이", 5000, "인분"], ["🍣", "초밥", 15000, "세트"], ["🍔", "햄버거 세트", 9000, "세트"], ["🍰", "케이크 조각", 6500, "조각"], ["🥐", "빵", 4000, "개"], ["🍺", "맥주", 5000, "잔"], ["🍦", "아이스크림", 3000, "개"]];
@@ -4605,7 +4605,7 @@
     if (!s || !s.isCurrent || BOOT.demo) return ""; var o = nwLoad(); if (!o.acc.length) return "";
     var cur = TODAY.slice(0, 7), stale = (o.at || "").slice(0, 7) !== cur, pv = (o.h || {})[nwYm(-1)], t = nwSum(o);
     if (!stale && +TODAY.slice(8) > 3) return "";
-    return '<div class="card px-x"><div class="title">🏦 ' + (stale ? +cur.slice(5) + "월 잔고 옮겨 적을 때예요" : "이번 달 순자산") + '</div><div class="px-xsub">' + (stale ? "지난번 순자산 " + won(t) + ". 통장 앱 한 번 열고 숫자만 바꾸면 1분이에요" : "순자산 " + won(t) + (pv != null ? ", 지난달보다 " + nwSgn(t - pv) : "")) + '</div><div class="px-xbtns">' + rxBtn("nw", null, stale ? "✍️ 잔고 옮겨 적기" : "자세히", "pri") + "</div></div>";
+    return '<div class="card px-x"><div class="title">🏦 ' + (stale ? +cur.slice(5) + "월 잔고 옮겨 적을 때예요" : "이번 달 순자산") + '</div><div class="px-xsub">' + (stale ? "지난번 순자산 " + won(t) + ". 통장 앱 한 번 열고 숫자만 바꾸면 1분이에요" : "순자산 " + won(t) + (pv != null ? ", 지난달보다 " + nwSgn(t - pv) : "")) + '</div><div class="px-xbtns">' + rxBtn(stale && o.acc.length > 1 ? "nwall" : "nw", null, stale ? "✍️ 잔고 옮겨 적기" : "자세히", "pri") + "</div></div>";
   };
   // ⑬ 분석: 순자산 흐름 (2달 이상 기록이 있을 때)
   RXA.push(function (s) {
@@ -4695,7 +4695,7 @@
       (L.length ? '<div class="px-fl" style="margin-top:14px">' + +ym.slice(5) + "월에 들어온 것</div>" + L.map(function (x, j) { var k = inK(x.k); return '<div class="px-wl"><span>' + k[1] + "</span><div><b>" + esc(x.n || k[2]) + "</b><small>" + k[2] + (x.d ? ", " + +x.d.slice(5, 7) + "/" + +x.d.slice(8) : "") + "</small></div><em>+" + short(x.a) + '원</em><button class="px-x2" data-px="incdel" data-v="' + ym + ":" + j + '" aria-label="지우기">✕</button></div>'; }).join("") : "") +
       '<div class="px-fl" style="margin-top:16px">최근 6달 <small style="font-weight:500">초록 들어온 돈, 회색 쓴 돈</small></div><div class="px-io">' + bars.map(function (k) { var a = inSum(k), b = inOut(k); return '<div class="' + (k === ym ? "on" : "") + '"><p><i class="i" style="height:' + Math.round(a / mx * 64) + 'px"></i><i class="o" style="height:' + Math.round(b / mx * 64) + 'px"></i></p><small>' + +k.slice(5) + "</small></div>"; }).join("") + "</div>" +
       (function () { var y = ym.slice(0, 4), ks = Object.keys(I).filter(function (k) { return k.slice(0, 4) === y && inSum(k) > 0; }), t = ks.reduce(function (a, k) { return a + inSum(k); }, 0), o = ks.reduce(function (a, k) { return a + inOut(k); }, 0); return t ? '<div class="px-xsub">' + y + "년 들어온 돈 " + short(t) + "원, 그중 " + (t - o >= 0 ? short(t - o) + "원(" + Math.round((t - o) / t * 100) + "%)을 남겼어요" : short(o - t) + "원을 더 썼어요") + " (" + ks.length + "달 기준)</div>" : ""; })() +
-      '<div class="px-xsub" style="margin-top:8px">적금 자동이체로 적은 고정비는 쓴 돈이 아니라 남긴 돈으로 쳐요</div>' + closeBtn());
+      '<div class="px-xsub" style="margin-top:8px">적금, 청약, 투자로 나간 고정비는 쓴 돈이 아니라 남긴 돈으로 쳐요</div>' + closeBtn());
   };
   try { var inc5 = document.createElement("style"); inc5.textContent = ".px-wsum div b{white-space:nowrap}.px-x2{border:0;background:var(--fill);color:var(--text2);border-radius:50%;width:32px;height:32px;flex:none;font-size:13px;margin-left:4px}.px-io{display:flex;gap:6px;height:84px;align-items:flex-end;margin:12px 0 4px}.px-io>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}.px-io p{display:flex;gap:2px;align-items:flex-end;margin:0;height:66px}.px-io i{display:block;width:9px;border-radius:3px 3px 0 0;min-height:2px}.px-io i.i{background:#22c55e}.px-io i.o{background:#94a3b8;opacity:.55}.px-io small{font-size:11px;color:var(--text3);margin-top:3px}.px-io .on small{color:var(--text);font-weight:700}"; document.head.appendChild(inc5); } catch (e) {}
   // ⑥ 적기 시트
@@ -4791,6 +4791,24 @@
   // ⑪ 내 자산 묶음 안은 자산 장부부터 정해진 순서로
   var _sg36 = window.ppxSetGroups; window.ppxSetGroups = function () { var r = _sg36.apply(this, arguments); try { var d = document.querySelector('#sheet details[data-sgk="asset"] .list'), g = SG.filter(function (x) { return x[0] === "asset"; })[0]; if (d && g) [].slice.call(d.children).sort(function (a, b) { return g[2].indexOf(sgKey(a)) - g[2].indexOf(sgKey(b)); }).forEach(function (el) { d.appendChild(el); }); } catch (e) {} return r; };
   rxLoop("v483", "🎓 빚 졸업 계획", [["🎓", "설정 > 빚 졸업 계획: 대출마다 언제 끝나는지, 이자가 얼마인지", "debt"], ["✍️", "자산 장부의 대출에 연 이율과 매달 갚는 돈 칸", "nw"], ["🎯", "이율이 가장 높은 빚부터 갚으라고 짚어 줘요", "debt"], ["➕", "매달 5만, 10만, 30만원 더 갚으면 몇 달 빨라지고 이자를 얼마 아끼는지", "debt"], ["⚠️", "이자보다 적게 갚고 있으면 경고", "debt"], ["💼", "월급의 몇 %가 빚 갚는 데 나가는지", "debt"], ["📊", "분석: 빚 졸업까지 남은 기간과 이자 합계", "analysis"], ["🏦", "설정에 내 자산과 현금흐름 묶음을 새로 (자산, 나갈 돈, 들어온 돈, 빚, 고지서)", "set"], ["🔢", "잔고를 안 바꿨으면 지금보다 +0원 문구를 숨겨요", "nw"], ["🔍", "설정 찾기: 금리, 이율, 상환, 학자금, 마이너스 통장", "debt"]]);
+  // ═══ 루프 37 (v484): 점검 (새 기능 안내, 설정 묶음, 문구)
+  // ① 새 기능 안내: 설정 속 기능은 "열기 ›"로 (undefined 대신)
+  ["nw", "flow", "inc", "debt", "newf"].forEach(function (k) { TABN[k] = "열기"; });
+  // ② 통장 쪼개기, 적금 계산기, 저축률 목표도 내 자산 묶음으로
+  (function () { var mv = ["px:svgoal", "px:saving", "px:acct"]; SG.forEach(function (g) { if (g[0] !== "asset") g[2] = g[2].filter(function (k) { return mv.indexOf(k) < 0; }); }); var a = SG.filter(function (g) { return g[0] === "asset"; })[0]; if (a) mv.forEach(function (k) { if (a[2].indexOf(k) < 0) a[2].push(k); }); })();
+  // ③ 한 화면에서 모든 잔고 한 번에 고치기 (매달 1분 정리)
+  RXK.nwall = function () {
+    var o = nwLoad(); if (!o.acc.length) { RXK.nw(); return; }
+    sheet('<div class="title" style="font-size:20px">✍️ 잔고 한 번에 고치기</div><p class="px-sub">바뀐 것만 고치고 저장해요. 비워 두면 그대로예요</p><div class="px-bgr">' + o.acc.map(function (x) { var k = nwK(x.k); return "<label>" + k[1] + " " + esc(x.n) + '</label><input class="px-in nwa" data-id="' + x.id + '" inputmode="numeric" placeholder="' + num(x.v || 0) + '" style="margin:0">'; }).join("") + "</div>" +
+      '<button class="px-primary" data-px="nwallsave" style="margin-top:14px">저장</button>' + rxBtn("nw", null, "돌아가기", "px-ghost"));
+    document.querySelectorAll(".nwa").forEach(function (e) { e.addEventListener("input", function () { var n = parseWon(e.value); e.value = n ? num(n) : ""; }); });
+  };
+  RXK.nwallsave = function () {
+    var o = nwLoad(), t0 = nwSum(o), n = 0; document.querySelectorAll(".nwa").forEach(function (e) { var v = parseWon(e.value); if (!e.value.trim()) return; o.acc.forEach(function (a) { if (a.id === e.getAttribute("data-id")) { a.v = Math.min(v || 0, 99999999999); a.at = TODAY; n++; } }); });
+    o.at = TODAY; nwSnap(o); nwSave(o); RXK.nw(); renderApp(); var d = nwSum(o) - t0; toast(n ? "🏦 " + n + "개 고쳤어요. 순자산 " + (d ? nwSgn(d) : "그대로") : "🏦 그대로 두었어요. 이번 달 확인 끝!");
+  };
+  var _nw37 = RXK.nw; RXK.nw = function () { _nw37(); var o = nwLoad(), x = document.querySelector('#sheet [data-px="nwcopy"]'); if (o.acc.length > 1 && x) { x.insertAdjacentHTML("beforebegin", '<button data-px="nwall">✍️ 한 번에 고치기</button>'); var ad = document.querySelector('#sheet [data-px="nwadd"]'); if (ad) ad.textContent = "＋ 추가"; } };
+  rxLoop("v484", "🔧 자산 기능 점검", [["✍️", "자산 장부: 모든 잔고를 한 화면에서 한 번에 고치기", "nw"], ["🏠", "홈의 잔고 옮겨 적기 알림이 바로 한 번에 고치기로", "home"], ["🆕", "새 기능 안내에서 설정 속 기능에 undefined 대신 열기가 보여요", "newf"], ["🗂️", "통장 쪼개기, 적금 계산기, 저축률 목표도 내 자산 묶음으로", "set"], ["📝", "들어온 돈: 적금, 청약, 투자로 나간 고정비를 남긴 돈으로 친다는 설명을 바로잡았어요", "inc"], ["🌙", "새 시트 4개를 다크 모드, 360px 큰 글씨로 점검", "nw"], ["🆕", "새 기능 안내에 이번 자산관리 10루프 묶음", "newf"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
