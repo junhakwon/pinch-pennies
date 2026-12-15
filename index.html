@@ -1969,7 +1969,7 @@ function isSavFx(f) { return !!(f && f.transfer && /적금|저축|저금|투자|
 function projOk(s) { return !s.isCurrent || (s.elapsed >= 15 && s.count >= 10); }
 function outSpend(s) { return s.isFuture ? 0 : s.outNow - (s.fixedPaidSav || 0); }
 // 아직 안 나간 고정비 (예산에서 미리 빼 둔 돈이라 나간 돈에 들어가 있어요)
-function outNote(s) { var un = (s.fixedNS || []).reduce(function (a, f) { return a + (f.ok ? 0 : f.amount || 0); }, 0); return "생활비 + 고정비, 적금 제외" + (un > 0 && !s.isFuture ? "<br>안 나간 고정비 " + short(un) + "원 미리 포함" : ""); }
+function outNote(s) { var un = (s.fixedNS || []).reduce(function (a, f) { return a + (f.ok ? 0 : f.amount || 0); }, 0); return "생활비 + 고정비, 적금 제외" + (un > 0 && !s.isFuture ? "<br>안 나간 고정비 " + short(un) + "원 포함" : ""); }
 function monthStats(entries, y, m, today, settings, cards) {
   var ex = settings.exclude || [], start = startKey(entries);
   var all = counted(entries, ex);
@@ -4326,7 +4326,7 @@ function deepCard(s, vlist) {
   var COL = ["#3182f6", "#ff8a3d", "#18a058", "#d9609e", "#7b5cf5", "#9aa5b1"];
   var catH = '<div class="dp-sec">카테고리 비중</div><div class="dp-bar">' + top.map(function (c, k) { return '<i style="width:' + (c[1] / tot * 100).toFixed(1) + "%;background:" + COL[k] + '"></i>'; }).join("") + '</div><div class="dp-lg">' +
     top.map(function (c, k) { return '<span><i style="background:' + COL[k] + '"></i>' + esc(c[0]) + " " + Math.round(c[1] / tot * 100) + "%</span>"; }).join("") + "</div>";
-  return '<div class="card deep"><div class="title">' + (cur ? "이번 달" : s.m + "월") + " 더 깊이 보기<small>생활비 " + won(tot) + "</small></div>" + rows.join("") + wkH + catH + "</div>";
+  return '<div class="card deep"><div class="title">' + (cur ? "이번 달" : s.m + "월") + " 더 깊이 보기<small>생활비 " + short(tot) + "원</small></div>" + rows.join("") + wkH + catH + "</div>";
 }
 function peerCard(s, vlist) {
   var p = SET.profile;
@@ -4454,7 +4454,7 @@ function anTopCard(s) {
   if (s.savFx) chips.push("🏦 적금 <b>" + short(s.savFx) + "원</b> 따로");
   return '<div class="card attop"><div class="label">' + s.m + "월 " + (s.isFuture ? "나갈 고정비" : un > 0 ? "지출, 나갈 고정비 포함" : "나간 돈") + "</div>" +
     '<div class="big num">' + num(s.isFuture ? fx : out) + '<span class="u">원</span></div>' + cmp +
-    (s.isFuture ? "" : '<div class="at-split"><div><small>생활비</small><b>' + won(liv) + "</b></div><div><small>고정비</small><b>" + won(fx) + "</b>" + (un > 0 ? "<em>아직 안 나간 " + short(un) + "원 포함</em>" : "") + "</div></div>") +
+    (s.isFuture ? "" : '<div class="at-split"><div><small>생활비</small><b>' + won(liv) + "</b></div><div><small>고정비</small><b>" + won(fx) + "</b>" + (un > 0 ? "<em>안 나간 " + short(un) + " 포함</em>" : "") + "</div></div>") +
     (chips.length ? '<div class="at-chips">' + chips.map(function (c) { return "<span>" + c + "</span>"; }).join("") + "</div>" : "") + "</div>";
 }
 function viewAnalysis() {

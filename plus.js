@@ -2979,7 +2979,7 @@
   // ⑭ 설정 찾기
   function setSearch() {
     var sh = document.getElementById("sheet"), L = sh && sh.querySelector(".px-sgl"); if (!L || sh.querySelector("#pxSS")) return;
-    var box = document.createElement("label"); box.className = "px-ssr"; box.innerHTML = '🔍<input id="pxSS" type="search" placeholder="설정 찾기, 예: 알림, 고정비, 백업" autocomplete="off">';
+    var box = document.createElement("label"); box.className = "px-ssr"; box.innerHTML = '🔍<input id="pxSS" type="search" placeholder="설정 찾기 (예: 알림, 백업)" autocomplete="off">';
     var tt = sh.querySelector(".title, h2, .px-h"); if (tt && tt.parentNode) tt.parentNode.insertBefore(box, tt.nextSibling); else L.parentNode.insertBefore(box, L);
     box.querySelector("input").addEventListener("pp-old-input", function () {
       var q = this.value.trim(); clearTimeout(setSearch.t); setSearch.t = setTimeout(function () { if (!q) return; var f = null; L.querySelectorAll(".list > *").forEach(function (el) { if (!f && el.style.display !== "none" && el.offsetParent) f = el; }); if (f) sh.scrollTo({ top: sh.scrollTop + f.getBoundingClientRect().top - sh.getBoundingClientRect().top - 140, behavior: "smooth" }); else toast("‘" + q + "’ 설정을 못 찾았어요"); }, 700);
@@ -4190,7 +4190,7 @@
     if (!res) { res = document.createElement("div"); res.id = "pxSSR"; res.className = "px-ssres"; box.parentNode.insertBefore(res, box.nextSibling); }
     var kids = [].slice.call(box.parentNode.children).filter(function (c) { return c !== box && c !== res && !c.classList.contains("grab") && !c.classList.contains("title"); });
     if (!q) { res.innerHTML = ""; res.style.display = "none"; kids.forEach(function (c) { c.style.display = c._ssd || ""; }); return; }
-    var keys = [q], mk = Object.keys(SS_AL).filter(function (k) { return q.indexOf(ssNorm(k)) >= 0; });
+    var keys = [q], mk = Object.keys(SS_AL).filter(function (k) { return q.indexOf(ssNorm(k)) >= 0; });
     mk.filter(function (k) { return !mk.some(function (o) { return o !== k && ssNorm(o).indexOf(ssNorm(k)) >= 0; }); }).forEach(function (k) { keys = keys.concat(SS_AL[k].map(ssNorm)); });   /* 쿠폰 안의 폰처럼 더 긴 말에 묻힌 짧은 말은 빼요 */
     kids.forEach(function (c) { if (c._ssd == null) c._ssd = c.style.display; c.style.display = "none"; });
     SS_HITS = ssIndex(sh).filter(function (x) { var n = ssNorm(x.t + " " + x.el.textContent); return keys.some(function (k) { return n.indexOf(k) >= 0; }); }).slice(0, 20);
@@ -4531,6 +4531,10 @@
   rxLoop("v475", "점검 6 위시와 설정 찾기", [["🧊", "냉장고 이름표의 가격, 날짜가 종이 밖으로 삐져나가지 않게", "wish"], ["🧾", "청구서와 넣기 화면의 아메리카노 몇 잔 숫자가 서로 다르던 것", "wish"], ["🍽️", "청구서도 내가 좋아하는 먹거리로 계산해요", "wish"], ["🐷", "1만원씩이면 13일이면 모여요 같은 어색한 문장 고침", "wish"], ["🔍", "설정 찾기에 다크, 통신비, 비상금, 가계부, 이자 같은 말 추가", "home"], ["🎯", "쿠폰을 찾으면 폰이 들어간 엉뚱한 설정까지 나오던 것", "home"]]);
   rxLoop("v476", "점검 7 줄바꿈", [["↩️", "문장 사이 줄바꿈이 화면 전환 효과에 묻혀 사라지던 것, 앱 전체에서 바로잡았어요", "home"], ["🧩", "미니 챌린지 1일 지킴오늘은 처럼 문장이 붙던 것", "challenge"], ["🧊", "빈 냉장고 안내 문장을 짧게", "wish"], ["📝", "새 기능 안내의 단추 이름 문장을 읽기 쉽게", "home"]]);
   rxLoop("v477", "점검 8 말 맞추기", [["🏙️", "티끌 타운에서 임대료와 이용료를 섞어 쓰던 것, 이용료로 통일", "challenge"], ["🏷️", "계획 소비, 결제 알림 기록에서 카테고리를 소비 성격이라 부르던 것 (분석의 소비 성격과 헷갈려요)", "home"], ["🆕", "새 기능 안내에 이번 점검 루프 묶음 머리글", "home"]]);
+  // ═══ 루프 32 (v478): 점검 9
+  // 내보내기 시트의 이번 달, 전체 고르기 단추가 손가락보다 얇던 것
+  try { var s32 = document.createElement("style"); s32.textContent = ".seg2 button{min-height:38px}.card.deep>.title>small{padding-left:8px;white-space:nowrap}"; document.head.appendChild(s32); } catch (e) {}
+  rxLoop("v478", "점검 9 작은 화면과 큰 글씨", [["🔠", "큰 글씨 모드, 작은 폰에서 고정비 설명이 한 단어씩 떨어지던 것", "analysis"], ["🔎", "설정 찾기 칸 안내 글이 잘리지 않게 짧게", "home"], ["📏", "더 깊이 보기 제목과 금액이 겹치지 않게", "analysis"], ["👆", "내보내기의 이번 달, 전체 고르기 단추를 누르기 쉽게", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
