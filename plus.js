@@ -2692,7 +2692,9 @@
   };
   RXK.fvskip = function () { LS.set("pp-favs-ask", ""); closeSheet(); toast("🍽️ 위시 탭이나 설정에서 언제든 적을 수 있어요"); };
   RXS.push(function () { var F = fvLoad(); return '<button class="rowbtn" data-px="favs">🍽️ 좋아하는 먹거리 (아낀 돈 계산용)' + (F && F.length ? " " + F.length + "개" : "") + "</button>"; });
-  if (LS.get("pp-favs-ask") === "1" && !fvLoad() && !BOOT.demo) setTimeout(function () { fvSheet(true); }, 1400);
+  // 처음엔 안내(꼬집이 가이드)와 겹치지 않게, 기록이 3건쯤 쌓인 뒤에 물어봐요
+  function fvAskTry(n) { if (LS.get("pp-favs-ask") !== "1" || fvLoad() || BOOT.demo) return; var bc = document.body.classList; if (bc.contains("guide-on") || bc.contains("sheet-open") || bc.contains("cd-open") || bc.contains("town-open") || !ENTRIES || ENTRIES.length < 3) { if ((n || 0) < 60) setTimeout(function () { fvAskTry((n || 0) + 1); }, 5000); return; } fvSheet(true); }
+  setTimeout(fvAskTry, 1400);
   try { var fvcss = document.createElement("style"); fvcss.textContent = ".px-fv{display:flex;gap:6px;align-items:center;margin-bottom:6px}.px-fv .px-in{margin:0}.px-fve{flex:0 0 26px;text-align:center;font-size:20px}.px-fvn{flex:1;min-width:0}.px-fvp{flex:0 0 112px;position:relative}.px-fvp .px-in{padding-right:26px;text-align:right;font-variant-numeric:tabular-nums}.px-fvp i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--text2)}"; document.head.appendChild(fvcss); } catch (e) {}
   // ── ✍️ 키들린의 법칙: 지출 이유 태그 (기록하자마자 "왜 썼어요?" 한 번 누르기)
   var WHY = [["hungry", "😋", "배고파서"], ["bored", "🥱", "심심해서"], ["stress", "😤", "스트레스"], ["need", "✅", "필요해서"], ["people", "🎁", "선물, 모임"]];
@@ -4961,6 +4963,7 @@
   try { var c49 = document.createElement("style"); c49.textContent = ".px-qx{flex-wrap:wrap;overflow:visible;row-gap:6px}#app .card>.title{flex-wrap:wrap;column-gap:8px;row-gap:2px}"; document.head.appendChild(c49); } catch (e) {}
   rxLoop("v497", "🔤 좁은 화면, 큰 글씨, 말투 점검", [["📱", "작은 폰과 큰 글씨에서 자주 쓴 금액 칩이 잘리지 않고 다음 줄로", "home"], ["🏷️", "카드 제목 옆 작은 글씨가 길면 제목을 누르지 않고 아래 줄로 내려가요", "analysis"], ["✏️", "원로를 원으로로 고쳤어요 (소진 예측, 교통비, 중고 가격 제안)", "analysis"], ["🪙", "분석 요약의 하루 평균도 100원 단위로", "analysis"], ["➖", "분석 문장 속 줄표를 쉼표로 바꿔 더 부드럽게", "analysis"]]);
   rxLoop("v498", "💳 카드값 날짜 바로잡기", [["📅", "신용카드 결제일 계산을 실제 카드사 방식으로, 결제일 약 2주 전까지 쓴 돈만 그달에 나가요", "home"], ["🚫", "13일에 긁은 돈이 17일에 빠져나간다던 잘못된 알림이 사라져요 (다음 달 17일로)", "home"], ["⚙️", "설정 > 결제 수단 관리에서 카드값 청구 기준을 14일, 10일, 7일 전, 예전 방식 중에 골라요", "set"], ["⚡", "빠른 기록에서 신용카드를 고르면 이번 지출이 몇 월 며칠 결제일에 나가는지 바로 보여요", "home"], ["🧾", "할부도 같은 기준으로 첫 결제달이 정해져요", "history"]]);
+  rxLoop("v499", "👋 처음 쓰는 날 덜 복잡하게", [["🐶", "처음 시작하면 꼬집이 안내만 차례로, 다른 창이 겹쳐 뜨지 않아요", "home"], ["🍽️", "좋아하는 먹거리 질문은 안내가 끝나고 기록이 3건쯤 쌓인 뒤에", "home"], ["🆕", "처음 쓰는 사람에겐 이번 업데이트 배너를 안 보여요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
