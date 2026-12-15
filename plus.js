@@ -3803,6 +3803,63 @@
   try { new MutationObserver(function () { try { if (st.tab === "home") { curPaint(); if (!document.getElementById("pxSug")) sgPaint(); } } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   setTimeout(function () { try { curPaint(); sgPaint(); } catch (e) {} }, 0);
   rxLoop("v449", "루프 13 더 빨리 적기", [["⚡", "내용을 적으면 예전에 적은 내용 제안", "home"], ["🏷️", "제안을 누르면 카테고리 자동", "home"], ["💰", "제안을 누르면 평소 금액도 자동", "home"], ["🧠", "아는 내용이면 카테고리를 알아서 골라요", "home"], ["🕘", "빈 칸이면 최근 자주 쓴 내용 3개", "home"], ["🔢", "카테고리 누르면 자주 쓴 금액", "home"], ["👆", "금액 칩 한 번이면 입력 끝", "home"], ["🔁", "외화로 적고 나면 다시 원화로", "home"], ["💱", "원 글자를 누르면 $ ¥ € 로", "home"], ["🌏", "외화로 적으면 원화로 바꿔 기록", "home"], ["🧾", "원래 외화 금액도 내용에 같이", "home"], ["⚙️", "환율 직접 맞추기", "set"], ["👀", "외화 입력 중 원화 미리 보기", "home"], ["🥇", "많이 쓴 내용부터 제안", "home"], ["💡", "제안 칩 끄기", "set"]]);
+  // ═══ 루프 14 (v450): 나만의 홈
+  try { var l14css = document.createElement("style"); l14css.textContent =
+    ".px-greet{margin:-4px 4px 14px;font-size:14px;color:var(--text2);line-height:1.5;word-break:keep-all}.px-greet b{color:var(--text);font-size:16px}.px-greet .dd{display:inline-block;margin-top:4px;background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:4px 11px;font-size:13px;color:var(--text);font-weight:600}" +
+    "body.px-cmp #app .card{padding:14px 16px;margin-bottom:8px;border-radius:16px}body.px-big #app,body.px-big #sheet{zoom:1.08}" +
+    ".px-dec .px-fl{margin-top:14px}.px-swc{display:flex;gap:10px;margin-top:8px}.px-swc button{width:40px;height:40px;border-radius:50%;border:3px solid transparent}.px-swc button.on{border-color:var(--text)}.px-seg2{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.px-seg2 button{border:0;border-radius:12px;background:var(--fill);color:var(--text);padding:9px 12px;font-size:14px;font-weight:600}.px-seg2 button.on{background:var(--accent);color:#fff}";
+    document.head.appendChild(l14css); } catch (e) {}
+  // ①②③④⑥ 시간대 인사말, 별명, 날짜, 월급날과 생일
+  function nick() { return (LS.get("pp-nick") || "").trim(); }
+  function grHTML() {
+    var h = new Date().getHours(), n = nick(), nm = n ? esc(n) + "님" : "", p = keyParts(TODAY), bd = LS.get("pp-bday"), pd = 0;
+    try { pd = +pdLoad().day || 0; } catch (e) {}
+    var g = h < 5 ? "🌙 아직 깨어 있네요" : h < 11 ? "☀️ 좋은 아침이에요" : h < 14 ? "🍚 점심은 맛있게 먹었어요?" : h < 18 ? "🌤️ 오후도 힘내요" : h < 22 ? "🌆 오늘도 수고했어요" : "🌙 푹 쉬어요";
+    if (bd && bd === TODAY.slice(5)) g = "🎂 생일 축하해요"; else if (pd && pd === p.d) g = "💸 월급날이에요! 저금부터 먼저";
+    var D = ls("pp-dday", null), dd = "";
+    if (D && D.d) { var diff = Math.round((new Date(D.d + "T00:00:00") - new Date(TODAY + "T00:00:00")) / 864e5); if (diff >= 0) dd = '<br><span class="dd" data-px="dday" role="button">' + esc(D.e || "📌") + " " + esc(D.n || "그날") + " " + (diff ? "D-" + diff : "D-DAY") + (D.a > 0 && diff > 0 ? ", 하루 " + won(Math.ceil(D.a / diff / 100) * 100) + "씩" : "") + "</span>"; else if (diff > -8) dd = '<br><span class="dd" data-px="dday" role="button">✅ ' + esc(D.n || "그날") + " 지났어요. 다음 D-day 정하기</span>"; }
+    return '<div class="px-greet" id="pxGr"><b>' + g + (nm ? ", " + nm : "") + "</b><br>" + p.m + "월 " + p.d + "일 " + DOW[dow(TODAY)] + "요일" + dd + "</div>";
+  }
+  function grPaint() { if (st.tab !== "home" || LS.get("pp-greetoff") === "1" || document.getElementById("pxGr")) return; var t = document.querySelector("#app > .top, #app .top"); if (t) t.insertAdjacentHTML("afterend", grHTML()); }
+  // ⑥ 생일이면 폭죽 한 번
+  setTimeout(function () { try { var bd = LS.get("pp-bday"); if (bd && bd === TODAY.slice(5) && LS.get("pp-bdayx") !== TODAY) { LS.set("pp-bdayx", TODAY); toast("🎂 " + (nick() ? nick() + "님, " : "") + "생일 축하해요! 오늘은 나를 위해 써도 되는 날이에요"); if (typeof wishBurst === "function") wishBurst(["🎂", "🎉", "🎁"]); } } catch (e) {} }, 2500);
+  // ⑩⑪ 강조 색 (다크 모드에서도 어울리게)
+  var ACC = [["blue", "파랑", "", ""], ["green", "초록", "#0ca678", "#20c997"], ["purple", "보라", "#7048e8", "#9775fa"], ["orange", "주황", "#f76707", "#ff922b"], ["pink", "분홍", "#d6336c", "#f06595"]];
+  function accApply() { var a = ACC.filter(function (x) { return x[0] === LS.get("pp-accent"); })[0], el = document.getElementById("pxAcc"); if (!el) { el = document.createElement("style"); el.id = "pxAcc"; document.head.appendChild(el); } el.textContent = a && a[2] ? ":root:root{--accent:" + a[2] + "}@media (prefers-color-scheme: dark){:root:root{--accent:" + a[3] + "}}" : ""; }
+  accApply();
+  // ⑬⑭ 촘촘하게, 글자 크게
+  function lookApply() { document.body.classList.toggle("px-cmp", LS.get("pp-cmp") === "1"); document.body.classList.toggle("px-big", LS.get("pp-big") === "1"); }
+  lookApply();
+  // ⑫ 시작 탭
+  var STT = [["home", "홈"], ["analysis", "분석"], ["history", "내역"], ["challenge", "챌린지"]];
+  (function () { var t = LS.get("pp-starttab"); if (t && t !== "home" && !location.search && !location.hash) setTimeout(function () { try { if (st.tab === "home" && !document.body.classList.contains("sheet-open")) go(t); } catch (e) {} }, 60); })();
+  // ⑮ 홈 꾸미기 한곳에서
+  RXS.push(function () { return '<button class="rowbtn" data-px="deco">🎨 홈 꾸미기</button>'; });
+  RXK.deco = function () {
+    var bd = LS.get("pp-bday") || "", acc = LS.get("pp-accent") || "blue", stt = LS.get("pp-starttab") || "home", D = ls("pp-dday", null) || {}, on = function (k) { return LS.get(k) === "1"; };
+    var mo = "", da = ""; for (var m = 1; m <= 12; m++) mo += '<option value="' + pad2(m) + '"' + (bd.slice(0, 2) === pad2(m) ? " selected" : "") + ">" + m + "월</option>"; for (var d = 1; d <= 31; d++) da += '<option value="' + pad2(d) + '"' + (bd.slice(3) === pad2(d) ? " selected" : "") + ">" + d + "일</option>";
+    sheet('<div class="px-dec"><div class="title" style="font-size:20px">🎨 홈 꾸미기</div>' +
+      '<div class="px-fl">🙋 뭐라고 부를까요?</div><input class="px-in" id="dcNick" maxlength="10" placeholder="별명 (비워 두면 이름 없이)" value="' + esc(nick()) + '">' +
+      '<div class="px-fl">🎂 생일</div><div style="display:flex;gap:8px"><select id="dcBm" class="px-in"><option value="">월</option>' + mo + '</select><select id="dcBd" class="px-in"><option value="">일</option>' + da + "</select></div>" +
+      '<div class="px-fl">📌 D-day 하나</div><div style="display:flex;gap:8px"><input class="px-in" id="dcDe" maxlength="2" style="width:56px;text-align:center" placeholder="✈️" value="' + esc(D.e || "") + '"><input class="px-in" id="dcDn" maxlength="14" placeholder="예: 제주 여행" value="' + esc(D.n || "") + '" style="flex:1"></div><div style="display:flex;gap:8px;margin-top:8px"><input class="px-in" id="dcDd" type="date" value="' + esc(D.d || "") + '" style="flex:1"><input class="px-in" id="dcDa" inputmode="numeric" placeholder="모을 돈 (선택)" value="' + (D.a ? num(D.a) : "") + '" style="flex:1"></div>' +
+      '<div class="px-fl">🎨 강조 색</div><div class="px-swc">' + ACC.map(function (a) { return '<button data-px="dcacc" data-v="' + a[0] + '" aria-label="' + a[1] + '" class="' + (a[0] === acc ? "on" : "") + '" style="background:' + (a[2] || "#3182f6") + '"></button>'; }).join("") + "</div>" +
+      '<div class="px-fl">🚪 앱을 열면 먼저</div><div class="px-seg2">' + STT.map(function (t) { return '<button data-px="dcstt" data-v="' + t[0] + '" class="' + (t[0] === stt ? "on" : "") + '">' + t[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="px-fl">👓 보기</div><div class="px-seg2"><button data-px="dctog" data-v="pp-cmp" class="' + (on("pp-cmp") ? "on" : "") + '">촘촘하게</button><button data-px="dctog" data-v="pp-big" class="' + (on("pp-big") ? "on" : "") + '">글자 크게</button><button data-px="dctog" data-v="pp-greetoff" class="' + (on("pp-greetoff") ? "on" : "") + '">인사말 숨기기</button></div>' +
+      '<button class="px-primary" data-px="dcsave" style="margin-top:16px">저장</button>' + closeBtn() + "</div>");
+  };
+  RXK.dcacc = function (v, b) { LS.set("pp-accent", v); accApply(); document.querySelectorAll('[data-px="dcacc"]').forEach(function (x) { x.classList.toggle("on", x === b); }); };
+  RXK.dcstt = function (v, b) { LS.set("pp-starttab", v); document.querySelectorAll('[data-px="dcstt"]').forEach(function (x) { x.classList.toggle("on", x === b); }); };
+  RXK.dctog = function (v, b) { LS.set(v, LS.get(v) === "1" ? "0" : "1"); b.classList.toggle("on", LS.get(v) === "1"); lookApply(); };
+  RXK.dcsave = function () {
+    var g = function (id) { return ((document.getElementById(id) || {}).value || "").trim(); };
+    LS.set("pp-nick", g("dcNick").slice(0, 10)); var bm = g("dcBm"), bdd = g("dcBd"); LS.set("pp-bday", bm && bdd ? bm + "-" + bdd : "");
+    var dn = g("dcDn"), dd = g("dcDd"); if (dn && /^\d{4}-\d{2}-\d{2}$/.test(dd)) lsSet("pp-dday", { n: dn, d: dd, e: g("dcDe"), a: parseWon(g("dcDa")) || 0 }); else if (!dn && !dd) lsSet("pp-dday", null);
+    closeSheet(); renderApp(); toast("🎨 " + (nick() ? nick() + "님만의 " : "나만의 ") + "홈으로 꾸몄어요");
+  };
+  RXK.dday = function () { RXK.deco(); setTimeout(function () { var e = document.getElementById("dcDn"); if (e) e.scrollIntoView({ block: "center" }); }, 50); };
+  try { new MutationObserver(function () { try { grPaint(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
+  setTimeout(function () { try { grPaint(); } catch (e) {} }, 0);
+  rxLoop("v450", "루프 14 나만의 홈", [["☀️", "홈 위에 시간대별 인사말", "home"], ["🙋", "부를 별명 정하기", "set"], ["📅", "오늘 날짜와 요일", "home"], ["💸", "월급날엔 월급날 인사", "home"], ["🎂", "생일 정하기", "set"], ["🎉", "생일엔 축하 인사와 폭죽", "home"], ["📌", "D-day 하나 정하기", "set"], ["🐷", "D-day까지 하루에 모을 돈", "home"], ["✅", "D-day 지나면 다음 D-day 안내", "home"], ["🎨", "강조 색 5가지", "set"], ["🌙", "강조 색은 다크 모드에 맞춰 밝게", "set"], ["🚪", "앱을 열면 먼저 볼 탭", "set"], ["📐", "촘촘하게 보기", "set"], ["🔍", "글자 크게 보기", "set"], ["🖌️", "홈 꾸미기 한곳에서", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
