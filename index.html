@@ -604,7 +604,10 @@ svg.chart text{fill:var(--text3);font-size:11px;font-weight:500}
 #sheet{border-radius:28px 28px 0 0;padding:10px 24px calc(20px + env(safe-area-inset-bottom));transition:transform .36s cubic-bezier(.32,.72,0,1),visibility 0s .36s,background-color .28s ease}
 body.sheet-open #sheet{transition:transform .5s cubic-bezier(.32,.72,0,1),background-color .28s ease}
 /* 🫧 움직이는 동안엔 유리 흐림을 잠깐 끄고(아이폰에서 흐림을 매 프레임 다시 그리느라 끊겨요) 멈추면 부드럽게 다시 켜요 */
-#sheet{will-change:transform;contain:layout paint}body.shmv #sheet{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:var(--card)!important}body.shmv #sheet-bg{will-change:opacity}
+#sheet{will-change:transform;contain:layout paint}
+/* 🫧 글래스 스킨: 시트가 떠 있거나 움직이는 동안 뒤쪽 카드, 탭바의 흐림을 쉬어요. 뒤는 어둡게 덮여 있어서 거의 티가 안 나고,
+   아이폰이 매 프레임 흐림 수십 장을 다시 계산하지 않아도 돼서 시트가 매끄럽게 움직여요 */
+html[data-skin=glass] body.sheet-open #app .card,html[data-skin=glass] body.shmv #app .card,body.sheet-open nav#tabs,body.shmv nav#tabs,body.sheet-open .top .iconbtn,body.sheet-open .top .mbtn{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body.shmv #sheet{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:var(--card)!important}body.shmv #sheet-bg{will-change:opacity}
 #sheet-bg{transition:opacity .36s cubic-bezier(.32,.72,0,1)}body.sheet-open #sheet-bg{transition:opacity .5s cubic-bezier(.32,.72,0,1)}
 .grab{width:40px;height:5px;background:var(--line2);margin:0 auto 18px}
 #sheet .title{font-size:22px!important;letter-spacing:-0.6px;margin:2px 0 14px}
