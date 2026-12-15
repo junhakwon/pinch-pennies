@@ -5617,7 +5617,6 @@ function viewWish() {
   var drawL = wst.filter === "all" || wst.filter === "done" ? doneW.slice().sort(wishCmp) : [];
   if (wst.filter === "done") shelfL = [];
   var play = FR_DOOR && !matchMedia("(prefers-reduced-motion: reduce)").matches; FR_DOOR = false;
-  if (play) { try { if (localStorage.getItem("pp-frday") === TODAY) play = false; else localStorage.setItem("pp-frday", TODAY); } catch (e) {} }
   var jar = function (w) {
     var s = wishState(w), tag = s.ok ? '<i class="fr-bell">🔔 꺼낼 때</i>' : "";
     return '<button class="fr-it' + (s.ok ? " ok" : "") + '" data-w="' + w.id + '">' + tag + '<span class="fr-jar">' + wishAv(w, 62) + '<i class="fr-frost" aria-hidden="true"></i></span>' +

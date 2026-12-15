@@ -4171,6 +4171,8 @@
     bar.innerHTML = L.map(function (j) { return '<button data-px="anjump" data-v="' + esc(j[1]) + '">' + j[0] + "</button>"; }).join("");
     hd.parentNode.insertBefore(bar, hd.nextSibling);
   };
+  // ═══ v463: 위시 칩은 두 줄로 감싸서 정렬 버튼까지 다 보이게
+  try { var wcfix = document.createElement("style"); wcfix.textContent = "#app .chips:has([data-wfil]){flex-wrap:wrap;overflow:visible;row-gap:8px}#app .chips:has([data-wfil]) .chip{flex:0 0 auto}"; document.head.appendChild(wcfix); } catch (e) {}
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
