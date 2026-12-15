@@ -5778,7 +5778,7 @@ function openWish(id) {
     row("다시 원한 횟수", s.pings + "번") + row("숙성 정도", s.stage[0] + " " + (s.done ? s.stage[1] : Math.round(s.p * 100) + "%")) +
     '<div class="rc-bar' + (s.ok ? " ok" : "") + '"><i style="width:' + (s.p * 100).toFixed(1) + '%"></i></div>' +
     '<div class="rc-hr"></div><div class="rc-lab">이 돈이면</div>' +
-    EQUIV.map(function (e) { return row(e[0] + " " + e[1] + " <small>@" + num(e[2]) + "</small>", num(Math.round(P / e[2])) + e[3]); }).join("") +
+    favList().filter(function (e) { return P >= e[2]; }).map(function (e) { return row(e[0] + " " + esc(e[1]) + " <small>@" + num(e[2]) + "</small>", num(Math.floor(P / e[2])) + e[3]); }).join("") +
     (dd ? row("🍚 생활비", dd + "일치") : "") + (pct ? row("생활비 한도 대비", pct + "%", pct >= 100 ? "hot" : "") : "") +
     '<div class="rc-hr"></div><div class="rc-lab">사고 싶은 이유' + (s.ok ? ", 아직 그대로면 체크" : "") + '</div><ol class="wreasons' + (s.ok ? " chk" : "") + '">' +
     (w.reasons || []).map(function (r, i) { return "<li" + (s.ok ? ' data-rc="' + i + '"' : "") + ">" + esc(r) + "</li>"; }).join("") + "</ol>" +

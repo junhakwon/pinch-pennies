@@ -3139,7 +3139,7 @@
   document.addEventListener("input", function (ev) {
     if (!ev.target || ev.target.id !== "wprice") return; var v = parseWon(ev.target.value), g = document.getElementById("wgp"); if (!g) return;
     var x = document.getElementById("pxWsv"); if (!x) { x = document.createElement("div"); x.id = "pxWsv"; x.className = "px-wsave"; g.parentNode.insertBefore(x, g.nextSibling); }
-    x.textContent = v >= 10000 ? "🐷 하루 5천원씩 아끼면 " + Math.ceil(v / 5000) + "일, 1만원씩이면 " + Math.ceil(v / 10000) + "일이면 모여요" : "";
+    x.textContent = v >= 10000 ? "🐷 하루 5천원씩 아끼면 " + Math.ceil(v / 5000) + "일, 1만원씩이면 " + Math.ceil(v / 10000) + "일 만에 모여요" : "";
   });
   // ⑩ 적금 계산기 (세금 15.4% 뺀 만기 금액)
   function svPaint() {
@@ -4190,7 +4190,8 @@
     if (!res) { res = document.createElement("div"); res.id = "pxSSR"; res.className = "px-ssres"; box.parentNode.insertBefore(res, box.nextSibling); }
     var kids = [].slice.call(box.parentNode.children).filter(function (c) { return c !== box && c !== res && !c.classList.contains("grab") && !c.classList.contains("title"); });
     if (!q) { res.innerHTML = ""; res.style.display = "none"; kids.forEach(function (c) { c.style.display = c._ssd || ""; }); return; }
-    var keys = [q]; Object.keys(SS_AL).forEach(function (k) { if (q.indexOf(ssNorm(k)) >= 0) keys = keys.concat(SS_AL[k].map(ssNorm)); });
+    var keys = [q], mk = Object.keys(SS_AL).filter(function (k) { return q.indexOf(ssNorm(k)) >= 0; });
+    mk.filter(function (k) { return !mk.some(function (o) { return o !== k && ssNorm(o).indexOf(ssNorm(k)) >= 0; }); }).forEach(function (k) { keys = keys.concat(SS_AL[k].map(ssNorm)); });   /* 쿠폰 안의 폰처럼 더 긴 말에 묻힌 짧은 말은 빼요 */
     kids.forEach(function (c) { if (c._ssd == null) c._ssd = c.style.display; c.style.display = "none"; });
     SS_HITS = ssIndex(sh).filter(function (x) { var n = ssNorm(x.t + " " + x.el.textContent); return keys.some(function (k) { return n.indexOf(k) >= 0; }); }).slice(0, 20);
     res.style.display = ""; res.innerHTML = SS_HITS.length ? SS_HITS.map(function (x, i) { return '<button data-px="ssgo" data-v="' + i + '"><span>' + esc(x.t) + "<small>" + esc(x.g) + "</small></span><i>›</i></button>"; }).join("") : '<div class="px-ssno">‘' + esc(inp.value.trim()) + "’ 설정을 못 찾았어요<br>다른 말로 찾아봐요. 예: 알림, 백업, 카드, 예산</div>";
@@ -4519,6 +4520,15 @@
   // 빠른 기록 후에도 금액과 내용이 칸에 남던 것 (임시 저장이 방금 적은 값을 되살렸어요, 두 번 적힐 위험)
   var _qa30 = quickAdd; quickAdd = function (f) { var n0 = NOTE_RAW, r = _qa30(f); if (NOTE_RAW !== n0) { QDRAFT = { a: "", i: "" }; } return r; };
   rxLoop("v474", "점검 5 말풍선과 빠른 기록", [["💬", "알림 말풍선이 화면 절반 폭에 갇혀 5줄로 쪼개지던 것, 이제 넓게 2줄", "home"], ["✍️", "빠른 기록 뒤에도 금액과 내용이 칸에 남던 것 (두 번 적힐 뻔)", "home"], ["🧊", "위시 예시 칩이 배경에 묻히지 않게", "wish"], ["📝", "설명 문장 끝 단어가 혼자 떨어지지 않게 줄 균형", "home"]]);
+  // ═══ 루프 31 (v475): 점검 6
+  // 냉장고 이름표의 "129,000원, D-365"가 종이 밖으로 삐져나가던 것
+  try { var fr31 = document.createElement("style"); fr31.textContent = ".fr-tag small{white-space:normal;word-break:keep-all;line-height:1.3}"; document.head.appendChild(fr31); } catch (e) {}
+  // 설정 검색: 다크, 통신비, 비상금, 가계부 같은 말로도 찾게
+  try { [["다크", ["테마"]], ["어둡", ["테마"]], ["라이트", ["테마"]], ["밝게", ["테마"]], ["야간", ["테마"]], ["통신비", ["고정비"]], ["월세", ["고정비"]], ["보험", ["고정비"]], ["넷플", ["고정비", "만료"]],
+    ["비상금", ["저축 기능", "통장 쪼개기"]], ["워터탱크", ["저축 기능"]], ["가계부", ["내보내기", "백업"]], ["장부", ["내보내기", "백업"]], ["엑셀", ["csv"]], ["휴지통", ["지운", "데이터 점검"]],
+    ["푸시", ["알림"]], ["폰트", ["글씨"]], ["글꼴", ["글씨"]], ["비밀", ["가리기", "안전"]], ["잠금", ["가리기", "안전"]], ["이자", ["적금 계산기"]], ["적금", ["적금 계산기"]], ["용돈", ["예산"]], ["생활비", ["예산"]],
+    ["먹거리", ["먹거리"]], ["음식", ["먹거리"]], ["고향", ["경조사"]], ["빌려", ["빌려준"]], ["갚", ["빌려준"]], ["연회비", ["1년에 한 번"]], ["자동차세", ["1년에 한 번"]]].forEach(function (x) { SS_AL[x[0]] = (SS_AL[x[0]] || []).concat(x[1]); }); } catch (e) {}
+  rxLoop("v475", "점검 6 위시와 설정 찾기", [["🧊", "냉장고 이름표의 가격, 날짜가 종이 밖으로 삐져나가지 않게", "wish"], ["🧾", "청구서와 넣기 화면의 아메리카노 몇 잔 숫자가 서로 다르던 것", "wish"], ["🍽️", "청구서도 내가 좋아하는 먹거리로 계산해요", "wish"], ["🐷", "1만원씩이면 13일이면 모여요 같은 어색한 문장 고침", "wish"], ["🔍", "설정 찾기에 다크, 통신비, 비상금, 가계부, 이자 같은 말 추가", "home"], ["🎯", "쿠폰을 찾으면 폰이 들어간 엉뚱한 설정까지 나오던 것", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
