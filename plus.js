@@ -50,7 +50,7 @@
   function quickInstHTML() {
     var cc = PXQ.card ? cardOf(PXQ.card, CARDS) : null; if (!appMode() || !cc || cc.type !== "신용") return "";
     var o = '<option value="1">일시불</option>'; if (cc.inst) for (var n = 2; n <= 12; n++) o += '<option value="' + n + '"' + (PXQ.inst === n ? " selected" : "") + ">" + n + "개월 할부 (무이자)</option>";
-    return '<div class="px-inst"><select id="pxInst" aria-label="결제 방식">' + o + "</select><small>" + (cc.dueDay ? "💳 매달 " + cc.dueDay + "일 결제, 지출은 오늘 반영돼요" : "지출은 오늘 반영돼요") + "</small></div>";
+    return '<div class="px-inst"><select id="pxInst" aria-label="결제 방식">' + o + "</select><small>" + (cc.dueDay ? (function () { try { var bk = billDate(PXQ.dk || (PXQ.day ? addDays(TODAY, -1) : TODAY), cc.dueDay, 0, billGap()), bp = keyParts(bk); return "💳 " + bp.m + "/" + bp.d + " 결제일에 나가요, 지출은 산 날 반영"; } catch (e) { return "💳 매달 " + cc.dueDay + "일 결제, 지출은 오늘 반영돼요"; } })() : "지출은 오늘 반영돼요") + "</small></div>";
   }
   function recentCards() {
     var seen = {}, out = [];
@@ -4960,6 +4960,7 @@
   // ═══ 루프 49 (v497): 좁은 화면, 큰 글씨, 다크 모드 점검
   try { var c49 = document.createElement("style"); c49.textContent = ".px-qx{flex-wrap:wrap;overflow:visible;row-gap:6px}#app .card>.title{flex-wrap:wrap;column-gap:8px;row-gap:2px}"; document.head.appendChild(c49); } catch (e) {}
   rxLoop("v497", "🔤 좁은 화면, 큰 글씨, 말투 점검", [["📱", "작은 폰과 큰 글씨에서 자주 쓴 금액 칩이 잘리지 않고 다음 줄로", "home"], ["🏷️", "카드 제목 옆 작은 글씨가 길면 제목을 누르지 않고 아래 줄로 내려가요", "analysis"], ["✏️", "원로를 원으로로 고쳤어요 (소진 예측, 교통비, 중고 가격 제안)", "analysis"], ["🪙", "분석 요약의 하루 평균도 100원 단위로", "analysis"], ["➖", "분석 문장 속 줄표를 쉼표로 바꿔 더 부드럽게", "analysis"]]);
+  rxLoop("v498", "💳 카드값 날짜 바로잡기", [["📅", "신용카드 결제일 계산을 실제 카드사 방식으로, 결제일 약 2주 전까지 쓴 돈만 그달에 나가요", "home"], ["🚫", "13일에 긁은 돈이 17일에 빠져나간다던 잘못된 알림이 사라져요 (다음 달 17일로)", "home"], ["⚙️", "설정 > 결제 수단 관리에서 카드값 청구 기준을 14일, 10일, 7일 전, 예전 방식 중에 골라요", "set"], ["⚡", "빠른 기록에서 신용카드를 고르면 이번 지출이 몇 월 며칠 결제일에 나가는지 바로 보여요", "home"], ["🧾", "할부도 같은 기준으로 첫 결제달이 정해져요", "history"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

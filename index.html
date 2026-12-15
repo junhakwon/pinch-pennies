@@ -2524,7 +2524,10 @@ function tagEntry(e) {
   var t = newTag(); if (!bookSetLine(e.key, e.raw, e.ln, e.raw + " #" + t)) return null; return t;
 }
 // 결제일: 결제일 당일까지 산 건 그달 결제일, 지나서 산 건 다음 달 결제일, 짧은 달은 말일로 (+30일 계산이 아니에요)
-function billDate(buyKey, due, i) {
+// 카드사는 보통 결제일 약 2주 전까지 쓴 돈을 그달 결제일에 청구해요 (예: 17일 결제면 전월 4일~당월 3일 사용분). 그래서 산 날에 14일을 더해 결제일을 찾아요
+function billGap() { var g = parseInt(LS.get("pp-billgap"), 10); return g >= 0 && g <= 27 ? g : 14; }
+function billDate(buyKey, due, i, gap) {
+  if (gap) buyKey = addDays(buyKey, gap);
   var p = keyParts(buyKey), mm = p.m + (p.d <= due ? 0 : 1) + (i || 0), y = p.y + Math.floor((mm - 1) / 12); mm = (mm - 1) % 12 + 1;
   return dkey(y, mm, Math.min(due, new Date(y, mm, 0).getDate()));
 }
@@ -2552,10 +2555,10 @@ function applyBilling(entries) {
     var got = reimbSum(m, "got"); if (got > 0) { e.reimb = got; e.amount = Math.max(0, e.amount - got); }
     var inst = m && m.inst && m.inst.n >= 2 ? m.inst : null, credit = c.type === "신용" && c.dueDay > 0;
     if (!(credit || inst) || !(e.amount > 0)) return;
-    var due = c.dueDay > 0 ? c.dueDay : keyParts(e.key).d, n = inst ? inst.n : 1, plan = instPlan(e.amount, n, inst ? inst.kind : "", inst ? +inst.apr || 0 : 0);
-    e.billed = true; e.billN = n; e.billBase = e.amount; e.billFirst = billDate(e.key, due, 0);
+    var due = c.dueDay > 0 ? c.dueDay : keyParts(e.key).d, gap = c.dueDay > 0 ? billGap() : 0, n = inst ? inst.n : 1, plan = instPlan(e.amount, n, inst ? inst.kind : "", inst ? +inst.apr || 0 : 0);
+    e.billed = true; e.billN = n; e.billBase = e.amount; e.billFirst = billDate(e.key, due, 0, gap);
     plan.forEach(function (x, i) {
-      var bk = billDate(e.key, due, i), bp = keyParts(bk), fut = bk > td;
+      var bk = billDate(e.key, due, i, gap), bp = keyParts(bk), fut = bk > td;
       out.push({ id: 1000000 + e.id * 100 + i, key: bk, y: bp.y, m: bp.m, d: bp.d, cat: e.cat, catSet: e.catSet, catOrig: e.catOrig, auto: e.auto, item: e.item, card: e.card, tag: e.tag,
         amount: 0, amtOrig: x.amt, fut: fut, info: true, synth: { of: e.id, i: i, n: n, buy: e.key, int: x.int, kind: inst ? inst.kind : "" }, ln: e.ln, raw: e.raw, dateRaw: e.dateRaw });
     });
@@ -5035,7 +5038,7 @@ function txDetailHTML(e) {
       (c.inst ? '<select id="txKind" aria-label="이자"><option value="free"' + (inst.kind !== "int" ? " selected" : "") + '>무이자</option><option value="int"' + (inst.kind === "int" ? " selected" : "") + ">유이자</option></select>" +
         '<input id="txApr" inputmode="decimal" placeholder="연 %" aria-label="연 이자율 퍼센트" value="' + (inst.apr ? inst.apr : "") + '">' : "") +
       '</div><button class="ghost" id="txInstSave" style="margin-top:8px">결제 방식 저장</button><div class="hint">' +
-      (c.dueDay ? "매달 " + c.dueDay + "일 결제, 지출은 산 날 반영되고, 언제 빠져나가는지 결제일에 회색으로 보여요" : "이 카드는 결제일이 없어요. 설정 → 결제 수단 관리에서 정하면 결제일 일정을 보여 드려요") +
+      (c.dueDay ? "매달 " + c.dueDay + "일 결제, 결제일 " + billGap() + "일 전까지 쓴 돈이 그달에 나가요. 지출은 산 날 반영되고, 빠져나가는 날은 회색으로 보여요" : "이 카드는 결제일이 없어요. 설정 → 결제 수단 관리에서 정하면 결제일 일정을 보여 드려요") +
       (c.inst ? ", 유이자는 카드사가 알려 준 연 이자율을 적어 주세요" : ", 이 카드는 할부 불가로 되어 있어요") + "</div></div>";
   }
   var got = reimbSum(M, "got"), exp = reimbSum(M, "exp");
@@ -5130,6 +5133,7 @@ function openPayMethods(keep) {
       '<button class="linkbtn danger" data-pmx="' + i + '">삭제</button></div></div>';
   }).join("") + "</div>" +
     '<div class="field"><label>결제 수단 추가</label><div class="txrow"><input class="tin" id="pmNew" maxlength="16" placeholder="예: 삼성카드" autocomplete="off"><select id="pmNewT">' + PM_TYPES.map(function (t) { return "<option>" + t + "</option>"; }).join("") + '</select><button class="chip" id="pmAdd">추가</button></div></div>' +
+    '<div class="field"><label for="pmGap">카드값 청구 기준</label><div class="txrow"><select id="pmGap" style="flex:1;min-width:0">' + [[14, "결제일 14일 전까지 쓴 돈 (대부분 카드)"], [10, "결제일 10일 전까지 쓴 돈"], [7, "결제일 7일 전까지 쓴 돈"], [0, "결제일 당일까지 쓴 돈 (예전 방식)"]].map(function (o) { return '<option value="' + o[0] + '"' + (billGap() === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select></div><div class="hint" style="margin-top:6px">카드 명세서의 이용 기간을 보면 정확해요. 예: 17일 결제, 전월 4일~당월 3일 사용분이면 14일 전</div></div>' +
     '<button class="primary" id="pmSave">저장</button><div class="hint">신용카드에 결제일을 정하면 언제 빠져나가는지 결제일에 회색으로 보여 드려요 (지출은 산 날 그대로 반영돼요), 기록이 있는 결제 수단은 지우지 않고 숨겨요</div>' +
     '<button class="ghost" id="pmBack" style="margin-top:10px">← 설정으로</button>';
   sh.innerHTML = h;
@@ -5140,6 +5144,7 @@ function openPayMethods(keep) {
     if (b.id === "pmBack") { PM_DRAFT = null; openSettings(); return; }
     if (b.id === "pmSave") {
       if (PM_DRAFT.some(function (c) { return !String(c.label).trim(); })) { toast("이름이 빈 결제 수단이 있어요"); return; }
+      var gEl = document.getElementById("pmGap"); if (gEl) LS.set("pp-billgap", String(+gEl.value || 0));
       pmSave(PM_DRAFT); PM_DRAFT = null; renderApp(); openSettings(); toast("💳 결제 수단을 저장했어요"); return;
     }
     if (b.id === "pmAdd") {
