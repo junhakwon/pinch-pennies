@@ -2641,7 +2641,7 @@
   function newRow(f, tag) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + (tag ? "<small>" + tag + "</small>" : "") + "</span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }
   function newSheet() {
     sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 ' + NEW_N + '가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사, 사회초년생이 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
-      NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[480, 489, "🏦 이번 자산관리 10루프"], [470, 479, "🔧 지난 점검 10루프"], [465, 469, "✨ 그전 5루프"], [453, 457, "세 번 전 5루프"], [442, 451, "네 번 전 10루프"], [436, 440, "처음 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
+      NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[480, 489, "💸 이번 돈 관리 10루프"], [470, 479, "🔧 지난 점검 10루프"], [465, 469, "✨ 그전 5루프"], [453, 457, "세 번 전 5루프"], [442, 451, "네 번 전 10루프"], [436, 440, "처음 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
       '<div class="px-fl" style="margin-top:18px">그전 10라운드</div>' + NEWF.map(function (f, i) { return newRow(f, (Math.floor(i / 3) + 1) + "라운드"); }).join("") + closeBtn());
     LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1"); LS.set("pp-new465", "1"); LS.set("pp-new470", "1"); LS.set("pp-new480", "1");
   }
@@ -4538,7 +4538,7 @@
   rxLoop("v479", "점검 10 마무리", [["🆕", "홈의 새 기능 알림이 이번 점검 내용으로 다시 떠요", "home"], ["🧪", "모든 탭 버튼, 모든 설정 시트 안 버튼까지 눌러 보는 전체 점검 통과 (오류 0건)", "home"], ["🌙", "다크 모드, 큰 글씨, 360px 작은 폰, 새해 첫날 날짜로도 점검", "home"]]);
   // ═══ 루프 33 (v480): 🏦 내 자산 장부 (순자산, 빚, 비상금 몇 달치)
   var NWK = [["bank", "💵", "통장, 현금", 1], ["sav", "🐷", "적금, 예금", 1], ["inv", "📈", "투자 (주식, 코인)", 1], ["dep", "🏠", "보증금", 1], ["pen", "🧓", "연금, 청약", 1], ["loan", "💳", "대출, 빚", -1]];
-  function nwLoad() { var o = ls("pp-nw", null); return o && typeof o === "object" && o.acc ? o : { acc: [], h: {} }; }
+  function nwLoad() { return { acc: [], h: {} }; } /* v487: 자산 장부는 뺐어요 (저장된 pp-nw는 그대로 두고 안 써요) */
   function nwSave(o) { lsSet("pp-nw", o); }
   function nwK(k) { return NWK.filter(function (x) { return x[0] === k; })[0] || NWK[0]; }
   function nwSum(o, f) { return (o.acc || []).reduce(function (a, x) { var k = nwK(x.k); return a + (f ? f(x, k) : k[3] * (x.v || 0)); }, 0); }
@@ -4596,26 +4596,10 @@
   // ⑨ 복사
   RXK.nwcopy = function () { var o = nwLoad(), t = "🏦 내 자산 (" + TODAY + ")\n" + o.acc.map(function (x) { var k = nwK(x.k); return k[1] + " " + x.n + " " + (k[3] < 0 ? "-" : "") + num(x.v || 0) + "원"; }).join("\n") + "\n순자산 " + num(nwSum(o)) + "원"; try { navigator.clipboard.writeText(t); toast("📋 복사했어요"); } catch (e) { toast("복사가 안 되는 브라우저예요"); } };
   // ⑩ 설정 줄, 검색 별명
-  RXS.push(function () { var o = nwLoad(); return '<button class="rowbtn" data-px="nw">🏦 내 자산 장부' + (o.acc.length ? " (순자산 " + short(nwSum(o)) + "원)" : " (순자산, 빚)") + "</button>"; });
-  SG[1][2].unshift("px:nw");
-  ["자산", "순자산", "잔고", "통장", "대출", "빚", "부채", "주식", "투자", "코인", "보증금", "청약", "연금", "예금"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["자산 장부"]); });
   // ⑪ 홈: 적어 본 사람에게 순자산 한 줄, ⑫ 달이 바뀌면 잔고 옮겨 적기 알림
-  rxAddSec("nwup", "🏦 순자산", "budget", true);
-  RXH.nwup = function (s) {
-    if (!s || !s.isCurrent || BOOT.demo) return ""; var o = nwLoad(); if (!o.acc.length) return "";
-    var cur = TODAY.slice(0, 7), stale = (o.at || "").slice(0, 7) !== cur, pv = (o.h || {})[nwYm(-1)], t = nwSum(o);
-    if (!stale && +TODAY.slice(8) > 3) return "";
-    return '<div class="card px-x"><div class="title">🏦 ' + (stale ? +cur.slice(5) + "월 잔고 옮겨 적을 때예요" : "이번 달 순자산") + '</div><div class="px-xsub">' + (stale ? "지난번 순자산 " + won(t) + ". 통장 앱 한 번 열고 숫자만 바꾸면 1분이에요" : "순자산 " + won(t) + (pv != null ? ", 지난달보다 " + nwSgn(t - pv) : "")) + '</div><div class="px-xbtns">' + rxBtn(stale && o.acc.length > 1 ? "nwall" : "nw", null, stale ? "✍️ 잔고 옮겨 적기" : "자세히", "pri") + "</div></div>";
-  };
   // ⑬ 분석: 순자산 흐름 (2달 이상 기록이 있을 때)
-  RXA.push(function (s) {
-    if (!s || !s.isCurrent) return ""; var o = nwLoad(), ks = Object.keys(o.h || {}).sort(); if (!o.acc.length || ks.length < 2) return "";
-    var a = o.h[ks[0]], b = o.h[ks[ks.length - 1]], n = ks.length - 1, per = (b - a) / n;
-    return '<div class="card px-x"><div class="title">🏦 순자산 흐름 <small>' + +ks[0].slice(5) + "월부터</small></div><div class=\"px-xbig\">" + nwSgn(b - a) + '</div><div class="px-xsub">한 달에 평균 ' + nwSgn(per) + (per > 0 ? " 쌓였어요. 이 속도면 1년 뒤 " + short(b + per * 12) + "원이에요" : ". 줄어드는 중이에요. 고정비와 빚 이자를 먼저 봐요") + '</div><div class="px-xbtns">' + rxBtn("nw", null, "장부 열기") + "</div></div>";
-  });
   // ⑭ 빈 장부: 자주 쓰는 항목을 한 번에 골라 시작
   RXK.nwpre = function (v) { var p = { a: ["bank", "월급 통장"], b: ["sav", "적금"], c: ["inv", "주식 계좌"], d: ["loan", "학자금 대출"] }[v]; if (!p) return; nwForm({ k: p[0], n: p[1], v: 0 }); setTimeout(function () { var e = document.getElementById("nwV"); if (e) e.focus(); }, 250); };
-  rxLoop("v480", "🏦 내 자산 장부", [["🏦", "설정 > 내 자산 장부: 통장, 적금, 투자, 보증금, 빚을 한곳에", "nw"], ["💰", "순자산(가진 것에서 빚을 뺀 돈)을 큰 숫자로", "nw"], ["🎨", "자산 구성 막대: 통장, 적금, 투자가 몇 %인지", "nw"], ["📈", "지난달보다 늘었는지 줄었는지", "nw"], ["📊", "최근 6달 순자산 막대", "nw"], ["🛟", "통장과 적금이 한 달 예산의 몇 달치인지", "nw"], ["⚠️", "빚이 가진 것의 40%를 넘으면 경고", "nw"], ["✏️", "항목을 누르면 잔고 고치기, 바뀐 만큼 바로 보여요", "nw"], ["🗑️", "지우고 나서 되돌리기", "nw"], ["🧩", "빈 장부에서 월급 통장, 적금, 학자금 대출 한 번에 시작", "nw"], ["🏠", "홈: 달이 바뀌면 잔고 옮겨 적기 알림", "nw"], ["📉", "분석: 순자산 흐름과 1년 뒤 예상", "nw"], ["📋", "자산 목록 복사", "nw"], ["🔍", "설정 찾기에서 자산, 대출, 주식, 청약으로도 찾아요", "nw"]]);
   // ═══ 루프 34 (v481): 💸 앞으로 나갈 돈 (카드값, 할부, 고정비, 월급날까지 현금흐름)
   // ① 새 기능 안내에서 탭이 아닌 기능도 바로 열리게
   var _ng34 = RXK.newgo; RXK.newgo = function (v, b) { if (v && ["home", "challenge", "analysis", "history", "wish", "set"].indexOf(v) < 0 && RXK[v]) { closeSheet(); setTimeout(function () { RXK[v](); }, 260); return; } return _ng34(v, b); };
@@ -4674,7 +4658,7 @@
   document.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target && ev.target.id === "nwN") { ev.preventDefault(); var v = document.getElementById("nwV"); if (v) v.focus(); } else if (ev.key === "Enter" && ev.target && ev.target.id === "nwV") { ev.preventDefault(); var b = document.querySelector('[data-px="nwsave"]'); if (b) b.click(); } });
   // ⑪ 자산 장부에서 앞으로 나갈 돈으로 바로
   var _nw34 = RXK.nw; RXK.nw = function () { _nw34(); var x = document.querySelector("#sheet .px-xbtns"); if (x && nwLoad().acc.length) x.insertAdjacentHTML("afterend", '<button class="px-link" data-px="flow" style="margin-top:8px">💸 월급날까지 빠져나갈 돈 보기</button>'); };
-  rxLoop("v481", "💸 앞으로 나갈 돈", [["💸", "설정 > 앞으로 나갈 돈: 카드값, 할부, 고정비를 45일치 날짜순으로", "flow"], ["📅", "월급날 줄이 끼어 있어서 월급 전후로 나눠 봐요", "flow"], ["🧮", "월급날까지 빠져나갈 합계", "flow"], ["🏦", "통장 잔고로 월급날까지 버틸 수 있는지, 모자라면 얼마인지", "flow"], ["💳", "남은 할부 전부와 언제 끝나는지", "flow"], ["🧺", "1년에 한 번 나가는 돈도 그달에 함께", "flow"], ["🏠", "홈: 사흘 안에 3만원 넘게 빠져나가면 미리 알림", "home"], ["📊", "분석: 다가오는 카드값과 그다음 달 잡힌 금액", "analysis"], ["🔗", "자산 장부에서 앞으로 나갈 돈으로 바로", "nw"], ["⌨️", "자산 장부 이름 칸에서 Enter로 금액 칸, 금액 칸에서 Enter로 저장", "nw"], ["🆕", "새 기능 안내에서 설정 속 기능도 바로 열려요", "newf"], ["🔍", "설정 찾기: 카드값, 결제일, 할부, 현금흐름", "flow"]]);
+  rxLoop("v481", "💸 앞으로 나갈 돈", [["💸", "설정 > 앞으로 나갈 돈: 카드값, 할부, 고정비를 45일치 날짜순으로", "flow"], ["📅", "월급날 줄이 끼어 있어서 월급 전후로 나눠 봐요", "flow"], ["🧮", "월급날까지 빠져나갈 합계", "flow"], ["💳", "남은 할부 전부와 언제 끝나는지", "flow"], ["🧺", "1년에 한 번 나가는 돈도 그달에 함께", "flow"], ["🏠", "홈: 사흘 안에 3만원 넘게 빠져나가면 미리 알림", "home"], ["📊", "분석: 다가오는 카드값과 그다음 달 잡힌 금액", "analysis"], ["🆕", "새 기능 안내에서 설정 속 기능도 바로 열려요", "newf"], ["🔍", "설정 찾기: 카드값, 결제일, 할부, 현금흐름", "flow"]]);
   // ═══ 루프 35 (v482): 💰 들어온 돈 장부 (월급, 부수입) 와 진짜 저축률
   var INK = [["sal", "💼", "월급"], ["side", "🛠️", "부수입"], ["bon", "🎉", "보너스"], ["ref", "🧾", "환급, 이자"], ["etc", "🎁", "용돈, 기타"]];
   function inLoad() { var o = ls("pp-inc", {}); return o && typeof o === "object" ? o : {}; }
@@ -4778,22 +4762,13 @@
   // ⑧ 자산 장부에 빚이 있으면 졸업 계획 줄
   var _nw36 = RXK.nw; RXK.nw = function () { _nw36(); var L = dbLoans(), x = document.querySelector('#sheet [data-px="flow"].px-link'); if (L.length && x) x.insertAdjacentHTML("beforebegin", '<button class="px-link" data-px="debt" style="margin-top:8px;display:block">🎓 빚 졸업 계획 보기 (' + L.length + "개)</button>"); };
   // ⑨ 분석: 빚 졸업까지
-  RXA.push(function (s) {
-    if (!s || !s.isCurrent) return ""; var L = dbLoans().filter(function (x) { return x.p > 0; }); if (!L.length) return "";
-    var sims = L.map(function (x) { return dbSim(x.v, x.r || 0, x.p); }), n = Math.max.apply(null, sims.map(function (z) { return z.n; })), it = sims.reduce(function (a, z) { return a + z.it; }, 0);
-    if (n === Infinity) return '<div class="card px-x"><div class="title">💳 빚 졸업</div><div class="px-xbig bad">이자보다 적게 갚는 빚이 있어요</div><div class="px-xsub">이대로면 빚이 줄지 않아요. 매달 갚는 돈을 늘리거나 금리를 낮출 방법을 찾아봐요</div><div class="px-xbtns">' + rxBtn("debt", null, "계획 보기") + "</div></div>";
-    return '<div class="card px-x"><div class="title">🎓 빚 졸업까지 <small>' + L.length + '개</small></div><div class="px-xbig">' + dbLen(n) + '</div><div class="px-xsub">' + dbEnd(n) + "이면 다 갚아요. 그때까지 내는 이자는 " + short(it) + "원쯤이에요</div><div class=\"px-xbtns\">" + rxBtn("debt", null, "더 빨리 갚는 법") + "</div></div>";
-  });
   // ⑩ 설정: "내 자산과 현금흐름" 묶음을 따로 (예산과 분석 묶음이 너무 길어서)
-  (function () { var mv = ["px:nw", "px:flow", "px:inc", "px:debt", "px:bill", "px:annual", "px:iou"]; SG.forEach(function (g) { g[2] = g[2].filter(function (k) { return mv.indexOf(k) < 0; }); }); SG.splice(1, 0, ["asset", "🏦 내 자산과 현금흐름", mv]); })();
-  RXS.push(function () { var L = dbLoans(); return '<button class="rowbtn" data-px="debt">🎓 빚 졸업 계획' + (L.length ? " (" + L.length + "개)" : "") + "</button>"; });
-  ["이율", "금리", "상환", "학자금", "마통", "마이너스", "신용대출", "졸업"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["빚 졸업"]); });
+  (function () { var mv = ["px:flow", "px:inc", "px:bill", "px:annual", "px:iou"]; SG.forEach(function (g) { g[2] = g[2].filter(function (k) { return mv.indexOf(k) < 0; }); }); SG.splice(1, 0, ["asset", "💸 들어오고 나가는 돈", mv]); })();
   // ⑪ 내 자산 묶음 안은 자산 장부부터 정해진 순서로
   var _sg36 = window.ppxSetGroups; window.ppxSetGroups = function () { var r = _sg36.apply(this, arguments); try { var d = document.querySelector('#sheet details[data-sgk="asset"] .list'), g = SG.filter(function (x) { return x[0] === "asset"; })[0]; if (d && g) [].slice.call(d.children).sort(function (a, b) { return g[2].indexOf(sgKey(a)) - g[2].indexOf(sgKey(b)); }).forEach(function (el) { d.appendChild(el); }); } catch (e) {} return r; };
-  rxLoop("v483", "🎓 빚 졸업 계획", [["🎓", "설정 > 빚 졸업 계획: 대출마다 언제 끝나는지, 이자가 얼마인지", "debt"], ["✍️", "자산 장부의 대출에 연 이율과 매달 갚는 돈 칸", "nw"], ["🎯", "이율이 가장 높은 빚부터 갚으라고 짚어 줘요", "debt"], ["➕", "매달 5만, 10만, 30만원 더 갚으면 몇 달 빨라지고 이자를 얼마 아끼는지", "debt"], ["⚠️", "이자보다 적게 갚고 있으면 경고", "debt"], ["💼", "월급의 몇 %가 빚 갚는 데 나가는지", "debt"], ["📊", "분석: 빚 졸업까지 남은 기간과 이자 합계", "analysis"], ["🏦", "설정에 내 자산과 현금흐름 묶음을 새로 (자산, 나갈 돈, 들어온 돈, 빚, 고지서)", "set"], ["🔢", "잔고를 안 바꿨으면 지금보다 +0원 문구를 숨겨요", "nw"], ["🔍", "설정 찾기: 금리, 이율, 상환, 학자금, 마이너스 통장", "debt"]]);
   // ═══ 루프 37 (v484): 점검 (새 기능 안내, 설정 묶음, 문구)
   // ① 새 기능 안내: 설정 속 기능은 "열기 ›"로 (undefined 대신)
-  ["nw", "flow", "inc", "debt", "newf"].forEach(function (k) { TABN[k] = "열기"; });
+  ["flow", "inc", "mrev", "newf"].forEach(function (k) { TABN[k] = "열기"; });
   // ② 통장 쪼개기, 적금 계산기, 저축률 목표도 내 자산 묶음으로
   (function () { var mv = ["px:svgoal", "px:saving", "px:acct"]; SG.forEach(function (g) { if (g[0] !== "asset") g[2] = g[2].filter(function (k) { return mv.indexOf(k) < 0; }); }); var a = SG.filter(function (g) { return g[0] === "asset"; })[0]; if (a) mv.forEach(function (k) { if (a[2].indexOf(k) < 0) a[2].push(k); }); })();
   // ③ 한 화면에서 모든 잔고 한 번에 고치기 (매달 1분 정리)
@@ -4808,8 +4783,8 @@
     o.at = TODAY; nwSnap(o); nwSave(o); RXK.nw(); renderApp(); var d = nwSum(o) - t0; toast(n ? "🏦 " + n + "개 고쳤어요. 순자산 " + (d ? nwSgn(d) : "그대로") : "🏦 그대로 두었어요. 이번 달 확인 끝!");
   };
   var _nw37 = RXK.nw; RXK.nw = function () { _nw37(); var o = nwLoad(), x = document.querySelector('#sheet [data-px="nwcopy"]'); if (o.acc.length > 1 && x) { x.insertAdjacentHTML("beforebegin", '<button data-px="nwall">✍️ 한 번에 고치기</button>'); var ad = document.querySelector('#sheet [data-px="nwadd"]'); if (ad) ad.textContent = "＋ 추가"; } };
-  rxLoop("v484", "🔧 자산 기능 점검", [["✍️", "자산 장부: 모든 잔고를 한 화면에서 한 번에 고치기", "nw"], ["🏠", "홈의 잔고 옮겨 적기 알림이 바로 한 번에 고치기로", "home"], ["🆕", "새 기능 안내에서 설정 속 기능에 undefined 대신 열기가 보여요", "newf"], ["🗂️", "통장 쪼개기, 적금 계산기, 저축률 목표도 내 자산 묶음으로", "set"], ["📝", "들어온 돈: 적금, 청약, 투자로 나간 고정비를 남긴 돈으로 친다는 설명을 바로잡았어요", "inc"], ["🌙", "새 시트 4개를 다크 모드, 360px 큰 글씨로 점검", "nw"], ["🆕", "새 기능 안내에 이번 자산관리 10루프 묶음", "newf"]]);
-  // ═══ 루프 38 (v485): 📒 지난달 결산 (들어온 돈, 쓴 돈, 순자산, 다음 달 한 가지)
+  rxLoop("v484", "🔧 새 기능 점검", [["🆕", "새 기능 안내에서 설정 속 기능에 undefined 대신 열기가 보여요", "newf"], ["🗂️", "설정에 들어오고 나가는 돈 묶음 (나갈 돈, 들어온 돈, 고지서, 통장 쪼개기, 적금 계산기)", "set"], ["📝", "들어온 돈: 적금, 청약, 투자로 나간 고정비를 남긴 돈으로 친다는 설명을 바로잡았어요", "inc"], ["🌙", "새 시트를 다크 모드, 360px 큰 글씨로 점검", "flow"], ["🆕", "새 기능 안내에 이번 10루프 묶음", "newf"]]);
+  // ═══ 루프 38 (v485): 📒 지난달 결산 (들어온 돈, 쓴 돈, 다음 달 한 가지)
   function mrYm() { return blYm(+TODAY.slice(8) <= 10 ? -1 : 0); }
   RXK.mrev = function (ym) {
     ym = ym || mrYm(); var y = +ym.slice(0, 4), m = +ym.slice(5, 7), s = monthStats(ENTRIES, y, m, TODAY, SET, CARDS), pv = monthStats(ENTRIES, m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1, TODAY, SET, CARDS);
@@ -4820,8 +4795,6 @@
     if (bud && live > bud) acts.push(["🎯", "생활비가 예산보다 " + short(live - bud) + "원 넘었어요. " + (cats[0] ? cats[0].name + "부터 한 주에 한 번만 줄여 봐요" : "가장 큰 카테고리부터 줄여 봐요")]);
     if (r != null && r < g) acts.push(["🐷", "저축률 " + r + "%, 목표 " + g + "%. 월급날 저축부터 " + short(Math.ceil(tin * (g - r) / 100)) + "원 먼저 떼어 둬요"]);
     if (!tin) acts.push(["💰", "들어온 돈을 적으면 진짜 저축률이 보여요"]);
-    if (!nw.acc.length) acts.push(["🏦", "자산 장부에 통장 하나만 적어 봐요. 순자산이 쌓이는 게 보여요"]);
-    if (dbLoans().some(function (x) { return !x.p; })) acts.push(["🎓", "대출에 매달 갚는 돈을 적으면 졸업 날짜가 나와요"]);
     if (!acts.length) acts.push(["🌱", "잘하고 있어요. 이번 달도 같은 리듬으로!"]);
     sheet('<div class="title" style="font-size:20px">📒 ' + m + "월 결산" + (cur ? " (진행 중)" : "") + '</div><p class="px-sub">한 달에 한 번, 돈이 어디로 갔는지 한 장으로 봐요</p>' +
       '<div class="px-xbtns" style="margin-top:0">' + rxBtn("mrev", blShift(ym, -1), "‹ " + +blShift(ym, -1).slice(5) + "월") + (cur ? "" : rxBtn("mrev", blShift(ym, 1), +blShift(ym, 1).slice(5) + "월 ›")) + "</div>" +
@@ -4838,13 +4811,13 @@
   RXK.mrcopy = function (ym) { var el = document.getElementById("sheet"); if (!el) return; var t = el.innerText.replace(/‹[^\n]*\n|📋 결산 복사|닫기/g, "").replace(/\n{2,}/g, "\n").trim(); try { navigator.clipboard.writeText(t); toast("📋 복사했어요"); } catch (e) { toast("복사가 안 되는 브라우저예요"); } };
   // 새 달 체크업: "지난달 보기"가 분석 탭 대신 결산 한 장으로, 잔고 옮겨 적기 단계 추가
   RXK.mcgo = function () { RXK.mrev(blYm(-1)); };
-  var _mc38 = RXH.mcheck; RXH.mcheck = function (s) { var h = _mc38(s); return h ? h.replace("① 분석 탭에서 지난달 돌아보기", "① 지난달 결산 한 장 보기").replace("④ 백업 한 번", "④ 자산 장부 잔고 옮겨 적기<br>⑤ 백업 한 번").replace("지난달 보기", "📒 지난달 결산") : h; };
+  var _mc38 = RXH.mcheck; RXH.mcheck = function (s) { var h = _mc38(s); return h ? h.replace("① 분석 탭에서 지난달 돌아보기", "① 지난달 결산 한 장 보기").replace("지난달 보기", "📒 지난달 결산") : h; };
   // 설정 줄, 분석 탭 맨 아래 바로가기, 검색
   RXS.push(function () { return '<button class="rowbtn" data-px="mrev">📒 지난달 결산</button>'; });
   (function () { var a = SG.filter(function (g) { return g[0] === "asset"; })[0]; if (a) a[2].unshift("px:mrev"); })();
   ["결산", "리뷰", "돌아보기", "월말", "정산"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["결산"]); });
   RXA.push(function (s) { if (!s || !s.isCurrent) return ""; var ym = mrYm(); return '<button class="px-more" data-px="mrev" data-v="' + ym + '" style="margin-top:4px">📒 ' + +ym.slice(5) + "월 결산 한 장으로 보기</button>"; });
-  rxLoop("v485", "📒 지난달 결산", [["📒", "설정 > 지난달 결산: 들어온 돈, 쓴 돈, 저축률을 한 장으로", "mrev"], ["💳", "생활비가 예산 안이었는지, 얼마 남겼는지", "mrev"], ["🏦", "순자산이 지난달보다 늘었는지", "mrev"], ["🍩", "많이 쓴 카테고리 3개와 지난달 대비", "mrev"], ["🌱", "무지출 날 수, 고지서 합계", "mrev"], ["🎯", "다음 달 할 한 가지를 내 숫자에 맞춰 골라 줘요", "mrev"], ["‹", "달을 앞뒤로 넘겨 보기", "mrev"], ["📋", "결산 복사", "mrev"], ["🗒️", "새 달 체크업의 지난달 보기가 결산 한 장으로, 잔고 옮겨 적기 단계 추가", "home"], ["📊", "분석 탭 아래에 결산 바로가기", "analysis"], ["🔍", "설정 찾기: 결산, 리뷰, 돌아보기, 월말", "mrev"]]);
+  rxLoop("v485", "📒 지난달 결산", [["📒", "설정 > 지난달 결산: 들어온 돈, 쓴 돈, 저축률을 한 장으로", "mrev"], ["💳", "생활비가 예산 안이었는지, 얼마 남겼는지", "mrev"], ["🍩", "많이 쓴 카테고리 3개와 지난달 대비", "mrev"], ["🌱", "무지출 날 수, 고지서 합계", "mrev"], ["🎯", "다음 달 할 한 가지를 내 숫자에 맞춰 골라 줘요", "mrev"], ["‹", "달을 앞뒤로 넘겨 보기", "mrev"], ["📋", "결산 복사", "mrev"], ["🗒️", "새 달 체크업의 지난달 보기가 결산 한 장으로", "home"], ["📊", "분석 탭 아래에 결산 바로가기", "analysis"], ["🔍", "설정 찾기: 결산, 리뷰, 돌아보기, 월말", "mrev"]]);
   // ═══ 루프 39 (v486): 🔮 미래 대비 점검 (5가지 신호등, 1년 뒤 내 돈, 월급이 끊기면 몇 달)
   function fuBurn() { var v = []; for (var i = 1; i <= 3; i++) { var o = inOut(blYm(-i)); if (o > 0) v.push(o); } return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : nwNeed(); }
   function fuRate() { var v = []; for (var i = 1; i <= 3; i++) { var r = inRate(blYm(-i)); if (r != null) v.push(r); } return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null; }
@@ -4873,14 +4846,23 @@
       '<div class="px-xsub" style="margin-top:12px">어림한 숫자예요. 줄을 누르면 고칠 곳으로 가요</div>' + closeBtn());
   };
   // 설정 줄, 분석 카드, 검색
-  RXS.push(function () { var C = fuChecks(); return '<button class="rowbtn" data-px="future">🔮 미래 대비 점검 (' + fuScore(C) + "점)</button>"; });
-  (function () { var a = SG.filter(function (g) { return g[0] === "asset"; })[0]; if (a) a[2].splice(1, 0, "px:future"); })();
-  ["미래", "노후", "비상금", "대비", "점수", "준비"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["미래 대비"]); });
-  RXA.push(function (s) {
-    if (!s || !s.isCurrent) return ""; var C = fuChecks(), sc = fuScore(C), bad = C.filter(function (c) { return c[2] === 0; })[0] || C.filter(function (c) { return c[2] === 1; })[0];
-    return '<div class="card px-x"><div class="title">🔮 미래 대비 <small>다섯 가지 신호등</small></div><div class="px-xbig">' + sc + '점 <span style="font-size:15px;letter-spacing:2px">' + C.map(function (c) { return ["🔴", "🟡", "🟢"][c[2]]; }).join("") + '</span></div><div class="px-xsub">' + (bad ? "다음 할 일: " + bad[0] + " " + bad[1] + ". " + bad[3] : "다섯 가지 모두 초록이에요. 아주 든든해요") + '</div><div class="px-xbtns">' + rxBtn("future", null, "점검 보기") + "</div></div>";
-  });
-  rxLoop("v486", "🔮 미래 대비 점검", [["🔮", "설정 > 미래 대비 점검: 비상금, 1년 돈, 빚 부담, 저축률, 노후를 신호등으로", "future"], ["💯", "다섯 가지를 합친 미래 대비 점수", "future"], ["🧯", "월급이 갑자기 끊기면 지금 통장으로 몇 달 버티는지 (최근 3달 실제 쓴 돈 기준)", "future"], ["📈", "이 속도로 1년 뒤 순자산", "future"], ["👉", "신호등 줄을 누르면 고칠 곳으로 바로", "future"], ["📊", "분석: 미래 대비 점수와 다음 할 일 한 가지", "analysis"], ["🔍", "설정 찾기: 미래, 노후, 비상금, 대비", "future"]]);
+  // ═══ 루프 40 (v487): 점검 (분석 바로가기, 설정 새 묶음 표시, 결산 위치)
+  // ① 분석 위 바로가기 칩에 자산관리 카드들
+  JUMPS.push(["💰 수입", "들어온 돈 대비"], ["💳 카드값", "다가오는 카드값"]);
+  // ② 설정의 새 묶음에 "새로" 표시 (한 번 열어 보면 사라져요)
+  var _sg40 = window.ppxSetGroups; window.ppxSetGroups = function () { var r = _sg40.apply(this, arguments); try { var d = document.querySelector('#sheet details[data-sgk="asset"]'); if (d && LS.get("pp-sg-asset-seen") !== "1") { var s = d.querySelector("summary span"); if (s && !s.querySelector(".px-newb")) s.insertAdjacentHTML("beforeend", ' <i class="px-newb">새로</i>'); d.addEventListener("toggle", function () { if (d.open) { LS.set("pp-sg-asset-seen", "1"); var b = d.querySelector(".px-newb"); if (b) b.remove(); } }); } } catch (e) {} return r; };
+  try { var c40 = document.createElement("style"); c40.textContent = ".px-newb{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:#ef4444;border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:2px}"; document.head.appendChild(c40); } catch (e) {}
+
+  // ═══ 루프 41 (v487): 하단 탭 메뉴가 화면 중간에 떠 있던 것 (iOS 홈 화면 앱)
+  // iOS가 키보드를 닫은 뒤 등에 화면 높이를 작게 기억하면 bottom:0 메뉴가 위로 떠요 → 화면 전체 높이(100lvh) 기준으로 위에서부터 자리를 잡아요
+  try { var c41 = document.createElement("style"); c41.textContent = "@media (display-mode: standalone){nav#tabs{top:calc(100lvh - var(--nav-h, 70px) - var(--nav-b, 0px));bottom:auto!important}}"; document.head.appendChild(c41); } catch (e) {}
+  function navH() { var n = document.getElementById("tabs"); if (n && n.offsetHeight) document.documentElement.style.setProperty("--nav-h", n.offsetHeight + "px"); }
+  function vpReset() { setTimeout(function () { navH(); window.scrollTo(window.scrollX, window.scrollY); }, 80); setTimeout(function () { navH(); window.scrollTo(window.scrollX, window.scrollY); }, 450); }
+  window.addEventListener("resize", vpReset); window.addEventListener("orientationchange", vpReset); document.addEventListener("focusout", vpReset);
+  if (window.visualViewport) visualViewport.addEventListener("resize", vpReset);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) vpReset(); });
+  setTimeout(navH, 300);
+  rxLoop("v487", "🧹 정리와 하단 메뉴", [["📌", "홈 화면 앱에서 맨 아래로 내리면 하단 메뉴가 중간에 떠 있던 것을 화면 맨 아래에 고정", "home"], ["🧹", "자산 장부, 순자산, 빚 졸업 계획, 미래 대비 점검을 뺐어요", "set"], ["🗂️", "설정 묶음 이름을 들어오고 나가는 돈으로", "set"], ["🏷️", "설정의 새 묶음에 새로 표시, 한 번 열면 사라져요", "set"], ["📊", "분석 위 바로가기에 수입, 카드값", "analysis"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
