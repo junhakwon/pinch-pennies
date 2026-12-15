@@ -3996,6 +3996,48 @@
   (function () { var d = LS.get("pp-defcard"); if (d && CARDS.some(function (c) { return c.key === d; })) PXQ.card = d; })();
   var _qa17 = quickAdd; quickAdd = function (f) { var r = _qa17(f), d = LS.get("pp-defcard"); if (d && CARDS.some(function (c) { return c.key === d; })) PXQ.card = d; return r; };
   rxLoop("v454", "루프 17 카드와 결제수단", [["💳", "분석 탭 결제수단 한눈에", "analysis"], ["📊", "카드별 이번 달 금액 막대", "analysis"], ["🔢", "카드별 횟수와 평균 결제", "analysis"], ["↕️", "카드별 지난달 이맘때 대비", "analysis"], ["🟢", "체크, 신용, 기타 비율", "analysis"], ["🚨", "신용카드가 절반 넘으면 알려요", "analysis"], ["🧾", "연말정산 체크카드 공제 한 줄", "analysis"], ["🔎", "가장 많이 쓴 카드의 주 카테고리", "analysis"], ["🪙", "1만원 안 되는 티끌 결제 모아 보기", "analysis"], ["⚡", "하루에 같은 카드 3번 넘게 긁은 날", "analysis"], ["🎉", "주말 결제 비중", "analysis"], ["❔", "카드 없는 기록 알림", "analysis"], ["🧭", "분석 바로 가기에 결제수단", "analysis"], ["📌", "빠른 기록 기본 카드 정하기", "set"], ["🔁", "기록 뒤에도 기본 카드 유지", "home"]]);
+  // ═══ 루프 18 (v455): 7일 미니 챌린지
+  try { var l18css = document.createElement("style"); l18css.textContent = ".px-mdots{display:flex;gap:5px;margin:10px 0 4px}.px-mdots i{flex:1;height:30px;border-radius:9px;background:var(--fill);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px}.px-mdots i.ok{background:#22c55e;color:#fff}.px-mdots i.no{background:#fca5a5;color:#fff}.px-mdots i.now{outline:2px solid var(--accent)}"; document.head.appendChild(l18css); } catch (e) {}
+  var MCH = [["cafe", "☕ 카페 안 가기", function (e) { return /카페|커피/.test(e.cat + " " + (e.item || "")); }, "카페"],
+    ["deliv", "🛵 배달 안 시키기", function (e) { return /배달/.test(e.cat + " " + (e.item || "")); }, "배달"],
+    ["conv", "🏪 편의점 안 가기", function (e) { return /편의점/.test(e.cat + " " + (e.item || "")); }, "편의점"],
+    ["taxi", "🚕 택시 안 타기", function (e) { return /택시/.test(e.cat + " " + (e.item || "")); }, "택시"],
+    ["shop", "🛍️ 쇼핑 멈추기", function (e) { return /쇼핑|옷/.test(e.cat + " " + (e.item || "")); }, "쇼핑"],
+    ["day1", "💸 하루 1만원 이하", null, ""]];
+  function mchDef(id) { return MCH.filter(function (x) { return x[0] === id; })[0]; }
+  function mchDay(def, k) { var L = nowE().filter(function (e) { return e.key === k && xVar(e) > 0; }); return def[2] ? !L.some(def[2]) : L.reduce(function (a, e) { return a + xVar(e); }, 0) <= 10000; }
+  function mchCur() { var M = ls("pp-mch", null); return M && M.id && mchDef(M.id) ? M : null; }
+  function mchProg(M) { var def = mchDef(M.id), r = []; for (var i = 0; i < M.len; i++) { var k = addDays(M.s, i); r.push(k > TODAY ? "" : k === TODAY ? (mchDay(def, k) ? "now" : "no") : mchDay(def, k) ? "ok" : "no"); } return r; }
+  function mchPast(def) { var a = 0, b = addDays(TODAY, -28); nowE().forEach(function (e) { if (e.key >= b && e.key < TODAY && xVar(e) > 0 && (def[2] ? def[2](e) : 1)) a += xVar(e); }); return a / 28; }
+  // ⑪ 추천: 최근 4주 가장 많이 쓴 쪽
+  function mchRec() { var best = null, bv = 0; MCH.forEach(function (d) { if (!d[2]) return; var v = mchPast(d); if (v > bv) { bv = v; best = d[0]; } }); return best; }
+  RXC.unshift(function () {
+    var M = mchCur();
+    if (!M) { var rc = mchRec(), D = ls("pp-mchdone", []) || []; return '<div class="card px-x"><div class="title">🧩 7일 미니 챌린지' + (D.length ? " <small>완주 " + D.length + "번</small>" : "") + '</div><div class="px-xsub">무지출이 어렵다면 딱 하나만 끊어 봐요. 7일이면 습관이 보여요</div><div class="px-seg2">' + MCH.map(function (d) { return '<button data-px="mchgo" data-v="' + d[0] + '"' + (d[0] === rc ? ' class="on"' : "") + ">" + d[1] + (d[0] === rc ? " ★" : "") + "</button>"; }).join("") + "</div>" + (rc ? '<div class="px-xsub">★ 최근 4주 가장 많이 쓴 쪽이에요</div>' : "") + "</div>"; }
+    var def = mchDef(M.id), P = mchProg(M), ok = P.filter(function (x) { return x === "ok" || x === "now"; }).length, no = P.filter(function (x) { return x === "no"; }).length;
+    var save = Math.max(0, Math.round(mchPast(def) * P.filter(function (x) { return x === "ok"; }).length / 100) * 100);
+    var ti = Math.round((new Date(TODAY + "T00:00:00") - new Date(M.s + "T00:00:00")) / 864e5), st2 = P[ti] === "now" ? "오늘은 아직 지키는 중이에요" : P[ti] === "no" ? "오늘은 놓쳤어요. 내일 다시 이어 가요" : "";
+    return '<div class="card px-x"><div class="title">🧩 ' + def[1] + " <small>" + keyParts(M.s).m + "/" + keyParts(M.s).d + "부터 " + M.len + '일</small></div><div class="px-mdots">' + P.map(function (x, i) { return '<i class="' + x + '">' + (x === "ok" ? "✓" : x === "no" ? "✕" : i + 1) + "</i>"; }).join("") + '</div><div class="px-xsub">' + ok + "일 지킴" + (no ? ", " + no + "일 놓침" : "") + (save ? ". 평소대로면 쓸 뻔한 돈 약 <b>" + won(save) + "</b> 아꼈어요" : "") + (st2 ? "<br>" + st2 : "") + (no ? "<br>🫶 " + M.len + "일 중 " + (M.len - 2) + "일만 지켜도 🥈 은메달이에요" : "") + '</div><div class="px-xbtns">' + rxBtn("mchshare", null, "📣 도전장") + rxBtn("mchstop", null, "그만하기") + "</div></div>";
+  });
+  RXK.mchgo = function (v) { var d = mchDef(v); sheet('<div class="title" style="font-size:20px">🧩 ' + d[1] + '</div><p class="px-sub">며칠 동안 해 볼까요? 오늘부터 시작해요</p><div class="px-xbtns">' + rxBtn("mchst", v + "|7", "7일", "pri") + rxBtn("mchst", v + "|14", "14일") + "</div>" + closeBtn()); };
+  RXK.mchst = function (v) { var p = v.split("|"); lsSet("pp-mch", { id: p[0], s: TODAY, len: +p[1] }); closeSheet(); renderApp(); toast("🧩 " + mchDef(p[0])[1] + " " + p[1] + "일, 시작! 기록만 하면 제가 매일 채점할게요"); };
+  RXK.mchstop = function () { if (!confirm("미니 챌린지를 그만할까요?")) return; lsSet("pp-mch", null); renderApp(); toast("쉬어 가도 괜찮아요. 준비되면 다시 골라요"); };
+  // ⑫ 도전장 복사
+  RXK.mchshare = function () { var M = mchCur(); if (!M) return; var t = "🧩 나 " + M.len + "일 동안 " + mchDef(M.id)[1].slice(2) + " 도전 중! 같이 할래? (Pinch Pennies)"; try { navigator.clipboard.writeText(t).then(function () { toast("📣 도전장을 복사했어요. 친구에게 보내 봐요"); }); } catch (e) {} };
+  // ④⑤⑩⑭ 끝나면 메달, 다음 단계 제안
+  setTimeout(function () { try { var M = mchCur(); if (!M) return; var end = addDays(M.s, M.len - 1); if (TODAY <= end) { if (TODAY === end && LS.get("pp-mchlast") !== TODAY) { LS.set("pp-mchlast", TODAY); toast("🏁 미니 챌린지 마지막 날! 오늘만 버티면 완주예요"); } return; }
+    var P = []; for (var i = 0; i < M.len; i++) P.push(mchDay(mchDef(M.id), addDays(M.s, i))); var ok = P.filter(Boolean).length, md = ok === M.len ? "🥇" : ok >= M.len - 2 ? "🥈" : "🥉";
+    var D = ls("pp-mchdone", []) || []; D.push({ id: M.id, s: M.s, len: M.len, ok: ok, md: md }); lsSet("pp-mchdone", D); lsSet("pp-mch", null);
+    toastAction(md + " " + mchDef(M.id)[1] + " " + M.len + "일 중 " + ok + "일! " + (md === "🥇" ? "완벽해요" : md === "🥈" ? "거의 다 왔어요" : "도전한 것만으로 멋져요"), M.len === 7 && md !== "🥉" ? "14일 도전" : "다시", function () { lsSet("pp-mch", { id: M.id, s: TODAY, len: M.len === 7 && md !== "🥉" ? 14 : M.len }); renderApp(); }, 9000);
+    if (md !== "🥉" && typeof wishBurst === "function") wishBurst([md, "🧩", "✨"]); renderApp(); } catch (e) {} }, 4200);
+  // ⑥ 메달 진열
+  RXC.push(function () { var D = ls("pp-mchdone", []) || []; if (!D.length) return ""; return '<div class="card px-x"><div class="title">🏅 미니 챌린지 메달 <small>' + D.length + "개</small></div><div class=\"px-xsub\" style=\"color:var(--text)\">" + D.slice(-8).reverse().map(function (x) { var d = mchDef(x.id); return x.md + " " + (d ? d[1].slice(2) : "") + " " + x.ok + "/" + x.len; }).join("<br>") + "</div></div>"; });
+  // ⑧ 홈에 한 줄
+  rxAddSec("mch", "🧩 미니 챌린지", "budget", true);
+  RXH.mch = function (s) { var M = mchCur(); if (!M || !s || !s.isCurrent) return ""; var P = mchProg(M), i = P.indexOf("now"); if (i < 0) return ""; return '<button class="px-more" data-tab="challenge" style="margin-bottom:10px">🧩 ' + mchDef(M.id)[1] + " " + (i + 1) + "일째, 오늘도 지키는 중</button>"; };
+  // ⑬ 챌린지 중 그 카테고리를 적으면
+  var _qa18 = quickAdd; quickAdd = function (f) { var M = mchCur(), c = PXQ.cat, it = ((document.getElementById("pxItem") || {}).value || ""); var r = _qa18(f); try { var d = M && mchDef(M.id); if (d && d[2] && d[2]({ cat: c, item: it })) setTimeout(function () { toast("🧩 앗, " + d[1].slice(2) + " 챌린지 중이었죠. 그래도 숨기지 않고 적은 게 진짜 실력이에요"); }, 5800); } catch (e) {} return r; };
+  rxLoop("v455", "루프 18 7일 미니 챌린지", [["🧩", "카페, 배달, 편의점 등 하나만 끊는 미니 챌린지", "challenge"], ["⭐", "최근 4주 가장 많이 쓴 쪽 추천", "challenge"], ["📅", "7일, 14일 중 고르기", "challenge"], ["✅", "기록으로 매일 자동 채점", "challenge"], ["🟢", "날마다 지킴과 놓침 칸", "challenge"], ["💰", "챌린지로 아낀 돈 추정", "challenge"], ["🫶", "놓쳐도 은메달 기회", "challenge"], ["🏁", "마지막 날 응원", "challenge"], ["🥇", "끝나면 금, 은, 동 메달", "challenge"], ["⏫", "7일 성공하면 14일 도전 제안", "challenge"], ["🏅", "미니 챌린지 메달 진열", "challenge"], ["📣", "친구에게 도전장 복사", "challenge"], ["🏠", "홈에 오늘 몇 일째인지 한 줄", "home"], ["🙊", "챌린지 중 그 지출을 적으면 다독이기", "home"], ["⏸️", "언제든 그만하기", "challenge"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
