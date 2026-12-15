@@ -2642,12 +2642,12 @@
   var NEW_N = NEWF.length + NEWL.reduce(function (a, g) { return a + g[1].length; }, 0);
   function newRow(f, tag) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + (tag ? "<small>" + tag + "</small>" : "") + "</span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }
   function newSheet() {
-    sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 ' + NEW_N + '가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사, 사회초년생이 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
+    sheet('<div class="title" style="font-size:20px">🆕 새로 좋아진 것들</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사, 사회초년생이 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
       NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[489, 503, "🧭 이번 15루프"], [480, 488, "💸 지난 돈 관리 루프"], [470, 479, "🔧 지난 점검 10루프"], [465, 469, "✨ 그전 5루프"], [453, 457, "세 번 전 5루프"], [442, 451, "네 번 전 10루프"], [436, 440, "처음 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
       '<div class="px-fl" style="margin-top:18px">그전 10라운드</div>' + NEWF.map(function (f, i) { return newRow(f, (Math.floor(i / 3) + 1) + "라운드"); }).join("") + closeBtn());
     LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1"); LS.set("pp-new465", "1"); LS.set("pp-new470", "1"); LS.set("pp-new480", "1"); LS.set("pp-new489", "1");
   }
-  RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 ' + NEW_N + '가지 둘러보기</button>'; });
+  RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 둘러보기</button>'; });
   RXK.newf = newSheet;
   RXK.newgo = function (v) { closeSheet(); if (v === "set") { setTimeout(function () { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); }, 250); return; } go(v); window.scrollTo(0, 0); };
   rxAddSec("newf", "🆕 새 기능 안내", "dup", true);
@@ -4975,6 +4975,7 @@
   }
   try { var mo50 = new MutationObserver(function () { clearTimeout(mo50.t); mo50.t = setTimeout(a11y50, 60); }); ["app", "sheet"].forEach(function (id) { var el = document.getElementById(id); if (el) mo50.observe(el, { childList: true, subtree: id === "sheet" }); }); a11y50(); } catch (e) {}
   rxLoop("v502", "👆 누르기 쉽게, 읽어 주기 쉽게", [["👆", "오늘, 어제, 날짜 고르기 단추와 날짜순, 금액순 토글의 누르는 영역을 넉넉하게", "home"], ["🐷", "저축 목표 세우기 단추도 누르기 쉽게", "home"], ["🔊", "화면 읽기 프로그램이 오늘, 어제 중 무엇이 골라졌는지 알려 줘요", "home"], ["📣", "창이 열리면 그 창 제목을 제대로 읽어 줘요 (예전 창 이름이 남던 것 수리)", "home"]]);
+  rxLoop("v503", "🧭 15루프 마무리", [["🆕", "새 기능 안내 제목에서 누적 500여 개 숫자를 빼고 이번 15루프 묶음부터 보여요", "newf"], ["📏", "360px, 390px, 430px 폭에서 다섯 탭 모두 화면 밖으로 삐져나가는 글자가 없는지 다시 확인했어요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
