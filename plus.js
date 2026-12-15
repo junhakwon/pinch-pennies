@@ -3743,6 +3743,66 @@
   };
   RXK.dsbk = function () { backupSheet(); };
   rxLoop("v448", "루프 12 데이터 안전과 개인정보", [["🗑️", "최근 지운 기록 30일 보관", "set"], ["↩️", "지운 기록 하나씩 되살리기", "set"], ["♻️", "모두 되살리기", "set"], ["🧹", "휴지통 비우기", "set"], ["⏳", "며칠 뒤 사라지는지 표시", "set"], ["🛡️", "이미 있는 기록은 두 번 안 되살려요", "set"], ["📸", "하루 한 번 장부 자동 스냅샷", "set"], ["⏪", "스냅샷 날로 되돌리기", "set"], ["🔢", "스냅샷마다 지금과 기록 개수 차이", "set"], ["🚨", "기록이 갑자기 줄면 바로 알려요", "home"], ["🧯", "백업 복원 직전 상태도 남겨 둬요", "set"], ["🙈", "열 때마다 금액 가리기", "set"], ["🚪", "5분 넘게 나갔다 오면 금액 가리기", "set"], ["🔐", "내 데이터 안전 점검과 점수", "set"], ["📲", "폰 바꿀 때 3단계", "set"]]);
+  // ═══ 루프 13 (v449): 더 빨리 적기
+  try { var l13css = document.createElement("style"); l13css.textContent =
+    ".px-sug{display:flex;gap:6px;overflow-x:auto;margin:8px 0 0;padding-bottom:2px;scrollbar-width:none}.px-sug::-webkit-scrollbar{display:none}.px-sug button{flex:none;border:0;border-radius:999px;background:var(--fill);color:var(--text);padding:7px 11px;font-size:13px;font-weight:600;white-space:nowrap}.px-sug button small{color:var(--text2);font-weight:500;margin-left:3px}.px-sug b{flex:none;align-self:center;font-size:12px;color:var(--text2);font-weight:600}" +
+    ".px-won[data-px]{cursor:pointer;border-radius:8px;padding:2px 6px;background:var(--fill)}.px-won.fx{background:var(--accent);color:#fff}";
+    document.head.appendChild(l13css); } catch (e) {}
+  // ①②③④⑬⑮ 내용 기억: 적어 본 내용, 자주 쓴 카테고리와 금액
+  var SGI = null, SGN = -1, SUGS = [];
+  function sgNorm(t) { return String(t || "").replace(/\s+/g, "").toLowerCase(); }
+  function sgIndex() {
+    if (SGI && SGN === ENTRIES.length) return SGI; SGI = {}; SGN = ENTRIES.length;
+    nowE().forEach(function (e) { if (!(e.amount > 0) || e.fx >= 0) return; var it = cleanName(e.item); if (!it || it === e.cat) return; var k = sgNorm(it), r = SGI[k] || (SGI[k] = { t: it, n: 0, C: {}, A: {}, last: "" }); r.n++; r.C[e.cat] = (r.C[e.cat] || 0) + 1; r.A[e.amount] = (r.A[e.amount] || 0) + 1; if (e.key >= r.last) { r.last = e.key; r.t = it; } });
+    return SGI;
+  }
+  function topOf(O) { return Object.keys(O).sort(function (a, b) { return O[b] - O[a]; })[0]; }
+  function sgOff() { return LS.get("pp-sugoff") === "1"; }
+  function catAmts(cat) { var A = {}; nowE().forEach(function (e) { if (e.cat === cat && e.amount > 0 && !(e.fx >= 0)) A[e.amount] = (A[e.amount] || 0) + 1; }); return Object.keys(A).filter(function (a) { return A[a] >= 2; }).sort(function (a, b) { return A[b] - A[a]; }).slice(0, 4).map(Number); }
+  function sgPaint() {
+    if (sgOff()) return; var I = document.getElementById("pxItem"), A = document.getElementById("pxAmt"); if (!I || !A) return;
+    var box = document.getElementById("pxSug"); if (!box) { I.insertAdjacentHTML("afterend", '<div class="px-sug" id="pxSug"></div>'); box = document.getElementById("pxSug"); }
+    var q = sgNorm(I.value), X = sgIndex(), h = ""; SUGS = [];
+    if (q) { SUGS = Object.keys(X).filter(function (k) { return k.indexOf(q) >= 0 && k !== q; }).sort(function (a, b) { return (b.indexOf(q) === 0) - (a.indexOf(q) === 0) || X[b].n - X[a].n; }).slice(0, 5).map(function (k) { return X[k]; }); h = SUGS.map(function (r, i) { return '<button data-px="qsug" data-v="' + i + '">' + esc(r.t) + "<small>" + short(+topOf(r.A)) + "</small></button>"; }).join(""); }
+    else if (!parseWon(A.value)) { var am = catAmts(PXQ.cat); if (am.length) h = "<b>" + esc(PXQ.cat) + "</b>" + am.map(function (a) { return '<button data-px="qamt" data-v="' + a + '">' + num(a) + "</button>"; }).join(""); else { var seen = {}; SUGS = Object.keys(X).map(function (k) { return X[k]; }).filter(function (r) { return r.n >= 2; }).sort(function (a, b) { return a.last < b.last ? 1 : -1; }).filter(function (r) { if (seen[r.t]) return false; seen[r.t] = 1; return true; }).slice(0, 3); h = SUGS.length ? "<b>최근</b>" + SUGS.map(function (r, i) { return '<button data-px="qsug" data-v="' + i + '">' + esc(r.t) + "<small>" + short(+topOf(r.A)) + "</small></button>"; }).join("") : ""; } }
+    box.innerHTML = h; box.style.display = h ? "" : "none";
+  }
+  function qSetCat(c) { if (!c) return; PXQ.cat = c; var hit = 0; document.querySelectorAll('[data-px="qcat"]').forEach(function (x) { var on = x.getAttribute("data-v") === c; if (on) hit = 1; x.classList.toggle("on", on); }); if (!hit) { var y = window.scrollY; keepQuick(); window.scrollTo(0, y); } }
+  RXK.qsug = function (v) {
+    var r = SUGS[+v]; if (!r) return; var I = document.getElementById("pxItem"), A = document.getElementById("pxAmt"); if (!I || !A) return;
+    I.value = r.t; QDRAFT.i = r.t; var c = topOf(r.C); qSetCat(c); I = document.getElementById("pxItem"); A = document.getElementById("pxAmt"); if (I) I.value = r.t;
+    if (A && !parseWon(A.value)) { A.value = num(+topOf(r.A)); QDRAFT.a = A.value; amtRead(); }
+    sgPaint(); toast("⚡ " + r.t + ", " + c + (r.n >= 3 ? ". 평소 금액도 채웠어요" : ""));
+  };
+  RXK.qamt = function (v) { var A = document.getElementById("pxAmt"); if (!A) return; A.value = num(+v); QDRAFT.a = A.value; amtRead(); sgPaint(); };
+  document.addEventListener("input", function (ev) {
+    var t = ev.target; if (!t) return;
+    if (t.id === "pxItem") { var r = sgIndex()[sgNorm(t.value)]; if (r && r.n >= 2) { var c = topOf(r.C); if (c && c !== PXQ.cat) qSetCat(c); } sgPaint(); }
+    if (t.id === "pxAmt") sgPaint();
+  });
+  document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest('[data-px="qcat"]')) setTimeout(sgPaint, 0); });
+  RXS.push(function () { return '<button class="rowbtn" data-px="sugoff">💡 빠른 기록 제안 칩: ' + (sgOff() ? "끔" : "켬") + "</button>"; });
+  RXK.sugoff = function (v, b) { LS.set("pp-sugoff", sgOff() ? "0" : "1"); if (b) b.textContent = "💡 빠른 기록 제안 칩: " + (sgOff() ? "끔" : "켬"); toast(sgOff() ? "제안 칩을 껐어요" : "⚡ 적어 본 내용과 자주 쓴 금액을 제안해요"); };
+  // ⑧⑨⑩⑪⑫ 외화로 적기: 원 글자를 누르면 $ ¥ € 로 바뀌어요
+  var CURS = [["KRW", "원", 1], ["USD", "$", 1], ["JPY", "¥", 100], ["EUR", "€", 1]];
+  function fxRates() { return Object.assign({ USD: 1400, JPY: 930, EUR: 1500 }, ls("pp-fxr", {}) || {}); }
+  function curOf(c) { return CURS.filter(function (x) { return x[0] === (c || "KRW"); })[0] || CURS[0]; }
+  function fxKrw(v) { var c = curOf(PXQ.cur), R = fxRates(); return c[0] === "KRW" ? v : Math.round(v * R[c[0]] / c[2]); }
+  function curPaint() { var w = document.querySelector("#app .px-quick .px-won"), A = document.getElementById("pxAmt"); if (!w || !A) return; var c = curOf(PXQ.cur); w.setAttribute("data-px", "qcur"); w.setAttribute("role", "button"); w.setAttribute("aria-label", "통화 바꾸기"); w.textContent = c[1]; w.classList.toggle("fx", c[0] !== "KRW"); A.inputMode = c[0] === "KRW" ? "numeric" : "decimal"; A.placeholder = c[0] === "KRW" ? "얼마 썼어요?" : c[0] === "JPY" ? "엔화 금액" : c[0] === "USD" ? "달러 금액" : "유로 금액"; }
+  RXK.qcur = function () { var i = 0; CURS.forEach(function (x, j) { if (x[0] === (PXQ.cur || "KRW")) i = j; }); PXQ.cur = CURS[(i + 1) % CURS.length][0]; var A = document.getElementById("pxAmt"); if (A) A.value = ""; curPaint(); amtRead(); var c = curOf(PXQ.cur), R = fxRates(); toast(c[0] === "KRW" ? "원화로 돌아왔어요" : "💱 " + c[1] + " 로 적어요. " + c[1] + c[2] + " = " + num(R[c[0]]) + "원으로 바꿔 기록해요"); };
+  function fxVal() { var A = document.getElementById("pxAmt"); return A ? parseFloat(String(A.value).replace(/[^\d.]/g, "")) || 0 : 0; }
+  var _ar13 = amtRead; amtRead = function () { _ar13(); var K = document.getElementById("pxAmtK"), c = curOf(PXQ.cur); if (!K || c[0] === "KRW") return; var v = fxVal(); K.textContent = v ? "≈ " + won(fxKrw(v)) : ""; K.classList.remove("warn"); };
+  var _qa13 = quickAdd; quickAdd = function (force) {
+    var c = curOf(PXQ.cur), A = document.getElementById("pxAmt"), I = document.getElementById("pxItem");
+    if (c[0] !== "KRW" && A) { var v = fxVal(); if (v > 0) { A.value = String(fxKrw(v)); if (I) I.value = (I.value.trim() + " (" + (c[0] === "USD" ? "US" : "") + c[1] + (Math.round(v * 100) / 100) + ")").trim(); } PXQ.cur = "KRW"; }
+    return _qa13(force);
+  };
+  RXS.push(function () { var R = fxRates(); return '<button class="rowbtn" data-px="fxr">💱 환율: $1 ' + num(R.USD) + "원, ¥100 " + num(R.JPY) + "원, €1 " + num(R.EUR) + "원</button>"; });
+  RXK.fxr = function () { var R = fxRates(); sheet('<div class="title" style="font-size:20px">💱 해외 결제 환율</div><p class="px-sub">빠른 기록에서 ‘원’ 글자를 누르면 $ ¥ € 로 적을 수 있어요. 카드사 환율과 조금 다를 수 있으니 여행 전에 한 번 맞춰 두세요</p>' + [["USD", "$1"], ["JPY", "¥100"], ["EUR", "€1"]].map(function (x) { return '<div class="px-fl">' + x[1] + " = ? 원</div><input class=\"px-in\" id=\"fx" + x[0] + '" inputmode="numeric" value="' + R[x[0]] + '">'; }).join("") + '<button class="px-primary" data-px="fxsave" style="margin-top:12px">저장</button>' + closeBtn()); };
+  RXK.fxsave = function () { var R = {}; ["USD", "JPY", "EUR"].forEach(function (k) { var n = parseWon((document.getElementById("fx" + k) || {}).value); if (n > 0) R[k] = n; }); lsSet("pp-fxr", R); closeSheet(); renderApp(); toast("💱 환율을 저장했어요"); };
+  try { new MutationObserver(function () { try { if (st.tab === "home") { curPaint(); if (!document.getElementById("pxSug")) sgPaint(); } } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
+  setTimeout(function () { try { curPaint(); sgPaint(); } catch (e) {} }, 0);
+  rxLoop("v449", "루프 13 더 빨리 적기", [["⚡", "내용을 적으면 예전에 적은 내용 제안", "home"], ["🏷️", "제안을 누르면 카테고리 자동", "home"], ["💰", "제안을 누르면 평소 금액도 자동", "home"], ["🧠", "아는 내용이면 카테고리를 알아서 골라요", "home"], ["🕘", "빈 칸이면 최근 자주 쓴 내용 3개", "home"], ["🔢", "카테고리 누르면 자주 쓴 금액", "home"], ["👆", "금액 칩 한 번이면 입력 끝", "home"], ["🔁", "외화로 적고 나면 다시 원화로", "home"], ["💱", "원 글자를 누르면 $ ¥ € 로", "home"], ["🌏", "외화로 적으면 원화로 바꿔 기록", "home"], ["🧾", "원래 외화 금액도 내용에 같이", "home"], ["⚙️", "환율 직접 맞추기", "set"], ["👀", "외화 입력 중 원화 미리 보기", "home"], ["🥇", "많이 쓴 내용부터 제안", "home"], ["💡", "제안 칩 끄기", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
@@ -3939,7 +3999,7 @@
   // ⌨️ 엔터: 한글을 조합하는 중에 오는 엔터는 건너뛰어요 (두 번 눌린 것처럼 되는 걸 막아요). 다음 달 편지 칸도 엔터로 저장
   document.addEventListener("keydown", function (ev) { if (ev.key !== "Enter" || ev.isComposing || !ev.target) return; if (ev.target.id === "pxAmt" || ev.target.id === "pxItem") { ev.preventDefault(); quickAdd(false); } else if (ev.target.id === "ltIn" && RXK.ltsave) { ev.preventDefault(); RXK.ltsave(); } });
   // 금액 칸: 입력하면서 쉼표
-  document.addEventListener("input", function (ev) { var t = ev.target; if (t && (t.id === "pxAmt" || t.hasAttribute && t.hasAttribute("data-cb"))) { var n = +String(t.value).replace(/[^\d]/g, ""); t.value = n ? n.toLocaleString("ko-KR") : ""; } });
+  document.addEventListener("input", function (ev) { var t = ev.target; if (t && (t.id === "pxAmt" && !(PXQ.cur && PXQ.cur !== "KRW") || t.hasAttribute && t.hasAttribute("data-cb"))) { var n = +String(t.value).replace(/[^\d]/g, ""); t.value = n ? n.toLocaleString("ko-KR") : ""; } });
 
   // 바로가기 (?quick=1): 홈의 빠른 기록으로
   if (/[?&]quick=1/.test(location.search) && LS.get("pp-favs-ask") !== "1") setTimeout(function () { try { if (st.tab !== "home") go("home"); } catch (e) {} setTimeout(function () { var el = document.getElementById("pxAmt"); if (el) { el.scrollIntoView({ block: "center" }); el.focus(); } }, 400); }, 600);
