@@ -3732,7 +3732,7 @@ function viewHome() {
     if (s.isCurrent) {
       var sug = suggestBudget();
       if (sug) h += '<div class="sub" style="margin-top:16px;color:var(--text)">한 달 예산을 정하면 하루에 쓸 수 있는 돈을 알려드려요</div>' +
-        '<div class="suggest"><button class="yes" data-act="budgetset" data-v="' + sug.v + '">지난 ' + sug.n + "달 평균 " + short(sug.v) + '원으로 시작</button><button class="no" data-act="settings">직접 정하기</button></div>';
+        '<div class="suggest"><button class="yes" data-act="budgetset" data-v="' + sug.v + '">지난 ' + sug.n + "달 평균 " + short(sug.v) + '원으로 시작</button><button class="no" data-act="settings">직접 정하기</button></div>' + (function () { var inc = (SET.profile && +SET.profile.income) || 0, v = Math.round(inc * 0.6 / 10000) * 10000; return inc > 0 && v > 0 && v < sug.v - 20000 ? '<div class="suggest" style="margin-top:8px"><button class="no" data-act="budgetset" data-v="' + v + '">💼 월급의 60%, ' + short(v) + "원으로 시작 (40%는 저축)</button></div>" : ""; })();
       else h += '<button class="cta" data-act="settings"><span>한 달 예산을 정하면<br>하루에 쓸 수 있는 돈을 알려드려요</span>' + I.chev + "</button>";
     }
     h += "</div>";
@@ -4560,7 +4560,7 @@ function viewHistory() {
     if (st.filter === "체크" && c.type !== "체크") return false;
     if (st.filter === "신용" && c.type !== "신용") return false;
     if (st.filter.indexOf("card:") === 0 && e.card !== st.filter.slice(5)) return false;
-    if (q && (e.cat + " " + e.item + " " + c.label + " " + c.type).toLowerCase().indexOf(q) < 0) return false;
+    if (q && (e.cat + " " + e.item + " " + c.label + " " + c.type).toLowerCase().indexOf(q) < 0 && !(/^[\d,]+원?$/.test(q) && String(e.amount) === q.replace(/[,원]/g, ""))) return false;
     return true;
   });
   var total = list.reduce(function (a, e) { return a + e.amount; }, 0);
@@ -4568,6 +4568,7 @@ function viewHistory() {
   var futureView = s.isFuture && plans.length;
   h += '<div class="card hsum"><div><div class="label">' + (st.sel ? esc(dateLabel(st.sel)) : st.cat ? esc(st.cat) + ", " + s.m + "월" : futureView ? s.m + "월에 나갈 돈 (예정)" : s.m + "월에 쓴 돈 <small>기록한 지출</small>") + '</div><div class="mid num">' + won(total + (futureView ? planSum : 0)) + "</div>" +
     (function () { var fxl = list.reduce(function (a, e) { return a + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); }, 0); return fxl ? '<div class="hplan">생활비 ' + won(total - fxl) + ", 고정비 " + won(fxl) + " (따로 계산)</div>" : ""; })() +
+    (!q && !st.sel && list.length && s.elapsed > 0 && !futureView ? '<div class="hplan">하루 평균 ' + won(Math.round((total - list.reduce(function (a, e) { return a + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); }, 0)) / s.elapsed / 10) * 10) + " (생활비)</div>" : "") +
     (plans.length && !futureView ? '<div class="hplan">+ 남은 고정비 ' + won(planSum) + " 예정</div>" : "") + (function () { var bd = list.reduce(function (a, e) { return a + (e.synth && e.fut ? e.amtOrig || 0 : 0); }, 0); return bd ? '<div class="hplan">💳 카드 결제 예정 ' + won(bd) + " (지출엔 이미 포함)</div>" : ""; })() + "</div>" +
     '<div class="hcnt">' + (futureView && !list.length ? "예정 " + plans.length + "건" : list.filter(function (e) { return !e.synth; }).length + "건" + (plans.length ? ", 예정 " + plans.length : "")) + (st.sel ? '<button class="pill" data-sel-clear="1">전체 보기</button>' : "") + "</div></div>";
   if (q && typeof ppxSearchAll === "function") { try { h += ppxSearchAll(q, st.filter, st.cat); } catch (e) { console.error(e); } }

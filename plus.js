@@ -2884,7 +2884,7 @@
     ".px-chip:active,.rowbtn:active,.px-ghost:active,.px-primary:active,.px-mini:active,.chip:active,.px-retrobtn:active,.px-more:active,.px-dgrid button:active,.px-jump button:active{transform:scale(.965)}" +
     "@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}" +
     ".hist .dhd{position:sticky;top:calc(56px + env(safe-area-inset-top, 0px));z-index:2;background:var(--card);margin:0 -8px;padding-left:8px;padding-right:8px}" +
-    "html[data-skin=glass] .hist .dhd{background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}" +
+    "html[data-skin=glass] .hist .dhd{background:#f6f7f9;border-radius:10px}@media (prefers-color-scheme: dark){html[data-skin=glass] .hist .dhd{background:#1b1e26}}" +
     "mark.px-mk{background:rgba(255,196,0,.35);color:inherit;border-radius:3px;padding:0 1px}" +
     "#pxJump{position:sticky;top:calc(58px + env(safe-area-inset-top, 0px));z-index:5;margin-left:-4px;margin-right:-4px;padding:4px}" +
     ".px-gd{margin:12px 0;border-radius:14px;background:var(--fill);padding:12px 14px}.px-gd b{display:block;font-size:14.5px;margin-bottom:6px}.px-gd table{width:100%;border-collapse:collapse;font-size:13.5px}.px-gd td{padding:5px 0;border-top:1px solid var(--line)}.px-gd td:last-child{text-align:right;font-weight:700}.px-gd tr:first-child td{border-top:0}.px-gd p{margin:6px 0 0;font-size:12.5px;color:var(--text2);line-height:1.5}" +
@@ -2905,7 +2905,7 @@
     if (!s || !s.isCurrent || !s.fixed || !s.fixed.length) return "";
     var fx = s.fixed.reduce(function (a, f) { return a + (f.transfer ? 0 : f.amount); }, 0), base = s.budget || (fx + s.variable); if (!(fx > 0) || !(base > 0)) return "";
     var p = Math.round(fx / base * 100), lv = p >= 60 ? ["🚨", "고정비가 너무 무거워요", "고정비는 한 번 줄이면 매달 저절로 아껴져요. 통신비 요금제, 안 보는 구독부터 봐요"] : p >= 40 ? ["⚠️", "고정비가 조금 무거워요", "생활비가 빠듯해지기 쉬워요. 구독 하나만 정리해도 숨통이 트여요"] : ["👍", "고정비가 가벼워요", "생활비에 여유가 생기는 구조예요. 이대로 지켜요"];
-    return '<div class="card px-x"><div class="title">' + lv[0] + " 고정비 몫 <small>" + (s.budget ? "예산 기준" : "이번 달 쓴 돈 기준") + '</small></div><div class="px-xbig' + (p >= 60 ? " bad" : "") + '">' + p + "%, " + lv[1] + '</div><div class="px-bar2"><i style="width:' + Math.min(100, p) + '%;background:var(--bad,#f04452);opacity:.75"></i><i style="flex:1;background:var(--accent,#3182f6);opacity:.35"></i></div><div class="px-xsub">고정비 ' + won(fx) + " / " + won(base) + ". " + lv[2] + "</div></div>";
+    return '<div class="card px-x"><div class="title">' + lv[0] + " 고정비 몫 <small>" + (s.budget ? "예산 기준" : "이번 달 쓴 돈 기준") + '</small></div><div class="px-xbig' + (p >= 60 ? " bad" : "") + '">' + p + "%, " + lv[1] + '</div><div class="px-bar2"><i style="width:' + Math.min(100, p) + '%;background:var(--bad,#f04452);opacity:.75"></i><i style="flex:1;background:var(--accent,#3182f6);opacity:.35"></i></div><div class="px-xsub">고정비 ' + won(fx) + " / " + won(base) + ". " + lv[2] + "</div>" + (p >= 40 ? '<div class="px-xbtns"><button data-px="fxgo">📌 고정비 다시 보기</button></div>' : "") + "</div>";
   });
   // ⑥ 체크카드, 신용카드 비중 (연말정산 공제율 차이)
   RXA.push(function (s) {
@@ -3148,7 +3148,8 @@
     ["v436", "기록이 쉬워졌어요", ["금액 아래 한글 읽기 (1만 2,500원), 100만원 넘으면 한 번 더 확인", "카테고리마다 자주 쓴 금액과 내용을 한 번에 넣는 칩", "📅 버튼으로 그저께나 며칠 전 지출도 기록", "90초 안에 똑같은 기록을 또 누르면 한 번 물어봐요", "기록하면 오늘 남은 돈을 바로 알려줘요", "내역에 무지출 날이 🌱로 보여요", "분석 탭 맨 위 바로가기", "밤 9시 넘으면 🌙 오늘 마감 카드"]],
     ["v437", "더 손에 붙게", ["내역 날짜가 스크롤해도 위에 붙어 있고, 검색어는 형광펜", "분석: 고정비 몫, 신용카드 비중, 스트레스로 쓴 돈", "설정: 축의금 가이드, 통장 쪼개기, 설정 찾기", "어제 무지출이면 아침에 축하, 월말엔 다음 달 예산 준비"]],
     ["v438", "숫자가 투명해졌어요", ["하루 몫 막대, 눌러 보면 계산 방법", "큰 지출은 하루 몫 며칠치인지", "월급날 효과, 주말 예산, 카드 대출 경고 카드", "분석: 월급 대비 이번 달, 구독 1년 환산", "설정: 첫 월급 체크리스트, 보너스 나누기"]],
-    ["v439", "자잘한 불편을 고쳤어요", ["시트가 열려 있을 땐 알림이 위에 떠서 버튼을 안 가려요", "내역을 왼쪽으로 밀면 삭제", "탭바에 숙성 끝난 위시 개수와 오늘 퀴즈 점", "금액 칸을 누르면 숫자를 통째로 골라 바로 덮어쓰기", "위시 가격을 적으면 하루 얼마씩 며칠이면 모이는지", "설정: 적금 계산기", "기록 되돌리기 시간을 7초로 늘렸어요", "내역 상세에서 같은 걸 오늘 또 적기", "분석 바로가기에 지금 보는 곳 표시", "며칠 만에 오면 몰아서 적기 안내"]]
+    ["v439", "자잘한 불편을 고쳤어요", ["시트가 열려 있을 땐 알림이 위에 떠서 버튼을 안 가려요", "내역을 왼쪽으로 밀면 삭제", "탭바에 숙성 끝난 위시 개수와 오늘 퀴즈 점", "금액 칸을 누르면 숫자를 통째로 골라 바로 덮어쓰기", "위시 가격을 적으면 하루 얼마씩 며칠이면 모이는지", "설정: 적금 계산기", "기록 되돌리기 시간을 7초로 늘렸어요", "내역 상세에서 같은 걸 오늘 또 적기", "분석 바로가기에 지금 보는 곳 표시", "며칠 만에 오면 몰아서 적기 안내"]],
+    ["v440", "마무리 다듬기", ["분석 맨 위에 이번 달 잘한 점", "평소와 너무 다른 금액이면 0이 맞는지 한 번 확인", "금액을 적으면 쉼표가 저절로, ✕로 한 번에 지우기", "내역: 금액으로도 검색, 하루 평균", "챌린지 탭 바로가기, 긴 화면엔 맨 위로 단추", "설정: 돈 용어 사전, 새로 생긴 설정엔 NEW, 마지막 백업 날짜", "실수령을 적어 두면 월급 기준 예산 추천", "하루 몫을 넘긴 다음 날 아침엔 다정한 리셋"]]
   ];
   function chgSheet(from) {
     var L = CHG.filter(function (c) { return !from || c[0] > from; }); if (!L.length) L = CHG.slice(-1);
@@ -3198,6 +3199,88 @@
     } catch (e) {}
   }, 1500);
   try { new MutationObserver(function () { try { detDeco(); } catch (e) {} }).observe(document.getElementById("sheet"), { childList: true }); } catch (e) {}
+
+  // ═══ 5루프 개선 ⑤ (v440): 마무리 다듬기
+  try { var l5css = document.createElement("style"); l5css.textContent =
+    ".px-qx button,.px-wex button,.px-jump button{min-height:38px}" +
+    ".px-good{background:linear-gradient(135deg,rgba(52,199,89,.12),rgba(49,130,246,.08))}.px-good li{margin:6px 0;font-size:14.5px;line-height:1.5}.px-good ul{margin:8px 0 0;padding-left:4px;list-style:none}" +
+    ".px-top{position:fixed;right:16px;bottom:calc(104px + env(safe-area-inset-bottom, 0px));z-index:40;width:44px;height:44px;border-radius:22px;border:0;background:var(--card);color:var(--text);font-size:20px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.16);opacity:0;transform:translateY(10px) scale(.9);pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}.px-top.on{opacity:1;transform:none;pointer-events:auto}body.sheet-open .px-top{opacity:0;pointer-events:none}" +
+    ".px-amtx{border:0;background:var(--fill);color:var(--text2);width:26px;height:26px;border-radius:13px;font-size:13px;font-weight:800;flex:none;display:none}.px-amtx.on{display:block}" +
+    ".rowbtn .px-new{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:8px;background:var(--bad,#f04452);color:#fff;font-size:10.5px;font-weight:800;vertical-align:2px;font-style:normal}.rowbtn .px-bk{font-size:12.5px;font-weight:500;color:var(--text2);margin-left:4px}.rowbtn .px-bk.old{color:var(--bad,#f04452);font-weight:700}" +
+    ".px-dict dt{font-weight:800;font-size:14.5px;margin-top:12px}.px-dict dd{margin:3px 0 0;font-size:13.5px;color:var(--text2);line-height:1.55}";
+    document.head.appendChild(l5css); } catch (e) {}
+  // ① 이번 달 잘한 점
+  RXA.unshift(function (s) {
+    if (!s || !s.isCurrent || s.elapsed < 5) return ""; var G = [];
+    if (s.noSpend) G.push("🌱 무지출 " + s.noSpend + "일" + (s.noSpend >= 5 ? ", 대단해요" : ""));
+    var t = xT(), pv = xPrevYM(t.y, t.m, 1), C = {}, P = {}, d0 = keyParts(TODAY).d;
+    nowE().forEach(function (e) { var p = keyParts(e.key); if (p.d > d0) return; var v = xVar(e); if (!(v > 0)) return; if (p.y === t.y && p.m === t.m) C[e.cat] = (C[e.cat] || 0) + v; else if (p.y === pv[0] && p.m === pv[1]) P[e.cat] = (P[e.cat] || 0) + v; });
+    var best = Object.keys(P).filter(function (c) { return P[c] >= 20000; }).map(function (c) { return [c, P[c] - (C[c] || 0)]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
+    if (best && best[1] >= 10000) G.push("✂️ " + best[0] + "에 지난달 이맘때보다 " + won(best[1]) + " 덜 썼어요");
+    if (s.budget && s.perDay > 0) { var by = {}, n = 0; s.entries.forEach(function (e) { by[e.key] = (by[e.key] || 0) + xVar(e); }); var k; for (k = TODAY.slice(0, 8) + "01"; k < TODAY; k = addDays(k, 1)) if ((by[k] || 0) <= s.perDay) n++; if (n) G.push("📏 하루 몫 안에서 지낸 날 " + n + "일"); }
+    var rec = s.entries.filter(function (e) { return !e.synth; }).length; if (rec >= 10) G.push("✍️ 이번 달 " + rec + "건 꼬박꼬박 기록 중");
+    if (!G.length) return "";
+    return '<div class="card px-x px-good"><div class="title">🏅 이번 달 잘한 점</div><ul>' + G.slice(0, 3).map(function (g) { return "<li>" + g + "</li>"; }).join("") + "</ul></div>";
+  });
+  // ② 하루 몫을 넘긴 다음 날 아침, 다정한 리셋
+  setTimeout(function () {
+    try {
+      var s = window.PP_LAST_S, h = new Date().getHours(), y = addDays(TODAY, -1); if (!s || !s.budget || !(s.perDay > 0) || h < 5 || h > 13 || LS.get("pp-reset") === TODAY || LS.get("pp-ymorn") === TODAY) return;
+      var sp = nowE().filter(function (e) { return e.key === y; }).reduce(function (a, e) { return a + xVar(e); }, 0); if (sp < s.perDay * 1.5) return;
+      LS.set("pp-reset", TODAY); toast("☀️ 어제는 조금 넘쳤지만 괜찮아요. 오늘은 새 하루, 하루 몫 " + won(s.perDay) + "부터 다시 시작해요");
+    } catch (e) {}
+  }, 3200);
+  // ③ 평소와 너무 다른 금액 (0 하나 더?)
+  var _dt = window.ppxDupTap;
+  window.ppxDupTap = function (amt, cat, item) {
+    if (_dt(amt, cat, item)) return true;
+    var L = nowE().filter(function (e) { return e.cat === cat && xVar(e) > 0 && e.key >= addDays(TODAY, -120); }).map(function (e) { return e.amount; }).sort(function (a, b) { return a - b; });
+    if (L.length < 5) return false; var med = L[Math.floor(L.length / 2)];
+    if (amt >= med * 8 && amt >= 10000 && amt === Math.round(med * 10 / 100) * 100 || amt >= med * 15 && amt >= 20000) { QX_LAST = null; toastAction("🧐 " + cat + "은 평소 " + won(med) + "쯤인데 " + won(amt) + " 맞아요?", "맞아요, 적기", function () { quickAdd(true); }, 7000); var A = document.getElementById("pxAmt"); if (A) A.focus(); return true; }
+    return false;
+  };
+  // ④ 금액에 쉼표가 저절로, ⑤ ✕로 한 번에 지우기
+  document.addEventListener("input", function (ev) {
+    var A = ev.target; if (!A || A.id !== "pxAmt") return; var x = document.getElementById("pxAmtX"); if (x) x.classList.toggle("on", !!A.value);
+    if (!/^[\d,]+$/.test(A.value)) return; var v = A.value.replace(/,/g, ""); if (!v || v.length > 12) return; var f = Number(v).toLocaleString("ko-KR"); if (f !== A.value) { A.value = f; try { A.setSelectionRange(f.length, f.length); } catch (e) {} }
+  });
+  var _qh2 = quickHTML;
+  quickHTML = function () { var h = _qh2(); return h ? h.replace('<span class="px-won">원</span>', '<button class="px-amtx" id="pxAmtX" data-px="amtx" aria-label="금액 지우기">✕</button><span class="px-won">원</span>') : h; };
+  RXK.amtx = function () { var A = document.getElementById("pxAmt"); if (!A) return; A.value = ""; A.focus(); amtRead(); var x = document.getElementById("pxAmtX"); if (x) x.classList.remove("on"); };
+  // ⑥ 챌린지 탭 바로가기
+  var JUMPS_C = [["🎯 무지출", "무지출"], ["🪙 코인", "내 코인"], ["🏙️ 타운", "티끌 타운"], ["📅 달력", "달력"], ["🏅 배지", "배지 진열장"], ["❓ 퀴즈", "OX 퀴즈"]];
+  function chJumpBar() {
+    var app = document.getElementById("app"); if (!app || st.tab !== "challenge" || document.getElementById("pxJump")) return;
+    var hd = app.querySelector(".pg > *"); if (!hd) return;
+    var bar = document.createElement("div"); bar.className = "px-jump"; bar.id = "pxJump";
+    bar.innerHTML = JUMPS_C.map(function (j) { return '<button data-px="anjump" data-v="' + j[1] + '">' + j[0] + "</button>"; }).join("");
+    hd.parentNode.insertBefore(bar, hd.nextSibling);
+  }
+  // ⑦ 긴 화면엔 맨 위로 단추
+  var TOPB = null;
+  window.addEventListener("scroll", function () {
+    if (!TOPB) { TOPB = document.createElement("button"); TOPB.className = "px-top"; TOPB.setAttribute("aria-label", "맨 위로"); TOPB.textContent = "↑"; TOPB.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); }); document.body.appendChild(TOPB); }
+    TOPB.classList.toggle("on", window.scrollY > 2200);
+  }, { passive: true });
+  // ⑧ 돈 용어 사전
+  var DICT = [["실수령액", "세금, 4대 보험을 떼고 통장에 실제로 들어오는 월급"], ["고정비", "월세, 통신비, 보험, 구독처럼 매달 거의 같은 금액이 나가는 돈"], ["변동비 (생활비)", "식비, 카페, 쇼핑처럼 내가 조절할 수 있는 돈. 아끼기는 여기서 시작해요"], ["선저축 후지출", "월급이 들어오면 저축부터 떼고 남은 돈으로 사는 방법"], ["비상금", "갑자기 일을 쉬거나 아플 때 꺼내 쓰는 돈. 생활비 3~6개월치가 기준"], ["파킹통장", "언제든 넣고 뺄 수 있으면서 하루만 맡겨도 이자를 주는 통장. 비상금 두기 좋아요"], ["적금, 예금", "적금은 매달 나눠 넣고, 예금은 한 번에 맡겨요. 같은 이율이면 예금 이자가 더 커요"], ["리볼빙", "카드값 일부만 내고 나머지를 미루는 것. 이자가 높아서 될 수 있으면 피해요"], ["할부", "한 번에 낼 돈을 몇 달에 나눠 내는 것. 무이자여도 다음 달 예산을 미리 쓰는 셈이에요"], ["신용점수", "돈을 잘 갚는 사람인지 보여 주는 점수. 연체만 안 해도 천천히 올라요"], ["연말정산", "1년 동안 미리 뗀 세금을 다시 계산해서 더 냈으면 돌려받는 것. 13월의 월급"], ["소득공제", "세금을 매기는 소득에서 빼 주는 것. 체크카드는 30%, 신용카드는 15% 공제"], ["4대 보험", "국민연금, 건강보험, 고용보험, 산재보험. 월급에서 자동으로 빠져요"]];
+  RXK.dict = function () { sheet('<div class="title" style="font-size:20px">📖 돈 용어 사전</div><p class="px-sub">앱이나 은행에서 자주 보는 말을 쉽게 풀었어요</p><dl class="px-dict">' + DICT.map(function (d) { return "<dt>" + d[0] + "</dt><dd>" + d[1] + "</dd>"; }).join("") + "</dl>" + closeBtn()); };
+  RXS.push(function () { return '<button class="rowbtn" data-px="dict">📖 돈 용어 사전</button>'; });
+  // ⑨ 새로 생긴 설정엔 NEW, ⑩ 백업은 언제 했는지
+  var NEWK = ["gift", "acct", "first", "bonus", "saving", "chg", "dict"];
+  function setDeco() {
+    var sh = document.getElementById("sheet"); if (!sh || !sh.querySelector(".px-sgl")) return; var seen = ls("pp-newseen", {}) || {};
+    NEWK.forEach(function (k) { var b = sh.querySelector('.rowbtn[data-px="' + k + '"]'); if (b && !seen[k] && !b.querySelector(".px-new")) b.insertAdjacentHTML("beforeend", '<i class="px-new">NEW</i>'); });
+    sh.querySelectorAll(".rowbtn").forEach(function (b) {
+      if (b.querySelector(".px-bk") || !/백업, 복원/.test(b.textContent)) return; var at = +(LS.get("pp-backup-at") || 0), d = at ? Math.floor((Date.now() - at) / 864e5) : -1;
+      b.insertAdjacentHTML("beforeend", '<span class="px-bk' + (d < 0 || d > 14 ? " old" : "") + '">' + (d < 0 ? "아직 안 했어요" : d === 0 ? "오늘 함" : d + "일 전") + "</span>");
+    });
+  }
+  document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest(".rowbtn[data-px]"); if (!b) return; var k = b.getAttribute("data-px"); if (NEWK.indexOf(k) < 0) return; var seen = ls("pp-newseen", {}) || {}; if (!seen[k]) { seen[k] = 1; lsSet("pp-newseen", seen); } }, true);
+  // ⑪ 고정비 몫 카드에서 바로 고정비 보러 가기
+  document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest('[data-px="fxgo"]')) { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); } });
+  try { new MutationObserver(function () { setTimeout(setDeco, 80); }).observe(document.getElementById("sheet"), { childList: true }); } catch (e) {}
+  try { new MutationObserver(function () { try { chJumpBar(); var A = document.getElementById("pxAmt"), x = document.getElementById("pxAmtX"); if (A && x) x.classList.toggle("on", !!A.value); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
