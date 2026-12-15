@@ -3860,6 +3860,43 @@
   try { new MutationObserver(function () { try { grPaint(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   setTimeout(function () { try { grPaint(); } catch (e) {} }, 0);
   rxLoop("v450", "루프 14 나만의 홈", [["☀️", "홈 위에 시간대별 인사말", "home"], ["🙋", "부를 별명 정하기", "set"], ["📅", "오늘 날짜와 요일", "home"], ["💸", "월급날엔 월급날 인사", "home"], ["🎂", "생일 정하기", "set"], ["🎉", "생일엔 축하 인사와 폭죽", "home"], ["📌", "D-day 하나 정하기", "set"], ["🐷", "D-day까지 하루에 모을 돈", "home"], ["✅", "D-day 지나면 다음 D-day 안내", "home"], ["🎨", "강조 색 5가지", "set"], ["🌙", "강조 색은 다크 모드에 맞춰 밝게", "set"], ["🚪", "앱을 열면 먼저 볼 탭", "set"], ["📐", "촘촘하게 보기", "set"], ["🔍", "글자 크게 보기", "set"], ["🖌️", "홈 꾸미기 한곳에서", "set"]]);
+  // ═══ 루프 15 (v451): 정리와 마무리
+  // ①②③④ 홈 알림 카드는 한 번에 2개까지, 끝내면 다음 차례 (꼬집이 휴무 중엔 쉬어요)
+  var NUDGE = ["care", "wready", "yr", "nyr", "mcheck", "sat", "pledge", "worry"], NUDGE_ALL = 0;
+  var rxHome15 = RX.home; RX.home = function (parts, s) {
+    rxHome15(parts, s); var on = NUDGE.filter(function (k) { return parts[k]; }), off = window.ppOff && ppOff();
+    var keep = off ? on.filter(function (k) { return k === "care"; }) : NUDGE_ALL ? on : on.slice(0, 2);
+    on.forEach(function (k) { if (keep.indexOf(k) < 0) parts[k] = ""; });
+    var hid = on.length - keep.length; if (hid > 0 && !off && keep.length) { var last = keep[keep.length - 1]; parts[last] += '<button class="px-more" data-px="nudgeall" style="margin:-4px 0 12px">🔔 알림 ' + hid + "개 더 보기</button>"; }
+  };
+  RXK.nudgeall = function () { NUDGE_ALL = 1; renderApp(); };
+  // ⑩ 2월 첫 주: 1월 다짐 돌아보기
+  rxAddSec("nyr", "🎍 1월 다짐 돌아보기", "budget", true);
+  RXH.nyr = function () { var N = ls("pp-ny", {}) || {}; if (!N.p || !N.p.length || N.y !== TODAY.slice(0, 4) || TODAY.slice(5, 7) !== "02" || +TODAY.slice(8) > 7 || LS.get("pp-nyr") === N.y) return ""; return '<div class="card px-x"><div class="title">🎍 1월 다짐, 어땠어요?</div><div class="px-xsub">' + N.p.length + "개 다짐을 한 달 동안 챙겼어요. 솔직하게 골라 봐요</div><div class=\"px-scale\">" + rxBtn("nyr", 2, "😀 잘 지켰어") + rxBtn("nyr", 1, "😐 반쯤") + rxBtn("nyr", 0, "😣 어려웠어") + "</div></div>"; };
+  RXK.nyr = function (v) { var N = ls("pp-ny", {}) || {}; LS.set("pp-nyr", N.y || TODAY.slice(0, 4)); renderApp(); toast({ "2": "😀 대단해요! 2월에도 그대로 가요", "1": "😐 반이면 충분히 잘한 거예요. 제일 쉬운 하나만 남겨 봐요", "0": "😣 괜찮아요. 다짐을 하나로 줄이면 훨씬 쉬워져요" }[v]); if (+v < 2) setTimeout(function () { RXK.ny(); }, 900); };
+  // ⑤ 인사말을 누르면 홈 꾸미기
+  document.addEventListener("click", function (ev) { var g = ev.target.closest && ev.target.closest("#pxGr"); if (g && !ev.target.closest("[data-px]")) RXK.deco(); });
+  // ⑥ 0원 행복 한 줄은 엔터로 저장
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && !ev.isComposing && ev.target && ev.target.id === "pxJoy") { ev.preventDefault(); RXK.joy(); } });
+  // ⑦ 생일엔 하루 몫 넘겨도 다그치지 않아요
+  var _lt15 = window.ppxLeftTxt; window.ppxLeftTxt = function (k) { if (LS.get("pp-bday") && LS.get("pp-bday") === TODAY.slice(5) && LS.get("pp-over2") !== TODAY) LS.set("pp-over2", TODAY); return _lt15(k); };
+  // ⑧ 올해 돌아보기: 작년과 비교
+  var _yr15 = RXK.yr; RXK.yr = function () {
+    _yr15(); var R = yrStats(yrYear()), P = yrStats(yrYear() - 1), sh = document.getElementById("sheet"); if (!R || !P || !sh || !R.avg || !P.avg) return;
+    var d = R.avg - P.avg, x = sh.querySelector(".px-ytitle"); if (x) x.insertAdjacentHTML("afterend", '<div class="px-yrow"><span>' + (d <= 0 ? "📉" : "📈") + "</span><div>작년보다 한 달 평균 <b>" + short(Math.abs(d)) + (d <= 0 ? " 덜" : " 더") + "</b> 썼어요" + (d <= 0 ? ". 1년 동안 쌓인 실력이에요" : ". 물가 탓도 있으니 자책은 금지") + "</div></div>");
+  };
+  // ⑨ 분석 탭에서도 올해 돌아보기
+  RXA.push(function () { if (!yrWin() || !yrStats(yrYear())) return ""; return '<div class="card px-x"><div class="title">🎞️ ' + yrYear() + '년 돌아보기</div><div class="px-xsub">올해 내 돈 이야기를 1분 만에</div><div class="px-xbtns">' + rxBtn("yr", null, "열기", "pri") + "</div></div>"; });
+  // ⑪ 스냅샷은 백업에 안 들어간다는 안내
+  var _ds15 = RXK.dsafe; RXK.dsafe = function () { _ds15(); var b = document.querySelector("#sheet .px-fl"); if (b) b.insertAdjacentHTML("beforebegin", '<div class="px-yrow"><span>📸</span><div>자동 스냅샷 ' + snLoad().length + "개는 이 폰에만 따로 있어요. 용량 때문에 백업 메모엔 안 들어가요</div></div>"); };
+  // ⑫ 다크 모드에서 새 카드 줄 색 보정
+  try { var l15css = document.createElement("style"); l15css.textContent = ".px-yrow{border-top-color:var(--line)}@media (prefers-color-scheme: dark){.px-sug button,.px-ytitle{background:rgba(255,255,255,.08)}}"; document.head.appendChild(l15css); } catch (e) {}
+  // ⑬⑭ 외화로 적는 중엔 원화 금액 칩과 원화 자동 채우기를 멈춰요
+  var _sg15 = sgPaint; sgPaint = function () { _sg15(); if (PXQ.cur && PXQ.cur !== "KRW") { var b = document.getElementById("pxSug"); if (b) b.querySelectorAll('[data-px="qamt"], b').forEach(function (x) { x.remove(); }); if (b && !b.children.length) b.style.display = "none"; } };
+  var _qs15 = RXK.qsug; RXK.qsug = function (v) { if (PXQ.cur && PXQ.cur !== "KRW") { var A = document.getElementById("pxAmt"), a = A ? A.value : ""; _qs15(v); if (A && document.getElementById("pxAmt")) document.getElementById("pxAmt").value = a; amtRead(); return; } _qs15(v); };
+  // ⑮ D-day 당일엔 폭죽 한 번
+  setTimeout(function () { try { var D = ls("pp-dday", null); if (D && D.d === TODAY && LS.get("pp-ddayx") !== TODAY) { LS.set("pp-ddayx", TODAY); toast("🎉 " + (D.e || "📌") + " " + (D.n || "그날") + " D-DAY! 기다린 만큼 즐겨요"); if (typeof wishBurst === "function") wishBurst(["🎉", D.e || "✨", "🥳"]); } } catch (e) {} }, 3200);
+  rxLoop("v451", "루프 15 정리와 마무리", [["🔔", "홈 알림 카드는 한 번에 2개까지", "home"], ["➡️", "하나 끝내면 다음 알림 차례", "home"], ["👀", "알림 더 보기", "home"], ["😴", "꼬집이 휴무 중엔 알림 카드도 쉬어요", "home"], ["👆", "인사말을 누르면 홈 꾸미기", "home"], ["⏎", "0원 행복 한 줄은 엔터로 저장", "home"], ["🎂", "생일엔 하루 몫 넘겨도 다그치지 않아요", "home"], ["📉", "올해 돌아보기에 작년과 비교", "home"], ["🎞️", "분석 탭에서도 올해 돌아보기", "analysis"], ["🎍", "2월 첫 주 1월 다짐 돌아보기", "home"], ["📸", "스냅샷은 백업과 따로라는 안내", "set"], ["🌙", "다크 모드에서 새 카드 색 보정", "home"], ["💱", "외화 입력 중엔 원화 금액 칩 숨기기", "home"], ["🧾", "외화 입력 중엔 원화 금액 자동 채우기 멈춤", "home"], ["🎉", "D-day 당일 폭죽", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
