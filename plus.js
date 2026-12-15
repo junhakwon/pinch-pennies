@@ -4038,6 +4038,68 @@
   // ⑬ 챌린지 중 그 카테고리를 적으면
   var _qa18 = quickAdd; quickAdd = function (f) { var M = mchCur(), c = PXQ.cat, it = ((document.getElementById("pxItem") || {}).value || ""); var r = _qa18(f); try { var d = M && mchDef(M.id); if (d && d[2] && d[2]({ cat: c, item: it })) setTimeout(function () { toast("🧩 앗, " + d[1].slice(2) + " 챌린지 중이었죠. 그래도 숨기지 않고 적은 게 진짜 실력이에요"); }, 5800); } catch (e) {} return r; };
   rxLoop("v455", "루프 18 7일 미니 챌린지", [["🧩", "카페, 배달, 편의점 등 하나만 끊는 미니 챌린지", "challenge"], ["⭐", "최근 4주 가장 많이 쓴 쪽 추천", "challenge"], ["📅", "7일, 14일 중 고르기", "challenge"], ["✅", "기록으로 매일 자동 채점", "challenge"], ["🟢", "날마다 지킴과 놓침 칸", "challenge"], ["💰", "챌린지로 아낀 돈 추정", "challenge"], ["🫶", "놓쳐도 은메달 기회", "challenge"], ["🏁", "마지막 날 응원", "challenge"], ["🥇", "끝나면 금, 은, 동 메달", "challenge"], ["⏫", "7일 성공하면 14일 도전 제안", "challenge"], ["🏅", "미니 챌린지 메달 진열", "challenge"], ["📣", "친구에게 도전장 복사", "challenge"], ["🏠", "홈에 오늘 몇 일째인지 한 줄", "home"], ["🙊", "챌린지 중 그 지출을 적으면 다독이기", "home"], ["⏸️", "언제든 그만하기", "challenge"]]);
+  // ═══ 루프 19 (v456): 💌 경조사 장부
+  var GTY = [["wed", "💍 결혼"], ["fun", "🕯️ 장례"], ["dol", "👶 돌잔치"], ["bday", "🎂 생일"], ["house", "🏠 집들이"], ["etc", "🎁 기타"]];
+  var GSTD = [["지인, 회사 동료", 50000], ["친한 친구, 팀원", 100000], ["아주 가까운 친구", 150000], ["가족, 친척", 200000]];
+  function gLoad() { return ls("pp-gift", []) || []; }
+  function gSave(L) { lsSet("pp-gift", L); }
+  function gTy(t) { return (GTY.filter(function (x) { return x[0] === t; })[0] || GTY[5])[1]; }
+  function gPerson(n) { var k = String(n || "").replace(/\s+/g, ""); return gLoad().filter(function (g) { return g.p.replace(/\s+/g, "") === k; }); }
+  function gRow(g, i) { var p = keyParts(g.d); return '<div class="px-yrow"><span>' + gTy(g.t).slice(0, 2) + '</span><div style="flex:1"><b>' + esc(g.p) + "</b>" + (g.io === "in" ? "에게 받음" : "에게 냄") + " <small>" + p.y + "." + p.m + "." + p.d + (g.m ? ", " + esc(g.m) : "") + "</small></div><b style=\"color:" + (g.io === "in" ? "#16a34a" : "var(--text)") + '">' + (g.io === "in" ? "+" : "-") + num(g.a) + '</b><button class="px-mini" data-px="gdel" data-v="' + g.id + '" aria-label="지우기" style="margin-left:6px">✕</button></div>'; }
+  // ①②③⑬⑭ 장부 시트
+  RXK.gift = function (v) {
+    var L = gLoad().sort(function (a, b) { return a.d < b.d ? 1 : -1; }), q = (v || "").trim(), V = q ? L.filter(function (g) { return g.p.indexOf(q) >= 0; }) : L, y = TODAY.slice(0, 4);
+    var gin = 0, gout = 0; L.forEach(function (g) { if (g.d.slice(0, 4) === y) { if (g.io === "in") gin += g.a; else gout += g.a; } });
+    var owe = {}; L.forEach(function (g) { var k = g.p.replace(/\s+/g, ""); owe[k] = owe[k] || { p: g.p, i: 0, o: 0 }; if (g.io === "in") owe[k].i += g.a; else owe[k].o += g.a; });
+    var ow = Object.keys(owe).filter(function (k) { return owe[k].i > 0 && owe[k].o === 0; }).map(function (k) { return owe[k]; });
+    sheet('<div class="title" style="font-size:20px">💌 경조사 장부</div><p class="px-sub">누구에게 얼마 냈고, 누구에게 얼마 받았는지. 다음에 갈 때 고민이 줄어요</p>' +
+      '<div class="px-wsum"><div><small>' + y + "년 낸 돈</small><b>" + won(gout) + '</b></div><div><small>' + y + "년 받은 돈</small><b>" + won(gin) + "</b></div></div>" +
+      '<div class="px-xbtns" style="margin-top:0">' + rxBtn("gadd", null, "✍️ 적기", "pri") + rxBtn("gstd", null, "📏 나의 기준") + "</div>" +
+      '<input class="px-in" id="gQ" placeholder="이름으로 찾기" value="' + esc(q) + '" style="margin-top:12px">' +
+      (ow.length && !q ? '<div class="px-fl" style="margin-top:14px">🫶 받았는데 아직 마음을 못 전한 사람</div><div class="px-xsub" style="color:var(--text)">' + ow.slice(0, 6).map(function (o) { return esc(o.p) + " " + short(o.i); }).join(", ") + "</div>" : "") +
+      '<div class="px-fl" style="margin-top:14px">' + (q ? "‘" + esc(q) + "’ " + V.length + "건" : "전체 " + L.length + "건") + "</div>" + (V.length ? V.slice(0, 60).map(gRow).join("") : '<div class="px-xsub">아직 기록이 없어요</div>') +
+      (L.length ? '<button class="px-link" data-px="gcopy" style="margin-top:10px">📋 장부 전체 복사</button>' : "") + closeBtn());
+    var e = document.getElementById("gQ"); if (e) e.addEventListener("change", function () { RXK.gift(e.value); });
+  };
+  // ① 적기 + ⑤ 예전에 받은 금액 자동 표시
+  RXK.gadd = function (pre) {
+    sheet('<div class="title" style="font-size:20px">✍️ 경조사 적기</div><div class="px-seg2" id="gIo"><button data-px="gio" data-v="out" class="on">💸 냈어요</button><button data-px="gio" data-v="in">💌 받았어요</button></div>' +
+      '<div class="px-fl">누구</div><input class="px-in" id="gP" maxlength="16" placeholder="예: 김민지 (회사)" value="' + esc(pre || "") + '"><div class="px-xsub" id="gHint"></div>' +
+      '<div class="px-fl">무슨 일</div><div class="px-seg2" id="gTy">' + GTY.map(function (t, i) { return '<button data-px="gty" data-v="' + t[0] + '"' + (i ? "" : ' class="on"') + ">" + t[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="px-fl">얼마</div><input class="px-in" id="gA" inputmode="numeric" placeholder="예: 50,000"><div class="px-seg2">' + [30000, 50000, 100000, 200000].map(function (a) { return rxBtn("gamt", a, short(a)); }).join("") + "</div>" +
+      '<div class="px-fl">언제</div><input class="px-in" id="gD" type="date" value="' + TODAY + '"><div class="px-xsub">앞으로 갈 날을 적으면 사흘 전에 홈에서 알려 줘요</div>' +
+      '<div class="px-fl">메모 (선택)</div><input class="px-in" id="gM" maxlength="30" placeholder="예: 식장 강남, 화환 대신">' +
+      '<button class="px-primary" data-px="gsave" style="margin-top:14px">저장</button>' + closeBtn());
+    var P = document.getElementById("gP"), A = document.getElementById("gA"); P.addEventListener("input", gHint); A.addEventListener("input", function () { var n = parseWon(A.value); A.value = n ? num(n) : ""; }); gHint();
+  };
+  function gHint() { var P = document.getElementById("gP"), H = document.getElementById("gHint"); if (!P || !H) return; var L = gPerson(P.value); if (!P.value.trim() || !L.length) { H.textContent = ""; return; } var i = L.filter(function (g) { return g.io === "in"; }), o = L.filter(function (g) { return g.io === "out"; }); H.innerHTML = "📒 " + esc(P.value.trim()) + (i.length ? "에게 " + i.map(function (g) { return keyParts(g.d).y + "년 " + gTy(g.t).slice(2).trim() + " " + won(g.a); }).join(", ") + " 받았어요" : "") + (o.length ? (i.length ? ", " : "에게 ") + "낸 적 " + o.length + "번 (" + won(o.reduce(function (a, g) { return a + g.a; }, 0)) + ")" : ""); }
+  function segOn(box, b) { document.querySelectorAll("#" + box + " button").forEach(function (x) { x.classList.toggle("on", x === b); }); }
+  RXK.gio = function (v, b) { segOn("gIo", b); };
+  RXK.gty = function (v, b) { segOn("gTy", b); };
+  RXK.gamt = function (v) { var A = document.getElementById("gA"); if (A) A.value = num(+v); };
+  RXK.gsave = function () {
+    var g = function (id) { return ((document.getElementById(id) || {}).value || "").trim(); }, io = (document.querySelector("#gIo .on") || {}).getAttribute ? document.querySelector("#gIo .on").getAttribute("data-v") : "out", ty = document.querySelector("#gTy .on") ? document.querySelector("#gTy .on").getAttribute("data-v") : "etc";
+    var p = g("gP"), a = parseWon(g("gA")), d = /^\d{4}-\d{2}-\d{2}$/.test(g("gD")) ? g("gD") : TODAY; if (!p) { toast("누구인지 적어 주세요"); return; } if (!(a > 0)) { toast("금액을 적어 주세요"); return; }
+    var L = gLoad(); L.push({ id: "g" + Date.now().toString(36), p: p.slice(0, 16), t: ty, io: io, a: a, d: d, m: g("gM").slice(0, 30) }); gSave(L); renderApp(); RXK.gift();
+    toast(io === "in" ? "💌 받은 마음을 적어 뒀어요. 나중에 꼭 돌려줘요" : d > TODAY ? "🗓️ 적어 뒀어요. 사흘 전에 알려 줄게요" : "💸 적어 뒀어요" + (d <= TODAY ? ". 생활비 장부에도 적었는지 확인해요" : ""));
+  };
+  RXK.gdel = function (v) { if (!confirm("이 기록을 지울까요?")) return; gSave(gLoad().filter(function (g) { return g.id !== v; })); RXK.gift(); };
+  RXK.gcopy = function () { var t = gLoad().sort(function (a, b) { return a.d < b.d ? 1 : -1; }).map(function (g) { return g.d + " " + g.p + " " + gTy(g.t).slice(2).trim() + " " + (g.io === "in" ? "받음 +" : "냄 -") + num(g.a) + (g.m ? " (" + g.m + ")" : ""); }).join("\n"); try { navigator.clipboard.writeText("💌 경조사 장부\n" + t).then(function () { toast("📋 복사했어요. 메모에 붙여 두면 든든해요"); }); } catch (e) {} };
+  // ④ 나의 경조사비 기준
+  RXK.gstd = function () { var S = ls("pp-giftstd", null) || GSTD.map(function (x) { return x[1]; }); sheet('<div class="title" style="font-size:20px">📏 나의 경조사비 기준</div><p class="px-sub">관계마다 기준을 정해 두면 매번 고민하지 않아요. 무리하지 않는 게 최고의 예의예요</p>' + GSTD.map(function (x, i) { return '<div class="px-fl">' + x[0] + '</div><input class="px-in" id="gs' + i + '" inputmode="numeric" value="' + num(S[i] || x[1]) + '">'; }).join("") + '<button class="px-primary" data-px="gstdsave" style="margin-top:14px">저장</button>' + closeBtn()); };
+  RXK.gstdsave = function () { lsSet("pp-giftstd", GSTD.map(function (x, i) { return parseWon((document.getElementById("gs" + i) || {}).value) || x[1]; })); toast("📏 기준을 정했어요. 적을 때 칩으로 보여요"); RXK.gift(); };
+  // 기준을 정했으면 적기 칩을 내 기준으로
+  var _ga19 = RXK.gadd; RXK.gadd = function (pre) { _ga19(pre); var S = ls("pp-giftstd", null); if (!S) return; var box = document.querySelector('[data-px="gamt"]'); if (box) box.parentNode.innerHTML = GSTD.map(function (x, i) { return rxBtn("gamt", S[i], x[0].split(",")[0] + " " + short(S[i])); }).join(""); };
+  RXS.push(function () { return '<button class="rowbtn" data-px="gift">💌 경조사 장부' + (gLoad().length ? " " + gLoad().length + "건" : "") + "</button>"; });
+  // ⑦ 다가오는 경조사 홈 카드 (사흘 전부터)
+  rxAddSec("giftup", "💌 다가오는 경조사", "budget", true);
+  RXH.giftup = function (s) { if (!s || !s.isCurrent) return ""; var U = gLoad().filter(function (g) { return g.io === "out" && g.d >= TODAY && g.d <= addDays(TODAY, 3); }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }); if (!U.length) return ""; return '<div class="card px-x"><div class="title">💌 다가오는 경조사</div><div class="px-xsub" style="color:var(--text)">' + U.map(function (g) { var dd = Math.round((new Date(g.d + "T00:00:00") - new Date(TODAY + "T00:00:00")) / 864e5); return (dd ? "D-" + dd : "오늘") + " " + gTy(g.t) + " <b>" + esc(g.p) + "</b> " + won(g.a); }).join("<br>") + '</div><div class="px-xsub">하루 몫에서 미리 빼 두면 당일에 덜 놀라요</div></div>'; };
+  // ⑥⑧ 분석 탭: 올해 경조사비, 월급 비율, 한 달 적립 제안
+  RXA.push(function () { var L = gLoad(), y = TODAY.slice(0, 4), out = L.filter(function (g) { return g.io === "out" && g.d.slice(0, 4) === y; }); if (!out.length) return ""; var t = out.reduce(function (a, g) { return a + g.a; }, 0), inc = (SET.profile && +SET.profile.income) || 0, py = L.filter(function (g) { return g.io === "out" && g.d.slice(0, 4) === String(+y - 1); }).reduce(function (a, g) { return a + g.a; }, 0), base = Math.max(t, py);
+    return '<div class="card px-x"><div class="title">💌 ' + y + "년 경조사비 <small>" + out.length + '번</small></div><div class="px-xbig">' + won(t) + '</div><div class="px-xsub">' + (inc ? "월급의 " + Math.round(t / inc * 100) + "%예요. " : "") + "매달 <b>" + won(Math.ceil(base / 12 / 10000) * 10000) + "</b>씩 경조사 통장에 떼어 두면 봄, 가을에 한꺼번에 나가도 흔들리지 않아요</div>" + rxBtn("gift", null, "장부 열기", "px-mini") + "</div>"; });
+  // ⑨ 빠른 기록에 축의, 조의를 적으면 장부에도
+  var _qa19 = quickAdd; quickAdd = function (f) { var it = ((document.getElementById("pxItem") || {}).value || ""), r = _qa19(f); if (/축의|조의|부의|돌잔치|결혼식/.test(it)) { var nm = it.replace(/축의금?|조의금?|부의금?|돌잔치|결혼식/g, "").trim(); setTimeout(function () { toastAction("💌 경조사 장부에도 적을까요?", "적기", function () { RXK.gadd(nm); }, 7000); }, 5600); } return r; };
+  rxLoop("v456", "루프 19 경조사 장부", [["💌", "낸 돈, 받은 돈 경조사 장부", "set"], ["💍", "결혼, 장례, 돌잔치, 생일, 집들이", "set"], ["🔎", "이름으로 주고받은 내역 찾기", "set"], ["📒", "이름을 적으면 예전에 받은 금액이 바로", "set"], ["📏", "관계별 나의 경조사비 기준", "set"], ["👆", "기준 금액 칩으로 한 번에", "set"], ["📊", "올해 낸 돈, 받은 돈 합계", "set"], ["🫶", "받았는데 아직 마음 못 전한 사람", "set"], ["🗓️", "앞으로 갈 경조사 사흘 전 홈 알림", "home"], ["💼", "올해 경조사비가 월급의 몇 %", "analysis"], ["🐷", "한 달에 떼어 둘 경조사비 제안", "analysis"], ["✍️", "빠른 기록에 축의금을 적으면 장부에도", "home"], ["📝", "메모 한 줄 (식장, 화환 등)", "set"], ["📋", "장부 전체 복사", "set"], ["✕", "잘못 적은 건 지우기", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
