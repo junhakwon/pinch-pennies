@@ -4855,7 +4855,7 @@
 
   // ═══ 루프 41 (v487): 하단 탭 메뉴가 화면 중간에 떠 있던 것 (iOS 홈 화면 앱)
   // iOS가 키보드를 닫은 뒤 등에 화면 높이를 작게 기억하면 bottom:0 메뉴가 위로 떠요 → 화면 전체 높이(100lvh) 기준으로 위에서부터 자리를 잡아요
-  try { var c41 = document.createElement("style"); c41.textContent = "@media (display-mode: standalone){nav#tabs{top:calc(100lvh - var(--nav-h, 70px) - var(--nav-b, 0px));bottom:auto!important}}"; document.head.appendChild(c41); } catch (e) {}
+  // v488: 100lvh 기준 자리 잡기는 iOS에서 너무 아래로 내려가서 되돌렸어요. 화면 높이를 다시 재게 하는 것만 남겨요
   function navH() { var n = document.getElementById("tabs"); if (n && n.offsetHeight) document.documentElement.style.setProperty("--nav-h", n.offsetHeight + "px"); }
   function vpReset() { setTimeout(function () { navH(); window.scrollTo(window.scrollX, window.scrollY); }, 80); setTimeout(function () { navH(); window.scrollTo(window.scrollX, window.scrollY); }, 450); }
   window.addEventListener("resize", vpReset); window.addEventListener("orientationchange", vpReset); document.addEventListener("focusout", vpReset);
@@ -4863,6 +4863,18 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) vpReset(); });
   setTimeout(navH, 300);
   rxLoop("v487", "🧹 정리와 하단 메뉴", [["📌", "홈 화면 앱에서 맨 아래로 내리면 하단 메뉴가 중간에 떠 있던 것을 화면 맨 아래에 고정", "home"], ["🧹", "자산 장부, 순자산, 빚 졸업 계획, 미래 대비 점검을 뺐어요", "set"], ["🗂️", "설정 묶음 이름을 들어오고 나가는 돈으로", "set"], ["🏷️", "설정의 새 묶음에 새로 표시, 한 번 열면 사라져요", "set"], ["📊", "분석 위 바로가기에 수입, 카드값", "analysis"]]);
+
+  // ═══ 루프 42 (v488): 하단 메뉴 위치 바로잡기 (원래 자리 그대로, 떠 있을 때만 끌어내려요)
+  function navFix() {
+    var n = document.getElementById("tabs"), vv = window.visualViewport; if (!n || !vv) return;
+    var a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { n.style.transform = ""; return; }
+    n.style.transform = ""; var r = n.getBoundingClientRect(), bp = parseFloat(getComputedStyle(n).bottom) || 0, d = Math.round(vv.height + vv.offsetTop - (r.bottom + bp));
+    if (d > 40 && d < 600) n.style.transform = "translateY(" + d + "px)";
+  }
+  var nfT = 0; function navFixSoon() { clearTimeout(nfT); nfT = setTimeout(navFix, 120); }
+  window.addEventListener("scroll", navFixSoon, { passive: true }); window.addEventListener("resize", navFixSoon); document.addEventListener("focusout", function () { setTimeout(navFix, 500); });
+  if (window.visualViewport) { visualViewport.addEventListener("resize", navFixSoon); visualViewport.addEventListener("scroll", navFixSoon); }
+  rxLoop("v488", "📌 하단 메뉴 위치", [["📌", "하단 메뉴가 너무 아래로 붙던 것을 원래 자리로 되돌렸어요", "home"], ["🧲", "화면 중간에 떠 있을 때만 화면 아래로 끌어내려요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
