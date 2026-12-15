@@ -3502,6 +3502,66 @@
   document.addEventListener("click", function (ev) { if (PV_T === "done" && ev.target.closest && ev.target.closest("#app .big.cheerable")) { PV_T = null; ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
   try { new MutationObserver(function () { try { qRestore(); appBadge(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   rxLoop("v444", "루프 8 안정성과 접근성", [["💾", "저장 공간이 거의 차면 알려줘요", "set"], ["😵", "화면 오류가 나면 부드럽게 안내", "home"], ["📴", "오프라인 표시", "home"], ["🔴", "앱 아이콘에 숙성 끝난 위시 수 (지원 폰)", "wish"], ["👆", "단추 두 번 눌러도 화면 확대 안 돼요", "home"], ["⌨️", "키보드로 쓸 때 초점 테두리", "home"], ["🎯", "작은 숨기기 단추 누르기 쉽게", "analysis"], ["🩺", "데이터 점검 (미래 날짜, 0원, 겹침, 공간)", "set"], ["👋", "알림은 눌러서 바로 닫기", "home"], ["✍️", "적던 기록은 탭을 옮겨도 남아요", "home"], ["✂️", "긴 내용 칩은 말줄임", "home"], ["🔆", "고대비 설정이면 글씨를 더 진하게", "home"], ["🔄", "설정에서 최신 버전 확인", "set"], ["🙈", "큰 숫자를 꾹 누르면 금액 가리기", "home"], ["🧾", "점검에서 바로 내역으로", "set"]]);
+
+  // ═══ 루프 9 (v445): 사회초년생 돈 건강검진
+  try { var l9css = document.createElement("style"); l9css.textContent =
+    ".px-hc .px-score{display:flex;align-items:baseline;gap:8px;margin:6px 0 4px}.px-hc .px-score b{font-size:34px;font-weight:800}.px-hc .px-score small{color:var(--text2);font-size:13px}" +
+    ".px-wf{margin:12px 0}.px-wf div{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13.5px}.px-wf span{width:76px;flex:none;color:var(--text2)}.px-wf i{display:block;height:22px;border-radius:6px;min-width:4px}.px-wf b{flex:none;font-variant-numeric:tabular-nums}";
+    document.head.appendChild(l9css); } catch (e) {}
+  function incOf() { return (SET.profile && +SET.profile.income) || 0; }
+  function fxMatch(s, re) { return (s.fixed || []).filter(function (f) { return re.test(f.name); }).reduce(function (a, f) { return a + f.amount; }, 0); }
+  function catMon(re, days) { var from = addDays(TODAY, -(days || 30)); return nowE().filter(function (e) { return e.key >= from && re.test((e.cat || "") + " " + (e.item || "")); }).reduce(function (a, e) { return a + xVar(e); }, 0); }
+  function svGoal() { var v = +LS.get("pp-svgoal"); return v >= 10 && v <= 70 ? v : 30; }
+  function hcRows(s) {
+    var inc = incOf(), R = [];
+    var rent = fxMatch(s, /월세|관리비|주거/); if (inc && rent) { var p = Math.round(rent / inc * 100); R.push([p <= 30, "🏠", "주거비 월급의 " + p + "%", p <= 30 ? "30% 안이라 건강해요" : "30%를 넘으면 다른 데서 숨이 막혀요. 다음 집을 구할 때 기준으로 기억해요"]); }
+    var tel = fxMatch(s, /통신|휴대폰|핸드폰|폰 요금|요금제/); if (tel) R.push([tel <= 55000, "📱", "통신비 한 달 " + won(tel), tel <= 55000 ? "적당해요" : "알뜰폰 요금제로 바꾸면 같은 통신망에 절반 값인 경우가 많아요. 1년이면 " + won(Math.round((tel - 30000) * 12 / 10000) * 10000) + "쯤 아낄 수 있어요"]);
+    var ins = fxMatch(s, /보험/); if (inc && ins) { var q = Math.round(ins / inc * 100); R.push([q <= 10, "🛡️", "보험료 월급의 " + q + "%", q <= 10 ? "10% 안이에요" : "보험료는 월급의 10% 안쪽을 많이 권해요. 겹치는 보장이 없는지 한 번 봐요"]); }
+    var pd = pdLoad().day; if (pd) { var early = (s.fixed || []).filter(function (f) { return f.day && f.day < pd && f.day > pd - 10; }); if (early.length >= 2) R.push([false, "📆", "월급 전에 나가는 자동이체 " + early.length + "개", early.slice(0, 3).map(function (f) { return esc(f.name); }).join(", ") + "는 월급날(" + pd + "일) 바로 다음 날로 옮기면 통장이 덜 아슬아슬해요"]); else R.push([true, "📆", "자동이체 날짜", "월급 뒤에 잘 몰려 있어요"]); }
+    var gift = catMon(/경조|축의|조의|부조/, 365); if (gift) R.push([gift <= inc * 1.2 || !inc, "💐", "1년 경조사비 " + won(gift), "봄, 가을에 몰려요. 1년에 한 번 나가는 돈에 적어 두면 매달 나눠 준비돼요"]);
+    var lunch = catMon(/식사|점심/, 30); if (lunch >= 100000) { var box = 22 * 4500; R.push([lunch < 180000, "🍱", "점심 한 달 " + won(lunch), "일주일에 두 번만 도시락이면 한 달에 " + won(Math.max(0, Math.round((lunch / 22 - 4500) * 8 / 1000) * 1000)) + "쯤 아껴요"]); }
+    var tr = catMon(/교통|택시|버스|지하철/, 30); if (tr >= 60000) { var taxi = catMon(/택시/, 30); R.push([taxi < tr * 0.4, "🚇", "교통비 한 달 " + won(tr), taxi >= tr * 0.4 ? "택시가 " + won(taxi) + "로 절반 가까이예요. 출퇴근은 정기권이나 교통비 할인 카드를 알아봐요" : "대중교통 위주라 좋아요. 정기권이나 할인 카드도 알아봐요"]); }
+    var cafe = catMon(/카페|커피/, 30); if (cafe >= 30000) { var m = cafe, it = Math.floor(m * 0.035 * 78 / 12), net = m * 12 + it - Math.floor(it * 0.154); R.push([cafe < 60000, "☕", "카페 한 달 " + won(cafe), "이 돈을 1년 적금(연 3.5%)에 넣으면 만기 " + won(Math.round(net / 1000) * 1000) + "이에요"]); }
+    if (inc) { var pj = s.elapsed > 0 ? s.variable / s.elapsed * s.days : s.variable, fxAll = (s.fixed || []).reduce(function (a2, f) { return a2 + f.amount; }, 0), spent = pj + Math.max(fxAll, s.fixedSpend || 0), sv = Math.round((inc - spent) / inc * 100), g = svGoal(); R.push([sv >= g, "🐷", "이 속도면 월말에 월급의 " + Math.max(0, sv) + "% 남아요", sv >= g ? "목표 " + g + "%를 넘었어요!" : "목표 " + g + "%까지 " + won(Math.round(inc * (g - sv) / 100 / 1000) * 1000) + " 남았어요"]); }
+    return R;
+  }
+  RXA.unshift(function (s) {
+    if (!s || !s.isCurrent) return ""; var inc = incOf(), R = hcRows(s);
+    if (!inc) return '<div class="card px-x"><div class="title">🩺 내 돈 건강검진</div><div class="px-xsub">월 실수령액을 적으면 주거비, 보험료, 저축률까지 월급 기준으로 진단해 드려요</div><div class="px-xbtns">' + rxBtn("pdset", null, "💼 실수령 적기", "pri") + "</div></div>";
+    if (!R.length) return ""; var ok = R.filter(function (x) { return x[0]; }).length, sc = Math.round(ok / R.length * 100);
+    return '<div class="card px-x px-hc" id="pxHc"><div class="title">🩺 내 돈 건강검진 <small>' + R.length + '가지 확인</small></div><div class="px-score"><b>' + sc + "점</b><small>" + (sc >= 80 ? "아주 건강해요" : sc >= 50 ? "조금만 손보면 돼요" : "같이 하나씩 고쳐 봐요") + "</small></div>" +
+      R.map(function (x) { return '<div class="px-fr"><span>' + (x[0] ? "✅" : "⚠️") + "</span><span>" + x[1] + " <b>" + x[2] + "</b><br><small style=\"color:var(--text2)\">" + x[3] + "</small></span></div>"; }).join("") +
+      '<div class="px-xbtns">' + rxBtn("mmap", null, "🗺️ 내 돈 지도", "pri") + rxBtn("road", null, "🧭 첫 1년 로드맵") + "</div></div>";
+  });
+  try { document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".px-hc .px-fr{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}.px-hc .px-fr>span:first-child{flex:none}" })); } catch (e) {}
+  // 돈 지도: 실수령 → 고정비 → 생활비 → 남는 돈
+  RXK.mmap = function () {
+    var s = window.PP_LAST_S, inc = incOf(); if (!s || !inc) return; var fx = s.fixedSpend || 0, v = s.variable, left = inc - fx - v, mx = inc;
+    var row = function (n, a, c) { return "<div><span>" + n + '</span><i style="width:' + Math.max(1, Math.abs(a) / mx * 62) + "%;background:" + c + '"></i><b>' + (a < 0 ? "-" : "") + won(Math.abs(a)) + "</b></div>"; };
+    sheet('<div class="title" style="font-size:20px">🗺️ 내 돈 지도 <small style="font-size:13px;color:var(--text2)">' + s.m + "월</small></div><p class=\"px-sub\">월급이 어디로 흘러가는지 한눈에 봐요</p><div class=\"px-wf\">" + row("💼 실수령", inc, "var(--accent,#3182f6)") + row("📌 고정비", fx, "#f59e0b") + row("🛒 생활비", v, "#ef4444") + row(left >= 0 ? "🐷 남는 돈" : "😰 모자란 돈", left, left >= 0 ? "#22c55e" : "#991b1b") + '</div><p class="px-sub">' + (left >= 0 ? "지금 속도면 월급의 " + Math.round(left / inc * 100) + "%가 남아요. 월말에 남은 돈은 비상금이나 목표로 옮겨요" : "월급보다 더 쓰고 있어요. 고정비부터 하나 줄이는 게 제일 빨라요") + "</p>" + closeBtn());
+  };
+  // 첫 1년 로드맵
+  RXK.road = function () {
+    sheet('<div class="title" style="font-size:20px">🧭 사회초년생 첫 1년 로드맵</div><p class="px-sub">한 번에 다 하려 하지 말고, 석 달에 하나씩</p>' +
+      '<div class="px-gd"><b>1~3개월: 기록하고 쪼개기</b><p>지출을 매일 적고, 생활비 통장을 따로 만들어요. 첫 달 지출이 다음 달 예산의 기준이 돼요</p></div>' +
+      '<div class="px-gd"><b>4~6개월: 비상금 1달치</b><p>생활비 한 달치를 파킹통장에 먼저 모아요. 이게 있어야 급할 때 카드 할부나 대출을 안 써요</p></div>' +
+      '<div class="px-gd"><b>7~9개월: 선저축 자동이체</b><p>월급 다음 날 적금 자동이체를 걸어요. 처음엔 월급의 20%로 시작해서 석 달마다 5%씩 올려요</p></div>' +
+      '<div class="px-gd"><b>10~12개월: 비상금 3달치, 다음 목표</b><p>비상금 3달치를 채우고 연금, 청약, 투자 공부를 시작해요. 연말정산 전에 체크카드 비중도 확인해요</p></div>' + closeBtn());
+  };
+  // 매달 초 돈 체크업
+  rxAddSec("mcheck", "🗒️ 매달 초 돈 체크업", "budget", true);
+  RXH.mcheck = function (s) {
+    if (!s || !s.isCurrent || keyParts(TODAY).d > 3 || LS.get("pp-mcheck") === TODAY.slice(0, 7)) return "";
+    return '<div class="card px-x"><div class="title">🗒️ 새 달 돈 체크업 <small>5분</small></div><div class="px-xsub">① 분석 탭에서 지난달 돌아보기<br>② 고정비에 바뀐 게 없는지 확인<br>③ 이번 달 예산 정하기<br>④ 백업 한 번</div><div class="px-xbtns">' + rxBtn("mcgo", null, "지난달 보기", "pri") + rxBtn("mcdone", null, "다 했어요") + "</div></div>";
+  };
+  RXU.mcheck = function (parts) { return !!parts.mcheck; };
+  RXK.mcgo = function () { var b = document.querySelector('[data-mk="prev"], .mprev'); go("analysis"); window.scrollTo(0, 0); toast("👀 위의 달 단추로 지난달을 골라 봐요"); };
+  RXK.mcdone = function () { LS.set("pp-mcheck", TODAY.slice(0, 7)); renderApp(); toast("✅ 이번 달 준비 끝! 든든하게 시작해요"); };
+  // 저축률 목표
+  RXS.push(function () { return '<button class="rowbtn" data-px="svgoal">🐷 저축률 목표: 월급의 ' + svGoal() + "%</button>"; });
+  RXK.svgoal = function (v, b) { var n = { 10: 20, 20: 30, 30: 40, 40: 50, 50: 10 }[svGoal()] || 30; LS.set("pp-svgoal", String(n)); b.textContent = "🐷 저축률 목표: 월급의 " + n + "%"; toast("🐷 월급의 " + n + "%를 남기는 걸 목표로 할게요"); };
+  JUMPS.splice(2, 0, ["🩺 건강검진", "내 돈 건강검진"]);
+  rxLoop("v445", "루프 9 사회초년생 돈 건강검진", [["🩺", "분석 맨 위 내 돈 건강검진 카드", "analysis"], ["💯", "건강검진 점수", "analysis"], ["🏠", "주거비가 월급의 몇 %인지", "analysis"], ["📱", "통신비 진단과 알뜰폰 팁", "analysis"], ["🛡️", "보험료 비율 진단", "analysis"], ["📆", "월급 전에 나가는 자동이체 찾기", "analysis"], ["💐", "1년 경조사비", "analysis"], ["🍱", "점심값과 도시락 이틀", "analysis"], ["🚇", "교통비와 택시 비중", "analysis"], ["☕", "카페값을 적금에 넣으면", "analysis"], ["🐷", "저축률 목표 설정", "set"], ["🗺️", "내 돈 지도 (월급이 흘러가는 길)", "analysis"], ["🧭", "사회초년생 첫 1년 로드맵", "analysis"], ["🗒️", "매달 초 돈 체크업 카드", "home"], ["💼", "실수령이 없으면 적으라고 안내", "analysis"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
