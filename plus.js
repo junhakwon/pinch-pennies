@@ -3562,6 +3562,71 @@
   RXK.svgoal = function (v, b) { var n = { 10: 20, 20: 30, 30: 40, 40: 50, 50: 10 }[svGoal()] || 30; LS.set("pp-svgoal", String(n)); b.textContent = "🐷 저축률 목표: 월급의 " + n + "%"; toast("🐷 월급의 " + n + "%를 남기는 걸 목표로 할게요"); };
   JUMPS.splice(2, 0, ["🩺 건강검진", "내 돈 건강검진"]);
   rxLoop("v445", "루프 9 사회초년생 돈 건강검진", [["🩺", "분석 맨 위 내 돈 건강검진 카드", "analysis"], ["💯", "건강검진 점수", "analysis"], ["🏠", "주거비가 월급의 몇 %인지", "analysis"], ["📱", "통신비 진단과 알뜰폰 팁", "analysis"], ["🛡️", "보험료 비율 진단", "analysis"], ["📆", "월급 전에 나가는 자동이체 찾기", "analysis"], ["💐", "1년 경조사비", "analysis"], ["🍱", "점심값과 도시락 이틀", "analysis"], ["🚇", "교통비와 택시 비중", "analysis"], ["☕", "카페값을 적금에 넣으면", "analysis"], ["🐷", "저축률 목표 설정", "set"], ["🗺️", "내 돈 지도 (월급이 흘러가는 길)", "analysis"], ["🧭", "사회초년생 첫 1년 로드맵", "analysis"], ["🗒️", "매달 초 돈 체크업 카드", "home"], ["💼", "실수령이 없으면 적으라고 안내", "analysis"]]);
+
+  // ═══ 루프 10 (v446): 돈 심리와 습관
+  try { var l10css = document.createElement("style"); l10css.textContent =
+    ".px-sat{display:flex;gap:6px;margin-top:10px}.px-sat button{flex:1;border:0;border-radius:12px;background:var(--fill);color:var(--text);padding:10px 0;font-size:14px;font-weight:700}" +
+    ".px-scale{display:flex;gap:6px;margin-top:10px}.px-scale button{flex:1;border:0;border-radius:12px;background:var(--fill);padding:9px 0;font-size:20px}" +
+    ".px-joy{display:flex;gap:6px;margin-top:10px}.px-joy input{flex:1;min-width:0;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:inherit;padding:10px 12px;font-size:14px}.px-joy input::placeholder{color:#b9c4e6}.px-joy button{border:0;border-radius:12px;background:#eef2ff;color:#1f2a44;font-weight:800;padding:0 14px}" +
+    ".px-ckin{margin:0 0 12px;font-size:13px;color:var(--text2);text-align:center}";
+    document.head.appendChild(l10css); } catch (e) {}
+  // ①~④ 산 지 3일 지난 큰 지출, 지금 생각하면? (만족, 후회 분석)
+  function satLoad() { return ls("pp-sat", {}) || {}; }
+  function satNext() { var S = satLoad(), a = addDays(TODAY, -14), b = addDays(TODAY, -3); return nowE().filter(function (e) { return e.key >= a && e.key <= b && xVar(e) >= 30000 && S[e.key + "|" + e.raw] == null && !/고정|월세|관리비|보험|통신/.test(e.cat); }).sort(function (x, y) { return y.amount - x.amount; })[0]; }
+  rxAddSec("sat", "🤔 그때 산 것, 지금은?", "budget", true);
+  RXH.sat = function (s) {
+    if (!s || !s.isCurrent) return ""; var e = satNext(); if (!e) return "";
+    return '<div class="card px-x"><div class="title">🤔 그때 산 것, 지금은?</div><div class="px-xsub" style="color:var(--text)">' + keyParts(e.key).m + "/" + keyParts(e.key).d + " <b>" + esc(dispName(e)) + "</b> " + won(e.amount) + '. 며칠 지나 다시 보면 진짜 마음이 보여요</div><div class="px-sat">' + rxBtn("sat", e.key + "|" + e.raw + "|1", "😊 만족해요") + rxBtn("sat", e.key + "|" + e.raw + "|0", "😐 그냥요") + rxBtn("sat", e.key + "|" + e.raw + "|-1", "😣 후회해요") + "</div></div>";
+  };
+  RXK.sat = function (v) { var i = v.lastIndexOf("|"), S = satLoad(); S[v.slice(0, i)] = +v.slice(i + 1); lsSet("pp-sat", S); renderApp(); toast({ "1": "😊 잘 산 거예요. 이런 지출은 아까워하지 않아도 돼요", "0": "😐 그런 것도 있죠. 다음엔 냉장고에 며칠 넣어 봐요", "-1": "😣 솔직해서 멋져요. 이 느낌이 다음 지름을 막아 줄 거예요" }[v.slice(i + 1)]); };
+  RXA.push(function (s) {
+    var S = satLoad(), ids = Object.keys(S); if (ids.length < 3) return ""; var E = {}; nowE().forEach(function (e) { E[e.key + "|" + e.raw] = e; });
+    var g = 0, b = 0, gs = 0, bs = 0, BC = {}, top = []; ids.forEach(function (id) { var e = E[id]; if (!e) return; if (S[id] > 0) { g++; gs += e.amount; top.push(e); } else if (S[id] < 0) { b++; bs += e.amount; BC[e.cat] = (BC[e.cat] || 0) + e.amount; } });
+    if (g + b < 2) return ""; var bc = Object.keys(BC).sort(function (x, y) { return BC[y] - BC[x]; })[0]; top.sort(function (x, y) { return y.amount - x.amount; });
+    return '<div class="card px-x"><div class="title">🤔 만족한 지출, 후회한 지출 <small>' + (g + b) + '개 돌아봄</small></div><div class="px-xbig">만족 ' + Math.round(g / (g + b) * 100) + '%</div><div class="px-bar2"><i style="width:' + Math.round(g / (g + b) * 100) + '%;background:#22c55e"></i><i style="flex:1;background:#ef4444;opacity:.7"></i></div><div class="px-xsub">😊 ' + won(gs) + ", 😣 " + won(bs) + (bc ? ". 후회는 <b>" + esc(bc) + "</b>에서 가장 많아요. 여기서 살 땐 하루만 기다려요" : "") + (top.length ? "<br>가장 만족한 것: " + top.slice(0, 3).map(function (e) { return esc(dispName(e)); }).join(", ") : "") + "</div></div>";
+  });
+  // ⑤⑪ 밤 마감 카드: 무지출이면 0원 선물 추천과 0원 행복 한 줄
+  var ZGIFT = ["🚶 좋아하는 길로 20분 산책", "📚 도서관에서 책 한 권", "🛁 따뜻한 물로 오래 샤워", "🎧 좋아하는 앨범 처음부터 끝까지", "📞 보고 싶은 사람에게 전화", "🍳 냉장고 재료로 요리", "🧘 스트레칭 10분", "📝 오늘 잘한 일 세 가지 적기"];
+  var _nt = RXH.night;
+  RXH.night = function (s) {
+    var h = _nt(s); if (!h) return h; var z = !nowE().some(function (e) { return e.key === TODAY && xVar(e) > 0; }); if (!z) return h;
+    var J = ls("pp-joy", {}) || {}, g = ZGIFT[+TODAY.slice(8) % ZGIFT.length];
+    return h.replace(/<\/p><\/div>$/, "<br><small>🎁 오늘의 0원 선물: " + g + "</small></p>" + (J[TODAY] ? '<p><small>📔 ' + esc(J[TODAY]) + "</small></p>" : '<div class="px-joy"><input id="pxJoy" maxlength="40" placeholder="0원으로 좋았던 것 한 줄"><button data-px="joy">저장</button></div>') + "</div>");
+  };
+  RXK.joy = function () { var v = ((document.getElementById("pxJoy") || {}).value || "").trim(); if (!v) { toast("한 줄만 적어 주세요"); return; } var J = ls("pp-joy", {}) || {}; J[TODAY] = v.slice(0, 40); lsSet("pp-joy", J); renderApp(); toast("📔 0원 행복 노트에 적었어요"); };
+  // ⑫ 0원 행복 노트
+  RXA.push(function () { var J = ls("pp-joy", {}) || {}, ks = Object.keys(J).sort().reverse(); if (!ks.length) return ""; return '<div class="card px-x"><div class="title">📔 0원 행복 노트 <small>' + ks.length + "줄</small></div><div class=\"px-xsub\" style=\"color:var(--text)\">" + ks.slice(0, 5).map(function (k) { return "<b>" + keyParts(k).m + "/" + keyParts(k).d + "</b> " + esc(J[k]); }).join("<br>") + "</div></div>"; });
+  // ⑥ 이번 주 스트레스 지출이 두 번 넘으면
+  rxAddSec("care", "🫂 나를 돌보는 시간", "budget", true);
+  RXH.care = function (s) {
+    if (!s || !s.isCurrent || LS.get("pp-care") === mondayOf(TODAY)) return ""; var W = whyLoad(), mon = mondayOf(TODAY), n = 0, a = 0;
+    nowE().forEach(function (e) { if (e.key >= mon && W[e.key + "|" + e.raw] === "stress") { n++; a += e.amount; } }); if (n < 2) return "";
+    return '<div class="card px-x"><div class="title">🫂 이번 주 많이 힘들었죠</div><div class="px-xsub">스트레스로 ' + n + "번, " + won(a) + " 썼어요. 돈을 아끼는 것보다 지금은 쉬는 게 먼저예요. 오늘은 일찍 자고, 내일 아침에 10분만 걸어 봐요</div><div class=\"px-xbtns\">" + rxBtn("careok", null, "고마워요") + "</div></div>";
+  };
+  RXK.careok = function () { LS.set("pp-care", mondayOf(TODAY)); renderApp(); };
+  // ⑦ 하루 몫 두 배를 넘겼을 때 다독이기
+  var _lt2 = window.ppxLeftTxt;
+  window.ppxLeftTxt = function (k) { var t = _lt2(k), s = window.PP_LAST_S; if (s && s.budget && s.perDay > 0 && k === TODAY && s.todayVar >= s.perDay * 2 && LS.get("pp-over2") !== TODAY) { LS.set("pp-over2", TODAY); setTimeout(function () { toast("🫶 그럴 수 있는 날이에요. 남은 날로 골고루 나누면 돼요. 자책은 금지!"); }, 5600); } return t; };
+  // ⑧ 앱 체크인 연속일
+  (function () { try { var C = ls("pp-ckin", {}) || {}; if (C.d !== TODAY) { C.n = C.d === addDays(TODAY, -1) ? (C.n || 0) + 1 : 1; C.d = TODAY; lsSet("pp-ckin", C); if (C.n === 7 || C.n === 30 || C.n === 100) setTimeout(function () { toast("📒 " + C.n + "일 연속 체크인! 돈을 들여다보는 습관이 생겼어요"); if (typeof wishBurst === "function") wishBurst(["📒", "✨", "🔥"]); }, 6000); } } catch (e) {} })();
+  // ⑨ 기록 습관 신호
+  var CUES = [["coffee", "☕ 커피 마신 뒤"], ["lunch", "🍚 점심 먹고 나서"], ["commute", "🚇 퇴근길 지하철에서"], ["bed", "🛏️ 자기 전 침대에서"]];
+  function cueOf() { var c = LS.get("pp-cue"); return CUES.filter(function (x) { return x[0] === c; })[0]; }
+  RXS.push(function () { var c = cueOf(); return '<button class="rowbtn" data-px="cue">🔗 기록 습관 신호: ' + (c ? c[1] : "정하기") + "</button>"; });
+  RXK.cue = function () { sheet('<div class="title" style="font-size:20px">🔗 언제 기록할까요?</div><p class="px-sub">"~하고 나서 기록"처럼 이미 하는 일에 붙이면 습관이 훨씬 잘 붙어요</p><div class="px-fixc">' + CUES.map(function (c) { return '<button data-px="cueset" data-v="' + c[0] + '" style="display:block;padding:14px;font-size:15px;font-weight:700">' + c[1] + " 기록하기</button>"; }).join("") + "</div>" + closeBtn()); };
+  RXK.cueset = function (v) { LS.set("pp-cue", v); closeSheet(); renderApp(); toast("🔗 " + cueOf()[1] + " 기록하기, 약속!"); };
+  function ckinLine() { if (st.tab !== "home" || document.getElementById("pxCk")) return; var q = document.querySelector("#app .px-quick"); if (!q) return; var C = ls("pp-ckin", {}) || {}, c = cueOf(); if (!c && (C.n || 0) < 2) return; q.insertAdjacentHTML("beforebegin", '<div class="px-ckin" id="pxCk">' + ((C.n || 0) >= 2 ? "📒 " + C.n + "일 연속 체크인" : "") + (c && (C.n || 0) >= 2 ? ", " : "") + (c ? c[1] + " 기록하기" : "") + "</div>"); }
+  // ⑩ 또래 비교에 한 줄
+  function peerDeco() { var c = document.querySelector("#app .peercard"); if (!c || c.querySelector(".px-peer")) return; c.insertAdjacentHTML("beforeend", '<div class="px-peer px-hint">🙂 또래는 참고만 해요. 진짜 비교 상대는 지난달의 나예요</div>'); }
+  // ⑬⑭ 일요일 밤 돈 걱정 체크 (1~5) + 추세
+  rxAddSec("worry", "🌡️ 돈 걱정 온도", "budget", true);
+  RXH.worry = function (s) { var d = dow(TODAY), W = ls("pp-worry", {}) || {}; if (!s || !s.isCurrent || !(d === 0 || d === 1 && new Date().getHours() < 12) || W[mondayOf(addDays(TODAY, d === 0 ? -6 : 0))] != null) return ""; return '<div class="card px-x"><div class="title">🌡️ 이번 주 돈 걱정 온도</div><div class="px-xsub">1은 마음 편함, 5는 잠이 안 올 만큼. 매주 적으면 걱정이 줄어드는 게 보여요</div><div class="px-scale">' + [1, 2, 3, 4, 5].map(function (n) { return rxBtn("worry", n, ["😌", "🙂", "😐", "😟", "😫"][n - 1]); }).join("") + "</div></div>"; };
+  RXK.worry = function (v) { var d = dow(TODAY), W = ls("pp-worry", {}) || {}; W[mondayOf(addDays(TODAY, d === 0 ? -6 : 0))] = +v; lsSet("pp-worry", W); renderApp(); toast(+v >= 4 ? "🫂 적은 것만으로도 반은 정리됐어요. 분석 탭 건강검진부터 같이 봐요" : "🙂 기록했어요. 이 온도를 계속 지켜요"); };
+  RXA.push(function () { var W = ls("pp-worry", {}) || {}, ks = Object.keys(W).sort(); if (ks.length < 2) return ""; var L = ks.slice(-6); return '<div class="card px-x"><div class="title">🌡️ 돈 걱정 온도 <small>최근 ' + L.length + '주</small></div><div class="px-xbig">' + L.map(function (k) { return ["😌", "🙂", "😐", "😟", "😫"][W[k] - 1]; }).join(" ") + '</div><div class="px-xsub">' + (W[L[L.length - 1]] < W[L[0]] ? "걱정이 줄고 있어요. 기록의 힘이에요" : W[L[L.length - 1]] > W[L[0]] ? "걱정이 조금 늘었어요. 혼자 안고 있지 말고 고정비부터 같이 정리해요" : "온도가 일정해요") + "</div></div>"; });
+  // ⑮ 사흘 연속 하루 몫 지키면 칭찬
+  setTimeout(function () { try { var s = window.PP_LAST_S; if (!s || !s.budget || !(s.perDay > 0) || LS.get("pp-keep3") === TODAY) return; var L = nowE(), ok = 0; for (var i = 1; i <= 3; i++) { var k = addDays(TODAY, -i), t = L.filter(function (e) { return e.key === k; }).reduce(function (a, e) { return a + xVar(e); }, 0); if (t <= s.perDay) ok++; } if (ok === 3) { LS.set("pp-keep3", TODAY); toast("👏 사흘 연속 하루 몫 안에서 지냈어요. 이게 진짜 실력이에요"); } } catch (e) {} }, 7600);
+  try { new MutationObserver(function () { try { ckinLine(); peerDeco(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
+  rxLoop("v446", "루프 10 돈 심리와 습관", [["🤔", "산 지 3일 지난 큰 지출, 지금은 만족해요?", "home"], ["😊", "만족한 지출, 후회한 지출 비율", "analysis"], ["😣", "후회가 많은 카테고리", "analysis"], ["⭐", "가장 만족한 지출", "analysis"], ["🎁", "무지출 날 밤, 오늘의 0원 선물", "home"], ["🫂", "스트레스 지출이 잦은 주엔 쉬어 가기", "home"], ["🫶", "하루 몫 두 배를 넘긴 날 다독이기", "home"], ["📒", "앱 체크인 연속일", "home"], ["🔗", "기록 습관 신호 정하기", "set"], ["🙂", "또래 비교엔 지난달의 나 한 줄", "analysis"], ["📔", "0원으로 좋았던 것 한 줄", "home"], ["📖", "0원 행복 노트", "analysis"], ["🌡️", "일요일 밤 돈 걱정 온도", "home"], ["📉", "돈 걱정 온도 추세", "analysis"], ["👏", "사흘 연속 하루 몫 지키면 칭찬", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
