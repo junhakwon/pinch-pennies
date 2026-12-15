@@ -4951,6 +4951,9 @@
   };
   try { var c46 = document.createElement("style"); c46.textContent = ".px-qrow{border-bottom-color:color-mix(in srgb,var(--accent) 45%,var(--line,#e5e8eb))}.px-qrow:focus-within{border-bottom-color:var(--accent)}#pxAmt:focus,#pxAmt:focus-visible{box-shadow:none!important;background:none!important}.px-qx button.on{background:var(--accent-soft,#e8f3ff);color:var(--accent-ink,#1b64da);box-shadow:inset 0 0 0 1.5px var(--accent)}"; document.head.appendChild(c46); } catch (e) {}
   rxLoop("v494", "⚡ 빠른 기록 덜 막히게", [["🍚", "밥, 장보기, 교통, 병원, 고정비는 3만원이 넘어도 24시간 참아 보기를 묻지 않고 바로 적어요", "home"], ["📅", "어제나 지난 날짜로 적을 땐 참아 보기 없이 바로", "home"], ["🛍️", "쇼핑, 취미처럼 참을 수 있는 지출엔 그대로 물어봐요", "home"], ["📏", "금액을 적으면 하루 몫의 몇 배인지 바로 보여요", "home"], ["🔢", "자주 쓴 금액 칩을 작은 금액부터 순서대로", "home"], ["👆", "고른 금액 칩에 표시가 남아요", "home"], ["🖊️", "금액 칸을 누르면 밑줄만 진해지게 (테두리 두 겹 정리)", "home"]]);
+  // ═══ 루프 47 (v495): 챌린지, 오늘은 아직 진행 중
+  try { var c47 = document.createElement("style"); c47.textContent = ".chero .cw.zero.today i{background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent);box-shadow:none;outline:2px dashed var(--accent);outline-offset:-2px}.chero .cw.zero.today span{color:var(--accent)}.chmsg .chtd{display:block;margin-top:4px;font-size:12px;font-weight:500;color:var(--text3)}"; document.head.appendChild(c47); } catch (e) {}
+  rxLoop("v495", "🌱 챌린지 오늘은 진행 중", [["⏳", "무지출 동그라미에서 오늘은 점선으로, 오늘 진행 중이라고 보여요", "challenge"], ["🌙", "오늘은 자정까지 0원이면 확정된다는 한 줄", "challenge"], ["📆", "동그라미 아래 날짜를 요일과 날짜로 (12월은 위에 이미 있어서 빼요)", "challenge"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

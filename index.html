@@ -3921,7 +3921,7 @@ function viewChallenge() {
     var b0 = keyParts(days[bi * 5]), b1 = keyParts(days[bi * 5 + 4]);
     wk += '<div class="cw bundle' + (days.slice(bi * 5, bi * 5 + 5).indexOf(TODAY) >= 0 ? " today" : "") + '"><i>5</i><span>5일 묶음<br>' + b0.d + "~" + b1.d + "일</span></div>";
   }
-  days.slice(nB * 5).forEach(function (k) { var p = keyParts(k); wk += '<div class="cw zero' + (k === TODAY ? " today" : "") + '"><i>✓</i><span>' + p.m + "월<br>" + p.d + "일</span></div>"; });
+  days.slice(nB * 5).forEach(function (k) { var p = keyParts(k); wk += '<div class="cw zero' + (k === TODAY ? " today" : "") + '"><i>✓</i><span>' + (k === TODAY && s.isCurrent ? "오늘<br>진행 중" : DOW[dow(k)] + "<br>" + p.d + "일") + "</span></div>"; });
   var emptyN = Math.max(0, goalN - days.length), fillN = rest ? Math.min(emptyN, 5 - rest) : 0;
   emptyN -= fillN;
   var slot = '<div class="cw goalslot"><i></i><span>&nbsp;<br>&nbsp;</span></div>';
@@ -3932,7 +3932,7 @@ function viewChallenge() {
   h += '<div class="card chero ' + (fire ? "lit" : "idle") + '">' +
     '<div class="chtop"><span class="chip2">' + ("🎯 " + s.m + "월 무지출") + '</span></div>' +
     '<div class="chmain"><div class="chemo">' + stg[1] + '</div><div class="big num chnum">' + bigN + '<span class="u">일</span></div></div>' +
-    '<div class="chmsg">' + esc(hmsg) + "</div>" +
+    '<div class="chmsg">' + esc(hmsg) + (s.isCurrent && ch.todayZero && days.indexOf(TODAY) >= 0 ? '<small class="chtd">오늘은 자정까지 0원이면 확정돼요</small>' : "") + "</div>" +
     '<div class="chweek">' + wk + "</div>" +
     '<div class="chstats"><button class="cgoal" data-act="goalset" aria-label="한 달 무지출 목표 ' + goalN0 + '일, 눌러서 바꾸기"><span>🎯</span><b>' + goalN0 + "일</b><small>목표 ›</small></button><div><span>🏆</span><b>" + (ch.maxMonth || 0) + "일</b><small>한 달 최고</small></div><div><span>📅</span><b>" + ch.zeroDays + "일</b><small>누적 무지출</small></div></div></div>";
 
