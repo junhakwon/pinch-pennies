@@ -4976,6 +4976,30 @@
   try { var mo50 = new MutationObserver(function () { clearTimeout(mo50.t); mo50.t = setTimeout(a11y50, 60); }); ["app", "sheet"].forEach(function (id) { var el = document.getElementById(id); if (el) mo50.observe(el, { childList: true, subtree: id === "sheet" }); }); a11y50(); } catch (e) {}
   rxLoop("v502", "👆 누르기 쉽게, 읽어 주기 쉽게", [["👆", "오늘, 어제, 날짜 고르기 단추와 날짜순, 금액순 토글의 누르는 영역을 넉넉하게", "home"], ["🐷", "저축 목표 세우기 단추도 누르기 쉽게", "home"], ["🔊", "화면 읽기 프로그램이 오늘, 어제 중 무엇이 골라졌는지 알려 줘요", "home"], ["📣", "창이 열리면 그 창 제목을 제대로 읽어 줘요 (예전 창 이름이 남던 것 수리)", "home"]]);
   rxLoop("v503", "🧭 15루프 마무리", [["🆕", "새 기능 안내 제목에서 누적 500여 개 숫자를 빼고 이번 15루프 묶음부터 보여요", "newf"], ["📏", "360px, 390px, 430px 폭에서 다섯 탭 모두 화면 밖으로 삐져나가는 글자가 없는지 다시 확인했어요", "home"]]);
+  // ═══ 루프 51 (v504): 내역 상세, 자주 하는 일부터
+  if (typeof openDetail === "function") {
+    var _od51 = openDetail; openDetail = function (id) {
+      _od51(id); var sh = document.getElementById("sheet"); if (!sh) return; var head = sh.querySelector(".dhead"); if (!head) return;
+      var ed = sh.querySelector("#edAmt"), edF = ed && ed.closest(".field"), catF = sh.querySelector("[data-c]"); catF = catF && catF.closest(".field");
+      var anchor = head; [edF, catF].forEach(function (f) { if (f) { anchor.after(f); anchor = f; } });
+      if (edF) { var lb = edF.querySelector("label"); if (lb) lb.textContent = "금액, 날짜, 내용 고치기"; }
+      var raw = [].slice.call(sh.querySelectorAll(".kv.col")).filter(function (k) { return /원문/.test(k.textContent); })[0];
+      if (raw) { var d = document.createElement("details"); d.className = "px-raw"; d.innerHTML = "<summary>📄 장부에 적힌 원래 줄 보기</summary>"; raw.before(d); d.appendChild(raw); }
+      var kind = sh.querySelector("#txKind"), apr = sh.querySelector("#txApr"), inst = sh.querySelector("#txInst");
+      var info = document.createElement("div"); info.className = "px-instinfo"; var row = inst && inst.closest(".txrow"); if (row) row.after(info);
+      var e = ENTRIES.filter(function (x) { return x.id === id; })[0]; if (e && e.synth) e = ENTRIES.filter(function (x) { return x.id === e.synth.of; })[0] || e;
+      function paint() {
+        if (apr) apr.style.display = kind && kind.value === "int" ? "" : "none";
+        if (!inst || !e) return; var n = +inst.value || 1, amt = e.amtOrig != null ? e.amtOrig : e.amount;
+        if (n < 2) { info.textContent = ""; return; }
+        var P = instPlan(amt, n, kind ? kind.value : "", apr ? parseFloat(apr.value) || 0 : 0), it = P.reduce(function (a, x) { return a + x.int; }, 0);
+        info.innerHTML = "매달 약 <b>" + won(Math.round(P[0].amt / 10) * 10) + "</b>씩 " + n + "개월" + (it ? ", 이자 합계 약 <b>" + won(it) + "</b>" : kind && kind.value === "int" ? ", 연 이자율을 적으면 이자도 계산해요" : ", 무이자라 이자는 없어요") + "<small>지출은 산 날 전액 잡혀요. 통장에선 " + n + "개월 동안 나뉘어 나가니 그 달들 잔고를 챙겨요</small>";
+      }
+      [kind, apr, inst].forEach(function (x) { if (x) { x.addEventListener("change", paint); x.addEventListener("input", paint); } }); paint();
+    };
+  }
+  try { var c51 = document.createElement("style"); c51.textContent = ".px-raw{margin:10px 0 0}.px-raw summary{font-size:13px;color:var(--text2);padding:8px 0;cursor:pointer;list-style:none}.px-raw summary::-webkit-details-marker{display:none}.px-raw .kv{margin-top:0}.px-instinfo{margin-top:8px;font-size:13px;line-height:1.5;color:var(--text)}.px-instinfo:empty{display:none}.px-instinfo small{display:block;color:var(--text3);font-size:12px;margin-top:2px}.dhead+.field{margin-top:10px}"; document.head.appendChild(c51); } catch (e) {}
+  rxLoop("v504", "✏️ 내역 고치기 먼저", [["✏️", "내역을 누르면 금액, 날짜, 내용 고치기가 맨 위에 와요", "history"], ["🗂️", "카테고리 바꾸기가 바로 아래, 결제 방식과 환급은 그 뒤로", "history"], ["📄", "장부 원래 줄은 접어 두고 필요할 때만 펼쳐요", "history"], ["💳", "할부를 고르면 매달 얼마씩 몇 개월 나가는지 바로 보여요", "history"], ["🧮", "유이자 할부는 연 이자율을 적으면 이자 합계도 계산해요", "history"], ["🙈", "무이자일 땐 이자율 칸을 숨겨요", "history"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
