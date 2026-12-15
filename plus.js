@@ -2855,7 +2855,7 @@
   // ⑧ 금액 칸을 누르면 키보드에 가리지 않게 카드를 위로
   document.addEventListener("focusin", function (ev) { if (!ev.target || ev.target.id !== "pxAmt") return; setTimeout(function () { var c = ev.target.closest(".px-quick"); if (!c) return; var r = c.getBoundingClientRect(); if (r.top > 140 || r.top < 0) window.scrollTo({ top: window.scrollY + r.top - 70, behavior: "smooth" }); }, 280); });
   // ⑨ 분석 탭 바로가기
-  var JUMPS = [["📊 요약", "이번 달 분석"], ["🍩 카테고리", "카테고리 비중"], ["📈 흐름", "누적 지출"], ["📆 요일", "요일별 평균"], ["💡 예산 추천", "예산 추천"], ["🎭 소비 성격", "소비 성격"]];
+  var JUMPS = [["📊 요약", "이번 달 분석"], ["🍩 카테고리", "카테고리"], ["📈 흐름", "누적 지출"], ["📆 요일", "요일별 평균"], ["💡 예산 추천", "예산 추천"], ["🎭 소비 성격", "소비 성격"]];
   function anJumpBar() {
     var app = document.getElementById("app"); if (!app || st.tab !== "analysis" || document.getElementById("pxJump")) return;
     var hd = app.querySelector(".pg > *"); if (!hd) return;
@@ -3190,7 +3190,7 @@
   // ⑬ 분석 바로가기: 지금 보고 있는 곳에 불이 들어와요
   var JS_T = 0;
   window.addEventListener("scroll", function () {
-    if (st.tab !== "analysis" || JS_T) return; JS_T = setTimeout(function () {
+    return; JS_T = setTimeout(function () {
       JS_T = 0; var bar = document.getElementById("pxJump"); if (!bar) return; var cur = null, w = document.createTreeWalker(document.getElementById("app"), NodeFilter.SHOW_TEXT), n, pos = {};
       while ((n = w.nextNode())) { JUMPS.forEach(function (j) { if (pos[j[1]] == null && n.nodeValue.indexOf(j[1]) >= 0 && n.nodeValue.length < 40 && !n.parentElement.closest("#pxJump")) pos[j[1]] = n.parentElement.getBoundingClientRect().top; }); }
       JUMPS.forEach(function (j) { if (pos[j[1]] != null && pos[j[1]] < 200) cur = j[1]; });
@@ -4127,6 +4127,34 @@
   // ⑥ 분석 바로 가기에 경조사
   JUMPS.push(["💌 경조사", "년 경조사비"]);
   rxLoop("v457", "루프 20 정리와 마무리 2", [["✨", "새 기능 안내에 이번 5루프 묶음", "set"], ["🆕", "새 기능 배너 다시 알림", "home"], ["💰", "큰 지출 TOP 5 펼침 기억", "history"], ["📋", "목록 복사에 금액까지 정확히", "history"], ["🧭", "분석 바로 가기에 경조사", "analysis"], ["💌", "올해 돌아보기에 경조사비", "home"], ["🏅", "올해 돌아보기에 미니 챌린지 메달", "home"], ["🔐", "안전 점검에 경조사 장부 백업 안내", "set"], ["♿", "미니 챌린지 칸 읽어 주기 라벨", "challenge"], ["📝", "기록 안 한 날은 지킨 걸로 친다는 안내", "challenge"], ["🤝", "받은 사람에게 낼 땐 ‘받은 만큼’ 칩", "set"], ["💳", "카드가 하나면 막대 없이 깔끔하게", "analysis"], ["↕️", "카테고리 고르면 지난달 이맘때와 비교", "history"], ["🔔", "경조사 알림도 홈 알림 2개 제한에", "home"]]);
+  // ═══ v460: 분석 바로가기 다시 만들기 (카드 제목으로 찾고, 바로가기 줄 바로 아래에 맞춰요)
+  try { var jfix = document.createElement("style"); jfix.textContent = "#pxJump{background:var(--bg);margin-left:-16px;margin-right:-16px;padding:6px 16px 8px}"; document.head.appendChild(jfix); } catch (e) {}
+  function jTarget(v) { var C = document.querySelectorAll("#app .card"); for (var i = 0; i < C.length; i++) { var t = C[i].querySelector(".title, .px-h b, summary, h2, h3"); if (t && t.textContent.indexOf(v) >= 0 && !C[i].closest("#pxJump")) return C[i]; } return null; }
+  function jOff() { var bar = document.getElementById("pxJump"); if (!bar) return 120; return (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 8; }
+  anJumpBar = function () {
+    var app = document.getElementById("app"); if (!app || st.tab !== "analysis" || document.getElementById("pxJump")) return;
+    var hd = app.querySelector(".pg > *"); if (!hd) return; var L = JUMPS.filter(function (j) { return jTarget(j[1]); }).sort(function (a, b) { return jTarget(a[1]).compareDocumentPosition(jTarget(b[1])) & 2 ? 1 : -1; }); if (L.length < 2) return;
+    var bar = document.createElement("div"); bar.className = "px-jump"; bar.id = "pxJump";
+    bar.innerHTML = L.map(function (j) { return '<button data-px="anjump" data-v="' + esc(j[1]) + '">' + j[0] + "</button>"; }).join("");
+    hd.parentNode.insertBefore(bar, hd.nextSibling);
+  };
+  var J_LOCK = 0;
+  RXK.anjump = function (v, b) {
+    var c = jTarget(v); if (!c) { toast("이번 달엔 아직 볼 내용이 없어요"); return; }
+    var d = c.closest("details"); if (d && !d.open) d.open = true; if (c.tagName === "DETAILS") c.open = true;
+    var y = Math.max(0, window.scrollY + c.getBoundingClientRect().top - jOff()), mx = document.documentElement.scrollHeight - window.innerHeight;
+    if (y > mx) { var pg = document.querySelector("#app .pg") || document.getElementById("app"), sp = document.getElementById("pxJsp"); if (!sp) { sp = document.createElement("div"); sp.id = "pxJsp"; pg.appendChild(sp); } sp.style.height = ((parseFloat(sp.style.height) || 0) + y - mx + 4) + "px"; }
+    J_LOCK = Date.now(); jMark(v); window.scrollTo({ top: y, behavior: CALM_NOW ? "auto" : "smooth" });
+  };
+  function jMark(v) { var bar = document.getElementById("pxJump"); if (!bar) return; bar.querySelectorAll("button").forEach(function (b) { var on = b.getAttribute("data-v") === v; b.classList.toggle("on", on); if (on && !b._on) bar.scrollTo({ left: b.offsetLeft - 16, behavior: "smooth" }); b._on = on; }); }
+  var J_T = 0;
+  window.addEventListener("scroll", function () {
+    if (st.tab !== "analysis" || J_T) return; J_T = setTimeout(function () {
+      J_T = 0; if (Date.now() - J_LOCK < 900) return; var bar = document.getElementById("pxJump"); if (!bar) return; var off = jOff() + 30, cur = null;
+      bar.querySelectorAll("button").forEach(function (b) { var v = b.getAttribute("data-v"), c = jTarget(v); if (c && c.getBoundingClientRect().top <= off) cur = v; });
+      jMark(cur);
+    }, 120);
+  }, { passive: true });
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
