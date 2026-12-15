@@ -604,7 +604,7 @@ svg.chart text{fill:var(--text3);font-size:11px;font-weight:500}
 #sheet{border-radius:28px 28px 0 0;padding:10px 24px calc(20px + env(safe-area-inset-bottom));transition:transform .36s cubic-bezier(.32,.72,0,1),visibility 0s .36s,background-color .28s ease}
 body.sheet-open #sheet{transition:transform .5s cubic-bezier(.32,.72,0,1),background-color .28s ease}
 /* 🫧 움직이는 동안엔 유리 흐림을 잠깐 끄고(아이폰에서 흐림을 매 프레임 다시 그리느라 끊겨요) 멈추면 부드럽게 다시 켜요 */
-body.shmv #sheet{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:var(--card)!important;will-change:transform}body.shmv #sheet-bg{will-change:opacity}
+#sheet{will-change:transform;contain:layout paint}body.shmv #sheet{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:var(--card)!important}body.shmv #sheet-bg{will-change:opacity}
 #sheet-bg{transition:opacity .36s cubic-bezier(.32,.72,0,1)}body.sheet-open #sheet-bg{transition:opacity .5s cubic-bezier(.32,.72,0,1)}
 .grab{width:40px;height:5px;background:var(--line2);margin:0 auto 18px}
 #sheet .title{font-size:22px!important;letter-spacing:-0.6px;margin:2px 0 14px}
@@ -4879,7 +4879,16 @@ var SHMV_T = null;
 function shMove(ms) { document.body.classList.add("shmv"); clearTimeout(SHMV_T); if (ms !== Infinity) SHMV_T = setTimeout(function () { document.body.classList.remove("shmv"); }, ms); }
 (function () {
   var was = document.body.classList.contains("sheet-open");
-  try { new MutationObserver(function () { var now = document.body.classList.contains("sheet-open"); if (now !== was) { was = now; if (!document.getElementById("sheet").classList.contains("drag")) shMove(now ? 540 : 420); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+  // 열 때: 내용을 화면 밖에서 먼저 한 번 그려 두고, 다음 프레임에 미끄러지기 시작해요 (첫 프레임이 내용 그리느라 멈춰서 툭 튀던 것)
+  function deferOpen() {
+    var sh = document.getElementById("sheet"), bg = document.getElementById("sheet-bg");
+    if (CALM_NOW || !window.requestAnimationFrame || sh.classList.contains("drag")) return;
+    sh.style.transition = "none"; sh.style.transform = "translateY(calc(100% + 40px))"; bg.style.transition = "none"; bg.style.opacity = "0";
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      sh.style.transition = ""; sh.style.transform = ""; bg.style.transition = ""; bg.style.opacity = ""; shMove(560);
+    }); });
+  }
+  try { new MutationObserver(function () { var now = document.body.classList.contains("sheet-open"); if (now !== was) { was = now; if (!document.getElementById("sheet").classList.contains("drag")) { shMove(now ? 600 : 420); if (now) deferOpen(); } } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
 })();
 document.getElementById("sheet-bg").onclick = function () { if (Date.now() - SHEET_AT > 450) closeSheet(); };
 
