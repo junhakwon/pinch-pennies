@@ -3627,6 +3627,66 @@
   setTimeout(function () { try { var s = window.PP_LAST_S; if (!s || !s.budget || !(s.perDay > 0) || LS.get("pp-keep3") === TODAY) return; var L = nowE(), ok = 0; for (var i = 1; i <= 3; i++) { var k = addDays(TODAY, -i), t = L.filter(function (e) { return e.key === k; }).reduce(function (a, e) { return a + xVar(e); }, 0); if (t <= s.perDay) ok++; } if (ok === 3) { LS.set("pp-keep3", TODAY); toast("👏 사흘 연속 하루 몫 안에서 지냈어요. 이게 진짜 실력이에요"); } } catch (e) {} }, 7600);
   try { new MutationObserver(function () { try { ckinLine(); peerDeco(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   rxLoop("v446", "루프 10 돈 심리와 습관", [["🤔", "산 지 3일 지난 큰 지출, 지금은 만족해요?", "home"], ["😊", "만족한 지출, 후회한 지출 비율", "analysis"], ["😣", "후회가 많은 카테고리", "analysis"], ["⭐", "가장 만족한 지출", "analysis"], ["🎁", "무지출 날 밤, 오늘의 0원 선물", "home"], ["🫂", "스트레스 지출이 잦은 주엔 쉬어 가기", "home"], ["🫶", "하루 몫 두 배를 넘긴 날 다독이기", "home"], ["📒", "앱 체크인 연속일", "home"], ["🔗", "기록 습관 신호 정하기", "set"], ["🙂", "또래 비교엔 지난달의 나 한 줄", "analysis"], ["📔", "0원으로 좋았던 것 한 줄", "home"], ["📖", "0원 행복 노트", "analysis"], ["🌡️", "일요일 밤 돈 걱정 온도", "home"], ["📉", "돈 걱정 온도 추세", "analysis"], ["👏", "사흘 연속 하루 몫 지키면 칭찬", "home"]]);
+  // ── v447 루프 11: 올해 돌아보기와 새해 준비
+  function yrYear() { var y = +TODAY.slice(0, 4), m = +TODAY.slice(5, 7); return m === 1 ? y - 1 : y; }
+  function yrWin() { var m = +TODAY.slice(5, 7), d = +TODAY.slice(8, 10); return m === 12 && d >= 15 || m === 1 && d <= 10; }
+  function yrStats(Y) {
+    var y = String(Y), L = nowE().filter(function (e) { return e.key.slice(0, 4) === y; }); if (L.length < 5) return null;
+    var R = { y: y, n: L.length, tot: 0, vr: 0, fx: 0, C: {}, M: {}, P: {}, D: [0, 0, 0, 0, 0, 0, 0], big: null, cafe: 0, cafeA: 0, first: L[0].key };
+    L.forEach(function (e) { var v = xVar(e); R.tot += e.amount; if (e.fx >= 0) R.fx += e.amount; R.vr += v; if (e.key < R.first) R.first = e.key; if (!v) return; R.C[e.cat] = (R.C[e.cat] || 0) + v; var m = e.key.slice(5, 7); R.M[m] = (R.M[m] || 0) + v; var p = dispName(e); R.P[p] = (R.P[p] || 0) + 1; R.D[dow(e.key)] += v; if (!R.big || e.amount > R.big.amount) R.big = e; if (/카페|커피/.test(e.cat + " " + (e.item || ""))) { R.cafe++; R.cafeA += v; } });
+    var sp = {}; L.forEach(function (e) { if (xVar(e) > 0) sp[e.key] = 1; }); var z = 0, run = 0, best = 0, k = R.first, end = y === TODAY.slice(0, 4) ? TODAY : y + "-12-31";
+    while (k <= end) { if (!sp[k]) { z++; run++; if (run > best) best = run; } else run = 0; k = addDays(k, 1); }
+    R.zero = z; R.zrun = best; var cur = TODAY.slice(0, 7), ms = Object.keys(R.M).filter(function (m) { return y + "-" + m !== cur; }).sort(function (a, b) { return R.M[a] - R.M[b]; });
+    R.low = ms[0]; R.high = ms[ms.length - 1]; R.avg = ms.length ? Math.round(ms.reduce(function (a, m) { return a + R.M[m]; }, 0) / ms.length) : 0; R.mcount = ms.length;
+    R.cats = Object.keys(R.C).sort(function (a, b) { return R.C[b] - R.C[a]; }).slice(0, 3); R.place = Object.keys(R.P).sort(function (a, b) { return R.P[b] - R.P[a]; })[0];
+    var dd = 0; R.D.forEach(function (v, i) { if (v > R.D[dd]) dd = i; }); R.dow = DOW[dd];
+    var W = (typeof WISH !== "undefined" && WISH) || []; R.gave = W.filter(function (w) { return w.status === "gaveup"; }).reduce(function (a, w) { return a + (+w.price || 0); }, 0);
+    return R;
+  }
+  function yrTitle(R) { var a = R.zero >= 100 ? "무지출 고수" : R.zrun >= 5 ? "버티기 장인" : "꾸준한 기록가", b = R.cafe >= 100 ? "커피 애호가" : R.cats[0] ? R.cats[0] + " 탐험가" : "알뜰러"; return a + " " + b; }
+  // ① 홈 카드: 12/15~1/10 올해 돌아보기
+  rxAddSec("yr", "🎞️ 올해 돌아보기", "budget", true);
+  RXH.yr = function (s) { if (!yrWin() || LS.get("pp-yrhide") === String(yrYear())) return ""; var R = yrStats(yrYear()); if (!R) return ""; return '<div class="card px-x"><div class="title">🎞️ ' + R.y + "년, 내 돈 이야기</div><div class=\"px-xsub\">" + R.n + "번의 기록이 모였어요. 1분이면 다 봐요</div><div class=\"px-xbtns\">" + rxBtn("yrhide", null, "나중에") + rxBtn("yr", null, "돌아보기", "pri") + "</div></div>"; };
+  RXK.yrhide = function () { LS.set("pp-yrhide", String(yrYear())); renderApp(); toast("설정에서 언제든 다시 볼 수 있어요"); };
+  RXS.push(function () { return yrStats(yrYear()) ? '<button class="rowbtn" data-px="yr">🎞️ ' + yrYear() + "년 돌아보기</button>" : ""; });
+  // ②~⑪ 돌아보기 시트
+  RXK.yr = function () {
+    var R = yrStats(yrYear()); if (!R) { toast("기록이 조금 더 쌓이면 보여드릴게요"); return; } var row = function (e, t) { return '<div class="px-yrow"><span>' + e + "</span><div>" + t + "</div></div>"; }, s = window.PP_LAST_S;
+    var h = '<div class="title" style="font-size:20px">🎞️ ' + R.y + '년 돌아보기</div><div class="px-ytitle">올해의 나: <b>' + esc(yrTitle(R)) + "</b></div>";
+    h += row("💸", "생활비로 <b>" + won(R.vr) + "</b>" + (R.avg ? ", 한 달 평균 " + won(R.avg) : "") + (R.fx ? "<br><small>고정비 " + won(R.fx) + "는 따로예요</small>" : ""));
+    if (R.cats.length) h += row("🏷️", "가장 많이 쓴 곳: " + R.cats.map(function (c, i) { return (i ? "" : "<b>") + esc(c) + (i ? "" : "</b>") + " " + short(R.C[c]); }).join(", "));
+    if (R.big) h += row("🎯", "가장 큰 한 번: " + keyParts(R.big.key).m + "/" + keyParts(R.big.key).d + " <b>" + esc(dispName(R.big)) + "</b> " + won(R.big.amount));
+    if (R.place && R.P[R.place] >= 3) h += row("📍", "가장 자주 쓴 곳: <b>" + esc(R.place) + "</b> " + R.P[R.place] + "번");
+    h += row("🌱", "무지출 <b>" + R.zero + "일</b>, 가장 길게 버틴 건 " + R.zrun + "일 연속");
+    if (R.low && R.high && R.low !== R.high) h += row("📅", "가장 알뜰한 달 <b>" + +R.low + "월</b> " + short(R.M[R.low]) + ", 가장 많이 쓴 달 " + +R.high + "월 " + short(R.M[R.high]));
+    h += row("🗓️", "돈을 가장 많이 쓰는 요일은 <b>" + R.dow + "요일</b>");
+    if (R.cafe >= 5) h += row("☕", "카페 " + R.cafe + "번, " + won(R.cafeA) + ". 절반만 줄였으면 " + short(Math.round(R.cafeA / 2)) + " 저금이에요");
+    if (R.gave) h += row("🍃", "위시를 놓아줘서 지킨 돈 <b>" + won(R.gave) + "</b>");
+    // ⑬ 새해 한 달 생활비 제안
+    if (R.avg) { var sug = Math.max(100000, Math.round(R.avg * 0.95 / 10000) * 10000); h += row("🧭", "내년 한 달 생활비는 <b>" + won(sug) + "</b> 어때요? 올해 평균보다 5% 적게, 무리하지 않는 선이에요" + (s && s.budget ? "<br><small>지금 예산 " + won(s.budget) + "</small>" : "")); }
+    // ⑭ 내년 고정비 1년치
+    if (s && s.fixedSpend) h += row("🔁", "지금 고정비가 그대로면 내년에 <b>" + won(s.fixedSpend * 12) + "</b>. 하나만 줄여도 1년이면 커요");
+    h += '<div class="px-xbtns">' + rxBtn("yrcopy", null, "📋 요약 복사") + rxBtn("ny", null, "🎍 새해 다짐 고르기", "pri") + "</div>" + closeBtn();
+    sheet(h);
+  };
+  // ⑮ 요약 복사 (금액은 빼고, 숫자는 횟수만)
+  RXK.yrcopy = function () { var R = yrStats(yrYear()); if (!R) return; var t = "🎞️ " + R.y + "년 내 돈 돌아보기 (Pinch Pennies)\n올해의 나: " + yrTitle(R) + "\n기록 " + R.n + "번, 무지출 " + R.zero + "일, 최장 " + R.zrun + "일 연속\n" + (R.low ? "가장 알뜰한 달: " + +R.low + "월\n" : "") + "많이 쓰는 요일: " + R.dow + "요일"; try { navigator.clipboard.writeText(t).then(function () { toast("📋 금액 없이 복사했어요. 자랑해도 안전해요"); }, function () { toast("복사가 안 됐어요"); }); } catch (e) { toast("복사가 안 됐어요"); } };
+  // ⑫ 새해 다짐 3개
+  var NYP = [["cafe", "☕ 카페는 주 3번까지"], ["zero", "🌱 무지출 주 2일"], ["keep", "🎯 하루 몫 지키는 날 늘리기"], ["wish", "🧊 사고 싶은 건 위시 냉장고 먼저"], ["fix", "🔁 고정비 하나 줄이기"], ["save", "🐷 월급날 저금부터"]];
+  RXK.ny = function () { var N = ls("pp-ny", {}) || {}, P = N.p || []; sheet('<div class="title" style="font-size:20px">🎍 새해 다짐 3개</div><p class="px-sub">딱 3개만요. 적을수록 지켜져요. 1월 한 달 홈에서 같이 챙길게요</p><div class="px-fixc">' + NYP.map(function (x) { var on = P.indexOf(x[0]) >= 0; return '<button data-px="nyt" data-v="' + x[0] + '" style="display:block;padding:13px;font-size:15px;font-weight:700' + (on ? ";background:var(--accent);color:#fff" : "") + '">' + (on ? "✓ " : "") + x[1] + "</button>"; }).join("") + "</div>" + closeBtn()); };
+  RXK.nyt = function (v) { var N = ls("pp-ny", {}) || {}, P = N.p || [], i = P.indexOf(v); if (i >= 0) P.splice(i, 1); else { if (P.length >= 3) { toast("3개까지만요. 하나를 먼저 빼 주세요"); return; } P.push(v); } lsSet("pp-ny", { y: String(yrYear() + 1), p: P }); RXK.ny(); if (P.length === 3) toast("🎍 다짐 3개 완성! 1월에 홈에서 만나요"); };
+  rxAddSec("ny", "🎍 새해 다짐", "budget", true);
+  RXH.ny = function (s) {
+    var N = ls("pp-ny", {}) || {}; if (!N.p || !N.p.length || N.y !== TODAY.slice(0, 4) || TODAY.slice(5, 7) !== "01" || !s || !s.isCurrent) return ""; var mon = mondayOf(TODAY), L = nowE(), wk = L.filter(function (e) { return e.key >= mon; });
+    var st2 = { cafe: function () { var n = wk.filter(function (e) { return xVar(e) > 0 && /카페|커피/.test(e.cat + " " + (e.item || "")); }).length; return [n <= 3, "이번 주 " + n + "번"]; },
+      zero: function () { var z = 0, k = mon; while (k < TODAY) { var k2 = k; if (!L.some(function (e) { return e.key === k2 && xVar(e) > 0; })) z++; k = addDays(k, 1); } return [z >= 2, "이번 주 " + z + "일"]; },
+      keep: function () { var ok = 0, k = TODAY.slice(0, 8) + "01"; while (k < TODAY) { var k2 = k; if (L.filter(function (e) { return e.key === k2; }).reduce(function (a, e) { return a + xVar(e); }, 0) <= s.perDay) ok++; k = addDays(k, 1); } return [ok > 0, "이번 달 " + ok + "일"]; },
+      wish: function () { var W = (typeof WISH !== "undefined" && WISH) || []; return [W.length > 0, "냉장고 " + W.filter(function (w) { return !wishState(w).done; }).length + "개"]; },
+      fix: function () { return [false, "정리하면 설정에서"]; }, save: function () { return [false, "월급날 체크"]; } };
+    return '<div class="card px-x"><div class="title">🎍 새해 다짐</div>' + N.p.map(function (k) { var x = NYP.filter(function (y) { return y[0] === k; })[0], r = st2[k] ? st2[k]() : [false, ""]; return x ? '<div class="px-yrow"><span>' + (r[0] ? "✅" : "⬜") + "</span><div>" + x[1].slice(2) + " <small>" + r[1] + "</small></div></div>" : ""; }).join("") + "</div>";
+  };
+  try { var l11css = document.createElement("style"); l11css.textContent = (".px-yrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line,rgba(0,0,0,.06));font-size:15px;line-height:1.45;word-break:keep-all}.px-yrow:first-of-type{border-top:0}.px-yrow span{font-size:18px;width:24px;flex:none;text-align:center}.px-yrow small{color:var(--text2)}.px-ytitle{background:var(--fill);border-radius:14px;padding:12px;margin:8px 0 6px;font-size:15px;text-align:center}"); document.head.appendChild(l11css); } catch (e) {}
+  rxLoop("v447", "루프 11 올해 돌아보기와 새해 준비", [["🎞️", "12월 중순부터 올해 돌아보기 카드", "home"], ["💸", "올해 생활비와 한 달 평균", "home"], ["🏷️", "올해 가장 많이 쓴 곳 TOP 3", "home"], ["🎯", "올해 가장 큰 한 번", "home"], ["📍", "올해 가장 자주 쓴 곳", "home"], ["🌱", "올해 무지출 날과 최장 연속", "home"], ["📅", "가장 알뜰한 달, 가장 많이 쓴 달", "home"], ["🗓️", "돈을 가장 많이 쓰는 요일", "home"], ["☕", "올해 카페 횟수와 절반 저금 환산", "home"], ["🍃", "위시를 놓아줘서 지킨 돈", "home"], ["🏅", "올해의 나 한 줄 별명", "home"], ["🎍", "새해 다짐 3개 고르고 1월에 체크", "home"], ["🧭", "내년 한 달 생활비 제안", "home"], ["🔁", "내년 고정비 1년치 미리 보기", "home"], ["📋", "금액 없이 요약 복사", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
