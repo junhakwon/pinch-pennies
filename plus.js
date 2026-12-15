@@ -4809,6 +4809,42 @@
   };
   var _nw37 = RXK.nw; RXK.nw = function () { _nw37(); var o = nwLoad(), x = document.querySelector('#sheet [data-px="nwcopy"]'); if (o.acc.length > 1 && x) { x.insertAdjacentHTML("beforebegin", '<button data-px="nwall">✍️ 한 번에 고치기</button>'); var ad = document.querySelector('#sheet [data-px="nwadd"]'); if (ad) ad.textContent = "＋ 추가"; } };
   rxLoop("v484", "🔧 자산 기능 점검", [["✍️", "자산 장부: 모든 잔고를 한 화면에서 한 번에 고치기", "nw"], ["🏠", "홈의 잔고 옮겨 적기 알림이 바로 한 번에 고치기로", "home"], ["🆕", "새 기능 안내에서 설정 속 기능에 undefined 대신 열기가 보여요", "newf"], ["🗂️", "통장 쪼개기, 적금 계산기, 저축률 목표도 내 자산 묶음으로", "set"], ["📝", "들어온 돈: 적금, 청약, 투자로 나간 고정비를 남긴 돈으로 친다는 설명을 바로잡았어요", "inc"], ["🌙", "새 시트 4개를 다크 모드, 360px 큰 글씨로 점검", "nw"], ["🆕", "새 기능 안내에 이번 자산관리 10루프 묶음", "newf"]]);
+  // ═══ 루프 38 (v485): 📒 지난달 결산 (들어온 돈, 쓴 돈, 순자산, 다음 달 한 가지)
+  function mrYm() { return blYm(+TODAY.slice(8) <= 10 ? -1 : 0); }
+  RXK.mrev = function (ym) {
+    ym = ym || mrYm(); var y = +ym.slice(0, 4), m = +ym.slice(5, 7), s = monthStats(ENTRIES, y, m, TODAY, SET, CARDS), pv = monthStats(ENTRIES, m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1, TODAY, SET, CARDS);
+    var tin = inSum(ym), out = inOut(ym), r = inRate(ym), g = svGoal(), nw = nwLoad(), h = nw.h || {}, nA = h[ym], nB = h[blShift(ym, -1)], B = blLoad()[ym], cur = ym === TODAY.slice(0, 7);
+    var cats = (s.categories || []).filter(function (c) { return c.amount > 0; }).sort(function (a, b) { return b.amount - a.amount; }).slice(0, 3), pc = {}; (pv.categories || []).forEach(function (c) { pc[c.name] = c.amount; });
+    var bud = s.budget || 0, live = s.variable || 0, row = function (ic, t, v, sub) { return '<div class="px-wl"><span>' + ic + "</span><div><b>" + t + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</div><em>" + v + "</em></div>"; };
+    var acts = [];
+    if (bud && live > bud) acts.push(["🎯", "생활비가 예산보다 " + short(live - bud) + "원 넘었어요. " + (cats[0] ? cats[0].name + "부터 한 주에 한 번만 줄여 봐요" : "가장 큰 카테고리부터 줄여 봐요")]);
+    if (r != null && r < g) acts.push(["🐷", "저축률 " + r + "%, 목표 " + g + "%. 월급날 저축부터 " + short(Math.ceil(tin * (g - r) / 100)) + "원 먼저 떼어 둬요"]);
+    if (!tin) acts.push(["💰", "들어온 돈을 적으면 진짜 저축률이 보여요"]);
+    if (!nw.acc.length) acts.push(["🏦", "자산 장부에 통장 하나만 적어 봐요. 순자산이 쌓이는 게 보여요"]);
+    if (dbLoans().some(function (x) { return !x.p; })) acts.push(["🎓", "대출에 매달 갚는 돈을 적으면 졸업 날짜가 나와요"]);
+    if (!acts.length) acts.push(["🌱", "잘하고 있어요. 이번 달도 같은 리듬으로!"]);
+    sheet('<div class="title" style="font-size:20px">📒 ' + m + "월 결산" + (cur ? " (진행 중)" : "") + '</div><p class="px-sub">한 달에 한 번, 돈이 어디로 갔는지 한 장으로 봐요</p>' +
+      '<div class="px-xbtns" style="margin-top:0">' + rxBtn("mrev", blShift(ym, -1), "‹ " + +blShift(ym, -1).slice(5) + "월") + (cur ? "" : rxBtn("mrev", blShift(ym, 1), +blShift(ym, 1).slice(5) + "월 ›")) + "</div>" +
+      '<div class="px-wsum" style="margin-top:12px"><div><small>들어온 돈</small><b>' + (tin ? short(tin) + "원" : "-") + '</b></div><div><small>쓴 돈</small><b>' + short(out) + '원</b></div><div><small>저축률</small><b>' + (r != null ? r + "%" : "-") + "</b></div></div>" +
+      row("💳", "생활비", won(live), bud ? "예산 " + short(bud) + "원, " + (live <= bud ? short(bud - live) + "원 남김 👏" : short(live - bud) + "원 넘음") : "예산 없음") +
+      (s.fixedPaid ? row("📌", "고정비", won(s.fixedPaid), (s.fixed || []).length + "개") : "") +
+      (B ? row("🧾", "고지서", won(blTot(B)), "관리비, 전기, 가스, 수도") : "") +
+      (nA != null ? row("🏦", "순자산", won(nA), nB != null ? "지난달보다 " + nwSgn(nA - nB) : "") : "") +
+      row("🌱", "무지출 날", s.noSpend + "일", "") +
+      (cats.length ? '<div class="px-fl" style="margin-top:14px">많이 쓴 카테고리</div>' + cats.map(function (c) { var d = pc[c.name] != null ? c.amount - pc[c.name] : null; return row(icon(c.name), esc(c.name), short(c.amount) + "원", d == null ? "" : d === 0 ? "지난달과 같아요" : "지난달보다 " + nwSgn(d)); }).join("") : "") +
+      '<div class="px-fl" style="margin-top:14px">' + (cur ? "남은 날 할 일" : "다음 달 한 가지") + "</div>" + acts.slice(0, 2).map(function (a) { return '<div class="px-xsub" style="margin-top:6px;color:var(--text)">' + a[0] + " " + a[1] + "</div>"; }).join("") +
+      '<button class="px-link" data-px="mrcopy" data-v="' + ym + '" style="margin-top:12px">📋 결산 복사</button>' + closeBtn());
+  };
+  RXK.mrcopy = function (ym) { var el = document.getElementById("sheet"); if (!el) return; var t = el.innerText.replace(/‹[^\n]*\n|📋 결산 복사|닫기/g, "").replace(/\n{2,}/g, "\n").trim(); try { navigator.clipboard.writeText(t); toast("📋 복사했어요"); } catch (e) { toast("복사가 안 되는 브라우저예요"); } };
+  // 새 달 체크업: "지난달 보기"가 분석 탭 대신 결산 한 장으로, 잔고 옮겨 적기 단계 추가
+  RXK.mcgo = function () { RXK.mrev(blYm(-1)); };
+  var _mc38 = RXH.mcheck; RXH.mcheck = function (s) { var h = _mc38(s); return h ? h.replace("① 분석 탭에서 지난달 돌아보기", "① 지난달 결산 한 장 보기").replace("④ 백업 한 번", "④ 자산 장부 잔고 옮겨 적기<br>⑤ 백업 한 번").replace("지난달 보기", "📒 지난달 결산") : h; };
+  // 설정 줄, 분석 탭 맨 아래 바로가기, 검색
+  RXS.push(function () { return '<button class="rowbtn" data-px="mrev">📒 지난달 결산</button>'; });
+  (function () { var a = SG.filter(function (g) { return g[0] === "asset"; })[0]; if (a) a[2].unshift("px:mrev"); })();
+  ["결산", "리뷰", "돌아보기", "월말", "정산"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["결산"]); });
+  RXA.push(function (s) { if (!s || !s.isCurrent) return ""; var ym = mrYm(); return '<button class="px-more" data-px="mrev" data-v="' + ym + '" style="margin-top:4px">📒 ' + +ym.slice(5) + "월 결산 한 장으로 보기</button>"; });
+  rxLoop("v485", "📒 지난달 결산", [["📒", "설정 > 지난달 결산: 들어온 돈, 쓴 돈, 저축률을 한 장으로", "mrev"], ["💳", "생활비가 예산 안이었는지, 얼마 남겼는지", "mrev"], ["🏦", "순자산이 지난달보다 늘었는지", "mrev"], ["🍩", "많이 쓴 카테고리 3개와 지난달 대비", "mrev"], ["🌱", "무지출 날 수, 고지서 합계", "mrev"], ["🎯", "다음 달 할 한 가지를 내 숫자에 맞춰 골라 줘요", "mrev"], ["‹", "달을 앞뒤로 넘겨 보기", "mrev"], ["📋", "결산 복사", "mrev"], ["🗒️", "새 달 체크업의 지난달 보기가 결산 한 장으로, 잔고 옮겨 적기 단계 추가", "home"], ["📊", "분석 탭 아래에 결산 바로가기", "analysis"], ["🔍", "설정 찾기: 결산, 리뷰, 돌아보기, 월말", "mrev"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
