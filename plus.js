@@ -3258,7 +3258,7 @@
   quickHTML = function () { var h = _qh2(); return h ? h.replace('<span class="px-won">원</span>', '<button class="px-amtx" id="pxAmtX" data-px="amtx" aria-label="금액 지우기">✕</button><span class="px-won">원</span>') : h; };
   RXK.amtx = function () { var A = document.getElementById("pxAmt"); if (!A) return; A.value = ""; A.focus(); amtRead(); var x = document.getElementById("pxAmtX"); if (x) x.classList.remove("on"); };
   // ⑥ 챌린지 탭 바로가기
-  var JUMPS_C = [["🎯 무지출", "무지출"], ["🪙 코인", "내 코인"], ["🏙️ 타운", "티끌 타운"], ["📅 달력", "달력"], ["🏅 배지", "배지 진열장"], ["❓ 퀴즈", "OX 퀴즈"]];
+  var JUMPS_C = [["🎯 무지출", ".chero"], ["🧩 미니 챌린지", "🧩"], ["🪙 코인", ".coincard"], ["🏙️ 티끌 타운", ".towncard"], ["📅 달력", "달력"], ["🏅 배지", "배지 진열장"], ["❓ 퀴즈", "OX 퀴즈"]];
   function chJumpBar() {
     var app = document.getElementById("app"); if (!app || st.tab !== "challenge" || document.getElementById("pxJump")) return;
     var hd = app.querySelector(".pg > *"); if (!hd) return;
@@ -4129,7 +4129,7 @@
   rxLoop("v457", "루프 20 정리와 마무리 2", [["✨", "새 기능 안내에 이번 5루프 묶음", "set"], ["🆕", "새 기능 배너 다시 알림", "home"], ["💰", "큰 지출 TOP 5 펼침 기억", "history"], ["📋", "목록 복사에 금액까지 정확히", "history"], ["🧭", "분석 바로 가기에 경조사", "analysis"], ["💌", "올해 돌아보기에 경조사비", "home"], ["🏅", "올해 돌아보기에 미니 챌린지 메달", "home"], ["🔐", "안전 점검에 경조사 장부 백업 안내", "set"], ["♿", "미니 챌린지 칸 읽어 주기 라벨", "challenge"], ["📝", "기록 안 한 날은 지킨 걸로 친다는 안내", "challenge"], ["🤝", "받은 사람에게 낼 땐 ‘받은 만큼’ 칩", "set"], ["💳", "카드가 하나면 막대 없이 깔끔하게", "analysis"], ["↕️", "카테고리 고르면 지난달 이맘때와 비교", "history"], ["🔔", "경조사 알림도 홈 알림 2개 제한에", "home"]]);
   // ═══ v460: 분석 바로가기 다시 만들기 (카드 제목으로 찾고, 바로가기 줄 바로 아래에 맞춰요)
   try { var jfix = document.createElement("style"); jfix.textContent = "#pxJump{background:var(--bg);margin-left:-16px;margin-right:-16px;padding:6px 16px 8px}"; document.head.appendChild(jfix); } catch (e) {}
-  function jTarget(v) { var C = document.querySelectorAll("#app .card"); for (var i = 0; i < C.length; i++) { var t = C[i].querySelector(".title, .px-h b, summary, h2, h3"); if (t && t.textContent.indexOf(v) >= 0 && !C[i].closest("#pxJump")) return C[i]; } return null; }
+  function jTarget(v) { if (v.charAt(0) === ".") return document.querySelector("#app .card" + v); var C = document.querySelectorAll("#app .card"); for (var i = 0; i < C.length; i++) { var t = C[i].querySelector(".title, .px-h b, summary, h2, h3"); if (t && t.textContent.indexOf(v) >= 0 && !C[i].closest("#pxJump")) return C[i]; } return null; }
   function jOff() { var bar = document.getElementById("pxJump"); if (!bar) return 120; return (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 8; }
   anJumpBar = function () {
     var app = document.getElementById("app"); if (!app || st.tab !== "analysis" || document.getElementById("pxJump")) return;
@@ -4149,7 +4149,7 @@
   function jMark(v) { var bar = document.getElementById("pxJump"); if (!bar) return; bar.querySelectorAll("button").forEach(function (b) { var on = b.getAttribute("data-v") === v; b.classList.toggle("on", on); if (on && !b._on) bar.scrollTo({ left: b.offsetLeft - 16, behavior: "smooth" }); b._on = on; }); }
   var J_T = 0;
   window.addEventListener("scroll", function () {
-    if (st.tab !== "analysis" || J_T) return; J_T = setTimeout(function () {
+    if (st.tab !== "analysis" && st.tab !== "challenge" || J_T) return; J_T = setTimeout(function () {
       J_T = 0; if (Date.now() - J_LOCK < 900) return; var bar = document.getElementById("pxJump"); if (!bar) return; var off = jOff() + 30, cur = null;
       bar.querySelectorAll("button").forEach(function (b) { var v = b.getAttribute("data-v"), c = jTarget(v); if (c && c.getBoundingClientRect().top <= off) cur = v; });
       jMark(cur);
@@ -4163,6 +4163,14 @@
     L.forEach(function (d) { d.classList.toggle("px-stuck", d === cur); }); }
   window.addEventListener("scroll", function () { if (!DH_R) DH_R = requestAnimationFrame(dhStuck); }, { passive: true });
   try { new MutationObserver(function () { if (!DH_R) DH_R = requestAnimationFrame(dhStuck); }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
+  // ═══ v462: 챌린지 바로가기도 카드로 찾기
+  chJumpBar = function () {
+    var app = document.getElementById("app"); if (!app || st.tab !== "challenge" || document.getElementById("pxJump")) return;
+    var hd = app.querySelector(".pg > *"); if (!hd) return; var L = JUMPS_C.filter(function (j) { return jTarget(j[1]); }).sort(function (a, b) { return jTarget(a[1]).compareDocumentPosition(jTarget(b[1])) & 2 ? 1 : -1; }); if (L.length < 2) return;
+    var bar = document.createElement("div"); bar.className = "px-jump"; bar.id = "pxJump";
+    bar.innerHTML = L.map(function (j) { return '<button data-px="anjump" data-v="' + esc(j[1]) + '">' + j[0] + "</button>"; }).join("");
+    hd.parentNode.insertBefore(bar, hd.nextSibling);
+  };
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
