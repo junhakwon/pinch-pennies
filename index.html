@@ -2677,7 +2677,7 @@ function swWrap(el) {
   segs = segs.filter(function (g) { return g.some(function (n) { return n.nodeType !== 3 || /\S/.test(n.nodeValue); }); });
   if (segs.length < 2) return;
   var frag = document.createDocumentFragment();
-  segs.forEach(function (g, i) { var sp = document.createElement("span"); sp.className = "ss"; g.forEach(function (n) { sp.appendChild(n); }); frag.appendChild(sp); if (i < segs.length - 1 && g[g.length - 1].tagName !== "BR") frag.appendChild(document.createTextNode(" ")); });
+  segs.forEach(function (g, i) { var br = g.length && g[g.length - 1].tagName === "BR" ? g.pop() : null; var sp = document.createElement("span"); sp.className = "ss"; g.forEach(function (n) { sp.appendChild(n); }); frag.appendChild(sp); if (br) frag.appendChild(br); else if (i < segs.length - 1) frag.appendChild(document.createTextNode(" ")); });   /* <br>은 묶음 밖에 둬야 줄이 실제로 바뀌어요 */
   el.dataset.sw = "1"; el.textContent = ""; el.appendChild(frag);
 }
 // ⚡ 화면 위쪽 카드 3장까지만 바로 묶고, 그 아래 카드는 첫 화면이 그려진 다음에 묶어요
@@ -5590,7 +5590,7 @@ function viewWish() {
     '<button class="iconbtn" data-act="wishadd" aria-label="물건 추가">' + I.plus + "</button>" +
     '<button class="iconbtn" data-act="settings" aria-label="설정">' + I.gear + "</button></div></div>";
   if (!WISH.length) {
-    return h + '<div class="card"><div class="empty" style="padding:24px 8px 8px"><div class="e">🧊</div>사고 싶은 물건을 <b>냉장고</b>에 넣어 두고<br>값에 맞는 기간만큼 숙성시켜요.<br>숙성이 완료될 때까지 갖고 싶으면 사도 괜찮아요.<br><small>안 사기로 하면 그 돈은 워터탱크로 옮겨요</small></div>' +
+    return h + '<div class="card"><div class="empty" style="padding:24px 8px 8px"><div class="e">🧊</div>사고 싶은 물건을 <b>냉장고</b>에 넣어 두고<br>값에 맞는 기간만큼 숙성시켜요.<br>다 익을 때까지 갖고 싶으면 사도 돼요.<br><small>안 사기로 하면 그 돈은 워터탱크로 옮겨요</small></div>' +
       '<button class="primary" data-act="wishadd">＋ 첫 물건 냉장고에 넣기</button></div>' + (function () { try { return typeof ppxWish === "function" ? ppxWish() : ""; } catch (e) { return ""; } })() + wishTierCard();
   }
   var act = WISH.filter(function (w) { return !wishState(w).done; });
