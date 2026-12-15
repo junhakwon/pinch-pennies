@@ -601,8 +601,10 @@ svg.chart text{fill:var(--text3);font-size:11px;font-weight:500}
 .wfun{font-size:14px;color:var(--text2);background:var(--fill);border-radius:14px;padding:12px 14px;margin-top:16px}
 /* R21 바텀시트: 더 둥글게, 부드럽게 올라오게 */
 #sheet-bg{background:var(--sheet-dim)}
-#sheet{border-radius:28px 28px 0 0;padding:10px 24px calc(20px + env(safe-area-inset-bottom));transition:transform .36s cubic-bezier(.32,.72,0,1),visibility 0s .36s}
-body.sheet-open #sheet{transition:transform .5s cubic-bezier(.32,.72,0,1)}
+#sheet{border-radius:28px 28px 0 0;padding:10px 24px calc(20px + env(safe-area-inset-bottom));transition:transform .36s cubic-bezier(.32,.72,0,1),visibility 0s .36s,background-color .28s ease}
+body.sheet-open #sheet{transition:transform .5s cubic-bezier(.32,.72,0,1),background-color .28s ease}
+/* 🫧 움직이는 동안엔 유리 흐림을 잠깐 끄고(아이폰에서 흐림을 매 프레임 다시 그리느라 끊겨요) 멈추면 부드럽게 다시 켜요 */
+body.shmv #sheet{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:var(--card)!important;will-change:transform}body.shmv #sheet-bg{will-change:opacity}
 #sheet-bg{transition:opacity .36s cubic-bezier(.32,.72,0,1)}body.sheet-open #sheet-bg{transition:opacity .5s cubic-bezier(.32,.72,0,1)}
 .grab{width:40px;height:5px;background:var(--line2);margin:0 auto 18px}
 #sheet .title{font-size:22px!important;letter-spacing:-0.6px;margin:2px 0 14px}
@@ -4872,6 +4874,13 @@ function openSettings() {
   document.body.classList.add("sheet-open");
 }
 function closeSheet() { document.body.classList.remove("sheet-open"); if (CN_OPEN) creditNoticeClosed(); }
+// 🫧 시트가 열리고 닫히는 동안 "움직이는 중" 표시 (어디서 열든 body 클래스가 바뀌는 걸 지켜봐요)
+var SHMV_T = null;
+function shMove(ms) { document.body.classList.add("shmv"); clearTimeout(SHMV_T); if (ms !== Infinity) SHMV_T = setTimeout(function () { document.body.classList.remove("shmv"); }, ms); }
+(function () {
+  var was = document.body.classList.contains("sheet-open");
+  try { new MutationObserver(function () { var now = document.body.classList.contains("sheet-open"); if (now !== was) { was = now; if (!document.getElementById("sheet").classList.contains("drag")) shMove(now ? 540 : 420); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+})();
 document.getElementById("sheet-bg").onclick = function () { if (Date.now() - SHEET_AT > 450) closeSheet(); };
 
 var SHEET_AT = 0;
@@ -4880,22 +4889,30 @@ var SHEET_AT = 0;
    위로 끌면 고무줄처럼 버티고, 뒤 배경은 끄는 만큼 밝아져요. 옆으로 미는 칩 줄은 건드리지 않아요 */
 (function () {
   var sh = document.getElementById("sheet"), bg = document.getElementById("sheet-bg");
-  var x0 = 0, y0 = null, dy = 0, H = 1, on = false, dead = false, S = [];
+  var x0 = 0, y0 = null, dy = 0, H = 1, on = false, dead = false, S = [], CT = null;
   var SLOP = 6;
   function reset() { y0 = null; dy = 0; on = false; dead = false; S = []; }
   function clearInline() { sh.style.transform = ""; sh.style.transition = ""; bg.style.opacity = ""; bg.style.transition = ""; }
+  /* 놓는 순간의 손가락 속도로 출발하는 곡선: 처음 기울기 = 손 속도 × 시간 ÷ 남은 거리 */
+  function curve(v, dist, ms) { var k = dist > 1 ? Math.abs(v) * ms / dist : 0, y1 = Math.max(0, Math.min(1, k * 0.25)); return "cubic-bezier(.25," + y1.toFixed(3) + ",.3,1)"; }
   sh.addEventListener("touchstart", function (e) {
-    if (e.touches.length > 1 || sh.scrollTop > 0 || e.target.closest("input,textarea,select,[data-nodrag]")) { reset(); return; }
-    var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dy = 0; on = false; dead = false; H = sh.offsetHeight || 1; S = [[t.clientY, e.timeStamp || Date.now()]];
+    if (e.touches.length > 1 || e.target.closest("input,textarea,select,[data-nodrag]")) { reset(); return; }
+    clearTimeout(CT); /* 되돌아가는 중에 다시 잡으면 그 자리에서 이어 잡아요 */
+    var t = e.touches[0], cur = 0;
+    try { var m = getComputedStyle(sh).transform; if (m && m !== "none") cur = new DOMMatrix(m).m42 || 0; } catch (er) {}
+    x0 = t.clientX; y0 = t.clientY - Math.max(0, cur); dy = 0; on = false; dead = false; H = sh.offsetHeight || 1; S = [[t.clientY, e.timeStamp || Date.now()]];
+    if (cur > 1 && document.body.classList.contains("sheet-open")) { on = true; dy = cur; sh.classList.add("drag"); bg.style.transition = "none"; sh.style.transition = "none"; sh.style.transform = "translateY(" + cur + "px)"; shMove(Infinity); }
   }, { passive: true });
   sh.addEventListener("touchmove", function (e) {
     if (y0 == null || dead) return;
     var t = e.touches[0], ry = t.clientY - y0, rx = t.clientX - x0;
     if (!on) {
       if (Math.abs(rx) > SLOP && Math.abs(rx) > Math.abs(ry)) { dead = true; return; } /* 옆으로 미는 중 */
+      /* 안쪽 내용을 스크롤하는 중이면 기다렸다가, 맨 위에 닿는 순간 그 자리에서 시트 끌기로 이어받아요 (iOS처럼) */
+      if (sh.scrollTop > 0) { y0 = t.clientY; x0 = t.clientX; S = [[t.clientY, e.timeStamp || Date.now()]]; return; }
       var fits = sh.scrollHeight <= sh.clientHeight + 1; /* 내용이 안 넘치면 위로 끌 때 고무줄 */
-      if (sh.scrollTop > 0 || (ry < SLOP && !(fits && ry < -SLOP))) return;
-      on = true; sh.classList.add("drag"); bg.style.transition = "none";
+      if (ry < SLOP && !(fits && ry < -SLOP)) return;
+      on = true; sh.classList.add("drag"); bg.style.transition = "none"; shMove(Infinity);
     }
     if (e.cancelable) e.preventDefault(); /* 끄는 동안 뒤 화면이 같이 튕기지 않게 */
     var d = ry > 0 ? ry - SLOP : ry + SLOP;
@@ -4909,18 +4926,20 @@ var SHEET_AT = 0;
     if (!on) { reset(); return; }
     var a = S[0], b = S[S.length - 1], v = b && a && b[1] > a[1] ? (b[0] - a[0]) / (b[1] - a[1]) : 0; /* px/ms, 아래가 + */
     sh.classList.remove("drag");
-    var close = dy > H * 0.3 || (v > 0.5 && dy > 24);
+    var close = dy > H * 0.3 || (v > 0.45 && dy > 20);
+    if (v < -0.3) close = false; /* 위로 튕기면 다시 올라가요 */
     if (close) {
-      var left = Math.max(0, H - dy), ms = Math.round(Math.max(160, Math.min(380, v > 0.1 ? left / v : 380)));
-      sh.style.transition = "transform " + ms + "ms cubic-bezier(.2,.75,.3,1),visibility 0s " + ms + "ms";
-      bg.style.transition = "opacity " + ms + "ms ease-out";
+      var left = Math.max(0, H + 40 - dy), ms = Math.round(Math.max(200, Math.min(420, v > 0.1 ? left / v * 1.6 : 420)));
+      sh.style.transition = "transform " + ms + "ms " + curve(v, left, ms) + ",visibility 0s " + ms + "ms";
+      bg.style.transition = "opacity " + ms + "ms cubic-bezier(.25,.1,.25,1)";
       sh.style.transform = ""; bg.style.opacity = "";
-      closeSheet();
-      setTimeout(clearInline, ms + 40);
+      closeSheet(); shMove(ms + 60);
+      CT = setTimeout(clearInline, ms + 40);
     } else {
-      sh.style.transition = "transform .42s cubic-bezier(.32,.72,0,1)"; bg.style.transition = "opacity .3s ease";
-      sh.style.transform = ""; bg.style.opacity = "";
-      setTimeout(clearInline, 460);
+      var back = Math.abs(dy), bms = Math.round(Math.max(280, Math.min(480, 300 + back * 0.6)));
+      sh.style.transition = "transform " + bms + "ms " + (v < -0.05 ? curve(v, back, bms) : "cubic-bezier(.32,.72,0,1)"); bg.style.transition = "opacity " + bms + "ms cubic-bezier(.32,.72,0,1)";
+      sh.style.transform = ""; bg.style.opacity = ""; shMove(bms + 60);
+      CT = setTimeout(clearInline, bms + 40);
     }
     reset();
   }
