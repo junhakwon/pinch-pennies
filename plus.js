@@ -1842,7 +1842,7 @@
     var spent = monthList(s.y, s.m).filter(function (e) { return e.key >= mon && e.key < TODAY; }).reduce(function (a, e) { return a + xVar(e); }, 0) + (s.todayVar || 0);
     // 홈의 "오늘 쓸 수 있는 돈"과 같은 계산: 오늘 남은 돈 + 내일부터 하루 몫 × 남은 날 (오늘 넘게 쓴 돈은 남은 날에 나눠서 반영)
     var tv = s.todayVar || 0, tl = Math.max(0, s.perDay - tv), R1 = Math.max(0, (s.remainDays || 1) - 1);
-    var tmr = R1 > 0 ? Math.floor(Math.max(0, s.left - tl) / R1 / 10) * 10 : 0;
+    var tmr = R1 > 0 ? Math.floor(Math.max(0, s.left - tl) / R1 / 100) * 100 : 0;
     var can = tv ? tl + tmr * (rw - 1) : s.perDay * rw;
     var how = !tv ? "하루 " + won(s.perDay) + " 기준" : rw > 1 ? "오늘 남은 " + won(tl) + " + 내일부터 하루 " + won(tmr) + " × " + (rw - 1) + "일" : "오늘 남은 돈이에요";
     return '<div class="card px-x"><div class="title">🗓️ 이번 주 <small>' + keyParts(mon).m + "/" + keyParts(mon).d + "~" + keyParts(end).m + "/" + keyParts(end).d + "</small></div>" +
@@ -1873,12 +1873,12 @@
       var a = [maps[0][k], maps[1][k], maps[2][k]].map(function (x) { return x.a.length === 1 ? x.a[0] : -1; });
       if (a.indexOf(-1) >= 0) return false;
       var mx = Math.max.apply(null, a), mn = Math.min.apply(null, a); return mn > 0 && (mx - mn) / mx <= 0.1;
-    }).map(function (k) { return { k: k, n: maps[0][k].n, a: maps[0][k].a[0], d: maps[0][k].d[0] }; }).sort(function (a, b) { return b.a - a.a; }).slice(0, 4);
+    }).map(function (k) { var r = { k: k, n: maps[0][k].n, a: maps[0][k].a[0], d: maps[0][k].d[0] }; nowE().forEach(function (e) { if (e.y === t.y && e.m === t.m && !(e.fx >= 0) && e.item && xNorm(e.item) === k && e.amount !== r.a) { r.was = r.a; r.a = e.amount; } }); return r; }).sort(function (a, b) { return b.a - a.a; }).slice(0, 4);
   }
   function recurHTML() {
     var R = recurList(); if (!R.length) return "";
     return '<div class="card px-x"><div class="title">🔁 매달 나가는 것 같아요</div><div class="px-xsub">3달 연속 비슷한 금액이에요. 고정비로 등록하면 하루에 쓸 수 있는 돈이 더 정확해져요</div>' +
-      R.map(function (r) { return '<div class="px-xrow"><span>' + esc(r.n) + "<small>매달 " + r.d + "일쯤</small></span><b>" + won(r.a) + '</b><button style="border:0;border-radius:10px;padding:7px 10px;background:var(--fill);color:var(--text);font-size:13px;font-weight:600" data-px="recok" data-v="' + esc(r.k) + '">아니에요</button></div>'; }).join("") +
+      R.map(function (r) { return '<div class="px-xrow"><span>' + esc(r.n) + "<small>매달 " + r.d + "일쯤" + (r.was ? ", 이번 달부터 " + (r.a > r.was ? "올랐어요" : "내렸어요") : "") + "</small></span><b>" + won(r.a) + '</b><button style="border:0;border-radius:10px;padding:7px 10px;background:var(--fill);color:var(--text);font-size:13px;font-weight:600" data-px="recok" data-v="' + esc(r.k) + '">아니에요</button></div>'; }).join("") +
       '<div class="px-xbtns"><button class="pri" data-act="settings">설정에서 고정비 등록</button></div></div>';
   }
 
@@ -2275,7 +2275,7 @@
   rxAddSec("mood", "😊 오늘 기분", "remind", true);
   RXH.mood = function (s) {
     if (!s || !s.isCurrent || BOOT.demo) return ""; var M = mdLoad(); if (M[TODAY] || new Date().getHours() < 17) return "";
-    return '<div class="card px-x"><div class="title">😊 오늘 하루 어땠어요? <small>기분과 지출을 같이 봐요</small></div><div class="px-rch">' +
+    return '<div class="card px-x"><div class="title">😊 오늘 하루 어땠어요?</div><div class="px-xsub">기분을 남기면 기분과 지출을 같이 봐 드려요</div><div class="px-rch">' +
       MOODS.map(function (m, i) { return '<button class="px-chip" style="font-size:24px;padding:10px 0" data-px="mood" data-v="' + (i + 1) + '" aria-label="' + MOOD_N[i] + '">' + m + "</button>"; }).join("") + "</div></div>";
   };
   RXK.mood = function (v) { var M = mdLoad(); M[TODAY] = +v; lsSet("pp-mood", M); renderApp(); var n = Object.keys(M).length; toast(MOODS[v - 1] + " 기록했어요" + (n < 7 ? ". " + (7 - n) + "일 더 모이면 분석 탭에서 기분과 지출을 비교해 드려요" : ". 분석 탭에서 기분별 지출을 볼 수 있어요")); };
@@ -2641,15 +2641,15 @@
   function newRow(f, tag) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + (tag ? "<small>" + tag + "</small>" : "") + "</span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }
   function newSheet() {
     sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 ' + NEW_N + '가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사, 사회초년생이 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
-      NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[480, 489, "💸 이번 돈 관리 10루프"], [470, 479, "🔧 지난 점검 10루프"], [465, 469, "✨ 그전 5루프"], [453, 457, "세 번 전 5루프"], [442, 451, "네 번 전 10루프"], [436, 440, "처음 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
+      NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[489, 503, "🧭 이번 15루프"], [480, 488, "💸 지난 돈 관리 루프"], [470, 479, "🔧 지난 점검 10루프"], [465, 469, "✨ 그전 5루프"], [453, 457, "세 번 전 5루프"], [442, 451, "네 번 전 10루프"], [436, 440, "처음 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
       '<div class="px-fl" style="margin-top:18px">그전 10라운드</div>' + NEWF.map(function (f, i) { return newRow(f, (Math.floor(i / 3) + 1) + "라운드"); }).join("") + closeBtn());
-    LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1"); LS.set("pp-new465", "1"); LS.set("pp-new470", "1"); LS.set("pp-new480", "1");
+    LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1"); LS.set("pp-new465", "1"); LS.set("pp-new470", "1"); LS.set("pp-new480", "1"); LS.set("pp-new489", "1");
   }
   RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 ' + NEW_N + '가지 둘러보기</button>'; });
   RXK.newf = newSheet;
   RXK.newgo = function (v) { closeSheet(); if (v === "set") { setTimeout(function () { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); }, 250); return; } go(v); window.scrollTo(0, 0); };
   rxAddSec("newf", "🆕 새 기능 안내", "dup", true);
-  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new480") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 ' + NEW_N + '가지가 생겼어요! 둘러보기</button>'; };
+  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new489") === "1" || BOOT.demo) return ""; var rn = NEWL.reduce(function (a, g) { var v = +((g[0].match(/\(v(\d+)\)/) || [])[1] || 0); return a + (v >= 489 ? g[1].length : 0); }, 0); return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 ' + (rn ? "이번 업데이트로 " + rn + "가지가 좋아졌어요" : "새 기능 둘러보기") + " ›</button>"; };
   RXU.newf = function (parts) { return !!parts.newf; };
   // ── 🍽️ 좋아하는 먹거리 (가입할 때 최대 5개 + 가격) → 아낀 돈 환산 기준
   var FV_SUG = [["☕", "아메리카노", 4500, "잔"], ["🧋", "버블티", 5500, "잔"], ["🍗", "치킨", 23000, "마리"], ["🍕", "피자", 25000, "판"], ["🍜", "짜장면", 7000, "그릇"], ["🌶️", "떡볶이", 5000, "인분"], ["🍣", "초밥", 15000, "세트"], ["🍔", "햄버거 세트", 9000, "세트"], ["🍰", "케이크 조각", 6500, "조각"], ["🥐", "빵", 4000, "개"], ["🍺", "맥주", 5000, "잔"], ["🍦", "아이스크림", 3000, "개"]];
@@ -2876,7 +2876,7 @@
   RXH.night = function (s) {
     var h = new Date().getHours(); if (!s || !s.isCurrent || (h < 21 && h >= 4)) return "";
     var L = nowE().filter(function (e) { return e.key === TODAY && xVar(e) > 0; }), t = L.reduce(function (a, e) { return a + xVar(e); }, 0);
-    var tmr = s.budget && s.remainDays > 1 ? Math.floor(Math.max(0, s.left) / (s.remainDays - 1) / 10) * 10 : 0;
+    var tmr = s.budget && s.remainDays > 1 ? Math.floor(Math.max(0, s.left) / (s.remainDays - 1) / 100) * 100 : 0;
     return '<div class="card px-night"><div class="px-h"><b>🌙 오늘 마감</b><small>' + (L.length ? L.length + "건" : "기록 없음") + "</small></div><p>" +
       (t ? "오늘은 <b>" + won(t) + "</b> 썼어요." : "오늘은 <b>무지출</b>이에요. 이대로 자면 하루 추가!") + (tmr ? "<br>내일 쓸 수 있는 돈은 하루 <b>" + won(tmr) + "</b>쯤이에요." : "") +
       "<br><small>빠진 기록이 없는지 한 번만 떠올려 보고 푹 자요 😴</small></p></div>";
@@ -4940,6 +4940,7 @@
   RXK.hxreset = function () { st.q = ""; st.filter = "all"; st.cat = null; st.sel = null; renderApp(); };
   try { var c45 = document.createElement("style"); c45.textContent = ".hseg{display:flex;gap:2px;padding:3px;margin:2px 0 4px auto;width:max-content;border-radius:10px;background:var(--fill)}.hseg button{border:0;background:transparent;color:var(--text2);font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px}.hseg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}.hamt .it .a small{display:block;text-align:right;font-size:12px;font-weight:500;color:var(--text3);margin-top:2px}.hamtn{margin:6px 0 4px;padding:9px 12px;border-radius:10px;background:var(--fill);font-size:13px;line-height:1.5;color:var(--text2)}.hamtn b{color:var(--text)}"; document.head.appendChild(c45); } catch (e) {}
   rxLoop("v492", "🧾 내역 탭 정렬과 찾기", [["↕", "내역 목록 위 토글로 날짜순, 금액 큰 순을 바로 바꿔요", "history"], ["💾", "고른 정렬을 기억해요", "history"], ["📅", "금액순에선 줄마다 날짜를 같이 보여요", "history"], ["🎯", "큰 지출 3건이 이번 달의 몇 %인지 알려 줘요", "history"], ["💳", "카드 필터를 고르면 요약 제목도 신용카드로 쓴 돈처럼 바뀌어요", "history"], ["🔍", "검색 중엔 요약이 찾은 결과로 보여요", "history"], ["🙈", "필터나 검색 중엔 의미 없는 하루 평균을 숨겨요", "history"], ["🪙", "하루 평균은 100원 단위 어림으로 깔끔하게", "history"], ["🧹", "결과가 없으면 검색 지우기, 전체 보기 단추", "history"], ["📋", "금액순 목록도 그대로 복사돼요", "history"]]);
+  rxLoop("v493", "🏠 홈 숫자 더 또렷하게", [["🪙", "하루에 쓸 수 있는 돈을 100원 단위로 (조금 넉넉히 아끼는 쪽으로 내림)", "home"], ["📉", "예산을 넘게 쓰고 있으면 하루 몫이 처음 얼마에서 얼마로 줄었는지 한 줄로", "home"], ["🗓️", "이번 주 남은 돈, 오늘 마감의 내일 하루 몫도 같은 기준으로", "home"], ["🔁", "매달 나가는 것 같아요 카드가 값이 오른 구독은 최신 금액으로 보여 줘요", "home"], ["😊", "오늘 하루 어땠어요 카드 제목이 두 줄로 깨지지 않게", "home"], ["🆕", "새 기능 안내는 누적 500여 개 대신 이번 업데이트 숫자만", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

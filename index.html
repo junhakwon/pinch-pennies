@@ -479,7 +479,7 @@ nav#tabs button.on{color:var(--text)}
 .bwrap>b{width:2px;top:-5px;bottom:-5px;background:var(--text-strong);opacity:.4}
 .bwrap>b::after{content:"오늘";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3px;font-size:11px;font-weight:700;line-height:1;color:var(--text-strong);white-space:nowrap}
 .bwrap.pover>b{opacity:.85;background:var(--bad)}.bwrap.pover>b::after{content:"오늘, 주의!";color:var(--bad)}
-.pacewarn{margin:8px 0 10px;font-size:12.5px;font-weight:600;color:var(--bad)}.pacewarn b{font-weight:800}
+.pacewarn{margin:8px 0 10px;font-size:12.5px;font-weight:600;color:var(--bad)}.pacewarn b{font-weight:800}.pacewarn .pwsub{display:block;margin-top:3px;color:var(--text2);font-weight:500}
 .lrows{margin-top:14px}
 .lrow{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:15px}
 .lrow i{width:8px;height:8px;border-radius:50%;flex:none}
@@ -2091,7 +2091,7 @@ function monthStats(entries, y, m, today, settings, cards) {
   s.left = budget - s.fixedSpend - s.variable;
   // 하루에 쓸 수 있는 돈 = 오늘 아침 기준 남은 생활비 ÷ 오늘 포함 남은 일수 (이미 쓴 돈은 빼요, 오늘 쓴 돈은 오늘 몫에서 빠지게 다시 더해요)
   s.todayVar = s.isCurrent ? vby[today] || 0 : 0;
-  s.perDay = s.remainDays > 0 ? Math.floor(Math.max(0, (s.left + s.todayVar) / s.remainDays) / 10) * 10 : 0;
+  s.perDay = s.remainDays > 0 ? Math.floor(Math.max(0, (s.left + s.todayVar) / s.remainDays) / 100) * 100 : 0;
   s.todayLeft = s.perDay - s.todayVar;
   s.pace = days ? s.elapsed / days : 0;
   s.entries = list.slice().sort(function (a, b) { return a.key < b.key ? 1 : a.key > b.key ? -1 : b.id - a.id; });
@@ -3711,7 +3711,7 @@ function viewHome() {
       (F ? '<i class="fp" style="width:' + pw(F) + '" data-tip="고정비 ' + (s.isFuture ? "예정 " : "") + won(F) + '"></i>' : "") +
       '<i class="vv' + (s.left < 0 || paceOver ? " over" : "") + '" style="width:' + pw(V) + '" data-tip="생활비 ' + won(V) + '"></i></div>' +
       (s.isCurrent && s.avail > 0 ? '<b style="left:calc(' + ((F + s.avail * s.pace) / scale * 100) + '% - 1px)" data-tip="오늘까지 이만큼 쓰면 딱 맞아요' + (paceOver ? ", " + wonS(V - s.avail * s.pace) + "원 넘었어요" : "") + '"></b>' : "") + "</div>" +
-      (paceOver ? '<div class="pacewarn">⚠️ 오늘까지 쓰기 딱 좋은 만큼보다 <b>' + wonS(Math.round((V - s.avail * s.pace) / 100) * 100) + "원</b> 더 썼어요</div>" : "");
+      (paceOver ? '<div class="pacewarn">⚠️ 오늘까지 쓰기 딱 좋은 만큼보다 <b>' + wonS(Math.round((V - s.avail * s.pace) / 100) * 100) + "원</b> 더 썼어요" + (s.isCurrent && s.perDay > 0 && s.days && s.avail > 0 && Math.floor(s.avail / s.days / 100) * 100 > s.perDay ? '<small class="pwsub">그래서 하루 몫이 처음 ' + won(Math.floor(s.avail / s.days / 100) * 100) + "에서 " + won(s.perDay) + "으로 줄었어요</small>" : "") + "</div>" : "");
     h += '<div class="lrows">' +
       (F ? lrow("var(--fixed)", "고정비", won(F), s.fixed.length ? (s.isFuture ? s.fixed.length + "개 예정" : (s.fixedNS && s.fixedNS.length ? s.fixedPaidNS + "/" + s.fixedNS.length : s.fixedPaidN + "/" + s.fixed.length) + " 납부") : "") : "") +
       lrow(s.left < 0 ? "var(--bad)" : "var(--accent)", "생활비", won(V)) +
