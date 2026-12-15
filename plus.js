@@ -3957,6 +3957,45 @@
   }
   try { new MutationObserver(function () { try { hxDeco(); hxSumLine(); } catch (e) { console.error(e); } }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   rxLoop("v453", "루프 16 내역 탭 더 똑똑하게", [["💰", "이달 큰 지출 TOP 5", "history"], ["🔍", "검색하면 평균과 가장 큰 금액", "history"], ["🏷️", "내역 위 카테고리 칩", "history"], ["#️⃣", "메모 속 #태그 칩", "history"], ["📆", "주별 생활비 소계", "history"], ["📊", "날짜마다 월초 하루 몫 대비 막대", "history"], ["🔴", "월초 하루 몫 넘긴 날 빨간 점", "history"], ["📋", "지금 보이는 목록 복사", "history"], ["🔁", "검색어 지난달과 횟수 비교", "history"], ["🕰️", "지난달 이맘때보다 얼마나", "history"], ["🕘", "최근 검색어", "history"], ["🌱", "이번 달 무지출 날 수", "history"], ["💵", "카테고리 칩마다 이번 달 금액", "history"], ["🎨", "주말 날짜는 색으로", "history"], ["📅", "이달 가장 많이 쓴 날", "history"]]);
+  // ═══ 루프 17 (v454): 카드와 결제수단
+  function cdStat(ym, lim) {
+    var R = { C: {}, T: { 체크: 0, 신용: 0, 기타: 0 }, N: {}, small: 0, smallA: 0, nocard: 0, tot: 0, D: {}, we: 0, CC: {} };
+    nowE().forEach(function (e) { if (e.key.slice(0, 7) !== ym || lim && +e.key.slice(8) > lim) return; var v = xVar(e); if (!v) return; R.tot += v; if (!e.card || e.card === "기타") R.nocard++; var c = cardOf(e.card, CARDS), lb = e.card ? c.label : "카드 없음", ty = c.type === "체크" || c.type === "신용" ? c.type : "기타";
+      R.C[lb] = (R.C[lb] || 0) + v; R.N[lb] = (R.N[lb] || 0) + 1; R.T[ty] += v; if (v < 10000) { R.small++; R.smallA += v; } var dk = e.key + "|" + lb; R.D[dk] = (R.D[dk] || 0) + 1; var d = dow(e.key); if (d === 0 || d === 6) R.we += v; R.CC[lb] = R.CC[lb] || {}; R.CC[lb][e.cat] = (R.CC[lb][e.cat] || 0) + v; });
+    return R;
+  }
+  RXA.push(function (s) {
+    if (!s || !s.y) return ""; var ym = s.y + "-" + pad2(s.m), R = cdStat(ym); if (R.tot < 30000) return ""; var py = xPrevYM(s.y, s.m, 1), P = cdStat(py[0] + "-" + pad2(py[1]), s.isCurrent ? s.elapsed : 0);
+    var ks = Object.keys(R.C).sort(function (a, b) { return R.C[b] - R.C[a]; }), mx = R.C[ks[0]], h = "", inc = (SET.profile && +SET.profile.income) || 0;
+    // ①⑥⑨ 카드별 금액, 평균 결제, 지난달 대비
+    h += ks.slice(0, 5).map(function (k) { var d = R.C[k] - (P.C[k] || 0); return '<div class="px-yrow"><span>💳</span><div style="flex:1"><b>' + esc(k) + "</b> " + won(R.C[k]) + " <small>" + R.N[k] + "번, 평균 " + short(Math.round(R.C[k] / R.N[k])) + (P.C[k] ? ", 지난달 이맘때보다 " + (d >= 0 ? "+" : "-") + short(Math.abs(d)) : "") + '</small><span class="px-dbar"><i style="width:' + Math.round(R.C[k] / mx * 100) + '%"></i></span></div></div>'; }).join("");
+    // ②⑦⑩ 체크, 신용, 기타 비율
+    var cp = Math.round(R.T.체크 / R.tot * 100), cr = Math.round(R.T.신용 / R.tot * 100), ot = 100 - cp - cr;
+    h += '<div class="px-bar2" style="margin-top:10px"><i style="width:' + cp + '%;background:#22c55e"></i><i style="width:' + cr + '%;background:#f59e0b"></i><i style="flex:1;background:var(--fill)"></i></div><div class="px-xsub">체크 ' + cp + "%, 신용 " + cr + "%" + (ot > 0 ? ", 기타 " + ot + "%" : "") + "</div>";
+    var tips = [];
+    if (cr >= 50) tips.push("🚨 생활비 절반 넘게 신용카드예요. 다음 달 결제일에 한꺼번에 나가요. 체크카드로 쓰면 남은 돈이 바로 보여요");
+    // ④ 소득공제 한 줄
+    if (inc && R.T.신용 > 0) tips.push("🧾 연말정산: 총급여의 25%를 넘게 쓴 뒤부터는 체크카드 공제율(30%)이 신용카드(15%)의 두 배예요. 한 해에 " + short(Math.round(inc * 12 * 0.25 / 10000) * 10000) + " 넘게 쓰는 사람이라면 그다음부턴 체크카드가 유리해요");
+    // ⑤ 가장 많이 쓴 카드의 주 카테고리
+    var cc = R.CC[ks[0]], tc = cc && Object.keys(cc).sort(function (a, b) { return cc[b] - cc[a]; })[0]; if (tc) tips.push("🔎 " + esc(ks[0]) + " 결제는 주로 <b>" + esc(tc) + "</b>에 써요 (" + short(cc[tc]) + ")");
+    // ⑫ 티끌 결제
+    if (R.small >= 10) tips.push("🪙 1만원 안 되는 결제 " + R.small + "번, 모으면 " + won(R.smallA) + ". 티끌이 생활비의 " + Math.round(R.smallA / R.tot * 100) + "%예요");
+    // ⑬ 하루에 같은 카드 3번 이상
+    var hot = Object.keys(R.D).filter(function (k) { return R.D[k] >= 3; }).length; if (hot) tips.push("⚡ 하루에 같은 카드로 3번 넘게 긁은 날 " + hot + "일. 그런 날은 지갑을 집에 두고 나가 봐요");
+    // ⑭ 주말 비중
+    var wp = Math.round(R.we / R.tot * 100); if (wp >= 40) tips.push("🎉 생활비의 " + wp + "%가 주말에 나가요. 주말 예산 카드를 켜 두면 좋아요");
+    // ⑪ 카드 정보 없는 기록
+    if (R.nocard >= 3) tips.push("❔ 카드가 안 적힌 기록 " + R.nocard + "건. 빠른 기록에서 기본 카드를 정해 두면 자동으로 붙어요");
+    return '<div class="card px-x" id="pxCd"><div class="title">💳 결제수단 한눈에 <small>' + s.m + "월</small></div>" + h + (tips.length ? '<div class="px-xsub" style="margin-top:10px;color:var(--text)">' + tips.join("<br><br>") + "</div>" : "") + "</div>";
+  });
+  JUMPS.push(["💳 결제수단", "결제수단 한눈에"]);
+  // ⑮ 빠른 기록 기본 카드 정하기
+  RXS.push(function () { var d = LS.get("pp-defcard"), c = d ? cardOf(d, CARDS) : null; return CARDS.length ? '<button class="rowbtn" data-px="defcard">💳 빠른 기록 기본 카드: ' + (c ? esc(c.label) : "최근 쓴 카드") + "</button>" : ""; });
+  RXK.defcard = function () { var d = LS.get("pp-defcard") || ""; sheet('<div class="title" style="font-size:20px">💳 빠른 기록 기본 카드</div><p class="px-sub">빠른 기록을 열면 이 카드가 먼저 골라져 있어요</p><div class="px-seg2">' + [["", "최근 쓴 카드"]].concat(CARDS.map(function (c) { return [c.key, c.label]; })).map(function (x) { return '<button data-px="defcset" data-v="' + esc(x[0]) + '" class="' + (x[0] === d ? "on" : "") + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>" + closeBtn()); };
+  RXK.defcset = function (v) { LS.set("pp-defcard", v || ""); if (v) PXQ.card = v; else PXQ.card = ""; closeSheet(); renderApp(); toast(v ? "💳 " + cardOf(v, CARDS).label + "로 먼저 적을게요" : "최근 쓴 카드로 적을게요"); };
+  (function () { var d = LS.get("pp-defcard"); if (d && CARDS.some(function (c) { return c.key === d; })) PXQ.card = d; })();
+  var _qa17 = quickAdd; quickAdd = function (f) { var r = _qa17(f), d = LS.get("pp-defcard"); if (d && CARDS.some(function (c) { return c.key === d; })) PXQ.card = d; return r; };
+  rxLoop("v454", "루프 17 카드와 결제수단", [["💳", "분석 탭 결제수단 한눈에", "analysis"], ["📊", "카드별 이번 달 금액 막대", "analysis"], ["🔢", "카드별 횟수와 평균 결제", "analysis"], ["↕️", "카드별 지난달 이맘때 대비", "analysis"], ["🟢", "체크, 신용, 기타 비율", "analysis"], ["🚨", "신용카드가 절반 넘으면 알려요", "analysis"], ["🧾", "연말정산 체크카드 공제 한 줄", "analysis"], ["🔎", "가장 많이 쓴 카드의 주 카테고리", "analysis"], ["🪙", "1만원 안 되는 티끌 결제 모아 보기", "analysis"], ["⚡", "하루에 같은 카드 3번 넘게 긁은 날", "analysis"], ["🎉", "주말 결제 비중", "analysis"], ["❔", "카드 없는 기록 알림", "analysis"], ["🧭", "분석 바로 가기에 결제수단", "analysis"], ["📌", "빠른 기록 기본 카드 정하기", "set"], ["🔁", "기록 뒤에도 기본 카드 유지", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
