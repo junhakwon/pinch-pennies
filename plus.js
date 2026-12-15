@@ -3291,6 +3291,99 @@
   document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest('[data-px="fxgo"]')) { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); } });
   try { new MutationObserver(function () { setTimeout(setDeco, 80); }).observe(document.getElementById("sheet"), { childList: true }); } catch (e) {}
   try { new MutationObserver(function () { try { chJumpBar(); var A = document.getElementById("pxAmt"), x = document.getElementById("pxAmtX"); if (A && x) x.classList.toggle("on", !!A.value); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
+
+  // ═══ 10루프 (v442~): 루프마다 업데이트 소식과 새 기능 안내에 같이 올려요
+  function rxLoop(ver, title, items) { CHG.push([ver, title, items.map(function (x) { return x[1]; })]); NEWL.unshift([title + " (" + ver + ")", items]); NEW_N += items.length; }
+  // ═══ 루프 6 (v442): 위시와 챌린지
+  try { var l6css = document.createElement("style"); l6css.textContent =
+    ".px-wsum{display:flex;gap:8px;margin:0 0 12px}.px-wsum div{flex:1;background:var(--card);border-radius:16px;padding:12px;box-shadow:var(--shadow)}.px-wsum small{display:block;font-size:12px;color:var(--text2)}.px-wsum b{font-size:17px}" +
+    ".px-dots{display:flex;gap:6px;margin:10px 0 4px}.px-dots i{flex:1;height:30px;border-radius:9px;background:var(--fill);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:var(--text2)}.px-dots i.z{background:var(--good-soft,rgba(26,143,79,.14));color:var(--good-ink,#1a8f4f)}.px-dots i.t{outline:2px solid var(--accent,#3182f6)}" +
+    ".px-csum{margin:0 0 12px;padding:12px 16px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);font-size:14.5px;font-weight:600}" +
+    ".px-sos{font-size:64px;font-weight:800;text-align:center;margin:18px 0 6px;font-variant-numeric:tabular-nums}.px-sosq{font-size:15px;line-height:1.7;margin:10px 0}" +
+    ".px-tipok{margin-top:10px;border:0;border-radius:12px;background:var(--good-soft,rgba(26,143,79,.12));color:var(--good-ink,#1a8f4f);padding:9px 14px;font-weight:700;font-size:13.5px}";
+    document.head.appendChild(l6css); } catch (e) {}
+  // ①②③ 위시 냉장고 요약: 숙성 중 합계, 하루 몫 며칠치, 근무 시간, 놓아준 돈
+  RXW.unshift(function () {
+    var W = (typeof WISH !== "undefined" && WISH) || []; if (!W.length) return "";
+    var act = W.filter(function (w) { return !wishState(w).done; }), sum = act.reduce(function (a, w) { return a + (+w.price || 0); }, 0), gave = W.filter(function (w) { return w.status === "gaveup"; }).reduce(function (a, w) { return a + (+w.price || 0); }, 0);
+    var s = window.PP_LAST_S, inc = (SET.profile && +SET.profile.income) || 0, sub = [];
+    if (sum && s && s.perDay > 0) sub.push("하루 몫 " + Math.round(sum / s.perDay) + "일치"); if (sum && inc) sub.push("일한 시간 " + xHours(sum, inc / 209));
+    return '<div class="px-wsum"><div><small>🧊 숙성 중 ' + act.length + "개</small><b>" + won(sum) + "</b>" + (sub.length ? "<small>" + sub.join(", ") + "</small>" : "") + '</div><div><small>🍃 놓아줘서 지킨 돈</small><b>' + won(gave) + "</b></div></div>";
+  });
+  // ④⑤ 퀴즈 오답 노트, 연속 출석
+  var _qa = RXK.qzans;
+  RXK.qzans = function (v) {
+    var Q0 = qzLoad(), cur = Q0.cur, was = Q0.ans; _qa(v); if (cur == null || was) return; var Q = qzLoad();
+    if (Q.ans === "no") { var N = ls("pp-qzwrong", []) || []; if (N.indexOf(cur) < 0) N.push(cur); lsSet("pp-qzwrong", N.slice(-40)); }
+    else { lsSet("pp-qzwrong", (ls("pp-qzwrong", []) || []).filter(function (x) { return x !== cur; })); }
+    if (Q.today === 3) { var S = ls("pp-qzstreak", {}) || {}; if (S.d !== TODAY) { S.n = S.d === addDays(TODAY, -1) ? (S.n || 0) + 1 : 1; S.d = TODAY; lsSet("pp-qzstreak", S); if (S.n >= 2) setTimeout(function () { toast("🔥 퀴즈 " + S.n + "일 연속! 돈 공부가 습관이 되는 중이에요"); }, 600); } }
+  };
+  RXC.push(function () {
+    var N = ls("pp-qzwrong", []) || [], S = ls("pp-qzstreak", {}) || {}, live = S.d === TODAY || S.d === addDays(TODAY, -1);
+    if (!N.length && !(live && S.n >= 2)) return "";
+    return '<div class="card px-x"><div class="title">📓 퀴즈 기록' + (live && S.n >= 2 ? " <small>🔥 " + S.n + "일 연속</small>" : "") + "</div>" + (N.length ? '<div class="px-xsub">틀렸던 문제 ' + N.length + "개가 오답 노트에 있어요. 다시 보면 오래 기억해요</div><div class=\"px-xbtns\">" + rxBtn("qzwrong", null, "📓 오답 노트 보기", "pri") + "</div>" : '<div class="px-xsub">틀린 문제가 하나도 없어요. 대단해요!</div>') + "</div>";
+  });
+  RXK.qzwrong = function () {
+    var N = ls("pp-qzwrong", []) || [];
+    sheet('<div class="title" style="font-size:20px">📓 오답 노트</div><p class="px-sub">다음에 같은 문제를 맞히면 노트에서 빠져요</p>' + N.map(function (i) { var q = QZ[i]; return q ? '<div class="px-gd"><b>' + esc(q[0]) + "</b><p>정답 " + (q[1] ? "⭕" : "❌") + ", " + esc(q[2]) + "</p></div>" : ""; }).join("") + closeBtn());
+  };
+  // ⑥⑨ 이번 주 무지출 미니 목표 (주 2일) + 지난달 이맘때와 비교
+  RXC.unshift(function () {
+    var mon = mondayOf(TODAY), L = nowE(), z = 0, dots = "", k, i, spent = function (kk) { return L.some(function (e) { return e.key === kk && xVar(e) > 0; }); };
+    for (i = 0; i < 7; i++) { k = addDays(mon, i); var past = k < TODAY, zz = past && !spent(k); if (zz) z++; dots += '<i class="' + (zz ? "z" : "") + (k === TODAY ? " t" : "") + '">' + (zz ? "🌱" : DOW[dow(k)]) + "</i>"; }
+    var t = xT(), pv = xPrevYM(t.y, t.m, 1), d0 = keyParts(TODAY).d, pz = 0, cz = 0, hasPv = false;
+    for (i = 1; i < d0; i++) { var a = pv[0] + "-" + ("0" + pv[1]).slice(-2) + "-" + ("0" + i).slice(-2), c = TODAY.slice(0, 8) + ("0" + i).slice(-2); if (L.some(function (e) { return e.key === a; })) hasPv = true; if (!spent(a)) pz++; if (!spent(c)) cz++; }
+    return '<div class="card px-x"><div class="title">🗓️ 이번 주 무지출 <small>목표 주 2일</small></div><div class="px-xbig">' + z + " / 2일" + (z >= 2 ? " 달성! 🎉" : "") + '</div><div class="px-dots">' + dots + '</div><div class="px-xsub">' + (z >= 2 ? "이번 주 목표 끝! 더 하면 보너스예요" : "한 주에 이틀만 0원이면 한 달에 8일이 돼요") + (hasPv ? ". 지난달 이맘때 무지출 " + pz + "일, 이번 달 " + cz + "일" + (cz > pz ? " 👍" : "") : "") + "</div></div>";
+  });
+  // ⑦ 무지출 연속 신기록
+  setTimeout(function () {
+    try { var z = zeroRun(), b = +LS.get("pp-zbest") || 0; if (z > b) { LS.set("pp-zbest", String(z)); if (z >= 3 && b > 0) { toast("🏆 무지출 " + z + "일 연속, 신기록이에요!"); if (typeof wishBurst === "function") wishBurst(["🏆", "🌱", "✨"]); } } } catch (e) {}
+  }, 5200);
+  // ⑧ 오늘의 팁 "해봤어요"
+  function tipDeco() {
+    var c = document.querySelector("#app .tipcard"); if (!c || c.querySelector(".px-tipok")) return; var D = ls("pp-tipdone", {}) || {}, n = Object.keys(D).length;
+    c.insertAdjacentHTML("beforeend", '<button class="px-tipok" data-px="tipok">' + (D[TODAY] ? "✅ 오늘 해봤어요" : "🙌 이 팁 해봤어요") + (n ? " (지금까지 " + n + "번)" : "") + "</button>");
+  }
+  RXK.tipok = function (v, b) { var D = ls("pp-tipdone", {}) || {}; if (D[TODAY]) { toast("오늘은 이미 해봤어요 👍"); return; } D[TODAY] = 1; lsSet("pp-tipdone", D); b.textContent = "✅ 오늘 해봤어요 (지금까지 " + Object.keys(D).length + "번)"; toast("🙌 실천이 제일 어려운데 해냈어요!"); };
+  // ⑩ 아침의 무지출 다짐
+  rxAddSec("pledge", "🤞 오늘 무지출 다짐", "budget", true);
+  RXH.pledge = function (s) {
+    var h = new Date().getHours(), P = LS.get("pp-zpledge"); if (!s || !s.isCurrent) return "";
+    var spentT = nowE().some(function (e) { return e.key === TODAY && xVar(e) > 0; });
+    if (P === TODAY) return spentT ? "" : '<div class="px-csum">🤞 오늘 무지출 도전 중! 지금까지 0원, 잘 버티고 있어요</div>';
+    if (h < 6 || h >= 12 || spentT) return "";
+    return '<div class="card px-x"><div class="title">🤞 오늘 무지출 도전할래요?</div><div class="px-xsub">아침에 마음먹은 날은 그냥 지나간 날보다 훨씬 잘 지켜져요</div><div class="px-xbtns">' + rxBtn("pledge", null, "도전!", "pri") + rxBtn("pledgeno", null, "오늘은 쉬어요") + "</div></div>";
+  };
+  RXK.pledge = function () { LS.set("pp-zpledge", TODAY); renderApp(); toast("🤞 도전 시작! 저녁에 결과를 알려 줄게요"); };
+  RXK.pledgeno = function () { LS.set("pp-zpledge", "x" + TODAY); renderApp(); };
+  setTimeout(function () { try { var y = addDays(TODAY, -1); if (LS.get("pp-zpledge") === y && LS.get("pp-zpres") !== y) { LS.set("pp-zpres", y); var ok = !nowE().some(function (e) { return e.key === y && xVar(e) > 0; }); toast(ok ? "🎉 어제 무지출 다짐 성공! 말한 대로 해냈어요" : "🤞 어제 다짐은 아쉬웠지만, 마음먹은 것만으로도 덜 썼을 거예요"); } } catch (e) {} }, 4400);
+  // ⑪ 숙성 끝난 위시가 있으면 홈에서도
+  rxAddSec("wready", "🔔 숙성 끝난 위시", "budget", true);
+  RXH.wready = function (s) {
+    if (!s || !s.isCurrent) return ""; var R = ((typeof WISH !== "undefined" && WISH) || []).filter(function (w) { var x = wishState(w); return !x.done && x.ok; }); if (!R.length) return "";
+    return '<div class="card px-x"><div class="title">🔔 숙성 끝난 위시 ' + R.length + "개</div><div class=\"px-xsub\">" + R.slice(0, 3).map(function (w) { return esc(w.name); }).join(", ") + (R.length > 3 ? " 외" : "") + ". 기다린 지금도 갖고 싶나요? 사도 되고, 놓아줘도 돼요</div><div class=\"px-xbtns\">" + rxBtn("gowish", null, "위시 보러 가기", "pri") + "</div></div>";
+  };
+  RXK.gowish = function () { go("wish"); window.scrollTo(0, 0); };
+  // ⑫ 위시 넣기 전에 스스로 물어보기
+  function wishAddDeco() { var n = document.getElementById("wname"); if (!n || document.getElementById("pxWq")) return; var f = n.closest(".field"); if (!f) return; f.insertAdjacentHTML("afterend", '<div id="pxWq" class="px-wsave" style="margin:-4px 2px 12px">🔁 집에 비슷한 게 있나요? 중고로도 찾아봤나요? 둘 다 "아니요"면 냉장고에 넣어요</div>'); }
+  // ⑬ 챌린지 탭 맨 위 한 줄 요약
+  function chSum() {
+    if (st.tab !== "challenge" || document.getElementById("pxCsum")) return; var bar = document.getElementById("pxJump"); if (!bar) return;
+    var t = nowE().filter(function (e) { return e.key === TODAY; }).reduce(function (a, e) { return a + xVar(e); }, 0);
+    bar.insertAdjacentHTML("afterend", '<div class="px-csum" id="pxCsum">' + (t ? "오늘 " + won(t) + " 썼어요. 내일 다시 0원 도전!" : "🌱 오늘은 아직 0원, 무지출 진행 중이에요") + "</div>");
+  }
+  // ⑭⑮ 지름신 SOS: 60초 숨 고르기 + 질문 세 개
+  var SOS_T = null;
+  RXW.push(function () { return '<button class="px-retrobtn" data-px="sos">🆘 지금 너무 사고 싶어요 (60초 SOS)</button>'; });
+  RXK.sos = function () {
+    clearInterval(SOS_T); var n = 60;
+    sheet('<div class="title" style="font-size:20px">🆘 60초만 같이 버텨요</div><p class="px-sub">사고 싶은 마음은 파도 같아서, 1분만 지나도 조금 낮아져요. 천천히 숨 쉬면서 아래 질문에 답해 봐요</p><div class="px-sos" id="sosN">60</div><div class="px-sosq">1. 이거 없으면 이번 주에 정말 곤란해요?<br>2. 한 달 뒤에도 이 물건을 쓰고 있을까요?<br>3. 이 돈이면 하루 몫으로 며칠이에요?</div><button class="px-primary" data-px="sosfr">🧊 일단 위시 냉장고에 넣기</button>' + closeBtn());
+    SOS_T = setInterval(function () { n--; var e = document.getElementById("sosN"); if (!e || !document.body.classList.contains("sheet-open")) { clearInterval(SOS_T); return; } e.textContent = n > 0 ? n : "🌊"; if (n <= 0) { clearInterval(SOS_T); toast("🌊 파도가 지나갔어요. 아직도 사고 싶으면 냉장고에 넣고 숙성시켜요"); } }, 1000);
+  };
+  RXK.sosfr = function () { clearInterval(SOS_T); closeSheet(); setTimeout(function () { var b = document.querySelector('[data-act="wishadd"]'); if (b) b.click(); }, 300); };
+  try { new MutationObserver(function () { try { tipDeco(); chSum(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
+  try { new MutationObserver(function () { setTimeout(wishAddDeco, 50); }).observe(document.getElementById("sheet"), { childList: true }); } catch (e) {}
+  rxLoop("v442", "루프 6 위시와 챌린지", [["🧊", "위시 냉장고 요약 (숙성 중 합계)", "wish"], ["📅", "위시 합계를 하루 몫 며칠치로", "wish"], ["⏱️", "위시 합계를 일한 시간으로", "wish"], ["🍃", "놓아줘서 지킨 돈", "wish"], ["📓", "퀴즈 오답 노트", "challenge"], ["🔥", "퀴즈 연속 출석", "challenge"], ["🗓️", "이번 주 무지출 주 2일 목표", "challenge"], ["🏆", "무지출 연속 신기록 축하", "challenge"], ["🙌", "오늘의 팁 해봤어요", "challenge"], ["📊", "지난달 이맘때 무지출과 비교", "challenge"], ["🤞", "아침 무지출 다짐과 다음 날 결과", "home"], ["🔔", "숙성 끝난 위시 홈 알림", "home"], ["🔁", "위시 넣기 전 스스로 묻기", "wish"], ["🌱", "챌린지 맨 위 오늘 한 줄", "challenge"], ["🆘", "지름신 SOS 60초", "wish"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
