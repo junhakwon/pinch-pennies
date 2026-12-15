@@ -4536,6 +4536,86 @@
   try { var s32 = document.createElement("style"); s32.textContent = ".seg2 button{min-height:38px}.card.deep>.title>small{padding-left:8px;white-space:nowrap}"; document.head.appendChild(s32); } catch (e) {}
   rxLoop("v478", "점검 9 작은 화면과 큰 글씨", [["🔠", "큰 글씨 모드, 작은 폰에서 고정비 설명이 한 단어씩 떨어지던 것", "analysis"], ["🔎", "설정 찾기 칸 안내 글이 잘리지 않게 짧게", "home"], ["📏", "더 깊이 보기 제목과 금액이 겹치지 않게", "analysis"], ["👆", "내보내기의 이번 달, 전체 고르기 단추를 누르기 쉽게", "home"]]);
   rxLoop("v479", "점검 10 마무리", [["🆕", "홈의 새 기능 알림이 이번 점검 내용으로 다시 떠요", "home"], ["🧪", "모든 탭 버튼, 모든 설정 시트 안 버튼까지 눌러 보는 전체 점검 통과 (오류 0건)", "home"], ["🌙", "다크 모드, 큰 글씨, 360px 작은 폰, 새해 첫날 날짜로도 점검", "home"]]);
+  // ═══ 루프 33 (v480): 🏦 내 자산 장부 (순자산, 빚, 비상금 몇 달치)
+  var NWK = [["bank", "💵", "통장, 현금", 1], ["sav", "🐷", "적금, 예금", 1], ["inv", "📈", "투자 (주식, 코인)", 1], ["dep", "🏠", "보증금", 1], ["pen", "🧓", "연금, 청약", 1], ["loan", "💳", "대출, 빚", -1]];
+  function nwLoad() { var o = ls("pp-nw", null); return o && typeof o === "object" && o.acc ? o : { acc: [], h: {} }; }
+  function nwSave(o) { lsSet("pp-nw", o); }
+  function nwK(k) { return NWK.filter(function (x) { return x[0] === k; })[0] || NWK[0]; }
+  function nwSum(o, f) { return (o.acc || []).reduce(function (a, x) { var k = nwK(x.k); return a + (f ? f(x, k) : k[3] * (x.v || 0)); }, 0); }
+  function nwAss(o) { return nwSum(o, function (x, k) { return k[3] > 0 ? x.v || 0 : 0; }); }
+  function nwDebt(o) { return nwSum(o, function (x, k) { return k[3] < 0 ? x.v || 0 : 0; }); }
+  function nwLiq(o) { return nwSum(o, function (x) { return x.k === "bank" || x.k === "sav" ? x.v || 0 : 0; }); }
+  function nwYm(off) { var y = +TODAY.slice(0, 4), m = +TODAY.slice(5, 7) + (off || 0); while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return y + "-" + pad2(m); }
+  function nwSnap(o) { o.h = o.h || {}; o.h[TODAY.slice(0, 7)] = nwSum(o); o.at = TODAY; }
+  function nwNeed() { var s = window.PP_LAST_S || {}; return s.budget || SET.budget || 0; }
+  function nwSgn(n) { return (n >= 0 ? "+" : "-") + short(Math.abs(n)) + "원"; }
+  try { var nwc = document.createElement("style"); nwc.textContent = ".px-nwbig{font-size:30px;font-weight:800;letter-spacing:-.5px;margin:4px 0 2px}.px-nwbig.neg{color:#e11d48}.px-nwmix{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 6px;background:var(--fill)}.px-nwmix i{display:block;height:100%}.px-nwlg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--text2)}.px-nwlg i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:4px}.px-wl.nw{cursor:pointer}.px-wl.nw>em.neg{color:#e11d48}"; document.head.appendChild(nwc); } catch (e) {}
+  var NWC = { bank: "#3b82f6", sav: "#22c55e", inv: "#a855f7", dep: "#f59e0b", pen: "#14b8a6" };
+  // ① ② ③ ④ ⑤ 장부 시트: 순자산 큰 숫자, 자산 구성 막대, 지난달보다, 계좌 목록
+  RXK.nw = function () {
+    var o = nwLoad(), t = nwSum(o), A = nwAss(o), D = nwDebt(o), pv = (o.h || {})[nwYm(-1)], liq = nwLiq(o), need = nwNeed();
+    var mix = NWK.filter(function (k) { return k[3] > 0; }).map(function (k) { return [k, nwSum(o, function (x) { return x.k === k[0] ? x.v || 0 : 0; })]; }).filter(function (x) { return x[1] > 0; });
+    var bars = []; for (var i = 5; i >= 0; i--) bars.push(nwYm(-i)); var hv = bars.map(function (k) { return k === TODAY.slice(0, 7) ? t : (o.h || {})[k]; }), has = hv.filter(function (v) { return v != null; }).length >= 2, mx = Math.max.apply(null, hv.map(function (v) { return Math.abs(v || 0); }).concat([1]));
+    sheet('<div class="title" style="font-size:20px">🏦 내 자산 장부</div><p class="px-sub">한 달에 한 번, 통장 잔고만 옮겨 적으면 돼요. 쓰는 돈 말고 쌓이는 돈을 보는 곳이에요</p>' +
+      (o.acc.length ? '<div class="px-fl" style="margin-top:4px">순자산 <small style="font-weight:500">가진 것에서 빚을 뺀 돈</small></div><div class="px-nwbig' + (t < 0 ? " neg" : "") + '">' + won(t) + "</div>" +
+        (pv != null && o.h[TODAY.slice(0, 7)] != null ? '<div class="px-xsub" style="margin-top:0">지난달보다 <b style="color:' + (t >= pv ? "#16a34a" : "#e11d48") + '">' + nwSgn(t - pv) + "</b></div>" : "") +
+        (mix.length ? '<div class="px-nwmix">' + mix.map(function (x) { return '<i style="width:' + (x[1] / A * 100).toFixed(1) + "%;background:" + NWC[x[0][0]] + '"></i>'; }).join("") + '</div><div class="px-nwlg">' + mix.map(function (x) { return '<span><i style="background:' + NWC[x[0][0]] + '"></i>' + x[0][2].split(/[ ,]/)[0] + " " + Math.round(x[1] / A * 100) + "%</span>"; }).join("") + "</div>" : "") +
+        '<div class="px-wsum" style="margin-top:12px"><div><small>가진 것</small><b>' + short(A) + '원</b></div><div><small>갚을 것</small><b>' + short(D) + "원</b></div></div>" +
+        (need && liq ? '<div class="px-xsub">🛟 바로 꺼낼 수 있는 돈(통장, 적금)은 한 달 예산의 <b>' + (liq / need).toFixed(1) + "달치</b>예요. " + (liq / need < 3 ? "3달치까지 모아 두면 갑자기 일이 생겨도 버틸 수 있어요" : liq / need < 6 ? "든든해요. 6달치면 이직이나 휴직도 버틸 수 있어요" : "아주 든든해요. 남는 돈은 굴리는 쪽도 생각해 봐요") + "</div>" : "") +
+        (A && D / A >= 0.4 ? '<div class="px-xsub" style="color:#e11d48">⚠️ 빚이 가진 것의 ' + Math.round(D / A * 100) + "%예요. 이자가 높은 빚부터 먼저 갚는 게 가장 확실한 재테크예요</div>" : "")
+        : '<div class="px-empty" style="padding:18px 0 8px;text-align:center"><div style="font-size:40px">🏦</div><b style="display:block;margin:6px 0 4px">아직 적은 통장이 없어요</b><small style="color:var(--text2)">월급 통장 하나만 적어도 시작이에요</small></div><div class="px-wex">' + [["a", "💵 월급 통장"], ["b", "🐷 적금"], ["c", "📈 주식 계좌"], ["d", "💳 학자금 대출"]].map(function (x) { return rxBtn("nwpre", x[0], x[1]); }).join("") + "</div>") +
+      '<div class="px-xbtns">' + rxBtn("nwadd", null, "＋ 통장, 빚 추가", "pri") + (o.acc.length ? rxBtn("nwcopy", null, "📋 복사") : "") + "</div>" +
+      (o.acc.length ? '<div class="px-fl" style="margin-top:14px">눌러서 잔고 고치기</div>' + o.acc.map(function (x) { var k = nwK(x.k); return '<div class="px-wl nw" data-px="nwed" data-v="' + x.id + '"><span>' + k[1] + "</span><div><b>" + esc(x.n) + "</b><small>" + k[2] + (x.at ? ", " + +x.at.slice(5, 7) + "월 " + +x.at.slice(8) + "일에 고침" : "") + '</small></div><em class="' + (k[3] < 0 ? "neg" : "") + '">' + (k[3] < 0 ? "-" : "") + short(x.v || 0) + "원</em></div>"; }).join("") : "") +
+      (has ? '<div class="px-fl" style="margin-top:16px">최근 6달 순자산</div><div class="px-bch">' + bars.map(function (k, j) { var v = hv[j] || 0; return '<div class="' + (k === TODAY.slice(0, 7) ? "on" : "") + '"><i style="height:' + Math.max(2, Math.round(Math.abs(v) / mx * 64)) + "px" + (v < 0 ? ";background:#e11d48" : "") + '"></i><small>' + +k.slice(5) + "</small></div>"; }).join("") + "</div>" : "") +
+      '<div class="px-xsub" style="margin-top:10px">숫자는 이 폰에만 저장돼요. 정확하지 않아도 괜찮아요, 만원 단위면 충분해요</div>' + closeBtn());
+  };
+  // ⑥ 추가, ⑦ 고치기, ⑧ 지우기
+  function nwForm(x) {
+    x = x || { k: "bank", n: "", v: 0 };
+    sheet('<div class="title" style="font-size:20px">' + (x.id ? "✏️ 잔고 고치기" : "＋ 통장, 빚 추가") + '</div><div class="px-seg2" id="nwK" style="flex-wrap:wrap">' + NWK.map(function (k) { return '<button data-px="nwk" data-v="' + k[0] + '"' + (k[0] === x.k ? ' class="on"' : "") + ">" + k[1] + " " + k[2].split(/[ ,]/)[0] + "</button>"; }).join("") + "</div>" +
+      '<div class="px-fl">이름</div><input class="px-in" id="nwN" maxlength="16" value="' + esc(x.n || "") + '" placeholder="예: 월급 통장, 청년도약계좌, 학자금">' +
+      '<div class="px-fl" id="nwAL">' + (x.k === "loan" ? "남은 빚" : "지금 잔고") + '</div><input class="px-in" id="nwV" inputmode="numeric" value="' + (x.v ? num(x.v) : "") + '" placeholder="예: 1,250,000"><div id="nwR" class="px-xsub" style="min-height:18px"></div>' +
+      '<button class="px-primary" data-px="nwsave" data-v="' + (x.id || "") + '" style="margin-top:12px">저장</button>' + (x.id ? rxBtn("nwdel", x.id, "🗑️ 이 항목 지우기", "px-ghost") : "") + rxBtn("nw", null, "돌아가기", "px-ghost"));
+    var V = document.getElementById("nwV"), R = document.getElementById("nwR");
+    function rd() { var n = parseWon(V.value); V.value = n ? num(n) : ""; R.textContent = n ? short(n) + "원" + (x.id && x.v ? ", 지금보다 " + nwSgn(n - x.v) : "") : ""; }
+    V.addEventListener("input", rd); rd();
+  }
+  RXK.nwadd = function () { nwForm(); setTimeout(function () { var n = document.getElementById("nwN"); if (n) n.focus(); }, 250); };
+  RXK.nwed = function (id) { var x = nwLoad().acc.filter(function (a) { return a.id === id; })[0]; if (x) nwForm(x); };
+  RXK.nwk = function (v, b) { document.querySelectorAll("#nwK button").forEach(function (e) { e.classList.toggle("on", e === b); }); var L = document.getElementById("nwAL"); if (L) L.textContent = v === "loan" ? "남은 빚" : v === "dep" ? "보증금" : "지금 잔고"; };
+  RXK.nwsave = function (id) {
+    var o = nwLoad(), n = ((document.getElementById("nwN") || {}).value || "").trim(), v = Math.min(parseWon((document.getElementById("nwV") || {}).value) || 0, 99999999999), k = (document.querySelector("#nwK .on") || { getAttribute: function () { return "bank"; } }).getAttribute("data-v");
+    if (!n) n = nwK(k)[2].split(",")[0].split(" ")[0];
+    if (id) { o.acc.forEach(function (a) { if (a.id === id) { a.n = n; a.v = v; a.k = k; a.at = TODAY; } }); } else o.acc.push({ id: "n" + Date.now().toString(36), n: n, k: k, v: v, at: TODAY });
+    nwSnap(o); nwSave(o); RXK.nw(); renderApp(); toast(k === "loan" ? "💳 빚도 적어 둬야 줄어드는 게 보여요" : "🏦 적어 뒀어요");
+  };
+  RXK.nwdel = function (id) {
+    var o = nwLoad(), x = o.acc.filter(function (a) { return a.id === id; })[0]; if (!x) return; o.acc = o.acc.filter(function (a) { return a.id !== id; }); nwSnap(o); nwSave(o); RXK.nw(); renderApp();
+    toastAction("🗑️ " + x.n + " 지웠어요", "되돌리기", function () { var p = nwLoad(); p.acc.push(x); nwSnap(p); nwSave(p); RXK.nw(); renderApp(); });
+  };
+  // ⑨ 복사
+  RXK.nwcopy = function () { var o = nwLoad(), t = "🏦 내 자산 (" + TODAY + ")\n" + o.acc.map(function (x) { var k = nwK(x.k); return k[1] + " " + x.n + " " + (k[3] < 0 ? "-" : "") + num(x.v || 0) + "원"; }).join("\n") + "\n순자산 " + num(nwSum(o)) + "원"; try { navigator.clipboard.writeText(t); toast("📋 복사했어요"); } catch (e) { toast("복사가 안 되는 브라우저예요"); } };
+  // ⑩ 설정 줄, 검색 별명
+  RXS.push(function () { var o = nwLoad(); return '<button class="rowbtn" data-px="nw">🏦 내 자산 장부' + (o.acc.length ? " (순자산 " + short(nwSum(o)) + "원)" : " (순자산, 빚)") + "</button>"; });
+  SG[1][2].unshift("px:nw");
+  ["자산", "순자산", "잔고", "통장", "대출", "빚", "부채", "주식", "투자", "코인", "보증금", "청약", "연금", "예금"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["자산 장부"]); });
+  // ⑪ 홈: 적어 본 사람에게 순자산 한 줄, ⑫ 달이 바뀌면 잔고 옮겨 적기 알림
+  rxAddSec("nwup", "🏦 순자산", "budget", true);
+  RXH.nwup = function (s) {
+    if (!s || !s.isCurrent || BOOT.demo) return ""; var o = nwLoad(); if (!o.acc.length) return "";
+    var cur = TODAY.slice(0, 7), stale = (o.at || "").slice(0, 7) !== cur, pv = (o.h || {})[nwYm(-1)], t = nwSum(o);
+    if (!stale && +TODAY.slice(8) > 3) return "";
+    return '<div class="card px-x"><div class="title">🏦 ' + (stale ? +cur.slice(5) + "월 잔고 옮겨 적을 때예요" : "이번 달 순자산") + '</div><div class="px-xsub">' + (stale ? "지난번 순자산 " + won(t) + ". 통장 앱 한 번 열고 숫자만 바꾸면 1분이에요" : "순자산 " + won(t) + (pv != null ? ", 지난달보다 " + nwSgn(t - pv) : "")) + '</div><div class="px-xbtns">' + rxBtn("nw", null, stale ? "✍️ 잔고 옮겨 적기" : "자세히", "pri") + "</div></div>";
+  };
+  // ⑬ 분석: 순자산 흐름 (2달 이상 기록이 있을 때)
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var o = nwLoad(), ks = Object.keys(o.h || {}).sort(); if (!o.acc.length || ks.length < 2) return "";
+    var a = o.h[ks[0]], b = o.h[ks[ks.length - 1]], n = ks.length - 1, per = (b - a) / n;
+    return '<div class="card px-x"><div class="title">🏦 순자산 흐름 <small>' + +ks[0].slice(5) + "월부터</small></div><div class=\"px-xbig\">" + nwSgn(b - a) + '</div><div class="px-xsub">한 달에 평균 ' + nwSgn(per) + (per > 0 ? " 쌓였어요. 이 속도면 1년 뒤 " + short(b + per * 12) + "원이에요" : ". 줄어드는 중이에요. 고정비와 빚 이자를 먼저 봐요") + '</div><div class="px-xbtns">' + rxBtn("nw", null, "장부 열기") + "</div></div>";
+  });
+  // ⑭ 빈 장부: 자주 쓰는 항목을 한 번에 골라 시작
+  RXK.nwpre = function (v) { var p = { a: ["bank", "월급 통장"], b: ["sav", "적금"], c: ["inv", "주식 계좌"], d: ["loan", "학자금 대출"] }[v]; if (!p) return; nwForm({ k: p[0], n: p[1], v: 0 }); setTimeout(function () { var e = document.getElementById("nwV"); if (e) e.focus(); }, 250); };
+  rxLoop("v480", "🏦 내 자산 장부", [["🏦", "설정 > 내 자산 장부: 통장, 적금, 투자, 보증금, 빚을 한곳에", "nw"], ["💰", "순자산(가진 것에서 빚을 뺀 돈)을 큰 숫자로", "nw"], ["🎨", "자산 구성 막대: 통장, 적금, 투자가 몇 %인지", "nw"], ["📈", "지난달보다 늘었는지 줄었는지", "nw"], ["📊", "최근 6달 순자산 막대", "nw"], ["🛟", "통장과 적금이 한 달 예산의 몇 달치인지", "nw"], ["⚠️", "빚이 가진 것의 40%를 넘으면 경고", "nw"], ["✏️", "항목을 누르면 잔고 고치기, 바뀐 만큼 바로 보여요", "nw"], ["🗑️", "지우고 나서 되돌리기", "nw"], ["🧩", "빈 장부에서 월급 통장, 적금, 학자금 대출 한 번에 시작", "nw"], ["🏠", "홈: 달이 바뀌면 잔고 옮겨 적기 알림", "nw"], ["📉", "분석: 순자산 흐름과 1년 뒤 예상", "nw"], ["📋", "자산 목록 복사", "nw"], ["🔍", "설정 찾기에서 자산, 대출, 주식, 청약으로도 찾아요", "nw"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
