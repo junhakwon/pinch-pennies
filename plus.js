@@ -2640,15 +2640,15 @@
   function newRow(f, tag) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + (tag ? "<small>" + tag + "</small>" : "") + "</span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }
   function newSheet() {
     sheet('<div class="title" style="font-size:20px">🆕 새로 생긴 ' + NEW_N + '가지</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사, 사회초년생이 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
-      NEWL.map(function (g) { return '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
+      NEWL.map(function (g, i) { var v = +((g[0].match(/\(v(\d+)\)/) || [])[1] || 0), pv = i ? +((NEWL[i - 1][0].match(/\(v(\d+)\)/) || [])[1] || 0) : 0, hd = ""; if (!i && v >= 442) hd = '<div class="px-ytitle" style="margin-top:14px">✨ 이번 10루프 <b>' + NEWL.filter(function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0) >= 442; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v442~v451)</div>"; else if (pv >= 442 && v < 442) hd = '<div class="px-ytitle" style="margin-top:22px">지난 5루프 (v436~v440)</div>'; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
       '<div class="px-fl" style="margin-top:18px">그전 10라운드</div>' + NEWF.map(function (f, i) { return newRow(f, (Math.floor(i / 3) + 1) + "라운드"); }).join("") + closeBtn());
-    LS.set("pp-new30", "1"); LS.set("pp-new103", "1");
+    LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1");
   }
   RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 ' + NEW_N + '가지 둘러보기</button>'; });
   RXK.newf = newSheet;
   RXK.newgo = function (v) { closeSheet(); if (v === "set") { setTimeout(function () { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); }, 250); return; } go(v); window.scrollTo(0, 0); };
   rxAddSec("newf", "🆕 새 기능 안내", "dup", true);
-  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new103") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 ' + NEW_N + '가지가 생겼어요! 둘러보기</button>'; };
+  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new253") === "1" || BOOT.demo) return ""; return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 새 기능 ' + NEW_N + '가지가 생겼어요! 둘러보기</button>'; };
   RXU.newf = function (parts) { return !!parts.newf; };
   // ── 🍽️ 좋아하는 먹거리 (가입할 때 최대 5개 + 가격) → 아낀 돈 환산 기준
   var FV_SUG = [["☕", "아메리카노", 4500, "잔"], ["🧋", "버블티", 5500, "잔"], ["🍗", "치킨", 23000, "마리"], ["🍕", "피자", 25000, "판"], ["🍜", "짜장면", 7000, "그릇"], ["🌶️", "떡볶이", 5000, "인분"], ["🍣", "초밥", 15000, "세트"], ["🍔", "햄버거 세트", 9000, "세트"], ["🍰", "케이크 조각", 6500, "조각"], ["🥐", "빵", 4000, "개"], ["🍺", "맥주", 5000, "잔"], ["🍦", "아이스크림", 3000, "개"]];
