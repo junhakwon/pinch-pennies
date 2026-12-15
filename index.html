@@ -2846,7 +2846,8 @@ function short(n) {
   return String(Math.round(n));
 }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-function icon(cat) { return ICONS[cat] || esc(String(cat).charAt(0)); }
+var ICON_DEF = { "배달": "🛵", "마트": "🛒", "식비": "🍚", "술": "🍺", "술자리": "🍻", "택시": "🚕", "의료": "🏥", "병원": "🏥", "약국": "💊", "통신": "📱", "미용": "💇", "운동": "💪", "선물": "🎁", "여행": "✈️", "생필품": "🧻", "경조사": "💐", "교육": "📚", "도서": "📚", "책": "📚", "게임": "🎮", "반려동물": "🐶", "주거": "🏠", "보험": "🛡️", "적금": "🐷", "저축": "🐷", "공과금": "💡", "의류": "👕", "옷": "👕", "간식": "🍪", "주유": "⛽", "주차": "🅿️", "문화": "🎬", "영화": "🎬", "모임": "🥂", "기타": "📦" };
+function icon(cat) { return ICONS[cat] || ICON_DEF[cat] || esc(String(cat).charAt(0)); }
 var DOW = ["일", "월", "화", "수", "목", "금", "토"];
 function dateLabel(k) {
   var p = keyParts(k), base = p.m + "월 " + p.d + "일 " + DOW[dow(k)] + "요일";
@@ -3724,7 +3725,7 @@ function viewHome() {
     h += '<div class="card"><div class="label">' + s.m + "월에 쓴 돈</div>" + '<div class="big num cheerable">' + num(s.total) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>';
     if (s.prevKnown) {
       var diff = s.total - s.prevTotal;
-      h += '<div class="sub">지난달 같은 기간보다 <b class="' + (diff > 0 ? "up" : "down") + '">' + won(Math.abs(diff)) + (diff > 0 ? " 더" : " 덜") + "</b> 썼어요</div>";
+      h += '<div class="sub">지난달 같은 기간보다 <b class="' + (diff > 0 ? "up" : "down") + '">' + won(Math.abs(diff)) + (diff > 0 ? " 더" : " 덜") + "</b> 썼어요" + (diff > 0 && s.isCurrent && s.remainDays > 1 ? '<br><small class="px-soft">괜찮아요. 아직 ' + s.remainDays + "일 남았으니 천천히 맞춰 가요</small>" : "") + "</div>";
     } else h += '<div class="sub">' + s.count + "건, 지출한 날 " + s.spendDays + "일</div>";
     if (s.billDue > 0) h += '<div class="sub">💳 이번 달 신용카드 결제 예정 <b>' + won(s.billDue) + "</b>, 지출에는 이미 들어가 있어요</div>";
     h += incWarn(s).h;
@@ -4574,8 +4575,11 @@ function viewHistory() {
   if (!list.length) return h + (plans.length ? "" : !s.entries.length ? '<div class="card"><div class="empty"><div class="e">📝</div>' + s.m + "월에는 아직 기록이 없어요" + (s.isCurrent ? '<br><small>홈의 ⚡ 빠른 기록으로 적으면 여기에 모여요</small>' : "") + "</div></div>" : '<div class="card"><div class="empty"><div class="e">🔍</div>조건에 맞는 내역이 없어요</div></div>');
   var groups = [], cur = null;
   list.forEach(function (e) { if (!cur || cur.key !== e.key) { cur = { key: e.key, items: [], sum: 0 }; groups.push(cur); } cur.items.push(e); cur.sum += e.fx >= 0 ? (e.varAmt || 0) : e.amount; cur.fx = (cur.fx || 0) + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); });
+  var zOn = !q && st.filter === "all" && !st.cat && !st.sel, zPrev = s.isCurrent ? TODAY : null;
+  function zRow(from, to) { var L = [], k = addDays(from, -1), n = 0; while (k > to && n < 40) { if (k < TODAY) L.push(k); k = addDays(k, -1); n++; } if (!L.length) return ""; var p = L.map(function (x) { return keyParts(x).d + "일"; }); return '<div class="px-zd">🌱 무지출 ' + keyParts(L[0]).m + "월 " + (p.length > 4 ? p[p.length - 1] + "~" + p[0] + ", " + p.length + "일" : p.slice().reverse().join(", ")) + " <small>잘 참았어요</small></div>"; }
   h += '<div class="card hist">' + groups.map(function (g) {
-    return '<div class="dsec"><div class="dhd"><span>' + dateLabel(g.key) + '</span><span class="num">' + (g.sum ? "-" + num(g.sum) + "원" : "") + (g.fx ? '<small class="fxs">' + (g.sum ? " + " : "") + "고정비 " + num(g.fx) + "원</small>" : "") + '</span></div><div class="list">' +
+    var zr = zOn && zPrev ? zRow(zPrev, g.key) : ""; if (zOn) zPrev = g.key;
+    return zr + '<div class="dsec"><div class="dhd"><span>' + dateLabel(g.key) + '</span><span class="num">' + (g.sum ? "-" + num(g.sum) + "원" : "") + (g.fx ? '<small class="fxs">' + (g.sum ? " + " : "") + "고정비 " + num(g.fx) + "원</small>" : "") + '</span></div><div class="list">' +
       billRows(g) + "</div></div>";
   }).join("") + '</div><div class="presshint">내역을 꾹 누르면 삭제할 수 있어요</div>';
   return h;
