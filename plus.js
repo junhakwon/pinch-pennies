@@ -1057,7 +1057,7 @@
       '<div class="px-efrow"><div class="px-eftw"><b class="px-efcap"></b><div class="px-eftank"><div class="px-efw" style="height:' + pct.toFixed(1) + '%"><div class="wvb w2"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 2.8 37.5 2.8 50 6 S 87.5 9.2 100 6 S 137.5 2.8 150 6 S 187.5 9.2 200 6 V 12 H 0 Z"/></svg></div><div class="wvb w1"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 3.6 37.5 3.6 50 6 S 87.5 8.4 100 6 S 137.5 3.6 150 6 S 187.5 8.4 200 6 V 12 H 0 Z"/></svg></div></div>' +
       [1, 2, 3, 4, 5, 6].slice(0, (E.months || 3) - 1).map(function (k) { return '<em style="bottom:' + (k / (E.months || 3) * 100) + '%">' + k + "개월</em>"; }).join("") + '<u class="px-efband" style="top:30%"></u><u class="px-efband" style="top:68%"></u></div><i class="px-efbase"></i><s class="px-eftap"><i class="vk"></i><i class="sp"></i></s><i class="px-efleg l"></i><i class="px-efleg r"></i><i class="px-efbrace"></i><i class="px-efshadow"></i></div>' +
       '<div class="px-efinfo"><b>' + won(B) + '</b><button class="px-link px-efman" data-px="efset" data-v="man">✏️ 지금 금액 직접 적기</button><small>' + efFromTxt() + '<span style="white-space:nowrap">목표 ' + won(T) + ", " + Math.floor(pct) + "%</span></small>" +
-      (full ? '<p>가득 찼어요! 🎉 급할 땐 <b>카드론/현금서비스 대신</b> 여기서 꺼내 써요. 이제부터 넘친 물은 🎯 목표로 흘러가요.</p>' : '<p>' + (next ? "다음 눈금, <b>" + next + "</b><br>" : "") + "급할 때 빚 대신 꺼내 쓰는 돈이에요. 참은 돈, 선저축, 위시 놓아주기, 카드 미션 저금이 모두 이 탱크에 차요. 가득 차면 넘친 물은 🎯 목표로 흘러가요.</p>") + "</div></div>" +
+      (full ? '<p>가득 찼어요! 🎉 급할 땐 <b>카드론/현금서비스 대신</b> 여기서 꺼내 써요. 이제부터 넘친 물은 🎯 목표로 흘러가요.</p>' : '<p>' + (next ? "다음 눈금, <b>" + next + "</b><br>" : "") + "급할 때 빚 대신 꺼내 쓰는 돈이에요. 참은 돈과 선저축이 여기 차요. 넘치면 🎯 목표로 흘러가요.</p>") + "</div></div>" +
       efFlowHTML() + "</div>";
   }
   function efFlowHTML() {
@@ -3247,7 +3247,7 @@
     if (_dt(amt, cat, item)) return true;
     var L = nowE().filter(function (e) { return e.cat === cat && xVar(e) > 0 && e.key >= addDays(TODAY, -120); }).map(function (e) { return e.amount; }).sort(function (a, b) { return a - b; });
     if (L.length < 5) return false; var med = L[Math.floor(L.length / 2)];
-    if (amt >= med * 8 && amt >= 10000 && amt === Math.round(med * 10 / 100) * 100 || amt >= med * 15 && amt >= 20000) { QX_LAST = null; toastAction("🧐 " + cat + "은 평소 " + won(med) + "쯤인데 " + won(amt) + " 맞아요?", "맞아요, 적기", function () { quickAdd(true); }, 7000); var A = document.getElementById("pxAmt"); if (A) A.focus(); return true; }
+    if (amt >= med * 8 && amt >= 10000 && amt === Math.round(med * 10 / 100) * 100 || amt >= med * 15 && amt >= 20000) { QX_LAST = null; toastAction("🧐 " + cat + eunNeun(cat) + " 평소 " + won(med) + "쯤인데 " + won(amt) + " 맞아요?", "맞아요, 적기", function () { quickAdd(true); }, 7000); var A = document.getElementById("pxAmt"); if (A) A.focus(); return true; }
     return false;
   };
   // ④ 금액에 쉼표가 저절로, ⑤ ✕로 한 번에 지우기
@@ -4439,7 +4439,7 @@
   RXK.billsave = function (ym) {
     var B = blLoad(), o = {}; BLK.forEach(function (k) { var v = parseWon((document.getElementById("bl_" + k[0]) || {}).value); if (v > 0) o[k[0]] = Math.min(v, 99999999); });
     if (Object.keys(o).length) B[ym] = o; else delete B[ym]; lsSet("pp-bill", B); renderApp(); RXK.bill(ym);
-    var hot = BLK.filter(function (k) { var bs = (B[blShift(ym, -12)] || {})[k[0]] || blAvg(B, k[0], ym); return o[k[0]] && bs && o[k[0]] > bs * 1.3; }); toast(hot.length ? "⚠️ " + hot.map(function (k) { return k[2]; }).join(", ") + "가 평소보다 많이 나왔어요" : "🧾 적어 뒀어요");
+    var hot = BLK.filter(function (k) { var bs = (B[blShift(ym, -12)] || {})[k[0]] || blAvg(B, k[0], ym); return o[k[0]] && bs && o[k[0]] > bs * 1.3; }); toast(hot.length ? "⚠️ " + hot.map(function (k) { return k[2]; }).join(", ") + iGa(hot[hot.length - 1][2]) + " 평소보다 많이 나왔어요" : "🧾 적어 뒀어요");
   };
   RXK.billcopy = function () { var B = blLoad(), t = Object.keys(B).sort().reverse().map(function (k) { return k + " " + BLK.filter(function (x) { return B[k][x[0]]; }).map(function (x) { return x[2] + " " + num(B[k][x[0]]); }).join(", ") + " (합계 " + num(blTot(B[k])) + ")"; }).join("\n"); try { navigator.clipboard.writeText("🧾 고지서 장부\n" + t).then(function () { toast("📋 복사했어요"); }); } catch (e) {} };
   RXS.push(function () { return '<button class="rowbtn" data-px="bill">🧾 고지서 장부 (관리비, 전기, 가스)</button>'; });
@@ -4506,6 +4506,10 @@
   // 분석 "고정비 다시 보기"는 설정의 고정비 칸으로 바로
   document.addEventListener("click", function (ev) { if (!(ev.target.closest && ev.target.closest('[data-px="fxgo"]'))) return; setTimeout(function () { var sh = document.getElementById("sheet"); if (!sh) return; var lb = [].filter.call(sh.querySelectorAll(".field>label"), function (l) { return /고정비, 예산에서 먼저/.test(l.textContent); })[0]; if (!lb) return; var f = lb.parentNode, d = f.closest("details"); if (d) d.open = true; var r = f.getBoundingClientRect(), sr = sh.getBoundingClientRect(); sh.scrollTo({ top: sh.scrollTop + r.top - sr.top - 90, behavior: "smooth" }); f.classList.remove("px-hit"); void f.offsetWidth; f.classList.add("px-hit"); }, 420); });
   rxLoop("v472", "점검 3 숨은 고장", [["✈️", "여행 모드가 켜도 안 보이던 고장 수리 (휴지통과 이름이 겹쳤어요)", "home"], ["🤔", "탭을 옮기면 왜 썼어요? 쪽지가 알아서 접혀요", "home"], ["🛵", "배달, 마트가 먹고 마시기 묶음에 들어갔어요", "history"], ["🧾", "기록 고치기의 환급, 통계 제외 줄이 눌러지는 모양으로", "history"], ["🔎", "검색 결과에 한 달치만 있으면 막대 그래프는 숨겨요", "history"], ["📌", "분석의 고정비 다시 보기가 설정 고정비 칸으로 바로 가요", "analysis"]]);
+  // ═══ 루프 29 (v473): 점검 4
+  // 코인이 없을 때 단추 글씨가 안 보이던 것 (흐린 노랑 위 흐린 글씨)
+  try { var cb29 = document.createElement("style"); cb29.textContent = ".coinbtn:disabled{opacity:1;background:rgba(120,100,40,.08);color:var(--text3);box-shadow:none;font-weight:600}html[data-theme=dark] .coinbtn:disabled{background:rgba(255,255,255,.07)}@media (prefers-color-scheme:dark){html:not([data-theme=light]) .coinbtn:disabled{background:rgba(255,255,255,.07)}}"; document.head.appendChild(cb29); } catch (e) {}
+  rxLoop("v473", "점검 4 말과 빈칸", [["🗣️", "식사이 생활비의 22% 같은 어색한 조사를 바로잡았어요", "analysis"], ["🚕", "택시, 버스, 기차, 주유, 주차 기록은 알맞은 그림으로", "history"], ["📐", "홈 이번 달 지출 설명이 한 단어씩 떨어지지 않게", "home"], ["📊", "기록 없는 달엔 빈 요일, 일별 그래프를 숨겨요", "analysis"], ["🪙", "코인이 없을 때 단추 글씨가 잘 보이게", "challenge"], ["🛟", "워터탱크 설명을 짧게", "home"], ["🎆", "새해 첫날 화면도 미리 점검했어요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
