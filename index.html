@@ -265,6 +265,7 @@ textarea#pastebox{width:100%;height:220px;border:0;border-radius:14px;background
 .xbtn{border:0;background:var(--fill);width:42px;height:42px;border-radius:12px;color:var(--text2);font-size:18px;flex:none}
 .fixrow .xbtn{width:30px;height:30px;border-radius:9px;font-size:13px}
 .suggest{display:flex;gap:8px;margin-top:16px}
+.bsugs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}.bsug{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1.5px solid var(--line,rgba(0,0,0,.1));background:var(--fill);color:inherit;border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:600;min-height:44px}.bsug b{color:var(--blue,#3182f6);font-weight:800;font-size:16px}.bsug.on{border-color:var(--blue,#3182f6);background:rgba(49,130,246,.1)}
 .suggest button{flex:1;border:0;border-radius:14px;padding:13px 12px;font-size:14px;font-weight:700;text-align:center}
 .suggest .yes{background:var(--accent);color:#fff} .suggest .no{background:var(--fill);color:var(--text2);flex:0 0 auto}
 /* 사고 싶은 물건 */
@@ -3024,13 +3025,23 @@ function runSync() {
   }, function () { toastAction("붙여넣기를 허용하면 바로 불러와요", IS_AND ? "직접 붙여넣기" : "단축어로 받기", IS_AND ? openPaste : runShortcutSync, 5000); });
 }
 // 13. 예산 제안: 지난 최대 3달 평균 (만 원 단위 올림)
+// 💡 v505: 설정의 기본 예산 칸 아래 추천 버튼 (지난 평균, 실수령 기준)
+function budIncome() { var P = LS.get("pp-payday"); try { P = P ? JSON.parse(P) : {}; } catch (e) { P = {}; } return (SET.profile && +SET.profile.income) || +(P && P.inc) || 0; }
+function budSugHtml() {
+  var sug = suggestBudget(), inc = budIncome(), out = [];
+  if (sug) out.push('<button type="button" class="bsug" data-bsug="' + sug.v + '">📊 ' + sug.n + "달 평균<b>" + wonS(sug.v) + "원</b></button>");
+  if (inc > 0) { var v = Math.round(inc * 0.6 / 10000) * 10000; if (v > 0) out.push('<button type="button" class="bsug" data-bsug="' + v + '">💼 실수령 60%<b>' + wonS(v) + "원</b></button>"); }
+  if (!out.length) return "";
+  return '<div class="bsugs">' + out.join("") + '</div><div class="hint">' + (inc > 0 ? "실수령 " + wonS(inc) + "원의 60%는 쓰고 40%는 모으는 기준. " : "") + "예산엔 고정비가 들어가고 적금은 빠져요</div>";
+}
 function suggestBudget() {
   var start = startKey(ENTRIES); if (!start) return null;
   var tot = [], y = NOW.getFullYear(), m = NOW.getMonth() + 1;
   for (var i = 1; i <= 3; i++) {
     var mm = m - i, yy = y; while (mm < 1) { mm += 12; yy--; }
     if (dkey(yy, mm, 1) < start.slice(0, 8) + "01") break;
-    tot.push(ENTRIES.filter(function (e) { return e.y === yy && e.m === mm; }).reduce(function (a, e) { return a + e.amount; }, 0));
+    // 🧮 v505: 예산과 같은 잣대로 비교: 제외 카테고리와 적금은 빼고, 생활비 + 고정비(적금 제외)
+    var ms = monthStats(ENTRIES, yy, mm, TODAY, SET, CARDS); tot.push(Math.max(0, (ms.variable || 0) + (ms.fixedSpend || 0)));
   }
   if (!tot.length) return null;
   var avg = tot.reduce(function (a, b) { return a + b; }, 0) / tot.length;
@@ -3739,7 +3750,7 @@ function viewHome() {
     if (s.isCurrent) {
       var sug = suggestBudget();
       if (sug) h += '<div class="sub" style="margin-top:16px;color:var(--text)">한 달 예산을 정하면 하루에 쓸 수 있는 돈을 알려드려요</div>' +
-        '<div class="suggest"><button class="yes" data-act="budgetset" data-v="' + sug.v + '">지난 ' + sug.n + "달 평균 " + short(sug.v) + '원으로 시작</button><button class="no" data-act="settings">직접 정하기</button></div>' + (function () { var inc = (SET.profile && +SET.profile.income) || 0, v = Math.round(inc * 0.6 / 10000) * 10000; return inc > 0 && v > 0 && v < sug.v - 20000 ? '<div class="suggest" style="margin-top:8px"><button class="no" data-act="budgetset" data-v="' + v + '">💼 월급의 60%, ' + wonS(v) + "원으로 시작 (40%는 저축)</button></div>" : ""; })();
+        '<div class="suggest"><button class="yes" data-act="budgetset" data-v="' + sug.v + '">지난 ' + sug.n + "달 평균 " + short(sug.v) + '원으로 시작</button><button class="no" data-act="settings">직접 정하기</button></div>' + (function () { var inc = budIncome(), v = Math.round(inc * 0.6 / 10000) * 10000; return inc > 0 && v > 0 && v < sug.v - 20000 ? '<div class="suggest" style="margin-top:8px"><button class="no" data-act="budgetset" data-v="' + v + '">💼 실수령의 60%, ' + wonS(v) + "원으로 시작 (40%는 저축)</button></div>" : ""; })();
       else h += '<button class="cta" data-act="settings"><span>한 달 예산을 정하면<br>하루에 쓸 수 있는 돈을 알려드려요</span>' + I.chev + "</button>";
     }
     h += "</div>";
@@ -4753,7 +4764,7 @@ function openSettings() {
           '<span class="inp"><input data-bm="' + key + '" inputmode="numeric" aria-label="' + y + "년 " + m + '월 예산" placeholder="기본 ' + (baseB ? num(baseB) : "없음") + '" value="' + (own ? num(bmDraft[key]) : "") + '"><b>원</b></span></label>';
       }).join("") + "</div>" + (BM_ALL || bmShow().length >= bmList.length ? "" : '<button type="button" class="bmmore" id="bmmore">다른 달 ' + (bmList.length - bmShow().length) + "개 보기</button>") +
       '<div class="hint">달마다 다른 예산을 적어 두면 그 달에만 써요. 비워 둔 달은 아래 <b>기본 예산</b>을 써요.' + (appMode() ? "" : ' 메모에 <b>1월 예산: 750,000</b>처럼 적어도 돼요.') + '</div></div>' +
-      '<div class="field"><label>기본 예산 <small style="font-weight:500;opacity:.7">따로 안 정한 달</small></label><div class="inp"><input id="budb" inputmode="numeric" placeholder="0" value="' + (baseB ? num(baseB) : "") + '"><span style="font-weight:700">원</span></div>' +
+      '<div class="field"><label>기본 예산 <small style="font-weight:500;opacity:.7">따로 안 정한 달</small></label><div class="inp"><input id="budb" inputmode="numeric" placeholder="아직 없음" value="' + (baseB ? num(baseB) : "") + '"><span style="font-weight:700">원</span></div>' + budSugHtml() +
       '<div class="hint">달별 예산을 비워 둔 달에 쓰여요' + (NOTE_CFG.budget && !appMode() ? ", 지금 기본 예산은 메모의 ‘예산:’ 줄을 따라요" : "") + "</div></div>";
     draft.fixed.sort(function (a, b) { return (+b.amount || 0) - (+a.amount || 0); });   // 고정비는 늘 금액 높은 순 (다른 달 보기/지난달 복사/추가 뒤에도)
     var FT = draft.fixed.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
@@ -4808,6 +4819,7 @@ function openSettings() {
       });
     });
     var budb = document.getElementById("budb");
+    [].forEach.call(document.querySelectorAll("[data-bsug]"), function (b) { b.onclick = function () { if (!budb) return; budb.value = b.getAttribute("data-bsug"); budb.dispatchEvent(new Event("input")); [].forEach.call(document.querySelectorAll("[data-bsug]"), function (x) { x.classList.toggle("on", x === b); }); toast("기본 예산 " + won(+b.getAttribute("data-bsug")) + ", 저장을 눌러야 적용돼요"); }; });
     if (budb) budb.addEventListener("input", function () { var v = Math.min(99999999, parseInt(budb.value.replace(/[^0-9]/g, ""), 10) || 0); baseB = v; budb.value = v ? num(v) : ""; baseChanged = true;
       Array.prototype.forEach.call(document.querySelectorAll("[data-bm]"), function (x) { x.placeholder = "기본 " + (v ? num(v) : "없음"); }); });
     var fxa = document.getElementById("fxa");

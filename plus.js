@@ -5000,6 +5000,7 @@
   }
   try { var c51 = document.createElement("style"); c51.textContent = ".px-raw{margin:10px 0 0}.px-raw summary{font-size:13px;color:var(--text2);padding:8px 0;cursor:pointer;list-style:none}.px-raw summary::-webkit-details-marker{display:none}.px-raw .kv{margin-top:0}.px-instinfo{margin-top:8px;font-size:13px;line-height:1.5;color:var(--text)}.px-instinfo:empty{display:none}.px-instinfo small{display:block;color:var(--text3);font-size:12px;margin-top:2px}.dhead+.field{margin-top:10px}"; document.head.appendChild(c51); } catch (e) {}
   rxLoop("v504", "✏️ 내역 고치기 먼저", [["✏️", "내역을 누르면 금액, 날짜, 내용 고치기가 맨 위에 와요", "history"], ["🗂️", "카테고리 바꾸기가 바로 아래, 결제 방식과 환급은 그 뒤로", "history"], ["📄", "장부 원래 줄은 접어 두고 필요할 때만 펼쳐요", "history"], ["💳", "할부를 고르면 매달 얼마씩 몇 개월 나가는지 바로 보여요", "history"], ["🧮", "유이자 할부는 연 이자율을 적으면 이자 합계도 계산해요", "history"], ["🙈", "무이자일 땐 이자율 칸을 숨겨요", "history"]]);
+  rxLoop("v505", "🎯 예산 정하기", [["🧮", "예산 추천이 예산과 같은 잣대로: 제외한 카테고리와 적금은 빼고 생활비와 고정비만 평균", "home"], ["💡", "설정의 기본 예산 칸 아래에 3달 평균, 실수령 60% 추천 버튼", "home"], ["💼", "월급 기준 추천이 월급날 설정에 적은 실수령도 읽어요", "home"], ["✏️", "비어 있는 기본 예산 칸이 0 대신 아직 없음으로 보여요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
