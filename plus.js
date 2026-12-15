@@ -4794,17 +4794,18 @@
     ym = ym || mrYm(); var y = +ym.slice(0, 4), m = +ym.slice(5, 7), s = monthStats(ENTRIES, y, m, TODAY, SET, CARDS), pv = monthStats(ENTRIES, m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1, TODAY, SET, CARDS);
     var tin = inSum(ym), out = inOut(ym), r = inRate(ym), g = svGoal(), nw = nwLoad(), h = nw.h || {}, nA = h[ym], nB = h[blShift(ym, -1)], B = blLoad()[ym], cur = ym === TODAY.slice(0, 7);
     var cats = (s.categories || []).filter(function (c) { return c.amount > 0; }).sort(function (a, b) { return b.amount - a.amount; }).slice(0, 3), pc = {}; (pv.categories || []).forEach(function (c) { pc[c.name] = c.amount; });
-    var bud = s.budget || 0, live = s.variable || 0, row = function (ic, t, v, sub) { return '<div class="px-wl"><span>' + ic + "</span><div><b>" + t + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</div><em>" + v + "</em></div>"; };
+    var bud = s.budget ? Math.max(0, s.avail != null ? s.avail : s.budget) : 0, live = s.variable || 0, fxL = (s.fixed || []).filter(function (f) { return !f.sav; }), svL = (s.fixed || []).filter(function (f) { return f.sav; }), fxPaid = fxL.reduce(function (a, f) { return a + (f.paid || 0); }, 0), svPaid = svL.reduce(function (a, f) { return a + (f.paid || 0); }, 0), row = function (ic, t, v, sub) { return '<div class="px-wl"><span>' + ic + "</span><div><b>" + t + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</div><em>" + v + "</em></div>"; };
     var acts = [];
-    if (bud && live > bud) acts.push(["🎯", "생활비가 예산보다 " + wonS(live - bud) + "원 넘었어요. " + (cats[0] ? cats[0].name + "부터 한 주에 한 번만 줄여 봐요" : "가장 큰 카테고리부터 줄여 봐요")]);
+    if (bud && live > bud) acts.push(["🎯", "생활비가 한도보다 " + wonS(live - bud) + "원 넘었어요. " + (cats[0] ? cats[0].name + "부터 한 주에 한 번만 줄여 봐요" : "가장 큰 카테고리부터 줄여 봐요")]);
     if (r != null && r < g) acts.push(["🐷", "저축률 " + r + "%, 목표 " + g + "%. 월급날 저축부터 " + wonS(Math.ceil(tin * (g - r) / 100)) + "원 먼저 떼어 둬요"]);
     if (!tin) acts.push(["💰", "들어온 돈을 적으면 진짜 저축률이 보여요"]);
     if (!acts.length) acts.push(["🌱", "잘하고 있어요. 이번 달도 같은 리듬으로!"]);
     sheet('<div class="title" style="font-size:20px">📒 ' + m + "월 결산" + (cur ? " (진행 중)" : "") + '</div><p class="px-sub">한 달에 한 번, 돈이 어디로 갔는지 한 장으로 봐요</p>' +
       '<div class="px-xbtns" style="margin-top:0">' + rxBtn("mrev", blShift(ym, -1), "‹ " + +blShift(ym, -1).slice(5) + "월") + (cur ? "" : rxBtn("mrev", blShift(ym, 1), +blShift(ym, 1).slice(5) + "월 ›")) + "</div>" +
       '<div class="px-wsum" style="margin-top:12px"><div><small>들어온 돈</small><b>' + (tin ? wonS(tin) + "원" : "-") + '</b></div><div><small>쓴 돈</small><b>' + short(out) + '원</b></div><div><small>저축률</small><b>' + (r != null ? r + "%" : "-") + "</b></div></div>" +
-      row("💳", "생활비", won(live), bud ? "예산 " + wonS(bud) + "원, " + (live <= bud ? wonS(bud - live) + "원 남김 👏" : wonS(live - bud) + "원 넘음") : "예산 없음") +
-      (s.fixedPaid ? row("📌", "고정비", won(s.fixedPaid), (s.fixed || []).length + "개") : "") +
+      row("💳", "생활비", won(live), bud ? "한도 " + wonS(bud) + "원 (예산에서 고정비 뺀 돈), " + (live <= bud ? wonS(bud - live) + (cur ? "원 남았어요" : "원 남김 👏") : wonS(live - bud) + "원 넘음") : "예산 없음") +
+      (fxPaid ? row("📌", "고정비", won(fxPaid), fxL.length + "개" + (cur && fxPaid < (s.fixedSpend || 0) ? ", 남은 " + wonS((s.fixedSpend || 0) - fxPaid) + "원 예정" : "")) : "") +
+      (svPaid ? row("🐷", "저축 이체", won(svPaid), svL.map(function (f) { return esc(f.name); }).slice(0, 3).join(", ") + ", 쓴 돈이 아니라 모은 돈") : "") +
       (B ? row("🧾", "고지서", won(blTot(B)), "관리비, 전기, 가스, 수도") : "") +
       (nA != null ? row("🏦", "순자산", won(nA), nB != null ? "지난달보다 " + nwSgn(nA - nB) : "") : "") +
       row("🌱", "무지출 날", s.noSpend + "일", "") +
@@ -4964,6 +4965,7 @@
   rxLoop("v497", "🔤 좁은 화면, 큰 글씨, 말투 점검", [["📱", "작은 폰과 큰 글씨에서 자주 쓴 금액 칩이 잘리지 않고 다음 줄로", "home"], ["🏷️", "카드 제목 옆 작은 글씨가 길면 제목을 누르지 않고 아래 줄로 내려가요", "analysis"], ["✏️", "원로를 원으로로 고쳤어요 (소진 예측, 교통비, 중고 가격 제안)", "analysis"], ["🪙", "분석 요약의 하루 평균도 100원 단위로", "analysis"], ["➖", "분석 문장 속 줄표를 쉼표로 바꿔 더 부드럽게", "analysis"]]);
   rxLoop("v498", "💳 카드값 날짜 바로잡기", [["📅", "신용카드 결제일 계산을 실제 카드사 방식으로, 결제일 약 2주 전까지 쓴 돈만 그달에 나가요", "home"], ["🚫", "13일에 긁은 돈이 17일에 빠져나간다던 잘못된 알림이 사라져요 (다음 달 17일로)", "home"], ["⚙️", "설정 > 결제 수단 관리에서 카드값 청구 기준을 14일, 10일, 7일 전, 예전 방식 중에 골라요", "set"], ["⚡", "빠른 기록에서 신용카드를 고르면 이번 지출이 몇 월 며칠 결제일에 나가는지 바로 보여요", "home"], ["🧾", "할부도 같은 기준으로 첫 결제달이 정해져요", "history"]]);
   rxLoop("v499", "👋 처음 쓰는 날 덜 복잡하게", [["🐶", "처음 시작하면 꼬집이 안내만 차례로, 다른 창이 겹쳐 뜨지 않아요", "home"], ["🍽️", "좋아하는 먹거리 질문은 안내가 끝나고 기록이 3건쯤 쌓인 뒤에", "home"], ["🆕", "처음 쓰는 사람에겐 이번 업데이트 배너를 안 보여요", "home"]]);
+  rxLoop("v500", "📒 결산 숫자 바로잡기", [["🐷", "결산의 고정비에 섞여 있던 적금을 저축 이체로 따로 보여 줘요 (쓴 돈이 아니라 모은 돈)", "home"], ["🧮", "생활비는 예산이 아니라 고정비를 뺀 한도 기준으로 남은 돈을 계산해요", "home"], ["🧾", "이제 생활비 + 고정비가 쓴 돈과 딱 맞아요", "home"], ["⏳", "진행 중인 달은 남김 대신 남았어요로", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
