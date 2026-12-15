@@ -4675,6 +4675,67 @@
   // ⑪ 자산 장부에서 앞으로 나갈 돈으로 바로
   var _nw34 = RXK.nw; RXK.nw = function () { _nw34(); var x = document.querySelector("#sheet .px-xbtns"); if (x && nwLoad().acc.length) x.insertAdjacentHTML("afterend", '<button class="px-link" data-px="flow" style="margin-top:8px">💸 월급날까지 빠져나갈 돈 보기</button>'); };
   rxLoop("v481", "💸 앞으로 나갈 돈", [["💸", "설정 > 앞으로 나갈 돈: 카드값, 할부, 고정비를 45일치 날짜순으로", "flow"], ["📅", "월급날 줄이 끼어 있어서 월급 전후로 나눠 봐요", "flow"], ["🧮", "월급날까지 빠져나갈 합계", "flow"], ["🏦", "통장 잔고로 월급날까지 버틸 수 있는지, 모자라면 얼마인지", "flow"], ["💳", "남은 할부 전부와 언제 끝나는지", "flow"], ["🧺", "1년에 한 번 나가는 돈도 그달에 함께", "flow"], ["🏠", "홈: 사흘 안에 3만원 넘게 빠져나가면 미리 알림", "home"], ["📊", "분석: 다가오는 카드값과 그다음 달 잡힌 금액", "analysis"], ["🔗", "자산 장부에서 앞으로 나갈 돈으로 바로", "nw"], ["⌨️", "자산 장부 이름 칸에서 Enter로 금액 칸, 금액 칸에서 Enter로 저장", "nw"], ["🆕", "새 기능 안내에서 설정 속 기능도 바로 열려요", "newf"], ["🔍", "설정 찾기: 카드값, 결제일, 할부, 현금흐름", "flow"]]);
+  // ═══ 루프 35 (v482): 💰 들어온 돈 장부 (월급, 부수입) 와 진짜 저축률
+  var INK = [["sal", "💼", "월급"], ["side", "🛠️", "부수입"], ["bon", "🎉", "보너스"], ["ref", "🧾", "환급, 이자"], ["etc", "🎁", "용돈, 기타"]];
+  function inLoad() { var o = ls("pp-inc", {}); return o && typeof o === "object" ? o : {}; }
+  function inSum(ym) { return (inLoad()[ym] || []).reduce(function (a, x) { return a + (x.a || 0); }, 0); }
+  function inK(k) { return INK.filter(function (x) { return x[0] === k; })[0] || INK[4]; }
+  function inOut(ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7), s = monthStats(ENTRIES, y, m, TODAY, SET, CARDS); var sv = (s.fixed || []).reduce(function (a, f) { return a + (/적금|저축|저금|투자|청약|연금저축/.test(f.name || "") && !/국민연금|보험/.test(f.name || "") ? f.paid || 0 : 0); }, 0); return Math.max(0, (s.outNow != null ? s.outNow : s.total || 0) - Math.max(sv, s.savPaid || 0)); }
+  function inRate(ym) { var i = inSum(ym); return i > 0 ? Math.round((i - inOut(ym)) / i * 100) : null; }
+  // ① ② ③ ④ ⑤ 시트: 이번 달 들어온 돈, 나간 돈, 남긴 돈, 저축률 목표와 비교, 6달 막대
+  RXK.inc = function (ym) {
+    ym = ym || TODAY.slice(0, 7); var I = inLoad(), L = I[ym] || [], tin = inSum(ym), out = inOut(ym), left = tin - out, r = inRate(ym), g = svGoal(), cur = ym === TODAY.slice(0, 7);
+    var bars = []; for (var i = 5; i >= 0; i--) bars.push(blShift(ym, -i)); var mx = Math.max.apply(null, bars.map(function (k) { return Math.max(inSum(k), inOut(k)); }).concat([1]));
+    var hasSal = L.some(function (x) { return x.k === "sal"; }), inc = pdInc();
+    sheet('<div class="title" style="font-size:20px">💰 들어온 돈</div><p class="px-sub">월급, 부수입을 적으면 쓴 돈과 맞대서 진짜 얼마 남겼는지 보여요</p>' +
+      '<div class="px-xbtns" style="margin-top:0">' + rxBtn("inc", blShift(ym, -1), "‹ " + +blShift(ym, -1).slice(5) + "월") + '<button class="pri" data-px="incadd" data-v="' + ym + '">＋ ' + +ym.slice(5) + "월에 적기</button>" + (cur ? "" : rxBtn("inc", blShift(ym, 1), +blShift(ym, 1).slice(5) + "월 ›")) + "</div>" +
+      '<div class="px-wsum" style="margin-top:12px"><div><small>들어온 돈</small><b>' + short(tin) + '원</b></div><div><small>쓴 돈</small><b>' + short(out) + '원</b></div><div><small>남긴 돈</small><b style="color:' + (left >= 0 ? "#16a34a" : "#e11d48") + '">' + (left < 0 ? "-" : "") + short(Math.abs(left)) + "원</b></div></div>" +
+      (r != null ? '<div class="px-xsub" style="margin-top:0">🐷 저축률 <b>' + r + "%</b>, 목표 " + g + "%" + (r >= g ? ". 목표 달성이에요! 🎉" : cur ? ". 목표까지 " + short(Math.ceil(tin * (g - r) / 100)) + "원 덜 쓰면 돼요" : ". 다음 달엔 " + short(Math.ceil(tin * (g - r) / 100)) + "원만 덜 써 봐요") + "</div>" : '<div class="px-xsub" style="margin-top:0">들어온 돈을 적으면 저축률(들어온 돈 중 남긴 몫)이 나와요</div>') +
+      (cur && !hasSal && inc ? '<button class="px-link" data-px="incsal" data-v="' + ym + '" style="margin-top:6px">💼 월급 ' + short(inc) + "원 들어왔어요 (한 번에 적기)</button>" : "") +
+      (L.length ? '<div class="px-fl" style="margin-top:14px">' + +ym.slice(5) + "월에 들어온 것</div>" + L.map(function (x, j) { var k = inK(x.k); return '<div class="px-wl"><span>' + k[1] + "</span><div><b>" + esc(x.n || k[2]) + "</b><small>" + k[2] + (x.d ? ", " + +x.d.slice(5, 7) + "/" + +x.d.slice(8) : "") + "</small></div><em>+" + short(x.a) + '원</em><button class="px-x2" data-px="incdel" data-v="' + ym + ":" + j + '" aria-label="지우기">✕</button></div>'; }).join("") : "") +
+      '<div class="px-fl" style="margin-top:16px">최근 6달 <small style="font-weight:500">초록 들어온 돈, 회색 쓴 돈</small></div><div class="px-io">' + bars.map(function (k) { var a = inSum(k), b = inOut(k); return '<div class="' + (k === ym ? "on" : "") + '"><p><i class="i" style="height:' + Math.round(a / mx * 64) + 'px"></i><i class="o" style="height:' + Math.round(b / mx * 64) + 'px"></i></p><small>' + +k.slice(5) + "</small></div>"; }).join("") + "</div>" +
+      (function () { var y = ym.slice(0, 4), ks = Object.keys(I).filter(function (k) { return k.slice(0, 4) === y && inSum(k) > 0; }), t = ks.reduce(function (a, k) { return a + inSum(k); }, 0), o = ks.reduce(function (a, k) { return a + inOut(k); }, 0); return t ? '<div class="px-xsub">' + y + "년 들어온 돈 " + short(t) + "원, 그중 " + (t - o >= 0 ? short(t - o) + "원(" + Math.round((t - o) / t * 100) + "%)을 남겼어요" : short(o - t) + "원을 더 썼어요") + " (" + ks.length + "달 기준)</div>" : ""; })() +
+      '<div class="px-xsub" style="margin-top:8px">적금 자동이체로 적은 고정비는 쓴 돈이 아니라 남긴 돈으로 쳐요</div>' + closeBtn());
+  };
+  try { var inc5 = document.createElement("style"); inc5.textContent = ".px-wsum div b{white-space:nowrap}.px-x2{border:0;background:var(--fill);color:var(--text2);border-radius:50%;width:32px;height:32px;flex:none;font-size:13px;margin-left:4px}.px-io{display:flex;gap:6px;height:84px;align-items:flex-end;margin:12px 0 4px}.px-io>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}.px-io p{display:flex;gap:2px;align-items:flex-end;margin:0;height:66px}.px-io i{display:block;width:9px;border-radius:3px 3px 0 0;min-height:2px}.px-io i.i{background:#22c55e}.px-io i.o{background:#94a3b8;opacity:.55}.px-io small{font-size:11px;color:var(--text3);margin-top:3px}.px-io .on small{color:var(--text);font-weight:700}"; document.head.appendChild(inc5); } catch (e) {}
+  // ⑥ 적기 시트
+  RXK.incadd = function (ym) {
+    ym = ym || TODAY.slice(0, 7); var dd = ym === TODAY.slice(0, 7) ? TODAY : ym + "-01";
+    sheet('<div class="title" style="font-size:20px">＋ ' + +ym.slice(5) + '월에 들어온 돈</div><div class="px-seg2" id="inK" style="flex-wrap:wrap">' + INK.map(function (k, i) { return '<button data-px="ink" data-v="' + k[0] + '"' + (i ? "" : ' class="on"') + ">" + k[1] + " " + k[2] + "</button>"; }).join("") + "</div>" +
+      '<div class="px-fl">금액</div><input class="px-in" id="inA" inputmode="numeric" placeholder="예: 2,800,000" value="' + (pdInc() && !(inLoad()[ym] || []).some(function (x) { return x.k === "sal"; }) ? num(pdInc()) : "") + '"><div id="inR" class="px-xsub" style="min-height:18px"></div>' +
+      '<div class="px-fl">메모 (선택)</div><input class="px-in" id="inN" maxlength="16" placeholder="예: 12월 월급, 당근 판매">' +
+      '<div class="px-fl">날짜</div><input class="px-in" id="inD" type="date" value="' + dd + '">' +
+      '<button class="px-primary" data-px="incsave" data-v="' + ym + '" style="margin-top:14px">저장</button>' + rxBtn("inc", ym, "돌아가기", "px-ghost"));
+    var A = document.getElementById("inA"), R = document.getElementById("inR"); function rd() { var n = parseWon(A.value); A.value = n ? num(n) : ""; R.textContent = n ? short(n) + "원" : ""; } A.addEventListener("input", rd); rd();
+  };
+  RXK.ink = function (v, b) { document.querySelectorAll("#inK button").forEach(function (e) { e.classList.toggle("on", e === b); }); var A = document.getElementById("inA"); if (A && v !== "sal" && pdInc() && parseWon(A.value) === pdInc()) { A.value = ""; A.dispatchEvent(new Event("input")); } };
+  function inPut(ym, o) { var I = inLoad(); (I[ym] = I[ym] || []).push(o); lsSet("pp-inc", I); }
+  RXK.incsave = function (ym) {
+    var a = parseWon((document.getElementById("inA") || {}).value); if (!(a > 0)) { toast("금액을 적어 주세요"); return; }
+    var k = (document.querySelector("#inK .on") || { getAttribute: function () { return "sal"; } }).getAttribute("data-v"), d = (document.getElementById("inD") || {}).value || TODAY, n = ((document.getElementById("inN") || {}).value || "").trim();
+    var tym = /^\d{4}-\d\d-\d\d$/.test(d) ? d.slice(0, 7) : ym; inPut(tym, { k: k, a: Math.min(a, 9999999999), d: d, n: n.slice(0, 16) }); RXK.inc(tym); renderApp(); toast("💰 " + inK(k)[2] + " " + short(a) + "원 적었어요");
+  };
+  RXK.incsal = function (ym) { var a = pdInc(); if (!a) return; inPut(ym, { k: "sal", a: a, d: TODAY, n: "" }); RXK.inc(ym); renderApp(); toast("💼 월급 적었어요. 이번 달도 저축부터!"); };
+  RXK.incdel = function (v) { var p = String(v).split(":"), I = inLoad(), L = I[p[0]] || [], x = L.splice(+p[1], 1)[0]; if (!x) return; if (!L.length) delete I[p[0]]; lsSet("pp-inc", I); RXK.inc(p[0]); renderApp(); toastAction("🗑️ 지웠어요", "되돌리기", function () { inPut(p[0], x); RXK.inc(p[0]); renderApp(); }); };
+  // ⑦ 설정 줄, 검색
+  RXS.push(function () { var t = inSum(TODAY.slice(0, 7)); return '<button class="rowbtn" data-px="inc">💰 들어온 돈 (월급, 부수입)' + (t ? " " + short(t) + "원" : "") + "</button>"; });
+  SG[1][2].splice(2, 0, "px:inc");
+  ["수입", "소득", "월급", "부수입", "저축률", "보너스", "성과급", "들어온"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["들어온 돈"]); });
+  // ⑧ 홈: 월급날 당일~사흘 동안 아직 이번 달 월급을 안 적었으면 한 번에 적기
+  rxAddSec("incup", "💰 월급 적기", "budget", true);
+  RXH.incup = function (s) {
+    if (!s || !s.isCurrent || BOOT.demo) return ""; var P = pdLoad(), c = pdCycle(); if (!P.day || !c || c.ym !== TODAY.slice(0, 7) || pdDays(c.key, TODAY) > 3) return "";
+    if (pdDue() || (inLoad()[TODAY.slice(0, 7)] || []).some(function (x) { return x.k === "sal"; })) return ""; var a = pdInc();
+    return '<div class="card px-x"><div class="title">💼 월급 들어왔어요?</div><div class="px-xsub">들어온 돈을 적어 두면 이번 달 진짜 저축률이 나와요' + (a ? ". 평소 월급 " + short(a) + "원" : "") + '</div><div class="px-xbtns">' + (a ? rxBtn("incsal", TODAY.slice(0, 7), "✅ 그대로 들어왔어요", "pri") : "") + rxBtn("incadd", TODAY.slice(0, 7), a ? "금액이 달라요" : "＋ 적기") + "</div></div>";
+  };
+  // ⑨ 분석: 들어온 돈 대비 이번 달 (적어 둔 달만)
+  RXA.push(function (s) {
+    if (!s) return ""; var ym = dkey(s.y, s.m, 1).slice(0, 7), tin = inSum(ym); if (!tin) return ""; var out = inOut(ym), r = inRate(ym), g = svGoal(), pr = inRate(blShift(ym, -1));
+    return '<div class="card px-x"><div class="title">💰 들어온 돈 대비 <small>' + s.m + '월</small></div><div class="px-xbig' + (r < 0 ? " bad" : "") + '">저축률 ' + r + "%</div>" + '<div class="px-bar2"><i style="width:' + Math.min(100, Math.round(out / tin * 100)) + '%;background:#94a3b8"></i><i style="flex:1;background:#22c55e"></i></div><div class="px-xsub">' + short(tin) + "원 들어와서 " + short(out) + "원 썼어요 (고정비 포함, 적금 빼고)." + (pr != null ? " 지난달은 " + pr + "%." : "") + " 목표 " + g + "%" + (r >= g ? " 달성! 🎉" : "까지 " + (g - r) + "%p 남았어요") + '</div><div class="px-xbtns">' + rxBtn("inc", ym, "들어온 돈 보기") + "</div></div>";
+  });
+  // ⑩ 자산 장부, 앞으로 나갈 돈에서 들어온 돈으로 바로
+  var _nw35 = RXK.nw; RXK.nw = function () { _nw35(); var x = document.querySelector('#sheet [data-px="flow"].px-link'); if (x) x.insertAdjacentHTML("afterend", '<button class="px-link" data-px="inc" style="margin-top:4px;display:block">💰 이번 달 들어온 돈, 저축률 보기</button>'); };
+  rxLoop("v482", "💰 들어온 돈과 진짜 저축률", [["💰", "설정 > 들어온 돈: 월급, 부수입, 보너스, 환급, 용돈을 달마다", "inc"], ["🧮", "들어온 돈, 쓴 돈(고정비 포함), 남긴 돈을 한 줄로", "inc"], ["🐷", "진짜 저축률과 목표까지 얼마 덜 쓰면 되는지", "inc"], ["📊", "최근 6달 들어온 돈과 쓴 돈 나란히 막대", "inc"], ["📅", "올해 들어온 돈 중 몇 %를 남겼는지", "inc"], ["💼", "월급은 평소 금액으로 한 번에 적기", "inc"], ["🏠", "홈: 월급날 봉투 나누기를 마친 뒤 월급 적기 알림", "home"], ["📈", "분석: 들어온 돈 대비 저축률, 지난달과 비교", "analysis"], ["🗑️", "지운 기록 되돌리기", "inc"], ["🏦", "적금, 청약, 투자로 나간 고정비는 쓴 돈이 아니라 남긴 돈으로", "inc"], ["🔍", "설정 찾기: 수입, 소득, 월급, 저축률", "inc"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
