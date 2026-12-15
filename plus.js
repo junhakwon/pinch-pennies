@@ -3384,6 +3384,68 @@
   try { new MutationObserver(function () { try { tipDeco(); chSum(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   try { new MutationObserver(function () { setTimeout(wishAddDeco, 50); }).observe(document.getElementById("sheet"), { childList: true }); } catch (e) {}
   rxLoop("v442", "루프 6 위시와 챌린지", [["🧊", "위시 냉장고 요약 (숙성 중 합계)", "wish"], ["📅", "위시 합계를 하루 몫 며칠치로", "wish"], ["⏱️", "위시 합계를 일한 시간으로", "wish"], ["🍃", "놓아줘서 지킨 돈", "wish"], ["📓", "퀴즈 오답 노트", "challenge"], ["🔥", "퀴즈 연속 출석", "challenge"], ["🗓️", "이번 주 무지출 주 2일 목표", "challenge"], ["🏆", "무지출 연속 신기록 축하", "challenge"], ["🙌", "오늘의 팁 해봤어요", "challenge"], ["📊", "지난달 이맘때 무지출과 비교", "challenge"], ["🤞", "아침 무지출 다짐과 다음 날 결과", "home"], ["🔔", "숙성 끝난 위시 홈 알림", "home"], ["🔁", "위시 넣기 전 스스로 묻기", "wish"], ["🌱", "챌린지 맨 위 오늘 한 줄", "challenge"], ["🆘", "지름신 SOS 60초", "wish"]]);
+
+  // ═══ 루프 7 (v443): 분석 탭의 새 발견 (한 카드에 모아서)
+  try { var l7css = document.createElement("style"); l7css.textContent =
+    ".px-fd .px-fr{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}.px-fd .px-fr:first-of-type{border-top:0}.px-fd .px-fr>span:first-child{font-size:18px;flex:none;width:24px;text-align:center}.px-fd .px-fr>span:nth-child(2){flex:1;min-width:0}.px-fd .px-fr button{flex:none;border:0;background:none;color:var(--text3,#999);font-size:12px;padding:2px 0 2px 6px}" +
+    ".px-fd .px-hero{margin:10px 0 6px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);color:var(--accent-ink);font-weight:700;font-size:15px;line-height:1.5}";
+    document.head.appendChild(l7css); } catch (e) {}
+  function fdSum(L) { return L.reduce(function (a, e) { return a + xVar(e); }, 0); }
+  function fdFinds(s) {
+    var L = nowE().filter(function (e) { return xVar(e) > 0; }), F = [], t = xT(), i;
+    var inR = function (a, b) { return L.filter(function (e) { return e.key >= a && e.key <= b; }); };
+    // ① 이번 주 갑자기 늘어난 카테고리
+    var mon = mondayOf(TODAY), W = {}, B = {}; inR(mon, TODAY).forEach(function (e) { W[e.cat] = (W[e.cat] || 0) + xVar(e); }); inR(addDays(mon, -28), addDays(mon, -1)).forEach(function (e) { B[e.cat] = (B[e.cat] || 0) + xVar(e) / 4; });
+    var up = Object.keys(W).filter(function (c) { return W[c] >= 15000 && W[c] > (B[c] || 0) * 2; }).sort(function (a, b) { return W[b] - W[a]; })[0];
+    if (up) F.push(["wkup", "📈", "이번 주 <b>" + esc(up) + "</b>에 " + won(W[up]) + ", 평소 한 주(" + won(Math.round((B[up] || 0) / 100) * 100) + ")의 " + (B[up] ? (Math.round(W[up] / B[up] * 10) / 10) + "배" : "처음") + "예요"]);
+    // ② 요일 + 카테고리 버릇
+    var from90 = addDays(TODAY, -90), DC = {}, DT = {}; inR(from90, TODAY).forEach(function (e) { var d = dow(e.key), k = d + "|" + e.cat; DC[k] = (DC[k] || 0) + xVar(e); DT[e.cat] = (DT[e.cat] || 0) + xVar(e); });
+    var best = Object.keys(DC).filter(function (k) { var c = k.split("|")[1]; return DT[c] >= 30000 && DC[k] / DT[c] >= 0.4; }).sort(function (a, b) { return DC[b] - DC[a]; })[0];
+    if (best) { var bp = best.split("|"); F.push(["dowcat", "📆", "<b>" + DOW[+bp[0]] + "요일</b>엔 " + esc(bp[1]) + ". 최근 3달 " + esc(bp[1]) + "의 " + Math.round(DC[best] / DT[bp[1]] * 100) + "%가 " + DOW[+bp[0]] + "요일이에요"]); }
+    // ③ 무지출 다음 날 반동
+    var byD = {}; inR(from90, addDays(TODAY, -1)).forEach(function (e) { byD[e.key] = (byD[e.key] || 0) + xVar(e); }); var after = [], all = [], k;
+    for (k = from90; k < TODAY; k = addDays(k, 1)) { all.push(byD[k] || 0); if (!byD[addDays(k, -1)] && k > from90 && addDays(k, -1) >= from90) after.push(byD[k] || 0); }
+    var avg = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; };
+    if (after.length >= 4 && avg(all) > 0) { var r = avg(after) / avg(all); if (r >= 1.3) F.push(["rebound", "🎢", "무지출 다음 날엔 평소보다 <b>" + (Math.round(r * 10) / 10) + "배</b> 써요. 참은 걸 보상하는 반동이에요. 다음 날도 하루 몫 안에서!"]); else if (r <= 0.9) F.push(["rebound", "🧘", "무지출 다음 날에도 평소처럼 차분해요. 반동이 없는 건 진짜 실력이에요"]); }
+    // ④ 하루 평균 결제 횟수
+    var n30 = inR(addDays(TODAY, -29), TODAY).length; if (n30 >= 10) F.push(["cnt", "🧾", "최근 30일 하루 평균 <b>" + (Math.round(n30 / 30 * 10) / 10) + "번</b> 결제했어요. 결제 한 번 줄이기가 금액 줄이기보다 쉬워요"]);
+    // ⑤ 3달째 늘고 있는 카테고리
+    var M = [0, 1, 2].map(function (o) { var ym = xPrevYM(t.y, t.m, 3 - o), m = {}; L.forEach(function (e) { var p = keyParts(e.key); if (p.y === ym[0] && p.m === ym[1]) m[e.cat] = (m[e.cat] || 0) + xVar(e); }); return m; });
+    var grow = Object.keys(M[2]).filter(function (c) { return M[0][c] > 0 && M[1][c] > M[0][c] * 1.1 && M[2][c] > M[1][c] * 1.1 && M[2][c] >= 30000; })[0];
+    if (grow) F.push(["grow", "🪜", "<b>" + esc(grow) + "</b>가 3달 연속 늘었어요. " + won(M[0][grow]) + " → " + won(M[1][grow]) + " → " + won(M[2][grow])]);
+    // ⑥ 고정비 1년이면
+    var fx = (s.fixed || []).reduce(function (a, f) { return a + (f.transfer ? 0 : f.amount); }, 0); if (fx > 0) F.push(["fxy", "📌", "고정비는 1년이면 <b>" + won(fx * 12) + "</b>. 1만원만 줄여도 1년에 12만원이에요"]);
+    // ⑦ 새로 생긴 지출
+    var old = {}; inR(addDays(TODAY, -120), addDays(TODAY, -31)).forEach(function (e) { old[String(e.item || e.cat).trim()] = 1; });
+    var nw = {}; inR(addDays(TODAY, -30), TODAY).forEach(function (e) { var n = String(e.item || e.cat).trim(); if (!old[n]) nw[n] = (nw[n] || 0) + xVar(e); });
+    var nk = Object.keys(nw).filter(function (n) { return nw[n] >= 10000; }).sort(function (a, b) { return nw[b] - nw[a]; }).slice(0, 3);
+    if (nk.length) F.push(["newsp", "🆕", "최근 한 달 새로 생긴 지출: " + nk.map(function (n) { return "<b>" + esc(n) + "</b> " + short(nw[n]) + "원"; }).join(", ") + ". 새 습관이 될지 한 번 봐요"]);
+    // ⑧ 반복 구매 간격
+    var IT = {}; inR(addDays(TODAY, -120), TODAY).forEach(function (e) { var n = String(e.item || "").trim(); if (n && n !== e.cat && e.amount >= 10000) (IT[n] = IT[n] || []).push(e.key); });
+    var rep = Object.keys(IT).map(function (n) { var d = IT[n].filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(); if (d.length < 3) return null; var g = 0; for (var j = 1; j < d.length; j++) { var x = d[j - 1], c = 0; while (x < d[j] && c < 200) { x = addDays(x, 1); c++; } g += c; } return [n, g / (d.length - 1), d.length]; }).filter(Boolean).sort(function (a, b) { return a[1] - b[1]; })[0];
+    if (rep) F.push(["gap", "🔁", "<b>" + esc(rep[0]) + "</b>은 평균 <b>" + Math.round(rep[1]) + "일</b>마다 사요. 간격을 이틀만 늘려도 한 달에 덜 사게 돼요"]);
+    // ⑨ 월급 전 1주 vs 후 1주
+    try { var P = pdLoad(); if (P.day) { var c = pdCycle(); if (c && addDays(c.key, 6) < TODAY) { var bef = fdSum(inR(addDays(c.key, -7), addDays(c.key, -1))), aft = fdSum(inR(c.key, addDays(c.key, 6))); if (bef > 0 && aft > bef * 1.3) F.push(["payw", "💸", "월급 전 1주는 " + won(bef) + ", 월급 뒤 1주는 <b>" + won(aft) + "</b>. 월급 들어오면 지갑이 열려요"]); } } } catch (e) {}
+    // ⑩ 올해 지금까지 vs 작년 같은 기간
+    var ys = t.y + "-01-01", ly = (t.y - 1) + TODAY.slice(4), ytd = fdSum(inR(ys, TODAY)), lytd = fdSum(inR((t.y - 1) + "-01-01", ly));
+    if (lytd > 0 && L.some(function (e) { return e.key < (t.y - 1) + "-02-01"; })) F.push(["ytd", "🗓️", "올해 지금까지 생활비 <b>" + won(ytd) + "</b>, 작년 이맘때보다 " + won(Math.abs(ytd - lytd)) + (ytd > lytd ? " 더 썼어요" : " 덜 썼어요 👍")]);
+    // ⑪ 한 번에 쓰는 돈이 오른 카테고리
+    var pv = xPrevYM(t.y, t.m, 1), U = {}; L.forEach(function (e) { var p = keyParts(e.key), w = p.y === t.y && p.m === t.m ? 1 : p.y === pv[0] && p.m === pv[1] ? 0 : -1; if (w < 0) return; var o = U[e.cat] = U[e.cat] || [[0, 0], [0, 0]]; o[w][0] += xVar(e); o[w][1]++; });
+    var uc = Object.keys(U).filter(function (c) { var o = U[c]; return o[0][1] >= 4 && o[1][1] >= 3 && o[1][0] / o[1][1] > o[0][0] / o[0][1] * 1.15; })[0];
+    if (uc) { var o = U[uc]; F.push(["unit", "🏷️", "<b>" + esc(uc) + "</b> 한 번에 평균 " + won(Math.round(o[0][0] / o[0][1] / 100) * 100) + " → " + won(Math.round(o[1][0] / o[1][1] / 100) * 100) + ". 횟수가 아니라 단가가 올랐어요"]); }
+    return F;
+  }
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var H = ls("pp-fdhide", {}) || {}, F = fdFinds(s).filter(function (f) { return !H[f[0]]; }); if (!F.length) return "";
+    var day = +TODAY.slice(8), hero = F[day % F.length];
+    return '<div class="card px-x px-fd" id="pxFd"><div class="title">💡 새로운 발견 <small>' + F.length + '개</small></div><div class="px-hero">' + hero[1] + " " + hero[2].replace(/<[^>]+>/g, "") + "</div>" +
+      F.filter(function (f) { return f !== hero; }).map(function (f) { return '<div class="px-fr"><span>' + f[1] + "</span><span>" + f[2] + '</span><button data-px="fdhide" data-v="' + f[0] + '" aria-label="이 발견 숨기기">숨기기</button></div>'; }).join("") +
+      (Object.keys(H).length ? '<div class="px-fr"><span></span><span><button data-px="fdshow" style="color:var(--accent-ink);padding:0">숨긴 발견 ' + Object.keys(H).length + "개 다시 보기</button></span></div>" : "") + "</div>";
+  });
+  RXK.fdhide = function (v) { var H = ls("pp-fdhide", {}) || {}; H[v] = 1; lsSet("pp-fdhide", H); renderApp(); toast("🙈 숨겼어요. 맨 아래에서 다시 볼 수 있어요"); };
+  RXK.fdshow = function () { lsSet("pp-fdhide", {}); renderApp(); };
+  JUMPS.splice(1, 0, ["💡 발견", "새로운 발견"]);
+  rxLoop("v443", "루프 7 분석의 새 발견", [["📈", "이번 주 갑자기 늘어난 카테고리", "analysis"], ["📆", "요일마다 버릇 (금요일엔 배달 같은)", "analysis"], ["🎢", "무지출 다음 날 반동 소비", "analysis"], ["🧾", "하루 평균 결제 횟수", "analysis"], ["🪜", "3달 연속 늘어난 카테고리", "analysis"], ["📌", "고정비 1년 합계", "analysis"], ["🆕", "최근 한 달 새로 생긴 지출", "analysis"], ["🔁", "자주 사는 것의 평균 간격", "analysis"], ["💸", "월급 전 1주와 후 1주", "analysis"], ["🗓️", "올해 지금까지, 작년 이맘때와", "analysis"], ["🏷️", "한 번에 쓰는 돈이 오른 카테고리", "analysis"], ["💡", "발견을 한 카드에 모아 보기", "analysis"], ["⭐", "매일 바뀌는 오늘의 발견 한 줄", "analysis"], ["🙈", "필요 없는 발견은 숨기기", "analysis"], ["🧭", "바로가기에 발견 추가", "analysis"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
