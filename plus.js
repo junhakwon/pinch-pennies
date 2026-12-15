@@ -98,7 +98,7 @@
       if (tg0) { txmSet(tg0, { inst: { n: ni0, kind: "free", apr: 0 } }); reparse(); } PXQ.inst = 1;
       var ydTxt = k !== TODAY ? (k === addDays(TODAY, -1) ? "어제" : "") + "(" + (+k.slice(5, 7)) + "/" + (+k.slice(8)) + ")에 " : ""; PXQ.day = 0; PXQ.dk = 0;
       renderApp(); if (fq) ppFlipEnd(fq); if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
-      toastAction("✍️ " + ydTxt + cat0 + " " + won(amt) + " 장부에 적었어요" + (window.ppxLeftTxt ? ppxLeftTxt(k) : ""), "되돌리기", function () { var fu = window.ppFlipStart ? ppFlipStart() : null; bookSetLine(k, ln0, null, null); renderApp(); if (fu) ppFlipEnd(fu); toast("기록을 지웠어요"); }, 5000);
+      toastAction("✍️ " + ydTxt + cat0 + " " + won(amt) + " 장부에 적었어요" + (window.ppxLeftTxt ? ppxLeftTxt(k) : ""), "되돌리기", function () { var fu = window.ppFlipStart ? ppFlipStart() : null; bookSetLine(k, ln0, null, null); renderApp(); if (fu) ppFlipEnd(fu); toast("기록을 지웠어요"); }, 7000);
       catWarnCheck(cat0); if (window.pinchSay) pinchSay("spend", { amt: amt, cat: cat0 }); return;
     }
     var Q = quickLoad(), q = { id: "q" + Date.now().toString(36), k: k, cat: PXQ.cat || "기타", item: item.trim(), amt: amt, card: PXQ.card ? cardOf(PXQ.card, CARDS).label : "", t: Date.now() };
@@ -3086,6 +3086,118 @@
   document.addEventListener("input", function (ev) { if (ev.target && ev.target.id === "bnA") bonusPaint(); });
   RXS.push(function () { return '<button class="rowbtn" data-px="bonus">🎁 보너스, 성과급 나누기</button>'; });
   try { new MutationObserver(function () { try { pdBar(); histDeco(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
+
+  // ═══ 5루프 개선 ④ (v439): 베타테스터가 찾은 불편, 접근성, 손맛
+  try { var l4css = document.createElement("style"); l4css.textContent =
+    "body.sheet-open #toast{bottom:auto;top:calc(14px + env(safe-area-inset-top, 0px));transform:translate(-50%,-20px)}body.sheet-open #toast.on{transform:translate(-50%,0)}" +
+    "@media (prefers-color-scheme: dark){.px-zd{background:rgba(52,199,89,.16);color:#7ee2a0}mark.px-mk{background:rgba(255,204,0,.32);color:#fff}.px-qx.it button{background:rgba(49,130,246,.22);color:#9cc3ff}.px-pbar{background:rgba(255,255,255,.14)}.px-jump button{box-shadow:none;background:var(--fill)}}" +
+    "#tabs button{position:relative}#tabs .px-badge{position:absolute;top:4px;left:calc(50% + 8px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--bad,#f04452);color:#fff;font-size:11px;font-weight:800;line-height:17px;text-align:center;box-sizing:border-box;pointer-events:none}#tabs .px-dot{position:absolute;top:7px;left:calc(50% + 10px);width:8px;height:8px;border-radius:50%;background:var(--bad,#f04452);pointer-events:none}" +
+    ".hist .it[data-id]{transition:transform .25s cubic-bezier(.25,.8,.3,1)}.hist .it.px-sw{transition:none}.hist .list{position:relative}.px-swbg{position:absolute;right:0;display:flex;align-items:center;justify-content:flex-end;padding-right:16px;color:#fff;font-weight:700;font-size:14px;background:var(--bad,#f04452);border-radius:12px;pointer-events:none;opacity:0;transition:opacity .15s}" +
+    ".px-wsave{margin-top:6px;font-size:12.5px;color:var(--text2);line-height:1.5}" +
+    ".px-chg{margin:12px 0}.px-chg b{display:block;font-size:14px;margin:12px 0 6px}.px-chg li{font-size:14px;line-height:1.55;margin:3px 0}.px-chg ul{margin:0;padding-left:18px}";
+    document.head.appendChild(l4css); } catch (e) {}
+  // ② 금액 칸을 누르면 이미 있는 숫자를 통째로 골라요 (바로 덮어쓰기)
+  document.addEventListener("focusin", function (ev) { var t = ev.target; if (t && (t.id === "pxAmt" || t.id === "wprice" || t.id === "bnA" || t.id === "svM") && t.value) setTimeout(function () { try { t.select(); } catch (e) {} }, 0); });
+  // ③ 화면 읽기(VoiceOver)용 이름표
+  function a11y() { document.querySelectorAll('[data-px="qxa"]:not([aria-label])').forEach(function (b) { b.setAttribute("aria-label", b.textContent + " 넣기"); }); document.querySelectorAll('[data-px="qxi"]:not([aria-label])').forEach(function (b) { b.setAttribute("aria-label", "내용 " + b.textContent + " 넣기"); }); var dq = document.querySelector('[data-px="qdate"]'); if (dq && /\//.test(dq.textContent)) dq.setAttribute("aria-label", dq.textContent + "로 기록 중, 다른 날 고르기"); }
+  // ⑥⑦ 탭바 알림: 위시는 숙성 끝난 개수, 챌린지는 오늘 퀴즈 남았으면 점
+  function tabBadge() {
+    var T = document.getElementById("tabs"); if (!T) return;
+    T.querySelectorAll(".px-badge,.px-dot").forEach(function (x) { x.remove(); });
+    var n = 0; try { n = (WISH || []).filter(function (w) { var s = wishState(w); return !s.done && s.ok; }).length; } catch (e) {}
+    var wb = T.querySelector('[data-tab="wish"]'); if (wb && n && st.tab !== "wish") { var b = document.createElement("span"); b.className = "px-badge"; b.textContent = n; wb.appendChild(b); wb.setAttribute("aria-label", "위시, 숙성 끝난 물건 " + n + "개"); }
+    var Q = ls("pp-quiz", null) || {}, left = Q.d !== TODAY || (Q.today || 0) < 3, cb = T.querySelector('[data-tab="challenge"]');
+    if (cb && left && st.tab !== "challenge" && LS.get("pp-qzdot") !== TODAY) { var d = document.createElement("span"); d.className = "px-dot"; cb.appendChild(d); }
+  }
+  document.addEventListener("click", function (ev) { var t = ev.target.closest && ev.target.closest('#tabs [data-tab="challenge"]'); if (t) LS.set("pp-qzdot", TODAY); });
+  // ⑧ 내역을 왼쪽으로 밀어서 삭제 (iOS처럼)
+  var SW = null;
+  document.addEventListener("touchstart", function (ev) { if (st.tab !== "history" || document.body.classList.contains("sheet-open")) return; var r = ev.target.closest && ev.target.closest(".hist .it[data-id]"); if (!r) return; var t = ev.touches[0]; SW = { el: r, x: t.clientX, y: t.clientY, dx: 0, on: false }; }, { passive: true });
+  document.addEventListener("touchmove", function (ev) {
+    if (!SW) return; var t = ev.touches[0], dx = t.clientX - SW.x, dy = t.clientY - SW.y;
+    if (!SW.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { SW = null; return; } if (dx < -12 && Math.abs(dx) > Math.abs(dy) * 1.5) { SW.on = true; SW.el.classList.add("px-sw"); try { holdCancel(); } catch (e) {} var bg = document.createElement("div"); bg.className = "px-swbg"; bg.textContent = "🗑️ 삭제"; bg.style.top = SW.el.offsetTop + "px"; bg.style.height = SW.el.offsetHeight + "px"; bg.style.width = "100%"; SW.el.parentNode.insertBefore(bg, SW.el); SW.bg = bg; } else return; }
+    SW.dx = Math.min(0, dx); SW.el.style.transform = "translateX(" + Math.max(-140, SW.dx) + "px)"; if (SW.bg) SW.bg.style.opacity = Math.min(1, -SW.dx / 70);
+  }, { passive: true });
+  function swEnd() {
+    if (!SW) return; var S = SW; SW = null; if (!S.on) return; S.el.classList.remove("px-sw"); S.el.style.transform = "";
+    setTimeout(function () { if (S.bg) S.bg.remove(); }, 260);
+    if (S.dx < -90) { var id = Number(S.el.getAttribute("data-id")); LP_AT = Date.now(); setTimeout(function () { openDelete(id); }, 120); }
+  }
+  document.addEventListener("touchend", swEnd, { passive: true }); document.addEventListener("touchcancel", swEnd, { passive: true });
+  // ⑨ 위시 가격을 적으면 "하루 얼마씩 아끼면 며칠"
+  document.addEventListener("input", function (ev) {
+    if (!ev.target || ev.target.id !== "wprice") return; var v = parseWon(ev.target.value), g = document.getElementById("wgp"); if (!g) return;
+    var x = document.getElementById("pxWsv"); if (!x) { x = document.createElement("div"); x.id = "pxWsv"; x.className = "px-wsave"; g.parentNode.insertBefore(x, g.nextSibling); }
+    x.textContent = v >= 10000 ? "🐷 하루 5천원씩 아끼면 " + Math.ceil(v / 5000) + "일, 1만원씩이면 " + Math.ceil(v / 10000) + "일이면 모여요" : "";
+  });
+  // ⑩ 적금 계산기 (세금 15.4% 뺀 만기 금액)
+  function svPaint() {
+    var m = parseWon((document.getElementById("svM") || {}).value), r = parseFloat(((document.getElementById("svR") || {}).value || "").replace(/[^\d.]/g, "")), n = +(document.getElementById("svN") || {}).value || 12, o = document.getElementById("svO"); if (!o) return;
+    if (!(m > 0) || !(r > 0) || r > 30) { o.innerHTML = ""; return; }
+    var it = Math.floor(m * (r / 100) * (n * (n + 1) / 2) / 12), tax = Math.floor(it * 0.154 / 10) * 10, pr = m * n;
+    o.innerHTML = '<div class="px-calc"><div><span>넣은 돈 (' + n + "개월)</span><b>" + won(pr) + "</b></div><div><span>이자 (세전)</span><b>" + won(it) + "</b></div><div><span>− 세금 15.4%</span><b>" + won(tax) + '</b></div><div class="tot"><span>= 만기에 받는 돈</span><b>' + won(pr + it - tax) + '</b></div></div><p class="px-sub">적금은 첫 달 돈만 1년 내내 이자를 받고, 마지막 달 돈은 한 달치만 받아요. 그래서 연 ' + r + "% 적금의 실제 이자는 생각보다 작아요 (원금 대비 약 " + (Math.round((it - tax) / pr * 1000) / 10) + "%)</p>";
+  }
+  RXK.saving = function () {
+    sheet('<div class="title" style="font-size:20px">🧮 적금 계산기</div><p class="px-sub">매달 같은 돈을 넣는 정기적금 기준이에요 (단리, 일반과세)</p><div class="px-fl">매달 넣을 돈</div><input id="svM" class="px-in" inputmode="numeric" autocomplete="off" placeholder="예: 300,000"><div class="px-fl">연 이자율 (%)</div><input id="svR" class="px-in" inputmode="decimal" autocomplete="off" placeholder="예: 3.5"><div class="px-fl">기간</div><select id="svN" class="px-in"><option value="6">6개월</option><option value="12" selected>12개월</option><option value="24">24개월</option><option value="36">36개월</option></select><div id="svO"></div>' + closeBtn());
+  };
+  document.addEventListener("input", function (ev) { if (ev.target && /^sv[MR]$/.test(ev.target.id)) svPaint(); });
+  document.addEventListener("change", function (ev) { if (ev.target && ev.target.id === "svN") svPaint(); });
+  RXS.push(function () { return '<button class="rowbtn" data-px="saving">🧮 적금 계산기</button>'; });
+  // ⑪ 업데이트하면 "뭐가 바뀌었나" 한 번 알려 줘요
+  var CHG = [
+    ["v436", "기록이 쉬워졌어요", ["금액 아래 한글 읽기 (1만 2,500원), 100만원 넘으면 한 번 더 확인", "카테고리마다 자주 쓴 금액과 내용을 한 번에 넣는 칩", "📅 버튼으로 그저께나 며칠 전 지출도 기록", "90초 안에 똑같은 기록을 또 누르면 한 번 물어봐요", "기록하면 오늘 남은 돈을 바로 알려줘요", "내역에 무지출 날이 🌱로 보여요", "분석 탭 맨 위 바로가기", "밤 9시 넘으면 🌙 오늘 마감 카드"]],
+    ["v437", "더 손에 붙게", ["내역 날짜가 스크롤해도 위에 붙어 있고, 검색어는 형광펜", "분석: 고정비 몫, 신용카드 비중, 스트레스로 쓴 돈", "설정: 축의금 가이드, 통장 쪼개기, 설정 찾기", "어제 무지출이면 아침에 축하, 월말엔 다음 달 예산 준비"]],
+    ["v438", "숫자가 투명해졌어요", ["하루 몫 막대, 눌러 보면 계산 방법", "큰 지출은 하루 몫 며칠치인지", "월급날 효과, 주말 예산, 카드 대출 경고 카드", "분석: 월급 대비 이번 달, 구독 1년 환산", "설정: 첫 월급 체크리스트, 보너스 나누기"]],
+    ["v439", "자잘한 불편을 고쳤어요", ["시트가 열려 있을 땐 알림이 위에 떠서 버튼을 안 가려요", "내역을 왼쪽으로 밀면 삭제", "탭바에 숙성 끝난 위시 개수와 오늘 퀴즈 점", "금액 칸을 누르면 숫자를 통째로 골라 바로 덮어쓰기", "위시 가격을 적으면 하루 얼마씩 며칠이면 모이는지", "설정: 적금 계산기", "기록 되돌리기 시간을 7초로 늘렸어요", "내역 상세에서 같은 걸 오늘 또 적기", "분석 바로가기에 지금 보는 곳 표시", "며칠 만에 오면 몰아서 적기 안내"]]
+  ];
+  function chgSheet(from) {
+    var L = CHG.filter(function (c) { return !from || c[0] > from; }); if (!L.length) L = CHG.slice(-1);
+    sheet('<div class="title" style="font-size:20px">✨ 업데이트 소식</div><div class="px-chg">' + L.slice().reverse().map(function (c) { return "<b>" + c[0] + ", " + c[1] + "</b><ul>" + c[2].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }).join("") + "</div>" + closeBtn());
+  }
+  RXK.chg = function () { chgSheet(null); };
+  RXS.push(function () { return '<button class="rowbtn" data-px="chg">✨ 최근 업데이트 소식</button>'; });
+  setTimeout(function () {
+    try {
+      var v = window.PP_VER || "", seen = LS.get("pp-seenver"); if (!v || BOOT.demo) return;
+      LS.set("pp-seenver", v); if (!seen || seen === v || !CHG.some(function (c) { return c[0] > seen && c[0] <= v; })) return;
+      toastAction("✨ 앱이 새로워졌어요 (" + v + ")", "뭐가 바뀌었나", function () { chgSheet(seen); }, 7000);
+    } catch (e) {}
+  }, 3800);
+  try { new MutationObserver(function () { try { a11y(); tabBadge(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
+  // ⑫ 내역 상세에서 "같은 걸 또 적기"
+  var DET_ID = null;
+  document.addEventListener("click", function (ev) { var r = ev.target.closest && ev.target.closest(".it[data-id]"); if (r) DET_ID = Number(r.getAttribute("data-id")); }, true);
+  function detDeco() {
+    var sh = document.getElementById("sheet"); if (!sh || !sh.querySelector("#ddel") || sh.querySelector("#pxAgain") || DET_ID == null || !NOTE_RAW || BOOT.demo) return;
+    var b = document.createElement("button"); b.id = "pxAgain"; b.className = "ghost"; b.setAttribute("data-px", "again"); b.style.marginTop = "10px"; b.textContent = "↻ 같은 걸 오늘 또 적기"; sh.querySelector("#ddel").parentNode.insertBefore(b, sh.querySelector("#ddel"));
+  }
+  RXK.again = function () {
+    var e = ENTRIES.filter(function (x) { return x.id === DET_ID; })[0]; if (!e) return; closeSheet(); go("home");
+    PXQ.cat = e.cat; PXQ.day = 0; PXQ.dk = 0; if (e.card) PXQ.card = e.card;
+    setTimeout(function () { keepQuick(); var A = document.getElementById("pxAmt"), I = document.getElementById("pxItem"); if (A) A.value = num(e.amount); if (I) I.value = String(e.item || "").trim() === e.cat ? "" : String(e.item || "").trim(); amtRead(); var c = document.querySelector(".px-quick"); if (c) window.scrollTo({ top: window.scrollY + c.getBoundingClientRect().top - 70, behavior: "smooth" }); toast("✍️ 채워 뒀어요. 맞으면 기록하기를 눌러요"); }, 300);
+  };
+  // ⑬ 분석 바로가기: 지금 보고 있는 곳에 불이 들어와요
+  var JS_T = 0;
+  window.addEventListener("scroll", function () {
+    if (st.tab !== "analysis" || JS_T) return; JS_T = setTimeout(function () {
+      JS_T = 0; var bar = document.getElementById("pxJump"); if (!bar) return; var cur = null, w = document.createTreeWalker(document.getElementById("app"), NodeFilter.SHOW_TEXT), n, pos = {};
+      while ((n = w.nextNode())) { JUMPS.forEach(function (j) { if (pos[j[1]] == null && n.nodeValue.indexOf(j[1]) >= 0 && n.nodeValue.length < 40 && !n.parentElement.closest("#pxJump")) pos[j[1]] = n.parentElement.getBoundingClientRect().top; }); }
+      JUMPS.forEach(function (j) { if (pos[j[1]] != null && pos[j[1]] < 200) cur = j[1]; });
+      bar.querySelectorAll("button").forEach(function (b) { var on = b.getAttribute("data-v") === cur; b.classList.toggle("on", on); if (on && b.scrollIntoView && !b._on) { var L = b.offsetLeft - 16; bar.scrollTo({ left: L, behavior: "smooth" }); } b._on = on; });
+    }, 120);
+  }, { passive: true });
+  try { var l4b = document.createElement("style"); l4b.textContent = ".px-jump button.on{background:var(--accent,#3182f6);color:#fff}"; document.head.appendChild(l4b); } catch (e) {}
+  // ⑭ 시트 안 입력칸을 누르면 키보드 위로 올려요
+  document.addEventListener("focusin", function (ev) { var t = ev.target; if (!t || !t.closest || !t.closest("#sheet") || !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; setTimeout(function () { try { t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 320); });
+  // ⑮ 오랜만에 오면 다정하게
+  setTimeout(function () {
+    try {
+      var last = LS.get("pp-lastopen"); LS.set("pp-lastopen", TODAY); if (!last || BOOT.demo || last >= addDays(TODAY, -2)) return;
+      var n = 0, k = last; while (k < TODAY && n < 400) { k = addDays(k, 1); n++; }
+      toastAction("👋 " + n + "일 만이에요. 다시 와 줘서 반가워요! 빠진 기록은 📅로 몰아서 적어도 돼요", "몰아서 적기", function () { go("home"); setTimeout(function () { RXK.qdate(); }, 250); }, 7000);
+    } catch (e) {}
+  }, 1500);
+  try { new MutationObserver(function () { try { detDeco(); } catch (e) {} }).observe(document.getElementById("sheet"), { childList: true }); } catch (e) {}
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
