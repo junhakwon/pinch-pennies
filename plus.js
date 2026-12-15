@@ -4616,6 +4616,65 @@
   // ⑭ 빈 장부: 자주 쓰는 항목을 한 번에 골라 시작
   RXK.nwpre = function (v) { var p = { a: ["bank", "월급 통장"], b: ["sav", "적금"], c: ["inv", "주식 계좌"], d: ["loan", "학자금 대출"] }[v]; if (!p) return; nwForm({ k: p[0], n: p[1], v: 0 }); setTimeout(function () { var e = document.getElementById("nwV"); if (e) e.focus(); }, 250); };
   rxLoop("v480", "🏦 내 자산 장부", [["🏦", "설정 > 내 자산 장부: 통장, 적금, 투자, 보증금, 빚을 한곳에", "nw"], ["💰", "순자산(가진 것에서 빚을 뺀 돈)을 큰 숫자로", "nw"], ["🎨", "자산 구성 막대: 통장, 적금, 투자가 몇 %인지", "nw"], ["📈", "지난달보다 늘었는지 줄었는지", "nw"], ["📊", "최근 6달 순자산 막대", "nw"], ["🛟", "통장과 적금이 한 달 예산의 몇 달치인지", "nw"], ["⚠️", "빚이 가진 것의 40%를 넘으면 경고", "nw"], ["✏️", "항목을 누르면 잔고 고치기, 바뀐 만큼 바로 보여요", "nw"], ["🗑️", "지우고 나서 되돌리기", "nw"], ["🧩", "빈 장부에서 월급 통장, 적금, 학자금 대출 한 번에 시작", "nw"], ["🏠", "홈: 달이 바뀌면 잔고 옮겨 적기 알림", "nw"], ["📉", "분석: 순자산 흐름과 1년 뒤 예상", "nw"], ["📋", "자산 목록 복사", "nw"], ["🔍", "설정 찾기에서 자산, 대출, 주식, 청약으로도 찾아요", "nw"]]);
+  // ═══ 루프 34 (v481): 💸 앞으로 나갈 돈 (카드값, 할부, 고정비, 월급날까지 현금흐름)
+  // ① 새 기능 안내에서 탭이 아닌 기능도 바로 열리게
+  var _ng34 = RXK.newgo; RXK.newgo = function (v, b) { if (v && ["home", "challenge", "analysis", "history", "wish", "set"].indexOf(v) < 0 && RXK[v]) { closeSheet(); setTimeout(function () { RXK[v](); }, 260); return; } return _ng34(v, b); };
+  function fwDays(k) { return pdDays(TODAY, k); }
+  function fwMd(k) { var p = keyParts(k); return p.m + "/" + p.d + " " + DOW[new Date(p.y, p.m - 1, p.d).getDay()]; }
+  // 앞으로 n일 동안 빠져나갈 것: 카드 결제(할부 포함), 이번 달 남은 고정비, 다음 달 고정비, 1년에 한 번 나가는 돈
+  function fwList(n) {
+    var end = addDays(TODAY, n), out = [], C = {}, s = window.PP_LAST_S || {};
+    (DATA.entries || []).forEach(function (e) { if (!e.synth || !e.fut || e.key > end) return; var k = e.card + "|" + e.key; if (!C[k]) C[k] = { k: e.key, t: "card", ic: "💳", n: cardOf(e.card, CARDS).label + " 카드값", a: 0, inst: 0 }; C[k].a += e.amtOrig || 0; if (e.synth.n > 1) C[k].inst += e.amtOrig || 0; });
+    Object.keys(C).forEach(function (k) { out.push(C[k]); });
+    var cardKeys = {}; CARDS.forEach(function (c) { cardKeys[c.label] = 1; });
+    (s.fixed || []).forEach(function (f) {
+      if (!(f.amount > 0) || !f.day) return; var y = +TODAY.slice(0, 4), m = +TODAY.slice(5, 7);
+      [0, 1].forEach(function (o) { var mm = m + o, yy = y; if (mm > 12) { mm -= 12; yy++; } var k = dkey(yy, mm, Math.min(f.day, new Date(yy, mm, 0).getDate())); if (k < TODAY || k > end) return; if (o === 0 && f.paid >= f.amount) return; out.push({ k: k, t: "fix", ic: f.transfer ? "🐷" : "📌", n: f.name, a: o === 0 ? f.amount - (f.paid || 0) : f.amount }); });
+    });
+    anLoad().forEach(function (x) { var y = +TODAY.slice(0, 4); [y, y + 1].forEach(function (yy) { var k = dkey(yy, x.m, 1); if (k <= TODAY.slice(0, 8) + "01" && yy === y && x.m === +TODAY.slice(5, 7)) k = TODAY; if (k < TODAY || k > end) return; out.push({ k: k, t: "an", ic: "🧺", n: x.name, a: x.amt, soft: 1 }); }); });
+    return out.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : b.a - a.a; });
+  }
+  function fwInstLeft() { var t = 0, last = ""; (DATA.entries || []).forEach(function (e) { if (e.synth && e.fut && e.synth.n > 1) { t += e.amtOrig || 0; if (e.key > last) last = e.key; } }); return { t: t, last: last }; }
+  try { var fwc = document.createElement("style"); fwc.textContent = ".px-fw{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.px-fw>i{font-style:normal;font-size:12px;font-weight:700;color:var(--text2);width:52px;flex:none;line-height:1.3}.px-fw>i b{display:block;font-size:11px;font-weight:600;color:var(--text3)}.px-fw>span{font-size:20px;flex:none}.px-fw>div{flex:1;min-width:0;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.px-fw>div small{display:block;font-size:12px;font-weight:500;color:var(--text2)}.px-fw>em{font-style:normal;font-weight:800;font-size:14px;flex:none}.px-fw.pd{background:var(--fill);border-radius:12px;padding:10px 12px;margin:6px 0;border:0}.px-fw.pd>div{color:#16a34a}"; document.head.appendChild(fwc); } catch (e) {}
+  // ② ③ ④ ⑤ ⑥ 시트: 앞으로 45일 타임라인, 월급날 줄, 월급날까지 합계, 통장 잔고와 비교
+  RXK.flow = function () {
+    var L = fwList(45), P = pdLoad(), nx = P.day ? pdNext() : "", toPd = L.filter(function (x) { return !nx || x.k < nx; }), sumPd = toPd.reduce(function (a, x) { return a + x.a; }, 0), tot = L.reduce(function (a, x) { return a + x.a; }, 0);
+    var nw = nwLoad(), bank = nw.acc.filter(function (x) { return x.k === "bank"; }).reduce(function (a, x) { return a + (x.v || 0); }, 0), il = fwInstLeft(), pdDone = false;
+    var rows = L.map(function (x) {
+      var pre = ""; if (nx && !pdDone && x.k >= nx) { pdDone = true; pre = '<div class="px-fw pd"><i>' + fwMd(nx) + '</i><span>💸</span><div>월급날' + (pdInc() ? " +" + short(pdInc()) + "원" : "") + "</div></div>"; }
+      return pre + '<div class="px-fw"><i>' + fwMd(x.k) + "<b>" + (fwDays(x.k) === 0 ? "오늘" : fwDays(x.k) + "일 뒤") + "</b></i><span>" + x.ic + "</span><div>" + esc(x.n) + "<small>" + (x.t === "card" ? (x.inst ? "할부 " + short(x.inst) + "원 포함" : "일시불") : x.t === "an" ? "1년에 한 번, " + +x.k.slice(5, 7) + "월 중" : "고정비") + "</small></div><em>" + won(x.a) + "</em></div>";
+    }).join("") + (nx && !pdDone && fwDays(nx) <= 45 ? '<div class="px-fw pd"><i>' + fwMd(nx) + '</i><span>💸</span><div>월급날' + (pdInc() ? " +" + short(pdInc()) + "원" : "") + "</div></div>" : "");
+    sheet('<div class="title" style="font-size:20px">💸 앞으로 나갈 돈</div><p class="px-sub">카드값, 할부, 고정비가 언제 얼마 빠져나가는지 45일치를 한 줄로 봐요</p>' +
+      '<div class="px-wsum"><div><small>' + (nx ? "월급날(" + +nx.slice(5, 7) + "/" + +nx.slice(8) + ")까지" : "45일 동안") + "</small><b>" + won(nx ? sumPd : tot) + "</b></div><div><small>" + (il.t ? "남은 할부 전부" : "45일 합계") + "</small><b>" + won(il.t || tot) + "</b></div></div>" +
+      (bank && nx ? '<div class="px-xsub" style="margin-top:0;' + (bank - sumPd < 0 ? "color:#e11d48" : "") + '">' + (bank - sumPd < 0 ? "⚠️ 통장 잔고 " + short(bank) + "원으로는 월급날 전에 " + short(sumPd - bank) + "원이 모자라요. 생활비를 줄이거나 비상금을 옮겨 둬요" : "🏦 통장 잔고 " + short(bank) + "원에서 다 빠져도 " + short(bank - sumPd) + "원이 남아요 (생활비 빼고)") + "</div>" : "") +
+      (il.t ? '<div class="px-xsub">💳 할부는 ' + +il.last.slice(5, 7) + "월까지 남아 있어요" + (il.last.slice(0, 4) !== TODAY.slice(0, 4) ? " (" + il.last.slice(0, 4) + "년)" : "") + "</div>" : "") +
+      (L.length ? '<div style="margin-top:8px">' + rows + "</div>" : '<div class="px-empty" style="padding:18px 0;text-align:center"><div style="font-size:36px">🍃</div><b style="display:block;margin-top:6px">45일 안에 빠져나갈 게 안 보여요</b><small style="color:var(--text2)">신용카드 결제일과 고정비 날짜를 적어 두면 여기 모여요</small></div>') +
+      (!P.day ? '<button class="px-link" data-px="pdset" style="margin-top:10px">💸 월급날을 알려 주면 월급날 전까지 합계를 따로 봐요</button>' : "") +
+      '<div class="px-xsub" style="margin-top:10px">신용카드는 설정 > 결제 수단에서 결제일을 적어야 날짜가 잡혀요</div>' + closeBtn());
+  };
+  // ⑦ 설정 줄과 검색 별명
+  RXS.push(function () { return '<button class="rowbtn" data-px="flow">💸 앞으로 나갈 돈 (카드값, 할부)</button>'; });
+  SG[1][2].splice(1, 0, "px:flow");
+  ["카드값", "카드 값", "결제일", "할부", "현금흐름", "나갈 돈", "빠져나갈"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["앞으로 나갈 돈"]); });
+  // ⑧ 홈: 사흘 안에 카드값이나 고정비가 크게 빠져나가면 미리 알림
+  rxAddSec("flowup", "💸 곧 빠져나갈 돈", "budget", true);
+  RXH.flowup = function (s) {
+    if (!s || !s.isCurrent || BOOT.demo) return ""; var L = fwList(3).filter(function (x) { return x.t !== "an" && x.a >= 30000; }); if (!L.length) return "";
+    var t = L.reduce(function (a, x) { return a + x.a; }, 0);
+    return '<div class="card px-x"><div class="title">💸 ' + (fwDays(L[0].k) === 0 ? "오늘" : fwDays(L[0].k) === 1 ? "내일" : fwDays(L[0].k) + "일 뒤") + " " + short(t) + '원이 빠져나가요</div><div class="px-xsub">' + L.slice(0, 3).map(function (x) { return x.ic + " " + esc(x.n) + " " + short(x.a) + "원"; }).join(", ") + ". 통장에 잔고가 있는지 확인해요</div>" + '<div class="px-xbtns">' + rxBtn("flow", null, "45일치 보기") + "</div></div>";
+  };
+  // ⑨ 분석: 다가오는 카드값 미리보기 (가장 가까운 결제 달)
+  RXA.push(function (s) {
+    if (!s || !s.isCurrent) return ""; var M = {};
+    (DATA.entries || []).forEach(function (e) { if (!e.synth || !e.fut) return; var ym = e.key.slice(0, 7); M[ym] = M[ym] || { a: 0, ins: 0, d: {} }; M[ym].a += e.amtOrig || 0; if (e.synth.n > 1) M[ym].ins += e.amtOrig || 0; M[ym].d[e.key] = 1; });
+    var ks = Object.keys(M).sort(); if (!ks.length) return ""; var o = M[ks[0]], nx = M[ks[1]], ds = Object.keys(o.d).sort();
+    return '<div class="card px-x"><div class="title">💳 다가오는 카드값 <small>' + ds.map(function (k) { return +k.slice(5, 7) + "/" + +k.slice(8); }).join(", ") + ' 결제</small></div><div class="px-xbig">' + won(o.a) + '</div><div class="px-xsub">' + (o.ins ? "그중 할부가 " + short(o.ins) + "원이에요. " : "") + (nx ? "그다음 달에도 벌써 " + short(nx.a) + "원이 잡혀 있어요. " : "") + "결제일 전에 통장에 넣어 둬요</div><div class=\"px-xbtns\">" + rxBtn("flow", null, "날짜별로 보기") + "</div></div>";
+  });
+  // ⑩ 장부 시트 Enter 키: 이름 칸에서 Enter 누르면 금액 칸으로
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target && ev.target.id === "nwN") { ev.preventDefault(); var v = document.getElementById("nwV"); if (v) v.focus(); } else if (ev.key === "Enter" && ev.target && ev.target.id === "nwV") { ev.preventDefault(); var b = document.querySelector('[data-px="nwsave"]'); if (b) b.click(); } });
+  // ⑪ 자산 장부에서 앞으로 나갈 돈으로 바로
+  var _nw34 = RXK.nw; RXK.nw = function () { _nw34(); var x = document.querySelector("#sheet .px-xbtns"); if (x && nwLoad().acc.length) x.insertAdjacentHTML("afterend", '<button class="px-link" data-px="flow" style="margin-top:8px">💸 월급날까지 빠져나갈 돈 보기</button>'); };
+  rxLoop("v481", "💸 앞으로 나갈 돈", [["💸", "설정 > 앞으로 나갈 돈: 카드값, 할부, 고정비를 45일치 날짜순으로", "flow"], ["📅", "월급날 줄이 끼어 있어서 월급 전후로 나눠 봐요", "flow"], ["🧮", "월급날까지 빠져나갈 합계", "flow"], ["🏦", "통장 잔고로 월급날까지 버틸 수 있는지, 모자라면 얼마인지", "flow"], ["💳", "남은 할부 전부와 언제 끝나는지", "flow"], ["🧺", "1년에 한 번 나가는 돈도 그달에 함께", "flow"], ["🏠", "홈: 사흘 안에 3만원 넘게 빠져나가면 미리 알림", "home"], ["📊", "분석: 다가오는 카드값과 그다음 달 잡힌 금액", "analysis"], ["🔗", "자산 장부에서 앞으로 나갈 돈으로 바로", "nw"], ["⌨️", "자산 장부 이름 칸에서 Enter로 금액 칸, 금액 칸에서 Enter로 저장", "nw"], ["🆕", "새 기능 안내에서 설정 속 기능도 바로 열려요", "newf"], ["🔍", "설정 찾기: 카드값, 결제일, 할부, 현금흐름", "flow"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
