@@ -4876,6 +4876,45 @@
   if (window.visualViewport) { visualViewport.addEventListener("resize", navFixSoon); visualViewport.addEventListener("scroll", navFixSoon); }
   rxLoop("v488", "📌 하단 메뉴 위치", [["📌", "하단 메뉴가 너무 아래로 붙던 것을 원래 자리로 되돌렸어요", "home"], ["🧲", "화면 중간에 떠 있을 때만 화면 아래로 끌어내려요", "home"]]);
   rxLoop("v489", "💰 돈 계산 바로잡기", [["🐷", "이름에 적금, 저축, 청약, 투자가 들어간 고정비는 이체 표시가 없어도 저축으로 따로 쳐요", "home"], ["🧮", "홈의 이번 달 지출이 적금 제외라는 설명대로 적금을 빼고 계산", "home"], ["⚖️", "분석 고정비 몫에서 적금을 빼요 (적금은 짐이 아니라 저축)", "analysis"], ["📌", "새로운 발견의 고정비 1년 합계에서도 적금 제외", "analysis"], ["🔢", "문장 속 만원 아래 금액은 2.5천원 대신 2,500원으로", "home"], ["⚠️", "오늘 경고 문구를 쉬운 말로: 오늘까지 쓰기 딱 좋은 만큼보다 얼마 더 썼는지, 100원 단위로", "home"], ["💬", "예산 막대 눈금 설명도 쉬운 말로", "home"], ["📆", "예산 추천의 3달 평균을 천원 단위로 반올림", "analysis"], ["📅", "작년 이맘때와 거의 차이가 없으면 거의 같아요로", "analysis"], ["🧹", "결제수단 카드에서 이번 달 분석과 겹치는 1만원 미만 결제 줄을 뺐어요", "analysis"]]);
+  // ═══ 루프 43 (v490): 💼 연봉 실수령 계산기 (4대보험, 소득세 어림)
+  // 2026년 어림: 국민연금 4.75% (상한 월 637만), 건강보험 3.595%, 장기요양 = 건보료 × 13.14%, 고용보험 0.9%. 소득세는 연말정산 식을 1인 가구 기준으로 어림
+  function nsTax(G, ins) {
+    var d = G <= 5e6 ? G * 0.7 : G <= 15e6 ? 3.5e6 + (G - 5e6) * 0.4 : G <= 45e6 ? 7.5e6 + (G - 15e6) * 0.15 : G <= 1e8 ? 12e6 + (G - 45e6) * 0.05 : 14.75e6 + (G - 1e8) * 0.02; d = Math.min(d, 2e7);
+    var base = Math.max(0, G - d - 1.5e6 - ins), B = [[14e6, 0.06, 0], [5e7, 0.15, 1.26e6], [8.8e7, 0.24, 5.76e6], [1.5e8, 0.35, 15.44e6], [3e8, 0.38, 19.94e6], [5e8, 0.4, 25.94e6], [1e9, 0.42, 35.94e6], [Infinity, 0.45, 65.94e6]], t = 0;
+    for (var i = 0; i < B.length; i++) if (base <= B[i][0]) { t = base * B[i][1] - B[i][2]; break; }
+    var cr = t <= 1.3e6 ? t * 0.55 : 715000 + (t - 1.3e6) * 0.3, lim = G <= 33e6 ? 740000 : G <= 7e7 ? Math.max(660000, 740000 - (G - 33e6) * 0.008) : G <= 1.2e8 ? Math.max(500000, 660000 - (G - 7e7) / 2) : Math.max(200000, 500000 - (G - 1.2e8) / 2);
+    var tax = Math.max(0, t - Math.min(cr, lim) - 130000); return Math.round(tax * 1.1);
+  }
+  function nsCalc(year, free) {
+    var G = Math.max(0, year - free * 12), m = G / 12, np = Math.round(Math.min(Math.max(m, 400000), 6370000) * 0.0475), hi = Math.round(m * 0.03595), lt = Math.round(hi * 0.1314), ei = Math.round(m * 0.009);
+    var tax = Math.round(nsTax(G, (np + hi + lt + ei) * 12) / 120) * 10; lt = Math.round(lt / 10) * 10; hi = Math.round(hi / 10) * 10; var net = Math.round(year / 12) - np - hi - lt - ei - tax;
+    return { g: Math.round(year / 12), np: np, hi: hi, lt: lt, ei: ei, tax: tax, net: net };
+  }
+  RXK.netpay = function () {
+    var T = ls("pp-ystax", {}) || {}, y0 = T.gross || 0;
+    sheet('<div class="title" style="font-size:20px">💼 연봉 실수령 계산기</div><p class="px-sub">세전 연봉을 넣으면 한 달에 통장에 들어오는 돈을 어림해요</p>' +
+      '<div class="px-fl">세전 연봉</div><input class="px-in" id="nsY" inputmode="numeric" placeholder="예: 36,000,000" value="' + (y0 ? num(y0) : "") + '"><div class="px-seg2" id="nsQ">' + [30e6, 36e6, 42e6, 50e6].map(function (v) { return '<button data-px="nsq" data-v="' + v + '">' + num(v / 1e4) + "만</button>"; }).join("") + "</div>" +
+      '<label class="px-chk" style="display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px"><input type="checkbox" id="nsF" checked> 식대 비과세 월 20만원 포함</label>' +
+      '<div id="nsOut" style="margin-top:12px"></div><div class="px-xsub" style="margin-top:10px">2026년 요율로 1인 가구(부양가족 없음)를 어림했어요. 회사 급여명세서와 몇 만원 다를 수 있어요</div>' + closeBtn());
+    var Y = document.getElementById("nsY"), F = document.getElementById("nsF"); Y.addEventListener("input", function () { var n = parseWon(Y.value); Y.value = n ? num(n) : ""; nsPaint(); }); F.addEventListener("change", nsPaint); nsPaint();
+  };
+  RXK.nsq = function (v) { var Y = document.getElementById("nsY"); if (Y) { Y.value = num(+v); nsPaint(); } };
+  function nsPaint() {
+    var o = document.getElementById("nsOut"); if (!o) return; var y = parseWon((document.getElementById("nsY") || {}).value), f = (document.getElementById("nsF") || {}).checked ? 200000 : 0;
+    if (!(y >= 1e6)) { o.innerHTML = '<div class="px-xsub">연봉을 넣으면 바로 계산해요</div>'; return; }
+    var r = nsCalc(y, f), up = nsCalc(y * 1.05, f), row = function (a, b, c) { return '<div class="px-xrow"><span>' + a + (c ? "<small>" + c + "</small>" : "") + "</span><b>" + b + "</b></div>"; }, ded = r.g - r.net;
+    o.innerHTML = '<div class="px-wsum"><div><small>한 달 실수령</small><b style="color:var(--accent-ink)">' + won(r.net) + "</b></div><div><small>1년이면</small><b>" + wonS(r.net * 12) + "원</b></div></div>" +
+      row("세전 월급", won(r.g)) + row("🧓 국민연금", "-" + won(r.np), "4.75%, 나중에 연금으로 돌아와요") + row("🏥 건강보험", "-" + won(r.hi), "3.595%") + row("🤲 장기요양", "-" + won(r.lt), "건강보험료의 13.14%") + row("💼 고용보험", "-" + won(r.ei), "0.9%") + row("🧾 소득세, 지방세", "-" + won(r.tax), "1인 가구 어림") +
+      '<div class="px-xsub" style="margin-top:8px">세전의 ' + Math.round(ded / r.g * 100) + "%(" + wonS(ded) + "원)가 빠져요. 연봉이 5% 오르면 실수령은 한 달 " + wonS(up.net - r.net) + "원 늘어요</div>" +
+      '<div class="px-xbtns">' + rxBtn("nsset", r.net, "💸 이 금액을 내 월급으로", "pri") + "</div>";
+  }
+  RXK.nsset = function (v) { var P = pdLoad(); P.inc = +v; pdSave(P); var T = ls("pp-ystax", {}) || {}, y = parseWon((document.getElementById("nsY") || {}).value); if (y) { T.gross = y; lsSet("pp-ystax", T); } toast("💸 월급을 " + won(+v) + "으로 적었어요"); renderApp(); };
+  RXS.push(function () { return '<button class="rowbtn" data-px="netpay">💼 연봉 실수령 계산기</button>'; });
+  (function () { var a = SG.filter(function (g) { return g[0] === "asset"; })[0]; if (a) a[2].push("px:netpay"); })();
+  ["실수령", "세후", "연봉", "월급 계산", "4대보험", "세금", "국민연금", "건강보험"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["실수령"]); });
+  TABN.netpay = "열기";
+
+  rxLoop("v490", "💼 연봉 실수령 계산기", [["💼", "설정 > 연봉 실수령 계산기: 세전 연봉으로 한 달 실수령 어림", "netpay"], ["🧓", "국민연금, 건강보험, 장기요양, 고용보험을 2026년 요율로 하나씩", "netpay"], ["🧾", "소득세, 지방세를 연말정산 식으로 어림 (1인 가구)", "netpay"], ["🍱", "식대 비과세 월 20만원 넣고 빼기", "netpay"], ["📈", "연봉이 5% 오르면 실수령이 한 달 얼마 느는지", "netpay"], ["💸", "계산한 실수령을 버튼 하나로 내 월급으로", "netpay"], ["🚦", "연말정산 신호등에 적은 연봉을 그대로 불러와요", "netpay"], ["🔍", "설정 찾기: 실수령, 세후, 연봉, 4대보험", "netpay"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
