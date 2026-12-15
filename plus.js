@@ -4510,6 +4510,15 @@
   // 코인이 없을 때 단추 글씨가 안 보이던 것 (흐린 노랑 위 흐린 글씨)
   try { var cb29 = document.createElement("style"); cb29.textContent = ".coinbtn:disabled{opacity:1;background:rgba(120,100,40,.08);color:var(--text3);box-shadow:none;font-weight:600}html[data-theme=dark] .coinbtn:disabled{background:rgba(255,255,255,.07)}@media (prefers-color-scheme:dark){html:not([data-theme=light]) .coinbtn:disabled{background:rgba(255,255,255,.07)}}"; document.head.appendChild(cb29); } catch (e) {}
   rxLoop("v473", "점검 4 말과 빈칸", [["🗣️", "식사이 생활비의 22% 같은 어색한 조사를 바로잡았어요", "analysis"], ["🚕", "택시, 버스, 기차, 주유, 주차 기록은 알맞은 그림으로", "history"], ["📐", "홈 이번 달 지출 설명이 한 단어씩 떨어지지 않게", "home"], ["📊", "기록 없는 달엔 빈 요일, 일별 그래프를 숨겨요", "analysis"], ["🪙", "코인이 없을 때 단추 글씨가 잘 보이게", "challenge"], ["🛟", "워터탱크 설명을 짧게", "home"], ["🎆", "새해 첫날 화면도 미리 점검했어요", "home"]]);
+  // ═══ 루프 30 (v474): 점검 5
+  // 알림 말풍선이 화면 절반 폭에 갇혀 5줄로 쪼개지던 것 (left:50% 때문에 남은 폭만 썼어요)
+  // 위시 예시 칩은 배경과 같은 색이라 첫 칩만 떠 보였어요, 빈 화면 문장은 줄 균형 맞추기
+  try { var t30 = document.createElement("style"); t30.textContent = "#toast{width:max-content;max-width:min(360px,calc(100vw - 32px));box-sizing:border-box}" +
+    "#app [data-px=wex]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.06)}" +
+    ".empty,.hint,.px-sub,.px-hint,.px-xsub{text-wrap:pretty}.empty{text-wrap:balance}"; document.head.appendChild(t30); } catch (e) {}
+  // 빠른 기록 후에도 금액과 내용이 칸에 남던 것 (임시 저장이 방금 적은 값을 되살렸어요, 두 번 적힐 위험)
+  var _qa30 = quickAdd; quickAdd = function (f) { var n0 = NOTE_RAW, r = _qa30(f); if (NOTE_RAW !== n0) { QDRAFT = { a: "", i: "" }; } return r; };
+  rxLoop("v474", "점검 5 말풍선과 빠른 기록", [["💬", "알림 말풍선이 화면 절반 폭에 갇혀 5줄로 쪼개지던 것, 이제 넓게 2줄", "home"], ["✍️", "빠른 기록 뒤에도 금액과 내용이 칸에 남던 것 (두 번 적힐 뻔)", "home"], ["🧊", "위시 예시 칩이 배경에 묻히지 않게", "wish"], ["📝", "설명 문장 끝 단어가 혼자 떨어지지 않게 줄 균형", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
