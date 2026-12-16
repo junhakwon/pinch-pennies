@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v525"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v526"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -3445,42 +3445,73 @@
     setTimeout(function () { var kill = function (e2) { if (e2.target.closest && e2.target.closest(".pp-stock svg")) return; el.remove(); document.removeEventListener("click", kill, true); }; document.addEventListener("click", kill, true); }, 30);
   }, true);
   // 🏠 내 마을 꾸미기 (🪙 티끌 코인: 판이 끝날 때마다. 시즌 패스 보상)
+  // v526: 보드, 말 효과, 주사위, 배경 네 칸. 사기 전에 미리 보기
   var SHOP = [
-    { id: "th-sakura", e: "🌸", n: "벚꽃 보드", c: 100 }, { id: "th-night", e: "🌃", n: "야경 보드", c: 150 },
-    { id: "th-winter", e: "🎄", n: "겨울 보드", c: 150 }, { id: "th-gold", e: "👑", n: "황금 보드", c: 300 },
-    { id: "aura", e: "✨", n: "내 말 오라", c: 80 }
+    { id: "th-sakura", k: "th", e: "🌸", n: "벚꽃 보드", c: 100 }, { id: "th-night", k: "th", e: "🌃", n: "야경 보드", c: 150 },
+    { id: "th-winter", k: "th", e: "🎄", n: "겨울 보드", c: 150 }, { id: "th-gold", k: "th", e: "👑", n: "황금 보드", c: 300 },
+    { id: "th-ocean", k: "th", e: "🌊", n: "바다 보드", c: 150 }, { id: "th-sunset", k: "th", e: "🌅", n: "노을 보드", c: 180 },
+    { id: "th-forest", k: "th", e: "🌲", n: "숲 보드", c: 150 }, { id: "th-candy", k: "th", e: "🍭", n: "사탕 보드", c: 200 },
+    { id: "th-galaxy", k: "th", e: "🌌", n: "우주 보드", c: 250 }, { id: "th-neon", k: "th", e: "🕹️", n: "네온 보드", c: 280 },
+    { id: "aura", k: "fx", e: "✨", n: "금빛 오라", c: 80 }, { id: "fx-heart", k: "fx", e: "💖", n: "하트 오라", c: 120 },
+    { id: "fx-fire", k: "fx", e: "🔥", n: "불꽃 오라", c: 150 }, { id: "fx-ice", k: "fx", e: "❄️", n: "얼음 오라", c: 150 },
+    { id: "fx-rainbow", k: "fx", e: "🌈", n: "무지개 오라", c: 250 },
+    { id: "dk-gold", k: "dk", e: "🟨", n: "황금 주사위", c: 150 }, { id: "dk-neon", k: "dk", e: "🟪", n: "네온 주사위", c: 150 },
+    { id: "dk-jade", k: "dk", e: "🟩", n: "옥 주사위", c: 120 }, { id: "dk-candy", k: "dk", e: "🟥", n: "딸기 주사위", c: 100 },
+    { id: "bg-stars", k: "bg", e: "⭐", n: "반짝이는 별", c: 120 }, { id: "bg-petal", k: "bg", e: "🌸", n: "흩날리는 꽃잎", c: 180 },
+    { id: "bg-firefly", k: "bg", e: "🪲", n: "반딧불", c: 180 }, { id: "bg-coin", k: "bg", e: "🪙", n: "동전 비", c: 250 }
   ];
+  var SHOP_K = [["th", "🎨 보드", "🟦", "기본 보드"], ["fx", "✨ 말 효과", "⚪", "효과 없음"], ["dk", "🎲 주사위", "⬜", "기본 주사위"], ["bg", "🌌 배경", "🌙", "기본 밤하늘"]];
+  var SHOP_TAB = "th", SHOP_PV = null;
   // 🪙 티끌 코인은 pp-town-coins에 (pp-coins는 앱의 아아 쿠폰 기록, v205~207에서 잘못 겹쳐 쓴 값은 옮기고 비워요)
   (function () { try { var v = LS.get("pp-coins"); if (v != null && !/^\s*\{/.test(v)) { var n = Number(v); if (n > 0 && !LS.get("pp-town-coins")) LS.set("pp-town-coins", String(n)); LS.set("pp-coins", "{}"); } } catch (e) {} })();
   function coins() { var n = Number(LS.get("pp-town-coins") || 0); return isFinite(n) ? n : 0; }
   function coinAdd(n, why) { LS.set("pp-town-coins", String(coins() + n)); if (why) setTimeout(function () { toast("🪙 티끌 코인 +" + n + ", " + why); }, 2200); }
-  function shopGet() { var S; try { S = JSON.parse(LS.get("pp-shop") || "null"); } catch (e) {} return S || { own: {}, th: "", aura: 0 }; }
+  function shopGet() {
+    var S; try { S = JSON.parse(LS.get("pp-shop") || "null"); } catch (e) {} S = S || { own: {}, th: "", aura: 0 }; S.own = S.own || {};
+    if (S.fx == null) S.fx = S.aura && S.own.aura ? "aura" : "";   // 예전 '내 말 오라'는 금빛 오라로
+    S.dk = S.dk || ""; S.bg = S.bg || ""; return S;
+  }
+  function shopItem(id) { return SHOP.filter(function (y) { return y.id === id; })[0]; }
   function themeApply() {
     var tw = document.getElementById("town"); if (!tw) return; var S = shopGet();
-    SHOP.forEach(function (x) { if (x.id.indexOf("th-") === 0) tw.classList.remove(x.id); });
-    if (S.th && S.own[S.th]) tw.classList.add(S.th);
-    tw.classList.toggle("aura", !!(S.aura && S.own.aura));
+    if (SHOP_PV) S[SHOP_PV.k] = SHOP_PV.id;
+    SHOP.forEach(function (x) { tw.classList.remove(x.id); });
+    tw.classList.remove("aura");
+    ["th", "fx", "dk", "bg"].forEach(function (k) { var id = S[k]; if (id && (S.own[id] || SHOP_PV && SHOP_PV.id === id)) tw.classList.add(id); });
+    if (S.fx === "aura" && (S.own.aura || SHOP_PV)) tw.classList.add("aura");
   }
+  function shopIcon(x) { return x.k === "dk" ? '<span class="shopdk ' + x.id + '">' + faceHTML(5, "f5") + "</span>" : x.e; }
   function shopSheet() {
     var S = shopGet(), sh = document.getElementById("sheet"); if (!sh) return; sh.onclick = null;
+    var K = SHOP_K.filter(function (q) { return q[0] === SHOP_TAB; })[0] || SHOP_K[0], cur = S[K[0]] || "";
+    var L = SHOP.filter(function (x) { return x.k === K[0]; }), nOwn = SHOP.filter(function (x) { return S.own[x.id]; }).length;
+    var pv = SHOP_PV ? shopItem(SHOP_PV.id) : null;
     sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">🏠 내 마을 꾸미기 <small style="font-size:14px;color:var(--text2)">🪙 ' + coins() + "</small></div>" +
-      '<p class="sub" style="margin:0 0 8px">판이 끝날 때마다 티끌 코인을 받아요 (승리 30, 패배 10), 시즌 패스 보상도 있어요</p><div class="shopg">' +
-      SHOP.map(function (x) {
-        var own = S.own[x.id], on = x.id === "aura" ? S.aura && own : S.th === x.id;
-        return '<button class="shopi' + (on ? " on" : "") + '" data-town="shop_' + x.id + '"><i>' + x.e + "</i><b>" + x.n + "</b><small>" + (own ? (on ? "✅ 사용 중" : "누르면 사용") : "🪙 " + x.c) + "</small></button>";
-      }).join("") + '<button class="shopi' + (!S.th ? " on" : "") + '" data-town="shop_th-"><i>🟦</i><b>기본 보드</b><small>' + (!S.th ? "✅ 사용 중" : "누르면 사용") + "</small></button></div>" +
+      '<p class="sub" style="margin:0 0 8px">판이 끝날 때마다 티끌 코인을 받아요 (승리 30, 패배 10). 안 가진 건 눌러서 미리 볼 수 있어요. 모은 꾸미기 ' + nOwn + " / " + SHOP.length + "개</p>" +
+      '<div class="shoptabs">' + SHOP_K.map(function (q) { return '<button class="' + (q[0] === K[0] ? "on" : "") + '" data-town="shoptab_' + q[0] + '">' + q[1] + "</button>"; }).join("") + "</div>" +
+      (pv ? '<div class="shoppv"><span>👀 <b>' + pv.n + "</b> 미리 보는 중</span><div>" + '<button class="shopbuy" data-town="shopbuy_' + pv.id + '"' + (coins() < pv.c ? " disabled" : "") + ">🪙 " + pv.c + (coins() < pv.c ? ", " + (pv.c - coins()) + " 모자라요" : " 사기") + '</button><button class="ghost" data-town="shoppvx">그만 보기</button></div></div>' : "") +
+      '<div class="shopg">' + L.map(function (x) {
+        var own = S.own[x.id], on = cur === x.id && own, pvOn = pv && pv.id === x.id;
+        return '<button class="shopi' + (on ? " on" : "") + (pvOn ? " pv" : "") + (own ? "" : " lock") + '" data-town="shop_' + x.id + '"><i>' + shopIcon(x) + "</i><b>" + x.n + "</b><small>" + (own ? (on ? "✅ 사용 중" : "누르면 사용") : pvOn ? "👀 미리 보는 중" : "🪙 " + x.c) + "</small></button>";
+      }).join("") + '<button class="shopi' + (!cur ? " on" : "") + '" data-town="shop_' + K[0] + '-"><i>' + (K[0] === "dk" ? '<span class="shopdk">' + faceHTML(5, "f5") + "</span>" : K[2]) + "</i><b>" + K[3] + "</b><small>" + (!cur ? "✅ 사용 중" : "누르면 사용") + "</small></button></div>" +
       '<button class="ghost" data-town="moreclose" style="width:100%;margin-top:10px">닫기</button>';
+    sh.classList.toggle("shoppvm", !!pv);
     document.body.classList.add("sheet-open");
   }
+  try { new MutationObserver(function () { if (document.body.classList.contains("sheet-open")) return; var s0 = document.getElementById("sheet"); if (s0) s0.classList.remove("shoppvm"); if (SHOP_PV) { SHOP_PV = null; themeApply(); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}   // 시트를 어떻게 닫든 미리 보기는 원래대로
+  function shopSave(S) { S.aura = S.fx === "aura" ? 1 : 0; LS.set("pp-shop", JSON.stringify(S)); }
   function shopTap(id) {
-    var S = shopGet();
-    if (id === "th-") { S.th = ""; }
-    else {
-      var x = SHOP.filter(function (y) { return y.id === id; })[0]; if (!x) return;
-      if (!S.own[id]) { if (coins() < x.c) { toast("🪙 코인이 " + (x.c - coins()) + " 모자라요"); return; } LS.set("pp-town-coins", String(coins() - x.c)); S.own[id] = 1; toast(x.e + " " + x.n + " 구입!"); sfx("hotel"); }
-      if (id === "aura") S.aura = S.aura ? 0 : 1; else S.th = id;
-    }
-    LS.set("pp-shop", JSON.stringify(S)); themeApply(); shopSheet();
+    var S = shopGet(), m = id.match(/^(th|fx|dk|bg)-$/);
+    if (m) { S[m[1]] = ""; SHOP_PV = null; shopSave(S); themeApply(); shopSheet(); return; }
+    var x = shopItem(id); if (!x) return;
+    if (!S.own[id]) { SHOP_PV = SHOP_PV && SHOP_PV.id === id ? null : { k: x.k, id: id }; themeApply(); shopSheet(); if (SHOP_PV && x.k === "dk") toast("🎲 다음에 굴릴 때 이 주사위로 보여요"); return; }
+    S[x.k] = S[x.k] === id && x.k !== "th" ? "" : id; SHOP_PV = null; shopSave(S); themeApply(); shopSheet();
+  }
+  function shopBuy(id) {
+    var S = shopGet(), x = shopItem(id); if (!x || S.own[id]) return;
+    if (coins() < x.c) { toast("🪙 코인이 " + (x.c - coins()) + " 모자라요"); return; }
+    LS.set("pp-town-coins", String(coins() - x.c)); S.own[id] = 1; S[x.k] = id; SHOP_PV = null; shopSave(S); themeApply(); shopSheet();
+    toast(x.e + " " + x.n + " 샀어요! 바로 쓰는 중이에요"); sfx("hotel"); burst([x.e, "✨", "🪙"]);
   }
   // 🎖️ 월간 시즌 패스: 판/승리/오늘의 도전/서성이 악마/진짜 무지출로 XP
   var SP_STEP = 60, SP_REW = [["coin", 30], ["cash", 20000], ["coin", 40], ["cash", 30000], ["coin", 60], ["cash", 50000], ["coin", 80], ["cash", 70000], ["coin", 120], ["cash", 100000]];
@@ -4964,7 +4995,7 @@
     }
     if (a === "feecancel") { FEE_NEXT = 0; FEE_GID = ""; document.body.classList.remove("sheet-open"); toast("🎟️ " + won(FEE) + "을 나에게 보내면 새 판이 열려요"); return; }
     if (a === "feelater") { LS.set("pp-town-feeask", TODAY); document.body.classList.remove("sheet-open"); return; }
-    if (a === "moreclose") { closeTownSheet(); return; }
+    if (a === "moreclose") { if (SHOP_PV) { SHOP_PV = null; themeApply(); } closeTownSheet(); return; }
     if (a === "att") { if (G.att !== TODAY) { G.att = TODAY; gainExtra(BOOST, "오늘 출석"); } return; }
     if (a === "coin") {
       var ci = coinInfo();
@@ -4998,6 +5029,9 @@
     if (a === "dshare") { shareDaily(); return; }
     if (a === "hlsheet") { highlightSheet(); return; }
     if (a === "shop") { shopSheet(); return; }
+    if (a.indexOf("shoptab_") === 0) { SHOP_TAB = a.slice(8); shopSheet(); return; }
+    if (a.indexOf("shopbuy_") === 0) { shopBuy(a.slice(8)); return; }
+    if (a === "shoppvx") { SHOP_PV = null; themeApply(); shopSheet(); return; }
     if (a.indexOf("shop_") === 0) { shopTap(a.slice(5)); return; }
     if (a === "season") { spSheet(); return; }
     if (/^sp_\d+$/.test(a)) { spClaim(+a.slice(3)); return; }
@@ -5378,6 +5412,28 @@
     ".shopg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.shopi{border:2px solid transparent;border-radius:12px;background:#f4f1ea;padding:8px 4px;text-align:center;min-height:86px}.shopi.on{border-color:#2979ff;background:#e3f2fd}.shopi i{display:block;font-style:normal;font-size:26px}.shopi b{display:block;font-size:12px}.shopi small{font-size:11px;color:#6b6252}",
     "#town.th-sakura .tw-board{background:linear-gradient(160deg,#f8bbd0,#f06292)}#town.th-night .tw-board{background:linear-gradient(160deg,#0d1b3e,#000814);box-shadow:0 0 30px rgba(120,160,255,.35),0 18px 40px rgba(0,0,0,.5)}#town.th-winter .tw-board{background:linear-gradient(160deg,#b3e5fc,#4fc3f7)}#town.th-gold .tw-board{background:linear-gradient(160deg,#ffe082,#c49000);box-shadow:0 0 26px rgba(255,200,40,.5),0 18px 40px rgba(0,0,0,.45)}",
     "#town.aura .memk i,#town.aura .tok:first-child{filter:drop-shadow(0 0 6px #ffd54a) drop-shadow(0 0 12px rgba(255,213,74,.8))}",
+    ".shoptabs{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}.shoptabs::-webkit-scrollbar{display:none}.shoptabs button{flex:none;border:0;border-radius:999px;padding:9px 13px;font:inherit;font-size:13.5px;font-weight:700;background:#f4f1ea;color:#4a4236}.shoptabs button.on{background:#1d1a16;color:#ffd84d}" +
+    ".shopi.lock i{opacity:.9}.shopi.pv{border-color:#ff9a2e;background:#fff3e0}.shopi small{display:block;line-height:1.3;word-break:keep-all}" +
+    ".shoppv{display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin:0 0 10px;border-radius:14px;background:#fff3e0;color:#5a3a00;font-size:13.5px}.shoppv>div{display:flex;gap:6px}.shoppv button{flex:1;min-height:42px;border-radius:12px;font:inherit;font-size:14px;font-weight:800}.shopbuy{border:0;background:#ff9a2e;color:#fff}.shopbuy:disabled{background:#e0d6c6;color:#8a7f6e}" +
+    ".shopdk{display:inline-block;position:relative;width:40px;height:40px}.shopdk .face{border-radius:10px;padding:7px;transform:none!important;backface-visibility:visible}.shoppvm .shopg,.shoppvm .shoptabs,.shoppvm>.sub{display:none}.shopdk .face .pip{width:7px;height:7px}" +
+    "#town.th-ocean .tw-board{background:linear-gradient(160deg,#4dd0e1,#00838f 60%,#004d60)}#town.th-sunset .tw-board{background:linear-gradient(170deg,#ffb74d,#ff7043 45%,#8e24aa)}#town.th-forest .tw-board{background:linear-gradient(160deg,#81c784,#2e7d32 60%,#1b4d1e)}" +
+    "#town.th-candy .tw-board{background:repeating-linear-gradient(45deg,#ff8fc8 0 14px,#ffd1e8 14px 28px)}#town.th-galaxy .tw-board{background:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 60%,#fff,transparent),radial-gradient(1px 1px at 40% 80%,#fff,transparent),radial-gradient(120% 90% at 30% 20%,#5b2a86,#1a0b3d 60%,#05010f);background-size:90px 90px,120px 120px,70px 70px,100% 100%;box-shadow:0 0 30px rgba(160,100,255,.45),0 18px 40px rgba(0,0,0,.5)}" +
+    "#town.th-neon .tw-board{background:#0b0820;box-shadow:0 0 0 2px #ff2fd0,0 0 18px #ff2fd0,0 0 36px rgba(0,229,255,.55),0 18px 40px rgba(0,0,0,.5);animation:twneon 2.6s ease-in-out infinite}@keyframes twneon{50%{box-shadow:0 0 0 2px #00e5ff,0 0 18px #00e5ff,0 0 36px rgba(255,47,208,.55),0 18px 40px rgba(0,0,0,.5)}}" +
+    "#town.fx-heart .memk i,#town.fx-heart .tok:first-child{filter:drop-shadow(0 0 5px #ff5fa2) drop-shadow(0 0 11px rgba(255,95,162,.8));animation:twbeat 1.1s ease-in-out infinite}@keyframes twbeat{15%{transform:scale(1.18)}30%{transform:scale(1)}}" +
+    "#town.fx-fire .memk i,#town.fx-fire .tok:first-child{animation:twfire .5s ease-in-out infinite alternate}@keyframes twfire{from{filter:drop-shadow(0 -2px 4px #ff6a00) drop-shadow(0 0 9px rgba(255,60,0,.8))}to{filter:drop-shadow(0 -4px 7px #ffd000) drop-shadow(0 0 14px rgba(255,120,0,.9))}}" +
+    "#town.fx-ice .memk i,#town.fx-ice .tok:first-child{filter:drop-shadow(0 0 5px #9be7ff) drop-shadow(0 0 12px rgba(120,210,255,.9))}" +
+    "#town.fx-rainbow .memk i,#town.fx-rainbow .tok:first-child{filter:drop-shadow(0 0 6px #ff3b3b) drop-shadow(0 0 12px rgba(255,200,0,.7));animation:twrb 2s linear infinite}@keyframes twrb{to{filter:drop-shadow(0 0 6px #ff3b3b) drop-shadow(0 0 12px rgba(255,200,0,.7)) hue-rotate(360deg)}}" +
+    "#town.dk-gold .face,.shopdk.dk-gold .face{background:radial-gradient(120% 120% at 28% 22%,#fff6c4,#ffd54a 45%,#c48a00)}#town.dk-gold .face .pip,.shopdk.dk-gold .face .pip{background:radial-gradient(circle at 40% 35%,#6b4a00,#2e1f00 70%)}" +
+    "#town.dk-neon .face,.shopdk.dk-neon .face{background:#14102c;box-shadow:inset 0 0 0 2px #ff2fd0,0 0 10px rgba(255,47,208,.7)}#town.dk-neon .face .pip,.shopdk.dk-neon .face .pip{background:#00e5ff;box-shadow:0 0 6px #00e5ff}" +
+    "#town.dk-jade .face,.shopdk.dk-jade .face{background:radial-gradient(120% 120% at 28% 22%,#d6f5e3,#5fbf8a 50%,#1f7a4d)}#town.dk-jade .face .pip,.shopdk.dk-jade .face .pip{background:radial-gradient(circle at 40% 35%,#fffbe8,#e9dcb0 70%);box-shadow:inset 0 -1px 2px rgba(0,0,0,.3)}" +
+    "#town.dk-candy .face,.shopdk.dk-candy .face{background:radial-gradient(120% 120% at 28% 22%,#ffe1ec,#ff7aa8 55%,#e0336e)}#town.dk-candy .face .pip,.shopdk.dk-candy .face .pip{background:radial-gradient(circle at 40% 35%,#ffffff,#ffe6f0 70%);box-shadow:inset 0 -1px 2px rgba(150,0,50,.35)}" +
+    "#town.bg-stars::before,#town.bg-petal::before,#town.bg-firefly::before,#town.bg-coin::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:1}" +
+    "#town.bg-stars::before{background-image:radial-gradient(1.6px 1.6px at 12% 18%,#fff,transparent),radial-gradient(1.2px 1.2px at 62% 9%,#fff,transparent),radial-gradient(2px 2px at 85% 40%,#fff8c8,transparent),radial-gradient(1.2px 1.2px at 30% 70%,#fff,transparent),radial-gradient(1.6px 1.6px at 75% 85%,#fff,transparent);background-size:260px 260px;animation:twtw 3s ease-in-out infinite}@keyframes twtw{50%{opacity:.35}}" +
+    "#town.bg-petal::before{background-image:radial-gradient(4px 3px at 10% 20%,rgba(255,170,200,.9),transparent),radial-gradient(3px 4px at 60% 50%,rgba(255,190,215,.85),transparent),radial-gradient(4px 3px at 85% 10%,rgba(255,160,195,.8),transparent),radial-gradient(3px 3px at 35% 80%,rgba(255,200,220,.85),transparent);background-size:300px 300px;animation:twpetal 14s linear infinite}@keyframes twpetal{to{background-position:-120px 300px}}" +
+    "#town.bg-firefly::before{background-image:radial-gradient(3px 3px at 15% 30%,rgba(220,255,120,.95),transparent 70%),radial-gradient(3px 3px at 70% 65%,rgba(220,255,120,.9),transparent 70%),radial-gradient(2.5px 2.5px at 45% 15%,rgba(240,255,150,.9),transparent 70%),radial-gradient(3px 3px at 85% 85%,rgba(220,255,120,.85),transparent 70%);background-size:340px 340px;animation:twfly 9s ease-in-out infinite alternate,twtw 1.8s ease-in-out infinite}@keyframes twfly{to{background-position:60px -80px}}" +
+    "#town.bg-coin::before{background-image:radial-gradient(5px 5px at 20% 10%,#ffd54a 60%,transparent 65%),radial-gradient(4px 4px at 70% 40%,#ffca28 60%,transparent 65%),radial-gradient(5px 5px at 45% 75%,#ffe082 60%,transparent 65%);background-size:280px 280px;opacity:.55;animation:twcoin 7s linear infinite}@keyframes twcoin{to{background-position:0 280px}}" +
+    "@media (prefers-reduced-motion: reduce){#town[class*='bg-']::before,#town.th-neon .tw-board,#town[class*='fx-'] .memk i,#town[class*='fx-'] .tok{animation:none!important}}",
+
     ".spbar{height:12px;border-radius:8px;background:#eee;overflow:hidden}.spbar i{display:block;height:100%;background:linear-gradient(90deg,#ffa000,#f4511e)}.spl>div{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #eee;font-size:13px}.spl span{width:20px;font-weight:900;color:#999}.spl b{flex:1}.spl em{font-style:normal;color:#999;font-size:12px}.spl .can span{color:#f4511e}.spl .got{opacity:.5}.spl button{border:0;border-radius:8px;background:#f4511e;color:#fff;font-weight:800;padding:6px 12px;min-height:32px}",
     ".rev{background:#f4f1ff;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:left}.rev>b{display:block;font-size:13.5px;color:#4a3aa8;margin-bottom:4px}.rev div{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:5px 0;border-top:1px dashed #d8d0f5;font-size:13px}.rev div:first-of-type{border-top:0}.rev em{font-style:normal;font-weight:800}.rev .g em{color:#0d8a4a}.rev .b em{color:#d23b3b}.rev small{grid-column:1/-1;color:#6b6880;font-size:11.5px}" +
     ".rsave{background:#fff6dc;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:left}.rsave>b{display:block;font-size:13.5px;color:#7a5200}.rsave>small{display:block;color:#8a7440;font-size:11.5px;margin:2px 0 8px}.rsave.done>small{margin-bottom:0}.rsv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rsv button{border:0;border-radius:10px;padding:9px 0;font-weight:800;font-size:13px;background:#ffd54a;color:#4a3200;font-family:inherit}" +
