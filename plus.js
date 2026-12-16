@@ -1915,13 +1915,14 @@
   }
   function budRecHTML(s) {
     var R = budRec(); if (!R) return "";
-    var t = xT(), nm = xPrevYM(t.y, t.m, -1)[1];
+    var t = xT(), nym = xPrevYM(t.y, t.m, -1), nm = nym[1], nk = nym[0] + "-" + ("0" + nm).slice(-2), set0 = (SET.budgetMonths || {})[nk] || 0;
     return '<div class="card px-x"><div class="title">📆 ' + nm + "월 예산 추천 <small>지난 " + R.n + "달 평균</small></div>" +
       '<div class="px-xrow"><span>지난 ' + R.n + "달 평균 (생활비+고정비)</span><b>약 " + won(Math.round(R.avg / 1000) * 1000) + "</b></div>" +
       '<div class="px-xrow"><span>그대로 가기</span><b>' + won(R.safe) + "</b></div>" +
       '<div class="px-xrow"><span>꼬집이 추천 (5% 아끼기)<small>한 번에 크게 줄이면 금방 포기해요. 조금씩 줄여요</small></span><b style="color:var(--accent-ink)">' + won(R.rec) + "</b></div>" +
-      (s && s.budget ? '<div class="px-xsub" style="margin-top:4px">지금 예산은 ' + won(s.budget) + (s.budget < R.avg * 0.8 ? "이에요. 평균보다 많이 낮아서 버티기 힘들 수 있어요" : "이에요") + "</div>" : "") +
-      '<div class="px-xbtns"><button class="pri" data-act="settings">예산 바꾸러 가기</button></div></div>';
+      (s && s.budget ? '<div class="px-xsub" style="margin-top:4px">지금 예산은 ' + won(s.budget) + (s.budget < R.avg * 0.8 ? "이에요. 평균보다 많이 낮아서 버티기 힘들 수 있어요" : s.budget > R.avg * 1.3 ? "이에요. 평균보다 " + wonS(Math.round((s.budget - R.avg) / 10000) * 10000) + "원 넉넉해요. 남는 만큼은 월초에 저축으로 먼저 옮겨 두면 좋아요" : "이에요") + "</div>" : "") +
+      (set0 ? '<div class="px-xsub" style="margin-top:4px">✅ ' + nm + "월 예산은 " + won(set0) + "으로 정해 뒀어요</div>" : "") +
+      '<div class="px-xbtns">' + (set0 === R.rec ? "" : '<button class="pri" data-px="budrecset" data-v="' + R.rec + '" data-k="' + nk + '">' + nm + "월 예산 " + wonS(R.rec) + "원으로 정하기</button>") + '<button data-act="settings">직접 정하기</button></div></div>';
   }
 
   // ⑦ 📈 6개월 흐름
@@ -5030,6 +5031,9 @@
     };
   }
   try { var c51 = document.createElement("style"); c51.textContent = ".px-raw{margin:10px 0 0}.px-raw summary{font-size:13px;color:var(--text2);padding:8px 0;cursor:pointer;list-style:none}.px-raw summary::-webkit-details-marker{display:none}.px-raw .kv{margin-top:0}.px-instinfo{margin-top:8px;font-size:13px;line-height:1.5;color:var(--text)}.px-instinfo:empty{display:none}.px-instinfo small{display:block;color:var(--text3);font-size:12px;margin-top:2px}.dhead+.field{margin-top:10px}"; document.head.appendChild(c51); } catch (e) {}
+  // 📆 v517: 추천 금액으로 다음 달 예산을 바로 정해요 (달별 예산에 저장, 이번 달은 그대로)
+  RXK.budrecset = function (v, b) { var k = b && b.getAttribute("data-k"), n = +v; if (!k || !(n > 0)) return; var bm = Object.assign({}, SET.budgetMonths || {}); var prev = bm[k]; bm[k] = n; SET = Object.assign({}, SET, { budgetMonths: bm }); send({ type: "settings", settings: SET }); reparse(); renderApp();
+    toastAction("📆 " + +k.slice(5) + "월 예산을 " + won(n) + "으로 정했어요", "되돌리기", function () { var b2 = Object.assign({}, SET.budgetMonths || {}); if (prev) b2[k] = prev; else delete b2[k]; SET = Object.assign({}, SET, { budgetMonths: b2 }); send({ type: "settings", settings: SET }); reparse(); renderApp(); }); };
   rxLoop("v504", "✏️ 내역 고치기 먼저", [["✏️", "내역을 누르면 금액, 날짜, 내용 고치기가 맨 위에 와요", "history"], ["🗂️", "카테고리 바꾸기가 바로 아래, 결제 방식과 환급은 그 뒤로", "history"], ["📄", "장부 원래 줄은 접어 두고 필요할 때만 펼쳐요", "history"], ["💳", "할부를 고르면 매달 얼마씩 몇 개월 나가는지 바로 보여요", "history"], ["🧮", "유이자 할부는 연 이자율을 적으면 이자 합계도 계산해요", "history"], ["🙈", "무이자일 땐 이자율 칸을 숨겨요", "history"]]);
   rxLoop("v505", "🎯 예산 정하기", [["🧮", "예산 추천이 예산과 같은 잣대로: 제외한 카테고리와 적금은 빼고 생활비와 고정비만 평균", "home"], ["💡", "설정의 기본 예산 칸 아래에 3달 평균, 실수령 60% 추천 버튼", "home"], ["💼", "월급 기준 추천이 월급날 설정에 적은 실수령도 읽어요", "home"], ["✏️", "비어 있는 기본 예산 칸이 0 대신 아직 없음으로 보여요", "home"]]);
   rxLoop("v506", "🧾 고정비 관리", [["🔒", "지난달 고정비와 똑같으면 가져오기 버튼에 같아요 ✓ 표시하고 잠가요", "home"], ["🏷️", "고정비 버튼 이름을 기록에서 확인, 자동이체로 바꾸고 무슨 뜻인지 설명", "home"], ["📅", "고정비 합계 옆에 1년이면 얼마인지", "home"], ["📐", "지난달 고정비 가져오기 버튼 글자가 좁은 화면에서 겹치지 않게", "home"]]);
@@ -5043,6 +5047,7 @@
   rxLoop("v514", "🗓️ 계획 소비와 하루 몫", [["🗓️", "홈 하루에 쓸 수 있는 돈 아래에 이번 달 계획 소비까지 빼면 얼마인지", "home"], ["🔢", "예산을 넘은 날의 내일부터 하루 몫, 계획 소비 카드의 하루 몫을 100원 단위로 (다른 곳과 똑같이)", "home"], ["✏️", "송년회/크리스마스, 적금/저축, 전세/이사, 목표/금액 같은 빗금 문구를 쉼표와 쉬운 말로", "home"], ["🌙", "다크 모드, 360px, 작은 버튼과 이름 없는 버튼 검사를 다시 돌려 이번 루프에서 만든 화면을 확인", "set"]]);
   rxLoop("v515", "🤔 살까 말까 계산기", [["💰", "가격을 넣으면 이번 달 남은 생활비의 몇 %인지, 넘으면 얼마 모자라는지", "wish"], ["🧊", "남은 생활비보다 비싸면 꼬집이 의견이 한 단계 더 신중해져요", "wish"], ["🌱", "안 사고 1년 모으면 금액을 이자 세금 15.4% 뗀 실제 금액으로", "wish"], ["📅", "위시 탭에서 바로 열어도 하루 예산 비교가 빠지지 않게 늘 이번 달 숫자로 계산", "wish"]]);
   rxLoop("v516", "✏️ 조사 다듬기", [["✏️", "카테고리를 바꾸면 ‘간식’으로, ‘카페’로처럼 받침에 맞는 조사로 알려줘요 ((으)로 대신)", "history"], ["✏️", "결제 수단을 지울 때 ‘신한’을, ‘카카오’를처럼 묻기 (을(를) 대신)", "set"], ["✏️", "동네 게임 결전 문구도 와(과) 대신 이름에 맞는 조사로", "challenge"], ["🔎", "이자, 저축 계산이 모두 세금을 뗀 값인지 다시 확인 (적금 계산기, 카페값 저축, 4대보험 요율 모두 맞아요)", "analysis"]]);
+  rxLoop("v517", "📆 다음 달 예산 바로 정하기", [["📆", "분석의 다음 달 예산 추천에서 버튼 한 번으로 그 달 예산을 정해요 (이번 달은 그대로, 되돌리기 가능)", "analysis"], ["✅", "이미 정해 둔 다음 달 예산이 있으면 카드에 표시", "analysis"], ["🐷", "지금 예산이 평균보다 30% 넘게 넉넉하면 남는 돈을 월초에 저축으로 먼저 옮기자고 알려줘요", "analysis"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
