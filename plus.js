@@ -119,7 +119,7 @@
   function pqNext() {
     if (!PQ || !PQ.length) { pqDone(); return; }
     var r = PQ.shift(); PQI++;
-    PAY = { amt: r.amt, k: r.k, shop: r.shop, card: r.card, cat: guessCat("", r.shop), dup: shotDup(r) }; if (PAY.cat === "기타") PAY.cat = "";
+    PAY = { amt: r.amt, k: r.k, shop: r.shop, card: r.card, inst: r.inst || 0, cat: guessCat("", r.shop), dup: shotDup(r) }; if (PAY.cat === "기타") PAY.cat = "";
     paySheet();
   }
   function pqDone() {
@@ -128,7 +128,7 @@
     toast(n ? "📷 " + tot + "건 중 " + n + "건, " + won(sum) + " 기록했어요" : "📷 기록한 건이 없어요");
     if (n && window.pinchSay) pinchSay("spend", { amt: sum, cat: PQD[0].cat, delay: 1400 });
   }
-  var PAY_CARD = /(KB국민|국민|신한|삼성|현대|롯데|하나|우리|NH농협|농협|BC|비씨|씨티|IBK|기업|카카오뱅크|카카오페이|토스뱅크|토스|네이버페이|케이뱅크|우체국|새마을|신협|수협|광주|전북|경남|부산|대구|제주)/;
+  var PAY_CARD = /(KB국민|국민|신한|삼성|현대|롯데|하나|우리|NH농협|농협|NH|BC|비씨|씨티|IBK|기업|카카오뱅크|카카오페이|토스뱅크|토스|네이버페이|케이뱅크|우체국|새마을|신협|수협|광주|전북|경남|부산|대구|제주)/;
   function payParse(t) {
     t = String(t || "").replace(/\[Web발신\]/g, "").replace(/\r/g, "");
     if (!/\d[\d,]*\s*원/.test(t)) return null;
@@ -143,8 +143,10 @@
     if (tm) shop = tm[1];
     if (!shop) { var em = t.match(/([^\n|:\u00B7]{1,30}?)\s*에서\s*[\d,]+\s*원/); if (em) shop = em[1]; }
     if (!shop) { var cand = lines.filter(function (x) { return !/원|승인|결제|누적|잔액|님|\d{1,2}[\/:]\d|\d{1,2}월\s*\d{1,2}일|카드|일시불|할부/.test(x) && x.length <= 24; }); shop = cand[cand.length - 1] || ""; }
-    shop = shop.replace(/(누적|잔액|잔여)[\s\S]*$/, "").replace(/[\d,]+\s*원/g, "").replace(/^(승인|결제|사용)\s*/, "").replace(/^\s*(\(주\)|㈜|주식회사)\s*/, "").replace(/\s{2,}/g, " ").trim().slice(0, 24);
-    return { amt: amt, k: k, shop: shop, card: card, cancel: cancel };
+    shop = shop.replace(/(누적|잔액|잔여)[\s\S]*$/, "").replace(/[\d,]+\s*원/g, "").replace(/^(승인|결제|사용)\s*/, "").replace(/^\s*(\(주\)|㈜|주식회사)\s*/, "").replace(/\s{2,}/g, " ").replace(/^[\s|,:;·\-\/>]+|[\s|,:;\-\/]+$/g, "").trim().slice(0, 24);
+    var im = t.match(/(\d{1,2})\s*개월/), inst = im && +im[1] >= 2 && +im[1] <= 36 ? +im[1] : 0;   // 💳 v512: 할부 개월 수도 읽어요
+    if (card === "NH") card = "농협";
+    return { amt: amt, k: k, shop: shop, card: card, cancel: cancel, inst: inst };
   }
   function payIs(t) { t = String(t || ""); return t.length < 600 && /\d[\d,]*\s*원/.test(t) && /(승인|결제|사용|체크|신용|일시불|할부|페이)/.test(t); }
   function hourly() { var inc = SET.profile && SET.profile.income; return inc > 0 ? inc / 209 : 10320; }   // 실수령 ÷ 월 209시간 (없으면 2026 최저시급)
@@ -154,7 +156,7 @@
     if (!r && /(USD|JPY|EUR|CNY|GBP|\$\s?\d|€|￥|해외)/i.test(String(t || ""))) { toast("🌏 해외 결제 알림이에요. 원화로 청구된 금액을 카드 앱에서 보고 직접 적어 주세요"); return; }
     if (!r) { toast("결제 금액을 못 찾았어요. ‘12,500원’ 같은 금액이 있는 알림을 붙여 넣어 주세요"); return; }
     if (r.cancel) { toast("↩️ 취소 알림이에요. 이미 적은 기록이 있다면 내역에서 지워 주세요"); return; }
-    pqStop(); PAY = { amt: r.amt, k: r.k, shop: r.shop, card: r.card, cat: guessCat("", r.shop) };
+    pqStop(); PAY = { amt: r.amt, k: r.k, shop: r.shop, card: r.card, inst: r.inst || 0, cat: guessCat("", r.shop) };
     if (PAY.cat === "기타") PAY.cat = "";
     paySheet();
   }
@@ -176,12 +178,12 @@
   function paySheet() {
     var inQ = !!PQ;
     var sh = sheet((inQ ? '<div class="px-pqbar"><span>📷 알림 ' + PQN + '건 중</span><b>' + PQI + " / " + PQN + '</b><i><s style="width:' + (PQI / PQN * 100).toFixed(1) + '%"></s></i></div>' : "") +
-      '<div class="title" style="font-size:20px">⏸️ ' + (inQ ? PQI + "번째 기록 전에 10초만" : "기록 전에 10초만") + '</div><p class="px-sub">결제 알림에서 읽었어요. 틀린 곳은 고쳐 주세요</p>' +
+      '<div class="title" style="font-size:20px">⏸️ ' + (inQ ? PQI + "번째 기록 전에 5초만" : "기록 전에 5초만") + '</div><p class="px-sub">결제 알림에서 읽었어요. 틀린 곳은 고쳐 주세요</p>' +
       (PAY.dup ? '<div class="px-pqdup">⚠️ 같은 날 같은 금액이 이미 기록돼 있어요. 같은 결제라면 건너뛰어 주세요</div>' : "") +
       '<div class="px-qrow"><input id="payAmt" inputmode="numeric" autocomplete="off" value="' + num(PAY.amt) + '"><span class="px-won">원</span></div>' +
       '<div class="px-pause" id="payPause">' + payPause() + '<p>이 돈, 다시 봐도 괜찮은 지출이었나요?</p></div>' +
       '<input id="payShop" class="px-in" maxlength="40" autocomplete="off" placeholder="어디서 썼어요?" value="' + esc(PAY.shop) + '">' +
-      '<div class="px-fl">날짜 <em>' + planDay(PAY.k) + "</em>" + (PAY.card ? ', 💳 ' + esc(PAY.card) : "") + '</div>' +
+      '<div class="px-fl">날짜 <em>' + planDay(PAY.k) + "</em>" + (PAY.card ? ', 💳 ' + esc(PAY.card) : "") + (PAY.inst ? ", " + PAY.inst + "개월 할부" : "") + '</div>' + (PAY.inst && appMode() ? '<div class="px-hint" style="margin:-2px 2px 8px">무이자 할부로 잡아요. 이자가 붙으면 기록한 뒤 내역에서 바꿔 주세요</div>' : "") +
       '<div class="px-fl">카테고리' + (PAY.cat ? "" : ' <em>골라 주세요</em>') + '</div><div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PAY.cat, function (k) { return 'data-px="paycat" data-v="' + esc(k) + '"'; }, PAY.cat ? catGroupOf(PAY.cat, topCats(40, 12)) : -1) + "</div>" +
       '<button class="px-primary" data-px="paysave" id="paySave" disabled>잠깐 돌아보는 중… 5</button>' +
       (inQ ? '<button class="px-ghost" data-px="payskip">이 건 건너뛰기' + (PQ.length ? "" : ", 끝내기") + '</button><button class="px-ghost" data-px="paystop">그만하기</button>' : closeBtn()));
@@ -198,7 +200,7 @@
     var cd = PAY.card ? (cardOf(PAY.card, CARDS).label || PAY.card) : "";
     var match = (typeof CARDS !== "undefined" ? CARDS : []).filter(function (c) { return PAY.card && (c.label.indexOf(PAY.card) >= 0 || (c.aliases || []).some(function (x) { return x.indexOf(PAY.card) >= 0; })); })[0];
     if (match) cd = match.label;
-    if (appMode()) bookAdd(PAY.k, PAY.cat, shop, amt, cd);
+    if (appMode()) { var tgp = PAY.inst > 1 ? newTag() : null; bookAdd(PAY.k, PAY.cat, shop, amt, cd, tgp); if (tgp) { txmSet(tgp, { inst: { n: PAY.inst, kind: "free", apr: 0 } }); reparse(); } }
     else { var Q = quickLoad(); Q.push({ id: "q" + Date.now().toString(36), k: PAY.k, cat: PAY.cat, item: shop, amt: amt, card: cd, t: Date.now() }); quickSave(Q); rebuildNote(); }
     ntPaid(); catWarnCheck(PAY.cat);
     if (PQ) { PQD.push({ amt: amt, cat: PAY.cat }); if (PQ.length) { renderApp(); toast("✍️ " + PQI + "번째, " + PAY.cat + " " + won(amt) + " 기록했어요. 다음 건이에요"); pqNext(); } else pqDone(); return; }
@@ -5033,6 +5035,7 @@
   rxLoop("v509", "💳 할부와 고정비 흐름", [["🩹", "앞으로 나갈 돈에서 이번 달 아직 안 나간 고정비(예: 25일 넷플릭스)가 빠지던 문제", "flow"], ["🩹", "홈의 곧 빠져나갈 돈 알림도 같은 문제를 고쳐서 이번 달 고정비를 미리 알려요", "home"], ["🐷", "적금은 앞으로 나갈 돈에서 고정비 대신 저축 이체로", "flow"], ["💳", "남은 할부 아래에 다음 결제 때 할부로 나갈 금액", "flow"], ["🔢", "월급날이 없을 때 같은 45일 합계가 두 번 보이던 칸을 그중 카드값으로", "flow"], ["📒", "월 결산의 고정비가 이번 달 실제로 나간 만큼과 남은 예정 금액으로 나뉘어요", "analysis"]]);
   rxLoop("v510", "💼 월급날과 실수령", [["🔗", "월급날 설정에 적은 실수령이 내 정보에도 저장돼서 시급, 저축률, 건강검진, 예산 추천이 같은 금액을 써요", "home"], ["📅", "월급날을 고르는 즉시 다음 월급날이 실제로 며칠 무슨 요일인지, 휴일이면 앞당겨진다고 알려줘요", "home"], ["🔢", "실수령 칸에 숫자를 치면 2,950,000처럼 쉼표가 붙어요", "home"], ["✏️", "주말/공휴일 대신 주말이나 공휴일로", "home"]]);
   rxLoop("v511", "🛟 백업 상태", [["🛟", "백업 화면 맨 위에 마지막 백업이 며칠 전인지, 그 뒤로 백업 안 된 기록이 몇 건인지", "set"], ["⚠️", "백업한 적이 없거나 2주 넘게 지나면 노란 경고로 알려요", "set"], ["🔤", "복원 칸과 결제 알림 붙여넣기 칸 글씨가 고정폭 글꼴이라 띄엄띄엄 보이던 문제", "set"], ["✏️", "설명 문장의 장부/설정/위시 같은 빗금을 쉼표로, 더 짧게", "set"]]);
+  rxLoop("v512", "📩 결제 문자 읽기", [["💳", "결제 문자 속 03개월, 2개월 같은 할부를 읽어서 달마다 나눠 기록해요 (무이자로 잡고 내역에서 바꿀 수 있어요)", "home"], ["🏦", "NH카드 문자를 농협 카드로 알아봐요", "home"], ["🧹", "토스 알림처럼 | 로 나뉜 문자에서 가게 이름 앞에 | 가 붙던 문제", "home"], ["⏱️", "기록 전에 10초만이라고 하고 5초만 세던 제목을 5초로", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
