@@ -5181,7 +5181,7 @@ function openPayMethods(keep) {
     else {
       var n = 0; ((PARSED && PARSED.entries) || []).forEach(function (e) { if (e.card === c.key) n++; });
       if (n) { c.active = false; toast("기록 " + n + "건이 있어서 지우지 않고 숨겼어요. 기록은 그대로예요"); }
-      else if (confirm("‘" + c.label + "’을(를) 지울까요?")) PM_DRAFT.splice(i, 1); else return;
+      else if (confirm("‘" + c.label + "’" + jEul(c.label) + " 지울까요?")) PM_DRAFT.splice(i, 1); else return;
     }
     openPayMethods(true);
   };
@@ -5213,6 +5213,10 @@ function creditNoticeClosed() {
   LS.set("pp-notice-credit", String(Math.min(5, (+LS.get("pp-notice-credit") || 0) + 1)));
   setTimeout(cdAuto, 700);
 }
+// ✏️ v516: 받침에 맞춰 조사 고르기 ((으)로, 을(를) 대신)
+function jBat(w) { var c = String(w || "").trim().slice(-1).charCodeAt(0); if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28; var d = String(w || "").trim().slice(-1); return "036".indexOf(d) >= 0 && /\d/.test(d) ? 1 : "178".indexOf(d) >= 0 && /\d/.test(d) ? 8 : 0; }
+function jRo(w) { var b = jBat(w); return b && b !== 8 ? "으로" : "로"; }
+function jEul(w) { return jBat(w) ? "을" : "를"; }
 function openDetail(id) {
   var e = ENTRIES.filter(function (x) { return x.id === id; })[0];
   if (!e) return;
@@ -5253,7 +5257,7 @@ function openDetail(id) {
 function setCat(e, cat) {
   if (appMode() && cat != null) {
     var nl = bookLineOf(e, { cat: cat });
-    if (bookSetLine(e.key, e.raw, e.ln, nl)) { renderApp(); var n0 = ENTRIES.filter(function (x) { return x.key === e.key && x.raw === nl; })[0]; if (n0) openDetail(n0.id); toast("카테고리를 ‘" + cat + "’(으)로 바꿨어요"); }
+    if (bookSetLine(e.key, e.raw, e.ln, nl)) { renderApp(); var n0 = ENTRIES.filter(function (x) { return x.key === e.key && x.raw === nl; })[0]; if (n0) openDetail(n0.id); toast("카테고리를 ‘" + cat + "’" + jRo(cat) + " 바꿨어요"); }
     return;
   }
   var k = sigOf(e), orig = e.catSet ? e.catOrig : e.cat;
@@ -5261,7 +5265,7 @@ function setCat(e, cat) {
   saveCatfix(); reparse(); renderApp();
   var n = ENTRIES.filter(function (x) { return sigOf(x) === k; })[0];
   if (n) openDetail(n.id);
-  toast(cat == null || cat === orig ? "메모의 카테고리로 되돌렸어요" : "카테고리를 ‘" + cat + "’(으)로 바꿨어요");
+  toast(cat == null || cat === orig ? "메모의 카테고리로 되돌렸어요" : "카테고리를 ‘" + cat + "’" + jRo(cat) + " 바꿨어요");
 }
 function saveEdit(e) {
   var fsE = ppFlipStart(), amv = String((document.getElementById("edAmt") || {}).value || ""), amt = window.ppParseWon ? window.ppParseWon(amv) : parseAmount(amv); /* 고칠 때도 1.5만, 만원처럼 적을 수 있어요 */

@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v515"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v516"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -3733,7 +3733,7 @@
     var B = al[0], bonus = Math.round(B.cash * 0.15 / 1000) * 1000;
     G.finale = pi(B); B.cash += bonus;
     log("⚔️", "최종 결전! 마지막 악마 " + nm(B) + ", 마지막 발악으로 현금 +" + won(bonus));
-    setTimeout(function () { arcade("FINAL ROUND!", "⚔️ " + B.n + "와(과)의 최종 결전", "#ff4d4d"); sfx("lose"); sayText(B, ["나 혼자서도 충분해!", "이제부터 진짜다", "끝까지 간다!!"][Math.floor(Math.random() * 3)]); }, 600);
+    setTimeout(function () { arcade("FINAL ROUND!", "⚔️ " + B.n + (function (w) { var c = String(w || "").slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? "과" : "와"; })(B.n) + "의 최종 결전", "#ff4d4d"); sfx("lose"); sayText(B, ["나 혼자서도 충분해!", "이제부터 진짜다", "끝까지 간다!!"][Math.floor(Math.random() * 3)]); }, 600);
   }
   // 📮 재산세: 10번 굴릴 때마다 땅값의 2%를 내요 (땅 부자일수록 많이, 악마도 똑같이)
   async function propertyTax() {
