@@ -2265,11 +2265,19 @@
     L.forEach(function (e) { var k = e.y * 12 + e.m; M[k] = (M[k] || 0) + e.amount; });
     var rows = []; for (i = 5; i >= 0; i--) { var ym = xPrevYM(t.y, t.m, i); rows.push({ m: ym[1], v: M[ym[0] * 12 + ym[1]] || 0 }); }
     var mx = Math.max.apply(null, rows.map(function (r) { return r.v; })) || 1;
-    return '<div class="card px-x"><div class="title">🔎 "' + esc(q) + '" 전체 기간 <small>' + f.y + "." + f.m + "." + f.d + "부터</small></div>" +
+    // 📚 v508: 다른 달 내역도 여기서 펼쳐 보고 눌러서 열어요 (월별로 묶어서)
+    var vm = curYM(), oth = L.filter(function (e) { return !e.synth && !(e.y === vm.y && e.m === vm.m); }).sort(function (a, b) { return a.key < b.key ? 1 : a.key > b.key ? -1 : b.amount - a.amount; }), lastM = "";
+    var othH = !oth.length ? "" : '<details class="px-srall"><summary>📚 다른 달 ' + num(oth.length) + "건도 보기</summary>" + oth.slice(0, 80).map(function (e) {
+      var mk = e.y + "." + e.m, hd = mk !== lastM ? '<div class="px-srm">' + (e.y !== vm.y ? e.y + "년 " : "") + e.m + "월<span>" + (M[e.y * 12 + e.m] ? won(M[e.y * 12 + e.m]) : "") + "</span></div>" : ""; lastM = mk;
+      return hd + '<button type="button" data-px="srod" data-v="' + e.id + '"><span>' + e.m + "/" + e.d + "</span><b>" + esc(e.item) + "</b><small>" + esc(cardOf(e.card, CARDS).label) + "</small><em>" + won(e.amount) + "</em></button>";
+    }).join("") + (oth.length > 80 ? '<div class="hint">최근 80건만 보여요</div>' : "") + "</details>";
+    return '<div class="card px-x"><div class="title">🔎 "' + esc(q) + '" 전체 기간 <small>' + (f.y !== t.y ? f.y + "년 " : "") + f.m + "월 " + f.d + "일부터</small></div>" +
       '<div class="px-xbig">' + won(tot) + '</div><div class="px-xsub">' + num(L.length) + "건, 한 달 평균 약 " + won(Math.round(tot / months / 1000) * 1000) + ", 한 번에 평균 " + won(Math.round(tot / L.length / 10) * 10) + "</div>" +
       (rows.filter(function (r) { return r.v; }).length < 2 ? "" : '<div class="px-bars" style="height:100px"><span></span>' + rows.map(function (r, j) { return '<div class="' + (j === 5 ? "cur" : "") + '"><small>' + (r.v ? short(r.v) : "") + '</small><i style="height:' + Math.max(2, Math.round(r.v / mx * 56)) + 'px"></i><em>' + r.m + "월</em></div>"; }).join("") + "</div>") +
-      '<div class="px-xsub">1년이면 약 ' + won(Math.round(tot / months * 12 / 1000) * 1000) + "이에요</div></div>";
+      '<div class="px-xsub">1년이면 약 ' + won(Math.round(tot / months * 12 / 1000) * 1000) + "이에요</div>" + othH + "</div>";
   };
+  RXK.srod = function (v) { openDetail(+v); };
+  try { var srx = document.createElement("style"); srx.textContent = ".px-srall{margin-top:14px;border-top:1px solid var(--line,rgba(0,0,0,.08));padding-top:10px}.px-srall summary{cursor:pointer;font-weight:700;font-size:14.5px;color:var(--accent-ink,var(--accent));padding:10px 0;min-height:44px;box-sizing:border-box;list-style:none}.px-srall summary::-webkit-details-marker{display:none}.px-srall summary::after{content:' ›';display:inline-block;transition:transform .15s}.px-srall[open] summary::after{transform:rotate(90deg)}.px-srm{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--text2);margin:12px 0 2px}.px-srall button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--text);font:inherit;padding:9px 0;min-height:44px;text-align:left;border-bottom:1px solid var(--line,rgba(0,0,0,.05))}.px-srall button span{font-size:13px;color:var(--text2);width:40px;flex:none}.px-srall button b{font-weight:600;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.px-srall button small{font-size:12px;color:var(--text3);flex:1;white-space:nowrap}.px-srall button em{font-style:normal;font-weight:700;font-size:14.5px;white-space:nowrap}"; document.head.appendChild(srx); } catch (e) {}
 
   // ── 5라운드 ②: 😊 오늘 기분 기록 → 기분과 지출
   var MOODS = ["😫", "😕", "😐", "🙂", "😄"], MOOD_N = ["힘든 날", "별로인 날", "그저 그런 날", "괜찮은 날", "최고의 날"];
@@ -5003,6 +5011,7 @@
   rxLoop("v505", "🎯 예산 정하기", [["🧮", "예산 추천이 예산과 같은 잣대로: 제외한 카테고리와 적금은 빼고 생활비와 고정비만 평균", "home"], ["💡", "설정의 기본 예산 칸 아래에 3달 평균, 실수령 60% 추천 버튼", "home"], ["💼", "월급 기준 추천이 월급날 설정에 적은 실수령도 읽어요", "home"], ["✏️", "비어 있는 기본 예산 칸이 0 대신 아직 없음으로 보여요", "home"]]);
   rxLoop("v506", "🧾 고정비 관리", [["🔒", "지난달 고정비와 똑같으면 가져오기 버튼에 같아요 ✓ 표시하고 잠가요", "home"], ["🏷️", "고정비 버튼 이름을 기록에서 확인, 자동이체로 바꾸고 무슨 뜻인지 설명", "home"], ["📅", "고정비 합계 옆에 1년이면 얼마인지", "home"], ["📐", "지난달 고정비 가져오기 버튼 글자가 좁은 화면에서 겹치지 않게", "home"]]);
   rxLoop("v507", "🍩 카테고리 들여다보기", [["💸", "카테고리 증감을 %가 아니라 금액으로: 작은 돈이 ▲434%로 부풀어 보이지 않게, 1천원 미만 차이는 생략", "analysis"], ["🔎", "카테고리를 눌러 들어가면 한 번에 평균 얼마, 가장 큰 건은 언제 얼마였는지", "history"], ["🧭", "분석 위쪽 바로가기 칩이 접혀 있는 카드에 잘못 불이 켜지던 문제", "analysis"]]);
+  rxLoop("v508", "🔎 여러 달 검색", [["📚", "검색 결과 카드에서 다른 달 내역도 월별로 펼쳐 보고, 눌러서 바로 고칠 수 있어요", "history"], ["🧮", "펼친 목록의 달마다 그 달 합계", "history"], ["📅", "전체 기간 시작일을 2025.11.1 대신 2025년 11월 1일부터처럼 읽기 쉽게", "history"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
