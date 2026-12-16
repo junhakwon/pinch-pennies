@@ -4051,17 +4051,38 @@
   function mchRec() { var best = null, bv = 0; MCH.forEach(function (d) { if (!d[2]) return; var v = mchPast(d); if (v > bv) { bv = v; best = d[0]; } }); return best; }
   RXC.unshift(function () {
     var M = mchCur();
-    if (!M) { var rc = mchRec(), D = ls("pp-mchdone", []) || []; return '<div class="card px-x"><div class="title">🧩 7일 미니 챌린지' + (D.length ? " <small>완주 " + D.length + "번</small>" : "") + '</div><div class="px-xsub">무지출이 어렵다면 딱 하나만 끊어 봐요. 7일이면 습관이 보여요</div><div class="px-seg2">' + MCH.map(function (d) { return '<button data-px="mchgo" data-v="' + d[0] + '"' + (d[0] === rc ? ' class="on"' : "") + ">" + d[1] + (d[0] === rc ? " ★" : "") + "</button>"; }).join("") + "</div>" + (rc ? '<div class="px-xsub">★ 최근 4주 가장 많이 쓴 쪽이에요</div>' : "") + "</div>"; }
+    if (!M) { var rc = mchRec(), D = ls("pp-mchdone", []) || []; return '<div class="card px-x"><div class="title">🧩 7일 미니 챌린지' + (D.length ? " <small>완주 " + D.length + "번</small>" : "") + '</div><div class="px-xsub">무지출이 어렵다면 딱 하나만 끊어 봐요. 7일이면 습관이 보여요</div><div class="px-seg2">' + MCH.map(function (d) { return '<button data-px="mchgo" data-v="' + d[0] + '"' + (d[0] === rc ? ' class="on"' : "") + ">" + d[1] + (d[0] === rc ? " ★" : "") + "</button>"; }).join("") + "</div>" + (rc ? '<div class="px-xsub">★ 최근 4주 가장 많이 쓴 쪽이에요</div>' : "") + '<button class="px-link" data-px="mchpaste" style="margin-top:8px">📩 받은 도전장 넣기</button></div>'; }
     var def = mchDef(M.id), P = mchProg(M), ok = P.filter(function (x) { return x === "ok" || x === "now"; }).length, no = P.filter(function (x) { return x === "no"; }).length;
     var save = Math.max(0, Math.round(mchPast(def) * P.filter(function (x) { return x === "ok"; }).length / 100) * 100);
     var ti = Math.round((new Date(TODAY + "T00:00:00") - new Date(M.s + "T00:00:00")) / 864e5), st2 = P[ti] === "now" ? "오늘은 아직 지키는 중이에요" : P[ti] === "no" ? "오늘은 놓쳤어요. 내일 다시 이어 가요" : "";
-    return '<div class="card px-x"><div class="title">🧩 ' + def[1] + " <small>" + keyParts(M.s).m + "/" + keyParts(M.s).d + "부터 " + M.len + '일</small></div><div class="px-mdots">' + P.map(function (x, i) { return '<i class="' + x + '">' + (x === "ok" ? "✓" : x === "no" ? "✕" : i + 1) + "</i>"; }).join("") + '</div><div class="px-xsub">' + ok + "일 지킴" + (no ? ", " + no + "일 놓침" : "") + (save ? ". 평소대로면 쓸 뻔한 돈 약 <b>" + won(save) + "</b> 아꼈어요" : "") + (st2 ? "<br>" + st2 : "") + (no ? "<br>🫶 " + M.len + "일 중 " + (M.len - 2) + "일만 지켜도 🥈 은메달이에요" : "") + '</div><div class="px-xbtns">' + rxBtn("mchshare", null, "📣 도전장") + rxBtn("mchstop", null, "그만하기") + "</div></div>";
+    return '<div class="card px-x"><div class="title">🧩 ' + def[1] + " <small>" + keyParts(M.s).m + "/" + keyParts(M.s).d + "부터 " + M.len + "일" + (M.fr ? ", 👯 친구와" : "") + '</small></div><div class="px-mdots">' + P.map(function (x, i) { return '<i class="' + x + '">' + (x === "ok" ? "✓" : x === "no" ? "✕" : i + 1) + "</i>"; }).join("") + '</div><div class="px-xsub">' + ok + "일 지킴" + (no ? ", " + no + "일 놓침" : "") + (save ? ". 평소대로면 쓸 뻔한 돈 약 <b>" + won(save) + "</b> 아꼈어요" : "") + (st2 ? "<br>" + st2 : "") + (no ? "<br>🫶 " + M.len + "일 중 " + (M.len - 2) + "일만 지켜도 🥈 은메달이에요" : "") + '</div><div class="px-xbtns">' + rxBtn("mchshare", null, "📣 도전장 보내기") + rxBtn("mchstop", null, "그만하기") + "</div></div>";
   });
   RXK.mchgo = function (v) { var d = mchDef(v); sheet('<div class="title" style="font-size:20px">🧩 ' + d[1] + '</div><p class="px-sub">며칠 동안 해 볼까요? 오늘부터 시작해요</p><div class="px-xbtns">' + rxBtn("mchst", v + "|7", "7일", "pri") + rxBtn("mchst", v + "|14", "14일") + "</div>" + closeBtn()); };
   RXK.mchst = function (v) { var p = v.split("|"); lsSet("pp-mch", { id: p[0], s: TODAY, len: +p[1] }); closeSheet(); renderApp(); toast("🧩 " + mchDef(p[0])[1] + " " + p[1] + "일, 시작! 기록만 하면 제가 매일 채점할게요"); };
   RXK.mchstop = function () { if (!confirm("미니 챌린지를 그만할까요?")) return; lsSet("pp-mch", null); renderApp(); toast("쉬어 가도 괜찮아요. 준비되면 다시 골라요"); };
-  // ⑫ 도전장 복사
-  RXK.mchshare = function () { var M = mchCur(); if (!M) return; var t = "🧩 나 " + M.len + "일 동안 " + mchDef(M.id)[1].slice(2) + " 도전 중! 같이 할래? (Pinch Pennies)"; try { navigator.clipboard.writeText(t).then(function () { toast("📣 도전장을 복사했어요. 친구에게 보내 봐요"); }); } catch (e) {} };
+  // ⑫ 도전장: 링크로 보내면 친구 앱의 챌린지에 바로 떠요 (v525)
+  function mchLink(M) { return location.origin + location.pathname + "#mch=" + M.id + "." + M.len; }
+  RXK.mchshare = function () { var M = mchCur(); if (!M) return; var u = mchLink(M), t = "📣 도전장! 나 " + M.len + "일 동안 " + mchDef(M.id)[1].replace(/^\S+\s+/, "") + " 도전 중이야. 같이 할래? 링크를 누르면 네 챌린지에 바로 들어가 👇";
+    var cp = function () { try { navigator.clipboard.writeText(t + "\n" + u).then(function () { toast("📣 도전장 링크를 복사했어요. 친구에게 붙여 넣어 보내요"); }); } catch (e) {} };
+    try { if (navigator.share) { navigator.share({ text: t, url: u }).catch(function (er) { if (!er || er.name !== "AbortError") cp(); }); return; } } catch (e) {} cp(); };
+  function mchParse(s) { var m = String(s || "").match(/mch[=\-]([a-z0-9]+)[.\-](\d+)/i); if (!m) return null; var d = mchDef(m[1].toLowerCase()), n = +m[2]; return d && (n === 7 || n === 14) ? { id: d[0], len: n } : null; }
+  function mchInvite(x) {
+    var d = mchDef(x.id); if (!d || !(x.len === 7 || x.len === 14)) { toast("도전장을 읽지 못했어요. 링크를 다시 받아 봐요"); return; }
+    var M = mchCur();
+    if (M && M.id === x.id) { if (!M.fr) { M.fr = 1; lsSet("pp-mch", M); renderApp(); } toast("👯 이미 같은 " + d[1].replace(/^\S+\s+/, "") + " 하는 중이에요. 친구와 같이 하는 걸로 표시했어요"); return; }
+    var fresh = !LS.get("pp-mode") && !LS.get("pp-note"), ios = /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone, code = "mch-" + x.id + "-" + x.len;
+    sheet('<div class="title" style="font-size:20px">📣 친구가 도전장을 보냈어요</div><div class="px-mchinv"><b>' + d[1] + "</b><span>" + x.len + "일 동안, 오늘부터</span></div>" +
+      '<p class="px-sub">기록만 하면 제가 매일 채점해요. 끝나면 메달도 받아요' + (M ? "<br>지금 하던 <b>" + mchDef(M.id)[1] + "</b>는 그만두고 바꿔요" : "") + "</p>" +
+      (fresh && ios ? '<div class="px-hint">📱 홈 화면에 깐 앱을 쓰고 있다면 그 앱은 이 링크를 바로 못 받아요. 코드를 복사해서 앱의 챌린지 탭, <b>📩 받은 도전장 넣기</b>에 붙여 넣어요<br><button class="px-link" data-px="mchcopy" data-v="' + code + '" style="padding:6px 0">📋 코드 복사 (' + code + ")</button></div>" : "") +
+      '<div class="px-xbtns" style="margin-top:14px">' + rxBtn("mchacc", x.id + "|" + x.len, "👯 도전 받기", "pri") + "</div>" + closeBtn());
+  }
+  RXK.mchacc = function (v) { var p = String(v).split("|"); lsSet("pp-mch", { id: p[0], s: TODAY, len: +p[1], fr: 1 }); closeSheet(); try { go("challenge"); } catch (e) {} renderApp(); toast("👯 " + mchDef(p[0])[1] + " " + p[1] + "일, 친구와 같이 시작!"); if (typeof wishBurst === "function") wishBurst(["📣", "🧩", "✨"]); };
+  RXK.mchcopy = function (v) { try { navigator.clipboard.writeText(v).then(function () { toast("📋 코드를 복사했어요"); }); } catch (e) {} };
+  RXK.mchpaste = function () { sheet('<div class="title" style="font-size:20px">📩 받은 도전장 넣기</div><p class="px-sub">친구가 보낸 메시지, 링크, 코드 무엇이든 붙여 넣어요</p><textarea class="px-in" id="mchIn" rows="3" placeholder="예: mch-conv-7"></textarea><div class="px-xbtns" style="margin-top:10px">' + (navigator.clipboard && navigator.clipboard.readText ? rxBtn("mchclip", null, "📋 붙여 넣기") : "") + rxBtn("mchread", null, "확인", "pri") + "</div>" + closeBtn()); };
+  RXK.mchclip = function () { try { navigator.clipboard.readText().then(function (t) { var el = document.getElementById("mchIn"); if (el) el.value = t; }).catch(function () { toast("길게 눌러서 붙여 넣어 주세요"); }); } catch (e) {} };
+  RXK.mchread = function () { var x = mchParse((document.getElementById("mchIn") || {}).value); if (!x) { toast("도전장 코드를 못 찾았어요. 받은 링크를 통째로 붙여 넣어요"); return; } closeSheet(); setTimeout(function () { mchInvite(x); }, 250); };
+  setTimeout(function () { try { if (BOOT.mch) { var x = BOOT.mch; BOOT.mch = null; BOOT.mchAt = Date.now(); try { go("challenge"); } catch (e) {} mchInvite(x); } } catch (e) {} }, 1100);
+  try { var mcss = document.createElement("style"); mcss.textContent = ".px-mchinv{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px;margin:6px 0 4px;border-radius:16px;background:var(--fill)}.px-mchinv b{font-size:22px}.px-mchinv span{font-size:14px;color:var(--text2)}"; document.head.appendChild(mcss); } catch (e) {}
   // ④⑤⑩⑭ 끝나면 메달, 다음 단계 제안
   setTimeout(function () { try { var M = mchCur(); if (!M) return; var end = addDays(M.s, M.len - 1); if (TODAY <= end) { if (TODAY === end && LS.get("pp-mchlast") !== TODAY) { LS.set("pp-mchlast", TODAY); toast("🏁 미니 챌린지 마지막 날! 오늘만 버티면 완주예요"); } return; }
     var P = []; for (var i = 0; i < M.len; i++) P.push(mchDay(mchDef(M.id), addDays(M.s, i))); var ok = P.filter(Boolean).length, md = ok === M.len ? "🥇" : ok >= M.len - 2 ? "🥈" : "🥉";
@@ -5056,6 +5077,7 @@
   rxLoop("v522", "긁는 복권 카드", [["🎟️", "6시간 카드가 복권 한 장으로 바뀌었어요. 덱 고르기 없이 바로 긁어요", "home"], ["🪙", "회색 칸을 절반 넘게 긁으면 전체가 스르륵 열려요", "home"]]);
   rxLoop("v523", "워터탱크 기록은 날짜별로", [["📅", "워터탱크에 들어온 물을 날짜마다 한 줄로 묶었어요. 오늘, 어제, 요일과 건수, 합계만 보여요", "home"], ["👇", "줄을 누르면 그날 기록이 펼쳐져요", "home"]]);
   rxLoop("v524", "🔧 15군데 다듬기", [["💡", "설정의 제안 칩 스위치 이름을 실제 하는 일에 맞게 적던 내용 자동 완성으로", "set"], ["📒", "설정의 결산 버튼이 지금 여는 달 이름을 그대로 보여 줘요", "set"], ["👆", "기록에서 확인, 목표 고치기 같은 작은 버튼도 손가락으로 누르기 쉽게", "set"], ["🔁", "같은 구독이 매달 나가요 카드와 올랐어요 카드에 두 번 나오지 않게", "home"], ["📊", "분석 카테고리 줄에서 금액 차이와 건수가 두 줄로 깨지지 않게", "analysis"], ["🎯", "예산 시작 버튼 문구를 짧게, 한 줄에 들어가게", "home"], ["📝", "내역 요약의 건수가 옆 글자에 밀려 찌그러지지 않게", "history"], ["🎟️", "홈 칸, 알림, 미션 칩 말투를 카드에서 복권으로", "home"], ["✏️", "적금과 저축, 통장이나 저금통처럼 빗금 대신 말로", "set"], ["📅", "주차별 막대에서 아직 안 온 주는 빈칸으로", "analysis"], ["🗓️", "워터탱크 기록을 전체 보기 하면 달이 바뀌는 곳에 몇 월인지", "home"], ["👤", "또래 비교 카드의 큰 파란 버튼을 작게, 아직 정보가 없을 때 덜 시끄럽게", "analysis"], ["🤫", "장부에 바로 저장돼요 안내는 기록이 쌓이면 그만 보여요", "home"], ["🎨", "미션 칩 색을 복권과 같게, 저금은 노랑 운명은 무지개", "home"], ["🆕", "새 소식 배너가 이번 개선부터 세요", "newf"]]);
+  rxLoop("v525", "📣 도전장 링크", [["📣", "미니 챌린지 도전장을 보내면 링크가 같이 가요", "challenge"], ["👯", "친구가 링크를 누르면 챌린지 탭이 열리고 같은 도전을 바로 받을 수 있어요", "challenge"], ["📩", "홈 화면 앱처럼 링크가 안 닿을 땐 받은 메시지를 붙여 넣어서 받아요", "challenge"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

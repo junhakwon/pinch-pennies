@@ -2310,6 +2310,7 @@ var BOOT = { imported: false, importError: false, demo: false };
 (function () {
   var h = location.hash;
   var m = h.match(/[#&]d=([^&]+)/), t = h.match(/[#&]t=([^&]+)/), cf = h.match(/[#&]cfg=([^&]+)/), ad = h.match(/[#&]add=([^&]+)/);
+  var mcv = h.match(/[#&]mch=([a-z0-9]+)\.(\d+)/i); if (mcv) { BOOT.mch = { id: mcv[1].toLowerCase(), len: +mcv[2] }; history.replaceState(null, "", location.pathname + location.search); return; }   // 📣 v525: 친구 도전장 링크
   if (ad) { try { BOOT.add = decodeURIComponent(ad[1].replace(/\+/g, " ")); } catch (x) { BOOT.add = ""; } history.replaceState(null, "", location.pathname + location.search); return; }
   if (cf) {
     try {
@@ -6544,7 +6545,7 @@ function emgMigrate() {
   if (moved) toast("🛟 비상금 카드 " + moved + "건(" + won(sum) + ")을 지출에서 빼고 비상금 워터탱크로 옮겼어요");
 }
 setTimeout(emgMigrate, 1800);
-function cdAuto() { if (BOOT.demo || document.body.classList.contains("guide-on")) return; if (!PARSED || !ENTRIES || !ENTRIES.length) return; if (document.body.classList.contains("sheet-open") || document.body.classList.contains("town-open") || document.getElementById("cdov")) return; if (+(LS.get("pp-cd-snooze") || 0) > Date.now()) return; if (saveOn() && cdReady(cdLoad())) openCardDraw(); }
+function cdAuto() { if (BOOT.demo || document.body.classList.contains("guide-on")) return; if (BOOT.mch || BOOT.mchAt && Date.now() - BOOT.mchAt < 120000) return;   /* 📣 도전장을 받는 중엔 복권이 가리지 않게 */ if (!PARSED || !ENTRIES || !ENTRIES.length) return; if (document.body.classList.contains("sheet-open") || document.body.classList.contains("town-open") || document.getElementById("cdov")) return; if (+(LS.get("pp-cd-snooze") || 0) > Date.now()) return; if (saveOn() && cdReady(cdLoad())) openCardDraw(); }
 setTimeout(cdAuto, 1500);
 setTimeout(creditNotice, 1100);
 // 장부 모드 백업 알림: 7일 넘게 백업이 없으면 하루 한 번 토스트로
@@ -6578,7 +6579,7 @@ if (BOOT.cfg) toast("예산과 고정비를 설정했어요. ⚙︎에서 고칠
 if (BOOT.cfgError) toast("설정 링크를 읽지 못했어요");
 if (BOOT.importError) toast("주소에 담긴 메모를 읽지 못했어요. 단축어의 Base64 ‘줄 바꿈: 없음’을 확인해 주세요.");
 // 이미 열린 탭에서 단축어가 새 주소(#d=…)를 열면 다시 읽기
-window.addEventListener("hashchange", function () { if (/[#&]([dt]|add)=/.test(location.hash)) location.reload(); });
+window.addEventListener("hashchange", function () { if (/[#&]([dt]|add|mch)=/.test(location.hash)) location.reload(); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
 (function () {
   if (!("IntersectionObserver" in window)) return;
