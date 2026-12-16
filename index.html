@@ -3716,8 +3716,10 @@ function viewHome() {
     if (s.isCurrent && s.left <= 0) h += '<div class="perday over"><span>예산을 ' + won(-s.left) + ' 넘었어요<small>남은 ' + s.remainDays + '일은 0원 모드로 버텨요. 다음 달 예산에서 이만큼 먼저 빼 두면 안전해요</small></span><b>0원</b></div>';
     else if (s.isCurrent) {
       // 오늘 쓴 돈이 있으면 큰 숫자를 "오늘 남은 돈"으로 바꿔요 (다 썼으면 0원). 넘었으면 내일부터 하루 몫을 다시 계산해 보여 줘요
-      var tmr = s.remainDays > 1 ? Math.floor(Math.max(0, s.left) / (s.remainDays - 1) / 10) * 10 : 0;
-      if (!s.todayVar) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>' + keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일</small></span><b>" + won(s.perDay) + "</b></div>";
+      var tmr = s.remainDays > 1 ? Math.floor(Math.max(0, s.left) / (s.remainDays - 1) / 100) * 100 : 0;
+      // 🗓️ v514: 이번 달 남은 계획 소비가 있으면 그것까지 뺀 하루 몫도 같이
+      var plM = typeof window.ppxPlanMonth === "function" ? window.ppxPlanMonth() : 0, plPd = plM > 0 && s.remainDays > 0 ? Math.floor(Math.max(0, s.left + (s.todayVar || 0) - plM) / s.remainDays / 100) * 100 : -1;
+      if (!s.todayVar) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>' + keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일</small>" + (plPd >= 0 ? "<small>🗓️ 계획 소비 " + wonS(plM) + "원까지 빼면 <b>" + won(plPd) + "</b></small>" : "") + "</span><b>" + won(s.perDay) + "</b></div>";
       else h += '<div class="perday' + (s.todayLeft <= 0 ? " tover tzero" : "") + '"><span>오늘 쓸 수 있는 돈' +
         (s.todayLeft >= 0 ? "<small>하루 몫 " + won(s.perDay) + " 중 " + won(s.todayVar) + " 썼어요</small>" : '<small class="tbad">하루 몫 ' + won(s.perDay) + "보다 " + won(-s.todayLeft) + " 더 썼어요</small>") +
         (s.todayLeft <= 0 && s.remainDays > 1 ? "<small>내일부터는 하루 <b>" + won(tmr) + "</b>씩 (남은 " + (s.remainDays - 1) + "일)</small>" : "") +
@@ -3734,7 +3736,7 @@ function viewHome() {
       lrow(s.left < 0 ? "var(--bad)" : "var(--accent)", "생활비", won(V)) +
       lrow("var(--line2)", s.left < 0 ? "초과" : "남은 돈", won(Math.abs(s.left))) + "</div>";
     var iw = incWarn(s), iwH = iw.h;
-    if (s.savFx > 0 && s.budget && !iw.sav) h += '<div class="hint" style="margin-top:6px">🏦 적금/저축 ' + won(s.savFx) + "은 예산 밖으로 따로 쳐요. 저축은 벌이 아니라 상이에요</div>";
+    if (s.savFx > 0 && s.budget && !iw.sav) h += '<div class="hint" style="margin-top:6px">🏦 적금, 저축 ' + won(s.savFx) + "은 예산 밖으로 따로 쳐요. 저축은 벌이 아니라 상이에요</div>";
     h += iwH;
     var diffB = Math.max(0, s.variable) - Math.max(0, s.prevVar || 0);
     var hfOut = s.isFuture ? s.fixedSpend : outSpend(s), hfDiff = s.prevKnown && Math.round(diffB);
@@ -4349,7 +4351,7 @@ function deepCard(s, vlist) {
 }
 function peerCard(s, vlist) {
   var p = SET.profile;
-  if (!p || !p.by) return '<div class="card peercard"><div class="title">또래와 비교</div><div class="sub" style="margin:0 0 14px">태어난 해/월과 성별을 알려주면 같은 나이대 평균 지출과 항목별로 비교해 드려요.</div><button class="primary" data-act="profile">👤 내 정보 입력하기</button></div>';
+  if (!p || !p.by) return '<div class="card peercard"><div class="title">또래와 비교</div><div class="sub" style="margin:0 0 14px">태어난 해와 달, 성별을 알려주면 같은 나이대 평균 지출과 항목별로 비교해 드려요.</div><button class="primary" data-act="profile">👤 내 정보 입력하기</button></div>';
   if (s.isFuture) return "";
   var P = peerFor(p), factor = 1, ps = s.isCurrent ? Math.min(1, Math.max(1, s.elapsed) / s.days) : 1, mine = {}, etc = {}, excl = {}, etcSum = 0, exclSum = 0;
   P = Object.assign({}, P, { c: (function () { var c = {}; Object.keys(P.c).forEach(function (k) { c[k] = Math.round(P.c[k] * ps); }); return c; })() });

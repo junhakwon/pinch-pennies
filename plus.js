@@ -262,7 +262,7 @@
   function planSave(a) { lsSet("pp-plan", a); }
   var PLD = null, PL_POSTING = false;
   // 달마다 돈이 많이 나가는 날 (최대 3개), 설/추석은 음력이라 해마다 1~2월, 9~10월을 오가요
-  var PL_EV = [["신년회", "설 선물", "새해 운동 등록"], ["설 세뱃돈", "밸런타인데이", "졸업식"], ["입학/새 학기", "화이트데이"], ["봄나들이", "결혼식 축의금"],
+  var PL_EV = [["신년회", "설 선물", "새해 운동 등록"], ["설 세뱃돈", "밸런타인데이", "졸업식"], ["새 학기", "화이트데이"], ["봄나들이", "결혼식 축의금"],
     ["어린이날", "어버이날", "스승의 날"], ["결혼식 축의금", "여름휴가 예약"], ["여름휴가", "복날 보양식"], ["여름휴가", "광복절 연휴 여행"],
     ["추석 선물", "추석 용돈", "귀성길"], ["가을 결혼식 축의금", "단풍 여행", "핼러윈"], ["수능 선물", "빼빼로데이", "블랙프라이데이"], ["송년회", "크리스마스"]];
   function planEv(k) { return PL_EV[(+keyParts(k || TODAY).m || 1) - 1] || PL_EV[11]; }
@@ -285,11 +285,12 @@
     var L = planLoad().filter(function (x) { return x.k >= TODAY; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
     var ym = ymOf(TODAY), inM = L.filter(function (x) { return ymOf(x.k) === ym; }), mSum = inM.reduce(function (a, x) { return a + x.amt; }, 0);
     var h = '<div class="card px-plan"><div class="px-h"><b>🗓️ 계획 소비</b>' + (mSum ? "<small>이번 달 " + wonS(mSum) + "원 예정</small>" : "") + "</div>";
-    if (!L.length) h += '<div class="px-hint" style="margin:0 0 4px">' + planEv().join("/") + '처럼 미리 아는 지출을 적어 두면, 그날이 지나면 그 금액대로 장부에 들어가요</div>';
+    if (!L.length) h += '<div class="px-hint" style="margin:0 0 4px">' + planEv().join(", ") + ' 같은 날처럼 미리 아는 지출을 적어 두면, 그날이 지나면 그 금액대로 장부에 들어가요</div>';
     h += L.map(function (x) { return '<button class="px-pl" data-px="pledit" data-id="' + esc(x.id) + '"><span class="d">' + planDay(x.k) + '</span><span class="t">' + icon(x.cat) + " " + esc(x.item || x.cat) + '</span><b>' + won(x.amt) + "</b></button>"; }).join("");
-    if (mSum && s && s.isCurrent && s.remainDays > 0 && s.left > 0) { var pd = Math.max(0, (s.left + (s.todayVar || 0) - mSum) / s.remainDays); h += '<div class="px-hint">계획까지 빼면 하루에 쓸 수 있는 돈 <b>' + won(Math.floor(pd / 10) * 10) + "</b></div>"; }
+    if (mSum && s && s.isCurrent && s.remainDays > 0 && s.left > 0) { var pd = Math.max(0, (s.left + (s.todayVar || 0) - mSum) / s.remainDays); h += '<div class="px-hint">계획까지 빼면 하루에 쓸 수 있는 돈 <b>' + won(Math.floor(pd / 100) * 100) + "</b></div>"; }
     return h + '<button class="px-ghost px-pladd" data-px="pladd">＋ 계획 추가</button></div>';
   }
+  window.ppxPlanMonth = function () { if (!NOTE_RAW || BOOT.demo) return 0; var ym = ymOf(TODAY); return planLoad().filter(function (x) { return x.k >= TODAY && ymOf(x.k) === ym; }).reduce(function (a, x) { return a + (+x.amt || 0); }, 0); };
   function planSheet(id) {
     var x = id ? planLoad().filter(function (y) { return y.id === id; })[0] : null;
     PLD = x ? Object.assign({}, x) : { id: "", k: addDays(TODAY, 1), cat: "", item: "", amt: 0 };
@@ -1075,7 +1076,7 @@
     var E = efLoad(), T = efTarget(), B = efBal(), pct = Math.min(100, T ? B / T * 100 : 0), full = B >= T, mo = efBase(), monthsHave = B / mo;
     var next = full ? "" : monthsHave < 1 ? "1개월치까지 " + wonS(mo - B) + "원" : monthsHave < (E.months || 3) ? Math.ceil(monthsHave + 0.0001) + "개월치까지 " + wonS(Math.ceil(monthsHave + 0.0001) * mo - B) + "원" : "";
     if (full && !E.fullAt) { E.fullAt = TODAY; lsSet("pp-efund", E); setTimeout(function () { if (typeof wishBurst === "function") wishBurst(["🛟", "🎉", "💧"]); toast("🛟 비상금 워터탱크가 가득 찼어요! 이제 급할 땐 카드론 말고 여기서 꺼내요"); }, 900); }
-    return '<div class="card px-ef' + (full ? " full" : "") + '"><div class="px-h"><b>🛟 비상금 워터탱크</b><small>생활비 ' + (E.months || 3) + "개월치</small><button class=\"px-link\" data-px=\"efset\">목표/금액</button></div>" +
+    return '<div class="card px-ef' + (full ? " full" : "") + '"><div class="px-h"><b>🛟 비상금 워터탱크</b><small>생활비 ' + (E.months || 3) + "개월치</small><button class=\"px-link\" data-px=\"efset\">목표 고치기</button></div>" +
       '<div class="px-efrow"><div class="px-eftw"><b class="px-efcap"></b><div class="px-eftank"><div class="px-efw" style="height:' + pct.toFixed(1) + '%"><div class="wvb w2"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 2.8 37.5 2.8 50 6 S 87.5 9.2 100 6 S 137.5 2.8 150 6 S 187.5 9.2 200 6 V 12 H 0 Z"/></svg></div><div class="wvb w1"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 3.6 37.5 3.6 50 6 S 87.5 8.4 100 6 S 137.5 3.6 150 6 S 187.5 8.4 200 6 V 12 H 0 Z"/></svg></div></div>' +
       [1, 2, 3, 4, 5, 6].slice(0, (E.months || 3) - 1).map(function (k) { return '<em style="bottom:' + (k / (E.months || 3) * 100) + '%">' + k + "개월</em>"; }).join("") + '<u class="px-efband" style="top:30%"></u><u class="px-efband" style="top:68%"></u></div><i class="px-efbase"></i><s class="px-eftap"><i class="vk"></i><i class="sp"></i></s><i class="px-efleg l"></i><i class="px-efleg r"></i><i class="px-efbrace"></i><i class="px-efshadow"></i></div>' +
       '<div class="px-efinfo"><b>' + won(B) + '</b><button class="px-link px-efman" data-px="efset" data-v="man">✏️ 지금 금액 직접 적기</button><small>' + efFromTxt() + '<span style="white-space:nowrap">목표 ' + won(T) + ", " + Math.floor(pct) + "%</span></small>" +
@@ -1700,7 +1701,7 @@
   function goalSheet() {
     var g = goalLoad() || {}, p = (typeof SET !== "undefined" && SET.profile) || {};
     var due = g.due && monthsTo(g.due) > 0 ? g.due : ymAdd(12);
-    var chips = ["비상금", "여행", "전세/이사 자금", "노트북/기기", "자기계발", "결혼 자금"];
+    var chips = ["비상금", "여행", "전세, 이사 자금", "노트북", "자기계발", "결혼 자금"];
     var sh = sheet('<div class="title" style="font-size:20px">🎯 나의 저축 목표</div><p class="px-sub">SMART 방법으로 세우면 지킬 확률이 훨씬 높아요. 다 세우면 금색 명판 뒷면에 새겨져요.</p>' +
       '<div class="px-sm"><b>S</b><div><span>구체적으로, Specific</span><label>무엇을 위해 모으나요?</label></div></div><input class="px-in" id="glWhat" maxlength="24" autocomplete="off" placeholder="예: 제주도 여행, 비상금" value="' + esc(g.what || "") + '">' +
       '<div class="px-glchips">' + chips.map(function (c) { return '<button data-px="glchip" data-v="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + "</div>" +
@@ -5037,6 +5038,7 @@
   rxLoop("v511", "🛟 백업 상태", [["🛟", "백업 화면 맨 위에 마지막 백업이 며칠 전인지, 그 뒤로 백업 안 된 기록이 몇 건인지", "set"], ["⚠️", "백업한 적이 없거나 2주 넘게 지나면 노란 경고로 알려요", "set"], ["🔤", "복원 칸과 결제 알림 붙여넣기 칸 글씨가 고정폭 글꼴이라 띄엄띄엄 보이던 문제", "set"], ["✏️", "설명 문장의 장부/설정/위시 같은 빗금을 쉼표로, 더 짧게", "set"]]);
   rxLoop("v512", "📩 결제 문자 읽기", [["💳", "결제 문자 속 03개월, 2개월 같은 할부를 읽어서 달마다 나눠 기록해요 (무이자로 잡고 내역에서 바꿀 수 있어요)", "home"], ["🏦", "NH카드 문자를 농협 카드로 알아봐요", "home"], ["🧹", "토스 알림처럼 | 로 나뉜 문자에서 가게 이름 앞에 | 가 붙던 문제", "home"], ["⏱️", "기록 전에 10초만이라고 하고 5초만 세던 제목을 5초로", "home"]]);
   rxLoop("v513", "📆 달력과 그날 보기", [["⏳", "달력에서 아직 안 끝난 오늘을 무지출 ✓로 미리 찍지 않고 0원으로 보여줘요", "challenge"], ["📊", "달력에서 날짜를 누르면 그날이 이번 달 하루 평균의 몇 배였는지 (고정비 빼고)", "history"], ["🧾", "분석의 매일 막대 그래프에서도 오늘은 아직 0원으로", "analysis"]]);
+  rxLoop("v514", "🗓️ 계획 소비와 하루 몫", [["🗓️", "홈 하루에 쓸 수 있는 돈 아래에 이번 달 계획 소비까지 빼면 얼마인지", "home"], ["🔢", "예산을 넘은 날의 내일부터 하루 몫, 계획 소비 카드의 하루 몫을 100원 단위로 (다른 곳과 똑같이)", "home"], ["✏️", "송년회/크리스마스, 적금/저축, 전세/이사, 목표/금액 같은 빗금 문구를 쉼표와 쉬운 말로", "home"], ["🌙", "다크 모드, 360px, 큰 글씨 버튼 이름 검사를 다시 돌려 이번 루프에서 만든 화면을 확인", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
