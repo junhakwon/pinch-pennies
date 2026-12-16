@@ -70,7 +70,7 @@
       '<input id="pxItem" class="px-in" maxlength="40" autocomplete="off" placeholder="내용 (선택), 예: 아메리카노" aria-label="내용">' +
       (cards.length ? '<div class="px-chips sm" id="pxCards">' + cards.map(function (k) { var c = cardOf(k, CARDS); return '<button class="' + (k === PXQ.card ? "on" : "") + '" data-px="qcard" data-v="' + esc(k) + '">💳 ' + esc(c.label) + "</button>"; }).join("") + "</div>" : "") + quickInstHTML() +
       '<button class="px-primary" data-px="qadd">기록하기</button><button class="px-ghost px-paybtn" data-px="paynew">📩 결제 알림 붙여 넣어 기록</button>' +
-      (appMode() ? '<div class="px-hint">📒 장부에 바로 저장돼요. 고치거나 지우려면 내역을 눌러요</div>' : Q.length ? '<div class="px-hint">📱 <button class="px-link" data-px="qlist" style="padding:0;color:inherit;font-weight:500">아직 메모에 없는 기록 <b>' + Q.length + '건</b> ›</button>, ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요. 메모에 같은 날/같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
+      (appMode() ? ((ENTRIES || []).length < 30 ? '<div class="px-hint">📒 장부에 바로 저장돼요. 고치거나 지우려면 내역을 눌러요</div>' : "") : Q.length ? '<div class="px-hint">📱 <button class="px-link" data-px="qlist" style="padding:0;color:inherit;font-weight:500">아직 메모에 없는 기록 <b>' + Q.length + '건</b> ›</button>, ' + (scOn() ? '<button class="px-link" data-px="qsend">🔗 메모에 보내기</button>' : '<button class="px-link" data-px="qcopy">메모용 복사</button>') + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️" : "🔗 메모 자동 저장 켜기") + "</button>") + '</div>' : '<div class="px-hint">' + (scOn() ? "🔗 기록하면 단축어가 메모에도 자동으로 적어요 " : "메모를 열지 않아도 바로 반영돼요. 메모에 같은 날/같은 금액이 생기면 자동 정리 ") + (IS_AND ? "" : '<button class="px-link" data-px="scset">' + (scOn() ? "⚙️ 설정" : "🔗 메모 자동 저장 켜기") + "</button>") + "</div>") +
       '<input type="file" id="pxCamIn" accept="image/*" hidden></div>';
   }
   // 빠른 기록 칸에 적던 내용을 지키면서 다시 그려요
@@ -2168,7 +2168,7 @@
   }
   rxAddSec("hike", "📈 구독료 인상 감지", "recur", true);
   RXH.hike = function (s) {
-    if (!s || !s.isCurrent) return ""; var H = hikeList(); if (!H.length) return "";
+    if (!s || !s.isCurrent) return ""; var RK = {}; try { recurList().forEach(function (r) { RK[r.k] = 1; }); } catch (e) {} var H = hikeList().filter(function (h) { return !RK[h.k]; }); if (!H.length) return "";
     return '<div class="card px-x"><div class="title">📈 매달 내는 돈이 올랐어요</div><div class="px-xsub">조용히 오르는 구독료가 제일 무서워요. 아직 쓸 만한 값인지 확인해 봐요</div>' +
       H.map(function (h) { return '<div class="px-xrow"><span>' + esc(h.n) + "<small>" + won(h.a0) + " → " + won(h.a1) + ", 1년이면 " + won((h.a1 - h.a0) * 12) + ' 더</small></span><b class="px-up">▲' + Math.round((h.a1 - h.a0) / h.a0 * 100) + '%</b><button style="border:0;border-radius:10px;padding:7px 10px;background:var(--fill);color:var(--text);font-size:13px;font-weight:600" data-px="hikeok" data-v="' + esc(h.k + "|" + h.a1) + '">확인</button></div>'; }).join("") + "</div>";
   };
@@ -2675,15 +2675,15 @@
   function newRow(f, tag) { return '<button class="px-xrow" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit" data-px="newgo" data-v="' + f[2] + '"><span>' + f[0] + " " + esc(f[1]) + (tag ? "<small>" + tag + "</small>" : "") + "</span><b style=\"font-weight:600;color:var(--text2)\">" + TABN[f[2]] + " ›</b></button>"; }
   function newSheet() {
     sheet('<div class="title" style="font-size:20px">🆕 새로 좋아진 것들</div><p class="px-sub">베타 테스터, 디자이너, 자산관리사, 사회초년생이 고르고 고른 기능이에요. 누르면 그 화면으로 가요</p>' +
-      NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[504, 518, "🎯 이번 15루프"], [489, 503, "🧭 지난 15루프"], [480, 488, "💸 지난 돈 관리 루프"], [470, 479, "🔧 지난 점검 10루프"], [465, 469, "✨ 그전 5루프"], [453, 457, "세 번 전 5루프"], [442, 451, "네 번 전 10루프"], [436, 440, "처음 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
+      NEWL.map(function (g, i) { var vOf = function (x) { return +((x[0].match(/\(v(\d+)\)/) || [])[1] || 0); }, BAND = [[519, 538, "🎟️ 이번 개선"], [504, 518, "🎯 지난 15루프"], [489, 503, "🧭 그 전 15루프"], [480, 488, "💸 지난 돈 관리 루프"], [470, 479, "🔧 지난 점검 10루프"], [465, 469, "✨ 그전 5루프"], [453, 457, "세 번 전 5루프"], [442, 451, "네 번 전 10루프"], [436, 440, "처음 5루프"]], bOf = function (v) { for (var j = 0; j < BAND.length; j++) if (v >= BAND[j][0] && v <= BAND[j][1]) return j; return -1; }, v = vOf(g), b = bOf(v), pb = i ? bOf(vOf(NEWL[i - 1])) : -2, hd = ""; if (b >= 0 && b !== pb) hd = '<div class="px-ytitle" style="margin-top:' + (i ? 22 : 14) + 'px">' + BAND[b][2] + " <b>" + NEWL.filter(function (x) { return bOf(vOf(x)) === b; }).reduce(function (a, x) { return a + x[1].length; }, 0) + "가지</b> (v" + BAND[b][0] + "~v" + BAND[b][1] + ")</div>"; return hd + '<div class="px-fl" style="margin-top:18px">' + g[0] + "</div>" + g[1].map(function (f) { return newRow(f, ""); }).join(""); }).join("") +
       '<div class="px-fl" style="margin-top:18px">그전 10라운드</div>' + NEWF.map(function (f, i) { return newRow(f, (Math.floor(i / 3) + 1) + "라운드"); }).join("") + closeBtn());
-    LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1"); LS.set("pp-new465", "1"); LS.set("pp-new470", "1"); LS.set("pp-new480", "1"); LS.set("pp-new489", "1"); LS.set("pp-new504", "1");
+    LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1"); LS.set("pp-new465", "1"); LS.set("pp-new470", "1"); LS.set("pp-new480", "1"); LS.set("pp-new489", "1"); LS.set("pp-new504", "1"); LS.set("pp-new519", "1");
   }
   RXS.unshift(function () { return '<button class="rowbtn" data-px="newf">🆕 새 기능 둘러보기</button>'; });
   RXK.newf = newSheet;
   RXK.newgo = function (v) { closeSheet(); if (v === "set") { setTimeout(function () { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); }, 250); return; } go(v); window.scrollTo(0, 0); };
   rxAddSec("newf", "🆕 새 기능 안내", "dup", true);
-  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new504") === "1" || BOOT.demo) return ""; var rn = NEWL.reduce(function (a, g) { var v = +((g[0].match(/\(v(\d+)\)/) || [])[1] || 0); return a + (v >= 504 ? g[1].length : 0); }, 0); return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 ' + (rn ? "이번 업데이트로 " + rn + "가지가 좋아졌어요" : "새 기능 둘러보기") + " ›</button>"; };
+  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new519") === "1" || BOOT.demo) return ""; var rn = NEWL.reduce(function (a, g) { var v = +((g[0].match(/\(v(\d+)\)/) || [])[1] || 0); return a + (v >= 519 ? g[1].length : 0); }, 0); return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 ' + (rn ? "이번 업데이트로 " + rn + "가지가 좋아졌어요" : "새 기능 둘러보기") + " ›</button>"; };
   RXU.newf = function (parts) { return !!parts.newf; };
   // ── 🍽️ 좋아하는 먹거리 (가입할 때 최대 5개 + 가격) → 아낀 돈 환산 기준
   var FV_SUG = [["☕", "아메리카노", 4500, "잔"], ["🧋", "버블티", 5500, "잔"], ["🍗", "치킨", 23000, "마리"], ["🍕", "피자", 25000, "판"], ["🍜", "짜장면", 7000, "그릇"], ["🌶️", "떡볶이", 5000, "인분"], ["🍣", "초밥", 15000, "세트"], ["🍔", "햄버거 세트", 9000, "세트"], ["🍰", "케이크 조각", 6500, "조각"], ["🥐", "빵", 4000, "개"], ["🍺", "맥주", 5000, "잔"], ["🍦", "아이스크림", 3000, "개"]];
@@ -3817,8 +3817,8 @@
     if (t.id === "pxAmt") sgPaint();
   });
   document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest('[data-px="qcat"]')) setTimeout(sgPaint, 0); });
-  RXS.push(function () { return '<button class="rowbtn" data-px="sugoff">💡 빠른 기록 제안 칩: ' + (sgOff() ? "끔" : "켬") + "</button>"; });
-  RXK.sugoff = function (v, b) { LS.set("pp-sugoff", sgOff() ? "0" : "1"); if (b) b.textContent = "💡 빠른 기록 제안 칩: " + (sgOff() ? "끔" : "켬"); toast(sgOff() ? "제안 칩을 껐어요" : "⚡ 적어 본 내용과 자주 쓴 금액을 제안해요"); };
+  RXS.push(function () { return '<button class="rowbtn" data-px="sugoff">💡 적던 내용 자동 완성: ' + (sgOff() ? "끔" : "켬") + "</button>"; });
+  RXK.sugoff = function (v, b) { LS.set("pp-sugoff", sgOff() ? "0" : "1"); if (b) b.textContent = "💡 적던 내용 자동 완성: " + (sgOff() ? "끔" : "켬"); toast(sgOff() ? "제안 칩을 껐어요" : "⚡ 적어 본 내용과 자주 쓴 금액을 제안해요"); };
   // ⑧⑨⑩⑪⑫ 외화로 적기: 원 글자를 누르면 $ ¥ € 로 바뀌어요
   var CURS = [["KRW", "원", 1], ["USD", "$", 1], ["JPY", "¥", 100], ["EUR", "€", 1]];
   function fxRates() { return Object.assign({ USD: 1400, JPY: 930, EUR: 1500 }, ls("pp-fxr", {}) || {}); }
@@ -4851,7 +4851,7 @@
   RXK.mcgo = function () { RXK.mrev(blYm(-1)); };
   var _mc38 = RXH.mcheck; RXH.mcheck = function (s) { var h = _mc38(s); return h ? h.replace("① 분석 탭에서 지난달 돌아보기", "① 지난달 결산 한 장 보기").replace("지난달 보기", "📒 지난달 결산") : h; };
   // 설정 줄, 분석 탭 맨 아래 바로가기, 검색
-  RXS.push(function () { return '<button class="rowbtn" data-px="mrev">📒 지난달 결산</button>'; });
+  RXS.push(function () { var ym = mrYm(); return '<button class="rowbtn" data-px="mrev">📒 ' + (+ym.slice(5, 7)) + "월 결산" + (ym === TODAY.slice(0, 7) ? " (진행 중)" : "") + "</button>"; });
   (function () { var a = SG.filter(function (g) { return g[0] === "asset"; })[0]; if (a) a[2].unshift("px:mrev"); })();
   ["결산", "리뷰", "돌아보기", "월말", "정산"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["결산"]); });
   RXA.push(function (s) { if (!s || !s.isCurrent) return ""; var ym = mrYm(); return '<button class="px-more" data-px="mrev" data-v="' + ym + '" style="margin-top:4px">📒 ' + +ym.slice(5) + "월 결산 한 장으로 보기</button>"; });
@@ -5055,6 +5055,7 @@
   rxLoop("v521", "🐷 저축 끄면 악마도 쉬어요", [["👹", "저축 기능을 끄면 서성이는 악마가 아예 나타나지 않아요. 켜면 다시 나와요", "set"], ["🧹", "끄는 순간 화면에 있던 악마와 복제 악마도 바로 사라져요", "set"], ["📵", "저축 기능이 꺼져 있으면 악마 출장 폰 알림도 안 가요", "set"]]);
   rxLoop("v522", "긁는 복권 카드", [["🎟️", "6시간 카드가 복권 한 장으로 바뀌었어요. 덱 고르기 없이 바로 긁어요", "home"], ["🪙", "회색 칸을 절반 넘게 긁으면 전체가 스르륵 열려요", "home"]]);
   rxLoop("v523", "워터탱크 기록은 날짜별로", [["📅", "워터탱크에 들어온 물을 날짜마다 한 줄로 묶었어요. 오늘, 어제, 요일과 건수, 합계만 보여요", "home"], ["👇", "줄을 누르면 그날 기록이 펼쳐져요", "home"]]);
+  rxLoop("v524", "🔧 15군데 다듬기", [["💡", "설정의 제안 칩 스위치 이름을 실제 하는 일에 맞게 적던 내용 자동 완성으로", "set"], ["📒", "설정의 결산 버튼이 지금 여는 달 이름을 그대로 보여 줘요", "set"], ["👆", "기록에서 확인, 목표 고치기 같은 작은 버튼도 손가락으로 누르기 쉽게", "set"], ["🔁", "같은 구독이 매달 나가요 카드와 올랐어요 카드에 두 번 나오지 않게", "home"], ["📊", "분석 카테고리 줄에서 금액 차이와 건수가 두 줄로 깨지지 않게", "analysis"], ["🎯", "예산 시작 버튼 문구를 짧게, 한 줄에 들어가게", "home"], ["📝", "내역 요약의 건수가 옆 글자에 밀려 찌그러지지 않게", "history"], ["🎟️", "홈 칸, 알림, 미션 칩 말투를 카드에서 복권으로", "home"], ["✏️", "적금과 저축, 통장이나 저금통처럼 빗금 대신 말로", "set"], ["📅", "주차별 막대에서 아직 안 온 주는 빈칸으로", "analysis"], ["🗓️", "워터탱크 기록을 전체 보기 하면 달이 바뀌는 곳에 몇 월인지", "home"], ["👤", "또래 비교 카드의 큰 파란 버튼을 작게, 아직 정보가 없을 때 덜 시끄럽게", "analysis"], ["🤫", "장부에 바로 저장돼요 안내는 기록이 쌓이면 그만 보여요", "home"], ["🎨", "미션 칩 색을 복권과 같게, 저금은 노랑 운명은 무지개", "home"], ["🆕", "새 소식 배너가 이번 개선부터 세요", "newf"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

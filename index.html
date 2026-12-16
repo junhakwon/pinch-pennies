@@ -131,7 +131,7 @@ button{font:inherit;color:inherit}
 .hb{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:8px 0;border:0;background:transparent;width:100%;text-align:left;border-radius:12px}
 .hb:active{background:var(--press)}
 .hb .nm{font-size:15px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
-.hb .nm span{color:var(--text2);font-weight:500;font-size:13px}
+.hb .nm span{color:var(--text2);font-weight:500;font-size:13px}.hb .nm>span:last-child{flex:none;white-space:nowrap}.hb .nm>span:first-child{min-width:0}.hb .delta{white-space:nowrap}
 .hb .tr{height:8px;border-radius:4px;background:var(--fill);margin-top:7px}
 .hb .tr i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--s1);min-width:4px}
 .hb .amt{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -415,6 +415,7 @@ textarea#pastebox{width:100%;height:220px;border:0;border-radius:14px;background
 .goalrow{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);text-align:left}
 .goalrow .gl{display:flex;justify-content:space-between;font-size:14px;color:var(--text2)}
 .goalrow .gl b{color:var(--text);font-size:15px}
+.trbtn,.px-link{position:relative}.trbtn::after,.px-link::after{content:"";position:absolute;inset:-8px -4px}
 .trbtn{white-space:nowrap;border:0;border-radius:7px;padding:2px 6px;font-size:11px;font-weight:700;background:var(--fill);color:var(--text3);margin-left:4px;vertical-align:1px}
 @media (max-width:360px){.fixrow .trbtn{margin-left:0}}
 .trbtn.on{background:var(--accent-soft);color:var(--accent)}
@@ -533,7 +534,7 @@ body.px-big .hfoot .lrow span small{display:block;margin:2px 0 0}
 /* R14 내역: 요약 카드 + 날짜별 한 장 */
 .hsum{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:20px 22px}
 .hsum .mid{font-size:24px;letter-spacing:-0.6px;margin-top:4px}
-.hcnt{font-size:14px;color:var(--text3);font-weight:600;display:flex;align-items:center;gap:6px}
+.hcnt{font-size:14px;color:var(--text3);font-weight:600;display:flex;align-items:center;gap:6px;flex:none}.hsum>div:first-child{min-width:0}
 .card.hist{padding:8px 22px 12px}
 .dsec+.dsec{margin-top:6px}
 .dhd{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--text3);padding:16px 0 2px}
@@ -1035,7 +1036,7 @@ body.cd-open{overflow:hidden}
 .msn.shake{animation:msnshake .5s}
 @keyframes msnshake{20%,60%{transform:translateX(-9px) rotate(-1deg)}40%,80%{transform:translateX(9px) rotate(1deg)}}
 .msn .mc{flex:none;width:46px;height:46px;border-radius:12px;border:0;display:flex;align-items:center;justify-content:center;color:#1d1a16}
-.msn.y .mc{background:#7ed3a6}.msn.o .mc{background:#8f86f0}
+.msn.y .mc{background:#ffd84d}.msn.o .mc{background:linear-gradient(135deg,#ff9ad5,#a58bff 45%,#6fd6ff)}
 .msn .mt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .msn .mt b{font-size:15px}.msn .mt small{font-size:12px;color:rgba(255,255,255,.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msn .mt em{font-style:normal;font-size:13px;font-weight:700;color:#ffb38a}
@@ -1257,7 +1258,7 @@ body.has-msn #app{padding-bottom:80px}
 .ledger .lg-big{font-size:28px;font-weight:800;letter-spacing:-.5px;margin:6px 0 2px}
 .lg-rows{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.lg-row{display:flex;justify-content:space-between;font-size:15px}.lg-row span{color:var(--text2)}
 .lg-list{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:8px}.lg-it{display:flex;gap:10px;align-items:baseline;padding:6px 0;font-size:14px}
-.lg-chev{display:inline-flex;width:14px;height:14px;flex:none;color:var(--text3);transform:rotate(90deg);transition:transform .2s}.lg-chev.up{transform:rotate(-90deg)}.lg-chev svg{width:14px;height:14px}.lg-grp .lg-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg-sub{padding-left:22px!important;font-size:13px;opacity:.85}.lg-sub2{padding-left:40px!important}.lg-day .lg-t{font-weight:700}.lg-dn{font-size:12px;font-weight:600;color:var(--text3);margin-left:4px}.lg-dayin{background:var(--fill);border-radius:12px;margin:2px 0 6px;padding:2px 0}.lg-dayin .lg-sub{opacity:1}.lg-dayin .lg-d{display:none}.lg-x{font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:8px;padding:1px 6px;margin-right:2px}.lg-d{color:var(--text3);min-width:38px;font-variant-numeric:tabular-nums}.lg-t{flex:1;min-width:0}.lg-it b{color:var(--good,#18a058);font-variant-numeric:tabular-nums}.lg-fl{color:#c77700;font-weight:700}
+.lg-chev{display:inline-flex;width:14px;height:14px;flex:none;color:var(--text3);transform:rotate(90deg);transition:transform .2s}.lg-chev.up{transform:rotate(-90deg)}.lg-chev svg{width:14px;height:14px}.lg-grp .lg-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg-sub{padding-left:22px!important;font-size:13px;opacity:.85}.lg-sub2{padding-left:40px!important}.lg-day .lg-t{font-weight:700}.lg-dn{font-size:12px;font-weight:600;color:var(--text3);margin-left:4px}.lg-dayin{background:var(--fill);border-radius:12px;margin:2px 0 6px;padding:2px 0}.lg-dayin .lg-sub{opacity:1}.lg-dayin .lg-d{display:none}.lg-mon{font-size:12px;font-weight:700;color:var(--text3);margin:10px 0 2px}.lg-x{font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:8px;padding:1px 6px;margin-right:2px}.lg-d{color:var(--text3);min-width:38px;font-variant-numeric:tabular-nums}.lg-t{flex:1;min-width:0}.lg-it b{color:var(--good,#18a058);font-variant-numeric:tabular-nums}.lg-fl{color:#c77700;font-weight:700}
 .amtf{margin:12px 0 4px}.amtf label{display:block;font-size:14px;font-weight:600;color:var(--text2);margin-bottom:8px}
 .amtrow{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:16px;padding:6px}
 .amtrow button{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:var(--card);color:var(--text);font-size:22px;font-weight:700}
@@ -3271,7 +3272,7 @@ function cdArt(p) {
 var CD_SCOLD = ["아직이라고요? 금고가 훌쩍이고 있어요 🥲", "카드는 기다려 줘요. 근데 오래는 못 기다려요 🤨", "변명은 압수입니다. 지금 하세요 🚨", "좋아요, 딜 🤝 금액 반만이라도 지금 해요", "1,000원부터 시작해도 쳐줄게요. 시작이 반이에요", "솔직히 30초면 끝나잖아요 ⏱️ 지금 이체 앱 열어요", "오늘 안 되면 내일 아침 첫 일로 해요. 약속?"];
 // 💰 통합 저축 장부: 진짜로 넣은 돈만 모아요 (카드 미션, 티끌 타운 게임비, 월말 결산 저금). 게임 속 돈과는 절대 섞지 않아요.
 //   항목: id, 시각, 출처, 종류, 금액, 설명, 상태(confirmed / flagged), 게임 id, 중복 방지 키
-var LEDGER_SRC = { payday: "💸 월급날 선저축", fridge: "🧊 위시 냉장고", card: "🃏 카드 미션", town: "🎲 티끌 타운 게임비", win: "🏆 티끌 타운 승리 저금", devil: "⚔️ 텅장 악마 퇴치", wrap: "🏆 월말 결산 저금", etc: "✍️ 직접 기록" };
+var LEDGER_SRC = { payday: "💸 월급날 선저축", fridge: "🧊 위시 냉장고", card: "🎟️ 복권 미션", town: "🎲 티끌 타운 게임비", win: "🏆 티끌 타운 승리 저금", devil: "⚔️ 텅장 악마 퇴치", wrap: "🏆 월말 결산 저금", etc: "✍️ 직접 기록" };
 var LEDGER_CACHE = null;
 function ledgerLoad() {
   if (LEDGER_CACHE) return LEDGER_CACHE;
@@ -3315,7 +3316,7 @@ function openLedgerAdd(o) {
   function render() {
     sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">' + (o.title || "💧 워터탱크에 물 채우기") + "</div>" +
       (o.lock ? "" : '<div class="lsrc">' + opts.map(function (k) { return '<button type="button" class="chip' + (k === src ? " on" : "") + '" data-lsrc="' + k + '">' + LEDGER_SRC[k] + "</button>"; }).join("") + "</div>") +
-      amtFieldHTML("ledamt", o.def || 0, "실제로 통장/저금통에 넣은 금액", o.chips || [1000, 3000, 5000, 10000]) +
+      amtFieldHTML("ledamt", o.def || 0, "실제로 통장이나 저금통에 넣은 금액", o.chips || [1000, 3000, 5000, 10000]) +
       '<div class="amtf"><label for="ledmemo">메모 (선택)</label><input id="ledmemo" class="ledmemo" maxlength="40" placeholder="예: 커피 대신 저금" value="' + esc(o.memo || "") + '"></div>' +
       '<div class="btnrow"><button class="ghost" data-ledx="1">취소</button><button class="primary" data-ledok="1">기록하기</button></div>';
   }
@@ -3404,7 +3405,7 @@ function ledgerCard() {
   var tot = ledgerTotal(), fl = es.filter(function (e) { return e.status === "flagged"; }).length;
   if (!OPEN.ledger) return '<div class="card fold">' + foldHead("ledger", "🛟 워터탱크", "", tot ? wonS(tot) + "원 모았어요" + (function () { var n0 = new Date(), mt = es.filter(function (e) { var d = new Date(e.ts); return d.getFullYear() === n0.getFullYear() && d.getMonth() === n0.getMonth(); }).reduce(function (a, e) { return a + e.amt; }, 0); return mt ? ", 이번 달 +" + short(mt) : ""; })() : "직접 기록하기") + "</div>";
   var h = '<div class="card fold open ledger">' + foldHead("ledger", "🛟 워터탱크", "", "접기") +
-    '<button class="lg-add" data-act="ledgeradd">✍️ 저금 직접 기록하기</button><div class="lg-big">' + won(tot) + '</div><div class="sub" style="margin:0 0 10px">실제로 통장/저금통에 넣은 돈만 세요. 게임 속 돈과는 따로예요</div><div class="lg-rows">';
+    '<button class="lg-add" data-act="ledgeradd">✍️ 저금 직접 기록하기</button><div class="lg-big">' + won(tot) + '</div><div class="sub" style="margin:0 0 10px">실제로 통장이나 저금통에 넣은 돈만 세요. 게임 속 돈과는 따로예요</div><div class="lg-rows">';
   Object.keys(LEDGER_SRC).forEach(function (k) { var v = ledgerTotal(k); if (v) h += '<div class="lg-row"><span>' + LEDGER_SRC[k] + "</span><b>" + won(v) + "</b></div>"; });
   var srt = es.slice().sort(function (a, b) { return b.ts - a.ts; });
   // 같은 날, 같은 출처, 같은 메모는 한 줄로 묶어요 (예: 악마 퇴치 ×6)
@@ -3422,13 +3423,17 @@ function ledgerCard() {
     var op = !!LG_OPEN[e.id];
     return '<button class="lg-it lg-grp lg-sub" data-lgg="' + esc(e.id) + '" aria-expanded="' + op + '"><span class="lg-d"></span><span class="lg-t"><small class="lg-x">×' + g.l.length + "</small> " + esc(e.desc || LEDGER_SRC[e.src] || "") + "</span><b>+" + num(g.amt) + '</b><i class="lg-chev' + (op ? " up" : "") + '" aria-hidden="true">' + I.chev + "</i></button>" + (op ? g.l.map(function (x) { return row(x, 2); }).join("") : "");
   };
+  var pmK = "", curK = new Date().getFullYear() + "-" + new Date().getMonth();
   h += '</div><div class="lg-list">' + shownD.map(function (D) {
+    var mh = "", mK = D.k === "old" ? "old" : new Date(D.e.ts).getFullYear() + "-" + new Date(D.e.ts).getMonth(); if (mK !== pmK && (pmK || mK !== curK) && mK !== "old") mh = '<div class="lg-mon">' + (new Date(D.e.ts).getMonth() + 1) + "월</div>"; pmK = mK;
+    return mh + (function () {
     var e = D.e, d = new Date(e.ts), old = D.k === "old", dk = old ? "" : d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     if (D.n < 2) return row(e);
     var id = "day:" + D.k, op = !!LG_OPEN[id];
     var nm = old ? "이전 기록" : dk === TODAY ? "오늘" : dk === addDays(TODAY, -1) ? "어제" : "월화수목금토일"[(d.getDay() + 6) % 7] + "요일";
     return '<button class="lg-it lg-grp lg-day' + (op ? " on" : "") + '" data-lgg="' + esc(id) + '" aria-expanded="' + op + '"><span class="lg-d">' + (old ? "이전" : (d.getMonth() + 1) + "/" + d.getDate()) + '</span><span class="lg-t">' + nm + ' <small class="lg-dn">' + D.n + "건</small></span><b>+" + num(D.amt) + '</b><i class="lg-chev' + (op ? " up" : "") + '" aria-hidden="true">' + I.chev + "</i></button>" + (op ? '<div class="lg-dayin">' + D.gs.map(grpRow).join("") + "</div>" : "");
-  }).join("") + "</div>" + (DY.length > 5 ? '<button class="more" data-toggle="ledgerall">' + (OPEN.ledgerall ? "접기" : "전체 " + DY.length + "일 보기") + "</button>" : "") + '<div class="hint">줄을 누르면 금액/출처/날짜/메모를 고치거나 지울 수 있어요</div>' +
+    })();
+  }).join("") + "</div>" + (DY.length > 5 ? '<button class="more" data-toggle="ledgerall">' + (OPEN.ledgerall ? "접기" : "전체 " + DY.length + "일 보기") + "</button>" : "") + '<div class="hint">줄을 누르면 금액, 출처, 날짜, 메모를 고치거나 지울 수 있어요</div>' +
     (fl || L.note ? '<div class="hint">' + (fl ? "⚠️ 표시는 날짜/판을 알 수 없는 이전 기록이에요. 금액은 그대로 셌어요." : "") + (L.note ? " " + esc(L.note) : "") + "</div>" : "") + "</div>";
   return h;
 }
@@ -3470,9 +3475,9 @@ function cdFace(p, side) {
 function cdChip() {
   var o = cdLoad();
   if (o.pending) return "";
-  if (!saveOn()) return '<div class="cchip"><span class="ci">🃏</span><span>저축 기능이 꺼져 있어 6시간 카드는 쉬는 중이에요</span></div>'; if (false) return '<button class="cchip pend" data-act="cardshow"><span class="ci">' + cdSvg(o.pending.ic, 22) + '</span><span>아직 안 끝난 미션, <b>' + esc(o.pending.t) + "</b></span><i>›</i></button>";
-  if (cdReady(o)) return '<button class="cchip on" data-act="carddraw"><span class="ci">🃏</span><span><b>카드가 기다리고 있어요</b><small>도망치지 말고 한 장 뽑아요</small></span><i>뽑기</i></button>';
-  return '<div class="cchip"><span class="ci">🃏</span><span>다음 카드까지 ' + cdLeft(o) + (ledgerTotal("card") ? ", 카드로 모은 돈 <b>" + wonS(ledgerTotal("card")) + "원</b>" : "") + (((o.cnt || {})[TODAY.slice(0, 7)]) ? ", 이번 달 미션 " + o.cnt[TODAY.slice(0, 7)] + "번" : "") + "</span></div>";
+  if (!saveOn()) return '<div class="cchip"><span class="ci">🎟️</span><span>저축 기능이 꺼져 있어 6시간 복권은 쉬는 중이에요</span></div>'; if (false) return '<button class="cchip pend" data-act="cardshow"><span class="ci">' + cdSvg(o.pending.ic, 22) + '</span><span>아직 안 끝난 미션, <b>' + esc(o.pending.t) + "</b></span><i>›</i></button>";
+  if (cdReady(o)) return '<button class="cchip on" data-act="carddraw"><span class="ci">🎟️</span><span><b>복권이 기다리고 있어요</b><small>도망치지 말고 한 장 긁어요</small></span><i>긁기</i></button>';
+  return '<div class="cchip"><span class="ci">🎟️</span><span>다음 복권까지 ' + cdLeft(o) + (ledgerTotal("card") ? ", 복권으로 모은 돈 <b>" + wonS(ledgerTotal("card")) + "원</b>" : "") + (((o.cnt || {})[TODAY.slice(0, 7)]) ? ", 이번 달 미션 " + o.cnt[TODAY.slice(0, 7)] + "번" : "") + "</span></div>";
 }
 var CD_RAF = 0;
 function cdClose(ov, after) {
@@ -3636,7 +3641,7 @@ function tkOpen(p, scratch) {
   function closeOk() { cdClose(ov, function () { cdMission(true); }); }
   function addX() { if (ov.querySelector(".cdx")) return; var x = document.createElement("button"); x.className = "cdx"; x.setAttribute("aria-label", "카드 닫기"); x.textContent = "✕"; ov.appendChild(x); x.onclick = closeOk; }
   if (!scratch) { tk.classList.add("won", "still"); bar.style.display = "none"; addX(); btns.querySelector(".tkok").onclick = closeOk; return ov; }
-  ov.querySelector(".cdlater").onclick = function () { LS.set("pp-cd-snooze", String(Date.now() + 6 * 3600000)); cdClose(ov); toast("🃏 6시간 뒤에 다시 물어볼게요. 긁고 싶으면 홈의 🃏 칸에서 언제든"); };
+  ov.querySelector(".cdlater").onclick = function () { LS.set("pp-cd-snooze", String(Date.now() + 6 * 3600000)); cdClose(ov); toast("🎟️ 6시간 뒤에 다시 물어볼게요. 긁고 싶으면 홈의 🎟️ 칸에서 언제든"); };
   var cv = ov.querySelector(".tkcv");
   requestAnimationFrame(function () {
     tkScratch(cv, function () {
@@ -3659,7 +3664,7 @@ function openCardDraw() {
   if (document.getElementById("cdov")) return;
   var o = cdLoad(); if (o.pending) { showCardAgain(); return; }
   if (!saveOn()) { toast("🐷 저축 기능이 꺼져 있어요. 설정 → 저축 기능 관리에서 켤 수 있어요"); return; }
-  if (!cdReady(o)) { toast("🃏 다음 카드는 " + cdLeft(o) + " 뒤에 뽑을 수 있어요"); return; }
+  if (!cdReady(o)) { toast("🎟️ 다음 복권은 " + cdLeft(o) + " 뒤에 긁을 수 있어요"); return; }
   tkOpen(tkPick(), true);
 }
 function showCardAgain() {
@@ -3672,7 +3677,7 @@ function cdMission(enter, thrown) {
   if (!el) { el = document.createElement("div"); el.id = "mission"; el.setAttribute("role", "alertdialog"); document.body.appendChild(el); }
   var p = o.pending, D = CD_DECK[p.deck];
   el.className = "msn " + D.c + (enter ? " enter" : "") + ((p.no || 0) >= 2 && (p.no || 0) <= 3 ? " angry" : "");
-  el.innerHTML = '<button class="mc" data-m="show" aria-label="카드 다시 보기">' + cdSvg(p.ic, 26) + '</button><div class="mt"><b>' + (p.emg ? "🚨 비상금 채우기, 했어요?" : p.no ? "그래서, 했어요?" : "카드 미션, 했어요?") + "</b><small>" + esc(p.t) + ", " + esc(cdAmt(p)) + "</small>" + (p.no ? '<em>' + CD_SCOLD[Math.min(p.no - 1, CD_SCOLD.length - 1)] + "</em>" : thrown ? "<em>던진다고 안 사라져요 😏</em>" : "") + '</div><div class="mb">' + (!saveOn() ? '<button data-m="drop">내려놓기</button>' : "") + '<button data-m="no">아직…</button><button data-m="yes">' + (p.emg ? "저축하기" : "했어요") + "</button></div>" +
+  el.innerHTML = '<button class="mc" data-m="show" aria-label="복권 다시 보기">' + cdSvg(p.ic, 26) + '</button><div class="mt"><b>' + (p.emg ? "🚨 비상금 채우기, 했어요?" : p.no ? "그래서, 했어요?" : "복권 미션, 했어요?") + "</b><small>" + esc(p.t) + ", " + esc(cdAmt(p)) + "</small>" + (p.no ? '<em>' + CD_SCOLD[Math.min(p.no - 1, CD_SCOLD.length - 1)] + "</em>" : thrown ? "<em>던진다고 안 사라져요 😏</em>" : "") + '</div><div class="mb">' + (!saveOn() ? '<button data-m="drop">내려놓기</button>' : "") + '<button data-m="no">아직…</button><button data-m="yes">' + (p.emg ? "저축하기" : "했어요") + "</button></div>" +
     (p.a > 0 || p.ask ? '<div class="stp"><button data-m="back" class="stx" aria-label="금액 입력 닫기">✕</button>' + '<button data-m="dec" aria-label="1,000원 빼기">−</button><input inputmode="numeric" aria-label="실제로 넣은 금액, ' + (p.ask ? (p.id === "f7" ? "편의점 들른 횟수 곱하기 3,000원" : "어제 실수의 절반") : "카드는 " + num(p.a) + "원") + '" placeholder="' + (p.ask ? (p.id === "f7" ? "횟수×3,000" : "절반 금액") : "") + '" value="' + (p.ask ? "" : num(p.a)) + '"><button data-m="inc" aria-label="1,000원 더하기">＋</button><button data-m="ok">확인</button></div>' : "");
   var stIn = el.querySelector(".stp input");
   function stReset() { var ob = el.querySelector('[data-m="ok"]'); if (ob) { ob.removeAttribute("data-sure"); ob.textContent = "확인"; } if (stIn) stIn.value = p.ask ? "" : num(p.a); el.style.bottom = ""; }
@@ -3710,7 +3715,7 @@ function cdMission(enter, thrown) {
     var plan = o2.pending.a > 0 ? o2.pending.a : 0, amt = k === "ok" ? Math.min(cur(), 1000000) : plan, ask = !!o2.pending.ask, pid = o2.pending.id;
     var pAt = new Date(o2.pending.at || Date.now()), ymk = pAt.getFullYear() + "-" + pad2(pAt.getMonth() + 1);
     o2.saved = (o2.saved || 0) + amt; o2.done = (o2.done || 0) + 1; o2.pending = null; o2.byMonth = o2.byMonth || {}; o2.byMonth[ymk] = (o2.byMonth[ymk] || 0) + amt; cdSave(o2);
-    if (amt > 0) ledgerAdd({ src: "card", amt: amt, desc: "카드 미션 저금", key: "card-" + pAt.getTime() + "-" + (pid || "") });
+    if (amt > 0) ledgerAdd({ src: "card", amt: amt, desc: "복권 미션 저금", key: "card-" + pAt.getTime() + "-" + (pid || "") });
     el.classList.add("bye"); setTimeout(function () { cdMission(false); renderApp(); }, 320);
     var firstCel = LS.get("pp-cel-day") !== TODAY; LS.set("pp-cel-day", TODAY);
     if (firstCel && typeof wishBurst === "function") wishBurst(["💰", "✨", "🪙"]);
@@ -3865,7 +3870,7 @@ function viewHome() {
     if (s.isCurrent) {
       var sug = suggestBudget();
       if (sug) h += '<div class="sub" style="margin-top:16px;color:var(--text)">한 달 예산을 정하면 하루에 쓸 수 있는 돈을 알려드려요</div>' +
-        '<div class="suggest"><button class="yes" data-act="budgetset" data-v="' + sug.v + '">지난 ' + sug.n + "달 평균 " + short(sug.v) + '원으로 시작</button><button class="no" data-act="settings">직접 정하기</button></div>' + (function () { var inc = budIncome(), v = Math.round(inc * 0.6 / 10000) * 10000; return inc > 0 && v > 0 && v < sug.v - 20000 ? '<div class="suggest" style="margin-top:8px"><button class="no" data-act="budgetset" data-v="' + v + '">💼 실수령의 60%, ' + wonS(v) + "원으로 시작 (40%는 저축)</button></div>" : ""; })();
+        '<div class="suggest"><button class="yes" data-act="budgetset" data-v="' + sug.v + '">' + sug.n + "달 평균 " + short(sug.v) + '원으로 시작</button><button class="no" data-act="settings">직접 정하기</button></div>' + (function () { var inc = budIncome(), v = Math.round(inc * 0.6 / 10000) * 10000; return inc > 0 && v > 0 && v < sug.v - 20000 ? '<div class="suggest" style="margin-top:8px"><button class="no" data-act="budgetset" data-v="' + v + '">💼 실수령의 60%, ' + wonS(v) + "원으로 시작 (40%는 저축)</button></div>" : ""; })();
       else h += '<button class="cta" data-act="settings"><span>한 달 예산을 정하면<br>하루에 쓸 수 있는 돈을 알려드려요</span>' + I.chev + "</button>";
     }
     h += "</div>";
@@ -4449,7 +4454,7 @@ function deepCard(s, vlist) {
   var nW = Math.ceil(s.days / 7), wk = []; for (var w = 0; w < nW; w++) wk.push(0);
   L.forEach(function (x) { wk[Math.min(nW - 1, Math.floor((x.e.d - 1) / 7))] += x.a; });
   var mxW = Math.max.apply(null, wk.concat([1])), nowW = cur ? Math.floor((s.elapsed - 1) / 7) : -1;
-  var wkH = '<div class="dp-sec">주차별 생활비</div><div class="dp-wk">' + wk.map(function (v, k) { return '<div class="dp-w' + (k === nowW ? " now" : "") + (cur && k > nowW ? " fut" : "") + '"><b>' + (v ? short(v) : cur && k > nowW ? "-" : "0") + '</b><i style="height:' + Math.max(3, Math.round(v / mxW * 64)) + 'px"></i><span>' + (k + 1) + "주</span></div>"; }).join("") + "</div>";
+  var wkH = '<div class="dp-sec">주차별 생활비</div><div class="dp-wk">' + wk.map(function (v, k) { return '<div class="dp-w' + (k === nowW ? " now" : "") + (cur && k > nowW ? " fut" : "") + '"><b>' + (v ? short(v) : cur && k > nowW ? "&nbsp;" : "0") + '</b><i style="height:' + Math.max(3, Math.round(v / mxW * 64)) + 'px"></i><span>' + (k + 1) + "주</span></div>"; }).join("") + "</div>";
   // 🍩 카테고리 띠
   var cat = {}; L.forEach(function (x) { cat[x.e.cat] = (cat[x.e.cat] || 0) + x.a; });
   var cats = Object.keys(cat).map(function (k) { return [k, cat[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), top = cats.slice(0, 5), rest = cats.slice(5).reduce(function (a, c) { return a + c[1]; }, 0);
@@ -4461,7 +4466,7 @@ function deepCard(s, vlist) {
 }
 function peerCard(s, vlist) {
   var p = SET.profile;
-  if (!p || !p.by) return '<div class="card peercard"><div class="title">또래와 비교</div><div class="sub" style="margin:0 0 14px">태어난 해와 달, 성별을 알려주면 같은 나이대 평균 지출과 항목별로 비교해 드려요.</div><button class="primary" data-act="profile">👤 내 정보 입력하기</button></div>';
+  if (!p || !p.by) return '<div class="card peercard"><div class="title">또래와 비교</div><div class="sub" style="margin:0 0 14px">태어난 해와 달, 성별을 알려주면 같은 나이대 평균 지출과 항목별로 비교해 드려요.</div><button class="more" data-act="profile" style="margin-top:0">👤 내 정보 입력하기</button></div>';
   if (s.isFuture) return "";
   var P = peerFor(p), factor = 1, ps = s.isCurrent ? Math.min(1, Math.max(1, s.elapsed) / s.days) : 1, mine = {}, etc = {}, excl = {}, etcSum = 0, exclSum = 0;
   P = Object.assign({}, P, { c: (function () { var c = {}; Object.keys(P.c).forEach(function (k) { c[k] = Math.round(P.c[k] * ps); }); return c; })() });
@@ -4649,8 +4654,8 @@ function viewAnalysis() {
       if (!c.prev) dl = ' <b class="delta" style="color:var(--text2)">새로</b>';
       else { var dd = c.amount - c.prev, dp = Math.round(dd / c.prev * 100); if (Math.abs(dd) >= 1000 && dp) dl = ' <b class="delta ' + (dd > 0 ? "up" : "down") + '" title="' + (dd > 0 ? "+" : "") + dp + '%">' + (dd > 0 ? "▲" : "▼") + wonS(Math.abs(dd)) + "원</b>"; }   // 💸 v507: %보다 금액 차이 (작은 금액이 434%로 부풀어 보이지 않게)
     }
-    h += '<button class="hb" data-cat="' + esc(c.name) + '"><div class="av">' + icon(c.name) + '</div><div><div class="nm"><span style="color:var(--text);font-weight:600;font-size:15px">' + esc(c.name) + dl + "</span><span>" + c.count + "건, " +
-      pctLabel(c.amount, s.total) + '</span></div><div class="tr"><i style="width:' + (c.amount / cmax * 100) + '%"></i></div></div><div class="amt">' + won(c.amount) + "</div></button>";
+    h += '<button class="hb" data-cat="' + esc(c.name) + '"><div class="av">' + icon(c.name) + '</div><div><div class="nm"><span style="color:var(--text);font-weight:600;font-size:15px">' + esc(c.name) + dl + "</span><span>" + c.count + "건" +
+      (c.amount / Math.max(1, s.total) >= 0.01 ? ", " + pctLabel(c.amount, s.total) : "") + '</span></div><div class="tr"><i style="width:' + (c.amount / cmax * 100) + '%"></i></div></div><div class="amt">' + won(c.amount) + "</div></button>";
   });
   h += "</div>";
 
@@ -4903,7 +4908,7 @@ function openSettings() {
       draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 자동이체" : appMode() ? "📝 기록에서 확인" : "📝 메모에서 확인") + '</button></span><select class="fxday" data-fxd="' + i + '" aria-label="' + esc(f.name) + ' 나가는 날"><option value="">날짜</option>' + (function () { var o = ""; for (var dd = 1; dd <= 31; dd++) o += '<option value="' + dd + '"' + (+f.day === dd ? " selected" : "") + ">" + dd + "일</option>"; return o; })() + '</select><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
       (draft.fixed.length ? '<div class="hint">이름 옆 버튼을 누르면 바뀌어요. <b>📝 ' + (appMode() ? "기록" : "메모") + '에서 확인</b>은 적은 지출로 냈는지 봐요. <b>💸 자동이체</b>는 안 적어도 그날 나간 걸로 쳐요</div>' : "") +
       '<div class="hint">나가는 날을 고르면 분석의 누적 그래프가 그날 올라가요' + (appMode() ? "" : ', 메모에는 <b>고정비: 넷플릭스 17,000 25일</b>처럼 적어도 돼요') + '</div>' + (NOTE_CFG.fixed && !appMode() ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" maxlength="24" placeholder="이름 (예: 넷플릭스)" aria-label="고정비 이름"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액" aria-label="고정비 금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
-      (draft.fixed.length ? '<div class="hint">고정비 ' + won(FTsp) + (FTsp > 0 ? ", 1년이면 <b>" + won(FTsp * 12) + "</b>" : "") + (FTsav ? "<br>적금/저축 이체 " + won(FTsav) + "은 예산 밖으로 따로 쳐요" : "") + (draft.budget ? "<br>생활비 한도 = 예산 " + won(draft.budget) + " − 고정비 " + won(FTsp) + " = <b>" + won(draft.budget - FTsp) + "</b>" : "") + "</div>" : "") + "</div>";
+      (draft.fixed.length ? '<div class="hint">고정비 ' + won(FTsp) + (FTsp > 0 ? ", 1년이면 <b>" + won(FTsp * 12) + "</b>" : "") + (FTsav ? "<br>적금과 저축 이체 " + won(FTsav) + "은 예산 밖으로 따로 쳐요" : "") + (draft.budget ? "<br>생활비 한도 = 예산 " + won(draft.budget) + " − 고정비 " + won(FTsp) + " = <b>" + won(draft.budget - FTsp) + "</b>" : "") + "</div>" : "") + "</div>";
     }
     var crd = (CARDS || []).filter(function (c) { return c.type === "신용" && (c.active !== false || draft.perfs[c.key]); });
     h += '<div class="field"><label>신용카드 실적 알림, 카드별</label>' + (crd.length ? '<div class="pfl">' + crd.map(function (c) {
@@ -6345,7 +6350,7 @@ document.addEventListener("click", function (ev) {
   var bt = ev.target.closest("[data-boot]");
   if (bt) {
     var k = bt.getAttribute("data-boot");
-    if (k === "appstart") { enterAppMode(""); LS.set("pp-favs-ask", "1"); LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1"); LS.set("pp-new465", "1"); LS.set("pp-new470", "1"); LS.set("pp-new480", "1"); LS.set("pp-new489", "1"); LS.set("pp-new504", "1"); LS.set("pp-fresh", TODAY);   /* 처음 쓰는 사람에겐 "새 기능 28가지" 안내가 필요 없어요 */ location.replace(location.pathname + "?quick=1"); return; }
+    if (k === "appstart") { enterAppMode(""); LS.set("pp-favs-ask", "1"); LS.set("pp-new30", "1"); LS.set("pp-new103", "1"); LS.set("pp-new253", "1"); LS.set("pp-new328", "1"); LS.set("pp-new465", "1"); LS.set("pp-new470", "1"); LS.set("pp-new480", "1"); LS.set("pp-new489", "1"); LS.set("pp-new504", "1"); LS.set("pp-new519", "1"); LS.set("pp-fresh", TODAY);   /* 처음 쓰는 사람에겐 "새 기능 28가지" 안내가 필요 없어요 */ location.replace(location.pathname + "?quick=1"); return; }
     if (k === "clip") importFromClipboard();
     if (k === "paste") openPaste();
     if (k === "tpl") copyTemplate();
