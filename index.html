@@ -1257,7 +1257,7 @@ body.has-msn #app{padding-bottom:80px}
 .ledger .lg-big{font-size:28px;font-weight:800;letter-spacing:-.5px;margin:6px 0 2px}
 .lg-rows{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.lg-row{display:flex;justify-content:space-between;font-size:15px}.lg-row span{color:var(--text2)}
 .lg-list{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:8px}.lg-it{display:flex;gap:10px;align-items:baseline;padding:6px 0;font-size:14px}
-.lg-chev{display:inline-flex;width:14px;height:14px;flex:none;color:var(--text3);transform:rotate(90deg);transition:transform .2s}.lg-chev.up{transform:rotate(-90deg)}.lg-chev svg{width:14px;height:14px}.lg-grp .lg-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg-sub{padding-left:22px!important;font-size:13px;opacity:.85}.lg-x{font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:8px;padding:1px 6px;margin-right:2px}.lg-d{color:var(--text3);min-width:38px;font-variant-numeric:tabular-nums}.lg-t{flex:1;min-width:0}.lg-it b{color:var(--good,#18a058);font-variant-numeric:tabular-nums}.lg-fl{color:#c77700;font-weight:700}
+.lg-chev{display:inline-flex;width:14px;height:14px;flex:none;color:var(--text3);transform:rotate(90deg);transition:transform .2s}.lg-chev.up{transform:rotate(-90deg)}.lg-chev svg{width:14px;height:14px}.lg-grp .lg-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg-sub{padding-left:22px!important;font-size:13px;opacity:.85}.lg-sub2{padding-left:40px!important}.lg-day .lg-t{font-weight:700}.lg-dn{font-size:12px;font-weight:600;color:var(--text3);margin-left:4px}.lg-dayin{background:var(--fill);border-radius:12px;margin:2px 0 6px;padding:2px 0}.lg-dayin .lg-sub{opacity:1}.lg-dayin .lg-d{display:none}.lg-x{font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:8px;padding:1px 6px;margin-right:2px}.lg-d{color:var(--text3);min-width:38px;font-variant-numeric:tabular-nums}.lg-t{flex:1;min-width:0}.lg-it b{color:var(--good,#18a058);font-variant-numeric:tabular-nums}.lg-fl{color:#c77700;font-weight:700}
 .amtf{margin:12px 0 4px}.amtf label{display:block;font-size:14px;font-weight:600;color:var(--text2);margin-bottom:8px}
 .amtrow{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:16px;padding:6px}
 .amtrow button{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:var(--card);color:var(--text);font-size:22px;font-weight:700}
@@ -3409,17 +3409,26 @@ function ledgerCard() {
   var srt = es.slice().sort(function (a, b) { return b.ts - a.ts; });
   // 같은 날, 같은 출처, 같은 메모는 한 줄로 묶어요 (예: 악마 퇴치 ×6)
   var G = [], GM = {}; srt.forEach(function (e) { var d = new Date(e.ts), k = (/^mig-(card-rest|town)$/.test(e.key || "") ? "old" : d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate()) + "|" + e.src + "|" + (e.desc || ""), g = GM[k]; if (g) { g.l.push(e); g.amt += e.amt; } else { GM[k] = g = { k: k, l: [e], amt: e.amt }; G.push(g); } });
-  var shownG = OPEN.ledgerall ? G : G.slice(0, 5);
+  // v523: 날짜별로 한 줄, 누르면 그날 기록이 펼쳐져요
+  var DY = [], DM = {}; G.forEach(function (g) { var e = g.l[0], dk = g.k.split("|")[0], x = DM[dk]; if (!x) { DM[dk] = x = { k: dk, e: e, gs: [], amt: 0, n: 0 }; DY.push(x); } x.gs.push(g); x.amt += g.amt; x.n += g.l.length; });
+  var shownD = OPEN.ledgerall ? DY : DY.slice(0, 5);
   var row = function (e, sub) {
     var d = new Date(e.ts);
-    return '<button class="lg-it' + (sub ? " lg-sub" : "") + '" data-act="ledgeredit" data-id="' + esc(e.id) + '" aria-label="' + esc((e.desc || "") + " " + num(e.amt) + "원 수정") + '"><span class="lg-d">' + (/^mig-(card-rest|town)$/.test(e.key || "") ? "이전" : (d.getMonth() + 1) + "/" + d.getDate()) + '</span><span class="lg-t">' + esc(e.desc || LEDGER_SRC[e.src] || "") + (e.status === "flagged" ? ' <small class="lg-fl">⚠️ 확인 필요</small>' : "") + (e.edited ? ' <small class="lg-ed">수정함</small>' : "") + "</span><b>+" + num(e.amt) + '</b><i class="lg-pen" aria-hidden="true">✏️</i></button>';
+    return '<button class="lg-it' + (sub ? " lg-sub" + (sub > 1 ? " lg-sub2" : "") : "") + '" data-act="ledgeredit" data-id="' + esc(e.id) + '" aria-label="' + esc((e.desc || "") + " " + num(e.amt) + "원 수정") + '"><span class="lg-d">' + (/^mig-(card-rest|town)$/.test(e.key || "") ? "이전" : (d.getMonth() + 1) + "/" + d.getDate()) + '</span><span class="lg-t">' + esc(e.desc || LEDGER_SRC[e.src] || "") + (e.status === "flagged" ? ' <small class="lg-fl">⚠️ 확인 필요</small>' : "") + (e.edited ? ' <small class="lg-ed">수정함</small>' : "") + "</span><b>+" + num(e.amt) + '</b><i class="lg-pen" aria-hidden="true">✏️</i></button>';
   };
-  h += '</div><div class="lg-list">' + shownG.map(function (g) {
-    var e = g.l[0], d = new Date(e.ts);
-    if (g.l.length < 2) return row(e);
+  var grpRow = function (g) {
+    var e = g.l[0];
+    if (g.l.length < 2) return row(e, 1);
     var op = !!LG_OPEN[e.id];
-    return '<button class="lg-it lg-grp" data-lgg="' + esc(e.id) + '" aria-expanded="' + op + '"><span class="lg-d">' + (/^mig-(card-rest|town)$/.test(e.key || "") ? "이전" : (d.getMonth() + 1) + "/" + d.getDate()) + '</span><span class="lg-t"><small class="lg-x">×' + g.l.length + "</small> " + esc(e.desc || LEDGER_SRC[e.src] || "") + "</span><b>+" + num(g.amt) + '</b><i class="lg-chev' + (op ? " up" : "") + '" aria-hidden="true">' + I.chev + "</i></button>" + (op ? g.l.map(function (x) { return row(x, 1); }).join("") : "");
-  }).join("") + "</div>" + (G.length > 5 ? '<button class="more" data-toggle="ledgerall">' + (OPEN.ledgerall ? "접기" : "전체 " + srt.length + "건 보기") + "</button>" : "") + '<div class="hint">줄을 누르면 금액/출처/날짜/메모를 고치거나 지울 수 있어요</div>' +
+    return '<button class="lg-it lg-grp lg-sub" data-lgg="' + esc(e.id) + '" aria-expanded="' + op + '"><span class="lg-d"></span><span class="lg-t"><small class="lg-x">×' + g.l.length + "</small> " + esc(e.desc || LEDGER_SRC[e.src] || "") + "</span><b>+" + num(g.amt) + '</b><i class="lg-chev' + (op ? " up" : "") + '" aria-hidden="true">' + I.chev + "</i></button>" + (op ? g.l.map(function (x) { return row(x, 2); }).join("") : "");
+  };
+  h += '</div><div class="lg-list">' + shownD.map(function (D) {
+    var e = D.e, d = new Date(e.ts), old = D.k === "old", dk = old ? "" : d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    if (D.n < 2) return row(e);
+    var id = "day:" + D.k, op = !!LG_OPEN[id];
+    var nm = old ? "이전 기록" : dk === TODAY ? "오늘" : dk === addDays(TODAY, -1) ? "어제" : "월화수목금토일"[(d.getDay() + 6) % 7] + "요일";
+    return '<button class="lg-it lg-grp lg-day' + (op ? " on" : "") + '" data-lgg="' + esc(id) + '" aria-expanded="' + op + '"><span class="lg-d">' + (old ? "이전" : (d.getMonth() + 1) + "/" + d.getDate()) + '</span><span class="lg-t">' + nm + ' <small class="lg-dn">' + D.n + "건</small></span><b>+" + num(D.amt) + '</b><i class="lg-chev' + (op ? " up" : "") + '" aria-hidden="true">' + I.chev + "</i></button>" + (op ? '<div class="lg-dayin">' + D.gs.map(grpRow).join("") + "</div>" : "");
+  }).join("") + "</div>" + (DY.length > 5 ? '<button class="more" data-toggle="ledgerall">' + (OPEN.ledgerall ? "접기" : "전체 " + DY.length + "일 보기") + "</button>" : "") + '<div class="hint">줄을 누르면 금액/출처/날짜/메모를 고치거나 지울 수 있어요</div>' +
     (fl || L.note ? '<div class="hint">' + (fl ? "⚠️ 표시는 날짜/판을 알 수 없는 이전 기록이에요. 금액은 그대로 셌어요." : "") + (L.note ? " " + esc(L.note) : "") + "</div>" : "") + "</div>";
   return h;
 }
