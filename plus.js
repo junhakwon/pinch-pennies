@@ -929,9 +929,10 @@
   // ───────── 💸 월급날 의식, 🛟 비상금 워터탱크, 🚦 연말정산 신호등, 👍 일요일 TOP3 심사 ─────────
   function dIn(y, m) { return new Date(y, m, 0).getDate(); }
   function ymOf(k) { return k.slice(0, 7); }
-  function pdLoad() { var o = ls("pp-payday", {}); return o && typeof o === "object" ? o : {}; }
+  var PD_TMP = null;   // v510: 월급날 시트에서 저장 전 미리보기용
+  function pdLoad() { if (PD_TMP) return PD_TMP; var o = ls("pp-payday", {}); return o && typeof o === "object" ? o : {}; }
   function pdSave(o) { lsSet("pp-payday", o); }
-  function pdInc() { var P = pdLoad(); return P.inc || (SET.profile && SET.profile.income) || 0; }
+  function pdInc() { var P = pdLoad(); return (SET.profile && +SET.profile.income) || P.inc || 0; }   // v510: 내 정보의 실수령이 기준 (나중에 고친 값이 이겨요)
   // 🇰🇷 은행 쉬는 날(공휴일/대체공휴일/근로자의 날). 월급날이 주말/휴일이면 그 전 영업일에 들어와요
   var KR_HOL = {
     2025: "0101 0128 0129 0130 0301 0303 0501 0505 0506 0603 0606 0815 1003 1005 1006 1007 1008 1009 1225",
@@ -972,9 +973,16 @@
     var P = pdLoad(), d = P.day || 25, inc = pdInc();
     sheet('<div class="title" style="font-size:20px">💸 월급날 설정</div><p class="px-sub">월급날이 되면 홈에 봉투 나누기 의식이 떠요</p>' +
       '<div class="field"><label>월급날</label><select class="tin" id="pdDay">' + Array.apply(null, Array(31)).map(function (_, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === d ? " selected" : "") + ">매달 " + (i + 1) + "일" + (i === 30 ? " (없으면 말일)" : "") + "</option>"; }).join("") + "</select></div>" +
-      '<label class="px-pdchk"><input type="checkbox" id="pdShift"' + (P.shift === false ? "" : " checked") + '><span>월급날이 주말/공휴일이면 <b>그 전 영업일</b>에 들어와요 (대부분의 한국 회사)</span></label>' +
+      '<div class="px-pdprev" id="pdPrev" aria-live="polite"></div>' +
+      '<label class="px-pdchk"><input type="checkbox" id="pdShift"' + (P.shift === false ? "" : " checked") + '><span>월급날이 주말이나 공휴일이면 <b>그 전 영업일</b>에 들어와요 (대부분의 한국 회사)</span></label>' +
       '<div class="field"><label>월 실수령액 <small>세금 떼고 통장에 들어오는 돈</small></label><input class="tin" id="pdInc" inputmode="numeric" placeholder="예) 2,800,000" value="' + (inc ? num(inc) : "") + '"></div>' +
       '<button class="px-primary" data-px="pdsave">저장</button>' + closeBtn());
+    // 📅 v510: 고르는 즉시 다음 월급날이 실제로 언제인지 (휴일이면 당겨진 날짜까지)
+    var sd = document.getElementById("pdDay"), sc = document.getElementById("pdShift"), si = document.getElementById("pdInc");
+    function prev() { var box = document.getElementById("pdPrev"); if (!box || !sd) return; PD_TMP = Object.assign({}, pdLoad(), { day: +sd.value || 25, shift: sc && sc.checked ? undefined : false }); var n; try { n = pdNextC(); } finally { PD_TMP = null; } if (!n) { box.innerHTML = ""; return; }
+      var p = keyParts(n.key), dd = pdDays(TODAY, n.key); box.innerHTML = "📅 다음 월급날 <b>" + p.m + "/" + p.d + " " + DOW[new Date(p.y, p.m - 1, p.d).getDay()] + "</b>, " + (dd === 0 ? "오늘" : dd + "일 뒤") + (n.key !== n.raw ? "<small>" + +n.raw.slice(8) + "일이 쉬는 날이라 앞당겨져요</small>" : ""); }
+    if (sd) sd.onchange = prev; if (sc) sc.onchange = prev; prev();
+    if (si) si.oninput = function () { var v = Number(String(si.value).replace(/[^0-9]/g, "")) || 0; si.value = v ? num(Math.min(v, 999999999)) : ""; };
     var el = document.getElementById("pdInc"); el.addEventListener("input", function () { var n = String(el.value).replace(/[^0-9]/g, "").slice(0, 10); el.value = n ? Number(n).toLocaleString("ko-KR") : ""; });
   }
   var PDR = null;
@@ -5013,6 +5021,7 @@
   rxLoop("v507", "🍩 카테고리 들여다보기", [["💸", "카테고리 증감을 %가 아니라 금액으로: 작은 돈이 ▲434%로 부풀어 보이지 않게, 1천원 미만 차이는 생략", "analysis"], ["🔎", "카테고리를 눌러 들어가면 한 번에 평균 얼마, 가장 큰 건은 언제 얼마였는지", "history"], ["🧭", "분석 위쪽 바로가기 칩이 접혀 있는 카드에 잘못 불이 켜지던 문제", "analysis"]]);
   rxLoop("v508", "🔎 여러 달 검색", [["📚", "검색 결과 카드에서 다른 달 내역도 월별로 펼쳐 보고, 눌러서 바로 고칠 수 있어요", "history"], ["🧮", "펼친 목록의 달마다 그 달 합계", "history"], ["📅", "전체 기간 시작일을 2025.11.1 대신 2025년 11월 1일부터처럼 읽기 쉽게", "history"]]);
   rxLoop("v509", "💳 할부와 고정비 흐름", [["🩹", "앞으로 나갈 돈에서 이번 달 아직 안 나간 고정비(예: 25일 넷플릭스)가 빠지던 문제", "flow"], ["🩹", "홈의 곧 빠져나갈 돈 알림도 같은 문제를 고쳐서 이번 달 고정비를 미리 알려요", "home"], ["🐷", "적금은 앞으로 나갈 돈에서 고정비 대신 저축 이체로", "flow"], ["💳", "남은 할부 아래에 다음 결제 때 할부로 나갈 금액", "flow"], ["🔢", "월급날이 없을 때 같은 45일 합계가 두 번 보이던 칸을 그중 카드값으로", "flow"], ["📒", "월 결산의 고정비가 이번 달 실제로 나간 만큼과 남은 예정 금액으로 나뉘어요", "analysis"]]);
+  rxLoop("v510", "💼 월급날과 실수령", [["🔗", "월급날 설정에 적은 실수령이 내 정보에도 저장돼서 시급, 저축률, 건강검진, 예산 추천이 같은 금액을 써요", "home"], ["📅", "월급날을 고르는 즉시 다음 월급날이 실제로 며칠 무슨 요일인지, 휴일이면 앞당겨진다고 알려줘요", "home"], ["🔢", "실수령 칸에 숫자를 치면 2,950,000처럼 쉼표가 붙어요", "home"], ["✏️", "주말/공휴일 대신 주말이나 공휴일로", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
@@ -5160,7 +5169,7 @@
     if (a === "cbsave") { catBudSave(); return; }
     if (a === "retro") { retroSheet(); return; }
     if (a === "pdset") { pdSetSheet(); return; }
-    if (a === "pdsave") { var P0 = pdLoad(); P0.day = +document.getElementById("pdDay").value || 25; if (document.getElementById("pdShift").checked) delete P0.shift; else P0.shift = false; var iv = Number(String(document.getElementById("pdInc").value).replace(/[^0-9]/g, "")) || 0; if (iv) P0.inc = iv; pdSave(P0); closeSheet(); renderApp(); var NX0 = pdNextC(); toast("💸 매달 " + P0.day + "일이 월급날이에요" + (NX0 && NX0.key !== NX0.raw ? ", 다음엔 휴일이라 " + (+NX0.key.slice(5, 7)) + "/" + (+NX0.key.slice(8)) + "에 미리" : "") + (pdDue() ? ", 오늘 봉투를 나눠요!" : "")); return; }
+    if (a === "pdsave") { var P0 = pdLoad(); P0.day = +document.getElementById("pdDay").value || 25; if (document.getElementById("pdShift").checked) delete P0.shift; else P0.shift = false; var iv = Number(String(document.getElementById("pdInc").value).replace(/[^0-9]/g, "")) || 0; if (iv) { P0.inc = iv; if (!(SET.profile && +SET.profile.income === iv)) { SET = Object.assign({}, SET, { profile: Object.assign({}, SET.profile || {}, { income: iv }) }); send({ type: "settings", settings: SET }); } } pdSave(P0); closeSheet();   /* v510: 실수령은 내 정보와 한 곳으로 (시급, 저축률, 건강검진도 같이 써요) */ renderApp(); var NX0 = pdNextC(); toast("💸 매달 " + P0.day + "일이 월급날이에요" + (NX0 && NX0.key !== NX0.raw ? ", 다음엔 휴일이라 " + (+NX0.key.slice(5, 7)) + "/" + (+NX0.key.slice(8)) + "에 미리" : "") + (pdDue() ? ", 오늘 봉투를 나눠요!" : "")); return; }
     if (a === "pdgo") { pdRitual(); return; }
     if (a === "pdpeek") { b.classList.toggle("open"); b.setAttribute("aria-label", PDE.filter(function (e) { return b.classList.contains(e[0]); }).map(function (e) { return e[2]; })[0] + (b.classList.contains("open") ? " 봉투 닫기" : " 봉투 열기")); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} return; }
     if (a === "pdsnooze") { var P1 = pdLoad(); P1.snooze = TODAY; pdSave(P1); renderApp(); toast("🐶 내일 또 올게요. 진짜로요."); return; }
@@ -5481,7 +5490,7 @@
     ".px-pdmsg{font-size:14px;line-height:1.6;color:var(--text2);background:var(--fill);border-radius:12px;padding:10px 12px;margin:8px 0;word-break:keep-all}.px-pdmsg b{color:var(--text)}",
     ".px-pdamt{display:flex;gap:8px;align-items:center;margin:10px 0 6px}.px-pdamt input{flex:1;min-width:0;height:50px;border:0;border-radius:14px;background:var(--fill);color:var(--text);text-align:center;font-size:20px;font-weight:800;font-family:inherit}.px-pdamt button{flex:none;height:50px;padding:0 14px;border:0;border-radius:14px;background:var(--fill);color:var(--text);font-weight:800;font-family:inherit}",
     ".px-pdchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.px-pdchips button{border:0;border-radius:999px;padding:8px 12px;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:13px;font-family:inherit}.px-pdchips button.on{background:var(--accent);color:#fff}",
-    ".px-pdwarn{font-size:13px;color:var(--bad);font-weight:700;margin:4px 0}.px-pdchk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.5;margin:8px 0;color:var(--text2)}.px-pdchk input{margin-top:3px;flex:none;width:18px;height:18px}",
+    ".px-pdwarn{font-size:13px;color:var(--bad);font-weight:700;margin:4px 0}.px-pdprev{font-size:14px;color:var(--text);background:var(--accent-soft,var(--fill));border-radius:12px;padding:10px 12px;margin:-4px 0 6px}.px-pdprev:empty{display:none}.px-pdprev small{display:block;font-size:12.5px;color:var(--text2);margin-top:2px}.px-pdchk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.5;margin:8px 0;color:var(--text2)}.px-pdchk input{margin-top:3px;flex:none;width:18px;height:18px}",
     ".px-pdnav{display:flex;gap:8px;margin-top:10px}.px-pdnav>*{flex:1}.px-pdnav .px-ghost{flex:0 0 32%}",
     ".px-pdfly{position:fixed;z-index:9300;font-style:normal;font-size:22px;pointer-events:none;animation:pdfly .65s cubic-bezier(.5,0,.6,1) forwards}@keyframes pdfly{to{transform:translate(var(--dx),var(--dy)) scale(.5);opacity:.2}}",
     ".px-efrow{display:flex;gap:14px;align-items:stretch;margin-top:8px}.px-eftank{position:relative;flex:none;width:86px;height:112px;border-radius:10px 10px 16px 16px;background:linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,.1) 30%,rgba(255,255,255,.35));box-shadow:inset 0 0 0 2.5px #9fc3e0,inset 0 -6px 0 rgba(90,140,190,.12);overflow:hidden;background-color:#eef6fc}",
