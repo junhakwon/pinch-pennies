@@ -1264,7 +1264,7 @@
       if (n === 0 && (!noRecordToday() || LS.get("pp-remind-x") === TODAY)) return;
       add("nt" + k.replace(/-/g, ""), ntAt(k, h, m), { title: "🌙 오늘 쓴 돈 있어요?", tags: ["crescent_moon"], priority: 3, message: "아직 오늘 기록이 없어요. 정말 안 썼다면 버튼 하나로 무지출 ✓\n(이미 메모에 적었다면 무시해요)", actions: [ntBtn(N, "무지출 맞아", "zero:" + k), ntBtn(N, "썼어, 이따 적을게", "later:" + k)] });
     }); }
-    if (P.devil) { var k2 = day(2), hh = 12 + parseInt(ntHash(k2 + N.topic), 36) % 10;
+    if (P.devil && (typeof saveOn !== "function" || saveOn())) { var k2 = day(2), hh = 12 + parseInt(ntHash(k2 + N.topic), 36) % 10;
       add("dv" + k2.replace(/-/g, ""), ntAt(k2, hh, 13), { title: "😈 악마 출장 왔어요", tags: ["smiling_imp"], priority: 3, message: NT_DEVIL[parseInt(ntHash(k2), 36) % NT_DEVIL.length] }); }
     if (P.report) { var p2 = keyParts(TODAY), last = dkey(p2.y, p2.m, dIn(p2.y, p2.m)), s1 = nowS;
       add("me" + last.replace(/-/g, ""), ntAt(last, 21), { title: "🏆 이번 달 마지막 날", tags: ["trophy"], priority: 3, message: (sa && s1 && s1.isCurrent ? "오늘 아침까지 쓴 돈 " + won(s1.total || 0) + ".\n" : "") + "자정 전에 월말 결산 보고 다음 달 봉투 준비해요 ✉️" }); }
@@ -5052,6 +5052,7 @@
   rxLoop("v518", "🎯 15루프 마무리", [["🆕", "홈의 새 기능 배너가 이번 15루프에서 좋아진 것들을 따로 묶어 보여줘요", "newf"], ["📐", "360px, 430px 화면에서 다섯 탭 모두 가로 넘침 없음 확인", "home"], ["♿", "작은 버튼, 이름 없는 버튼 검사 다시 통과", "home"], ["🔤", "화면 글 1,400여 줄에서 NaN, undefined, 가운뎃점, 줄표가 없는지 다시 확인", "home"]]);
   rxLoop("v519", "✂️ 추천 칩 없애기", [["✂️", "빠른 기록 아래에 뜨던 추천 금액, 추천 내용 칩을 없앴어요", "home"]]);
   rxLoop("v520", "🛟 비상금 카드는 저축", [["🛟", "비상금 카드(타이어, 치과 같은 갑작스러운 일)를 하면 지출이 아니라 저축으로 비상금 워터탱크에 채워요", "home"], ["🩹", "예전에 비상금 카드로 지출에 적힌 기록은 장부에서 빼고 워터탱크로 자동으로 옮겨요", "home"], ["✏️", "카드 문구도 비상 지출 기록에서 비상금 채우기, 저축하기로", "home"]]);
+  rxLoop("v521", "🐷 저축 끄면 악마도 쉬어요", [["👹", "저축 기능을 끄면 서성이는 악마가 아예 나타나지 않아요. 켜면 다시 나와요", "set"], ["🧹", "끄는 순간 화면에 있던 악마와 복제 악마도 바로 사라져요", "set"], ["📵", "저축 기능이 꺼져 있으면 악마 출장 폰 알림도 안 가요", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

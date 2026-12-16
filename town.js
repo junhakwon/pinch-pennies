@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v520"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v521"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -5792,6 +5792,7 @@
     try { wdSpawn0(); } catch (e) { WD.el = null; try { console.error("wander", e); } catch (e2) {} wdSchedule(20000); }
   }
   function wdSpawn0() {
+    if (!wdSaveOn()) { wdOffClear(); wdSchedule(60000); return; }   // 🐷 v521: 저축 기능이 꺼져 있으면 악마가 아예 안 나와요
     if (wdBusy()) { wdSchedule(6000); return; }
     if (!wdDayOk()) { wdSchedule(20 * 60000); return; }
     var S = wdState(), ang = Math.min(5, S.anger || 0), el = document.createElement("button");
@@ -5987,6 +5988,14 @@
   function wdSaveOn() { return typeof saveOn !== "function" || saveOn(); }
   function wdMaxN() { return wdSaveOn() ? WD_MAX : WD_OFF_MAX; }
   // 저축 기능이 꺼져 있을 때: 10마리까지 불어나면 다 같이 사라져요 (저주/저축 없음)
+  // 🐷 v521: 저축 기능을 끄면 화면에 있던 악마와 복제 악마도 조용히 치워요
+  function wdOffClear() {
+    var el = WD.el; if (el) { clearTimeout(WD.mv); clearTimeout(WD.life); clearTimeout(WD.tk); WD.el = null; try { el.remove(); } catch (e) {} }
+    try { wdcLeaveAll(); } catch (e) {}
+    try { document.querySelectorAll(".wander").forEach(function (x) { x.remove(); }); } catch (e) {}
+    var S = wdState(); if (S.curse || S.count > 1 || S.anger) { S.count = 1; S.anger = 0; delete S.curse; wdSave(S); document.body.classList.remove("cursed"); }
+  }
+  setInterval(function () { if (!wdSaveOn() && (WD.el || document.querySelector(".wander"))) wdOffClear(); }, 2000);
   function wdVanishAll() {
     if (wdSaveOn() || wdTotal() < WD_OFF_MAX) return;
     var el = WD.el, S = wdState(); S.count = 1; S.anger = 0; delete S.curse; wdSave(S);
