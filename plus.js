@@ -2846,13 +2846,14 @@
     return { a: top(A).map(Number).sort(function (x, y) { return x - y; }), i: top(I) };
   }
   function qxHTML(cat) {
+    return "";   // ✂️ v519: 사용자 요청으로 추천 금액, 추천 내용 칩을 없앴어요
     var F = qxFreq(cat);
     return '<div class="px-qx" id="pxQa">' + F.a.map(function (a) { return '<button data-px="qxa" data-v="' + a + '">' + num(a) + "원</button>"; }).join("") + "</div>" +
       '<div class="px-qx it" id="pxQi">' + F.i.map(function (i) { return '<button data-px="qxi" data-v="' + esc(i) + '">' + esc(i) + "</button>"; }).join("") + "</div>";
   }
   function qxPaint() {
     var w = document.getElementById("pxQx"); if (!w) return; w.innerHTML = qxHTML(PXQ.cat);
-    var F = qxFreq(PXQ.cat), I = document.getElementById("pxItem"); if (I) I.placeholder = "내용 (선택), 예: " + (F.i[0] || { "카페": "아메리카노", "식사": "점심", "편의점": "생수", "교통": "버스" }[PXQ.cat] || "아메리카노");
+    var I = document.getElementById("pxItem"); if (I) I.placeholder = "내용 (선택), 예: " + ({ "카페": "아메리카노", "식사": "점심", "편의점": "생수", "교통": "버스" }[PXQ.cat] || "아메리카노");
   }
   RXK.qxa = function (v, b) { var A = document.getElementById("pxAmt"); if (!A) return; A.value = num(+v); if (typeof QDRAFT !== "undefined") QDRAFT.a = A.value; amtRead(); document.querySelectorAll('[data-px="qxa"]').forEach(function (x) { x.classList.toggle("on", x === b); }); };
   RXK.qxi = function (v) { var I = document.getElementById("pxItem"); if (I) I.value = v; };
@@ -2865,7 +2866,7 @@
     h = h.replace('data-v="1">어제</button></span>', 'data-v="1">어제</button><button class="' + (dk ? "on" : "") + '" data-px="qdate" aria-label="다른 날 고르기">' + lab + "</button></span>");
     if (dk) h = h.replace(/(data-px="qday" data-v="[01]")/g, "$1").replace('class="on" data-px="qday"', 'class="" data-px="qday"');
     h = h.replace('<div class="px-cgw">', '<div class="px-amtk" id="pxAmtK" aria-live="polite"></div><div class="px-cgw">');
-    h = h.replace('aria-label="내용">', 'aria-label="내용"><div id="pxQx">' + qxHTML(PXQ.cat) + "</div>");
+    /* v519: 추천 칩 자리(pxQx)는 더 안 넣어요 */
     setTimeout(qxPaint, 0);
     return h;
   };
@@ -5049,6 +5050,7 @@
   rxLoop("v516", "✏️ 조사 다듬기", [["✏️", "카테고리를 바꾸면 ‘간식’으로, ‘카페’로처럼 받침에 맞는 조사로 알려줘요 ((으)로 대신)", "history"], ["✏️", "결제 수단을 지울 때 ‘신한’을, ‘카카오’를처럼 묻기 (을(를) 대신)", "set"], ["✏️", "동네 게임 결전 문구도 와(과) 대신 이름에 맞는 조사로", "challenge"], ["🔎", "이자, 저축 계산이 모두 세금을 뗀 값인지 다시 확인 (적금 계산기, 카페값 저축, 4대보험 요율 모두 맞아요)", "analysis"]]);
   rxLoop("v517", "📆 다음 달 예산 바로 정하기", [["📆", "분석의 다음 달 예산 추천에서 버튼 한 번으로 그 달 예산을 정해요 (이번 달은 그대로, 되돌리기 가능)", "analysis"], ["✅", "이미 정해 둔 다음 달 예산이 있으면 카드에 표시", "analysis"], ["🐷", "지금 예산이 평균보다 30% 넘게 넉넉하면 남는 돈을 월초에 저축으로 먼저 옮기자고 알려줘요", "analysis"]]);
   rxLoop("v518", "🎯 15루프 마무리", [["🆕", "홈의 새 기능 배너가 이번 15루프에서 좋아진 것들을 따로 묶어 보여줘요", "newf"], ["📐", "360px, 430px 화면에서 다섯 탭 모두 가로 넘침 없음 확인", "home"], ["♿", "작은 버튼, 이름 없는 버튼 검사 다시 통과", "home"], ["🔤", "화면 글 1,400여 줄에서 NaN, undefined, 가운뎃점, 줄표가 없는지 다시 확인", "home"]]);
+  rxLoop("v519", "✂️ 추천 칩 없애기", [["✂️", "빠른 기록 아래에 뜨던 추천 금액, 추천 내용 칩을 없앴어요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
