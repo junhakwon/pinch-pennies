@@ -2419,12 +2419,14 @@
     var g = function (id) { return (document.getElementById(id) || {}).value || ""; }, P = parseWon(g("pxBuyP")), U = parseWon(g("pxBuyU")), out = document.getElementById("pxBuyR"); if (!out) return;
     if (!(P > 0)) { out.innerHTML = '<div class="px-xsub">가격을 넣으면 꼬집이가 계산해요</div>'; return; }
     var inc = (SET.profile && +SET.profile.income) || 0, s = window.PP_LAST_S, rows = [];
+    try { s = monthStats(ENTRIES, +TODAY.slice(0, 4), +TODAY.slice(5, 7), TODAY, SET, CARDS); } catch (e) {}   // v515: 위시 탭에서 바로 열어도 이번 달 숫자로
     if (inc) rows.push(["⏱️ 일해서 버는 시간", xHours(P, inc / 209)]);
+    if (s && s.isCurrent && s.budget > 0) rows.push(s.left <= 0 ? ["💰 이번 달 남은 생활비", "이미 다 썼어요"] : ["💰 남은 생활비 " + wonS(s.left) + "원", P > s.left ? won(P - s.left) + " 모자라요" : "그중 " + Math.max(1, Math.round(P / s.left * 100)) + "%"]);
     if (s && s.perDay > 0) rows.push(["📅 하루 예산으로는", (P / s.perDay).toFixed(1) + "일치"]);
     if (U > 0) rows.push(["🔁 " + U + "번 쓰면 한 번에", won(Math.round(P / U / 10) * 10)]);
     rows.push(["☕ 커피로 치면", Math.round(P / 4500) + "잔"]);
-    rows.push(["🌱 안 사고 1년 모으면", won(Math.round(P * 1.035)) + " (연 3.5%)"]);
-    var score = (inc && P > inc * 0.1 ? 2 : 0) + (U > 0 && P / U > 10000 ? 1 : 0) + (U > 0 && U < 5 ? 1 : 0) + (s && s.perDay > 0 && P > s.perDay * 5 ? 1 : 0);
+    rows.push(["🌱 안 사고 1년 모으면", "약 " + won(Math.round(P * (1 + 0.035 * 0.846) / 100) * 100) + " (연 3.5%, 이자 세금 15.4% 뗀 값)"]);
+    var score = (inc && P > inc * 0.1 ? 2 : 0) + (U > 0 && P / U > 10000 ? 1 : 0) + (U > 0 && U < 5 ? 1 : 0) + (s && s.perDay > 0 && P > s.perDay * 5 ? 1 : 0) + (s && s.isCurrent && s.budget > 0 && P > Math.max(0, s.left) ? 1 : 0);
     var vd = U === 0 ? "몇 번 쓸지 적어 보면 판단이 쉬워져요" : score >= 3 ? "🧊 꼬집이 의견: 냉장고에 넣고 며칠 식혀요" : score >= 1 ? "🤔 꼬집이 의견: 하루만 자고 다시 생각해요" : "👍 꼬집이 의견: 자주 쓸 거라면 괜찮은 소비예요";
     out.innerHTML = rows.map(function (r) { return '<div class="px-xrow"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") + '<div class="px-xsub" style="margin-top:6px;font-weight:600;color:var(--text)">' + vd + "</div>" +
       '<div class="px-xbtns"><button class="pri" data-px="coolfridge" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "살까 말까") + '">🧊 위시 냉장고에 넣기</button></div>';
@@ -5038,7 +5040,8 @@
   rxLoop("v511", "🛟 백업 상태", [["🛟", "백업 화면 맨 위에 마지막 백업이 며칠 전인지, 그 뒤로 백업 안 된 기록이 몇 건인지", "set"], ["⚠️", "백업한 적이 없거나 2주 넘게 지나면 노란 경고로 알려요", "set"], ["🔤", "복원 칸과 결제 알림 붙여넣기 칸 글씨가 고정폭 글꼴이라 띄엄띄엄 보이던 문제", "set"], ["✏️", "설명 문장의 장부/설정/위시 같은 빗금을 쉼표로, 더 짧게", "set"]]);
   rxLoop("v512", "📩 결제 문자 읽기", [["💳", "결제 문자 속 03개월, 2개월 같은 할부를 읽어서 달마다 나눠 기록해요 (무이자로 잡고 내역에서 바꿀 수 있어요)", "home"], ["🏦", "NH카드 문자를 농협 카드로 알아봐요", "home"], ["🧹", "토스 알림처럼 | 로 나뉜 문자에서 가게 이름 앞에 | 가 붙던 문제", "home"], ["⏱️", "기록 전에 10초만이라고 하고 5초만 세던 제목을 5초로", "home"]]);
   rxLoop("v513", "📆 달력과 그날 보기", [["⏳", "달력에서 아직 안 끝난 오늘을 무지출 ✓로 미리 찍지 않고 0원으로 보여줘요", "challenge"], ["📊", "달력에서 날짜를 누르면 그날이 이번 달 하루 평균의 몇 배였는지 (고정비 빼고)", "history"], ["🧾", "분석의 매일 막대 그래프에서도 오늘은 아직 0원으로", "analysis"]]);
-  rxLoop("v514", "🗓️ 계획 소비와 하루 몫", [["🗓️", "홈 하루에 쓸 수 있는 돈 아래에 이번 달 계획 소비까지 빼면 얼마인지", "home"], ["🔢", "예산을 넘은 날의 내일부터 하루 몫, 계획 소비 카드의 하루 몫을 100원 단위로 (다른 곳과 똑같이)", "home"], ["✏️", "송년회/크리스마스, 적금/저축, 전세/이사, 목표/금액 같은 빗금 문구를 쉼표와 쉬운 말로", "home"], ["🌙", "다크 모드, 360px, 큰 글씨 버튼 이름 검사를 다시 돌려 이번 루프에서 만든 화면을 확인", "set"]]);
+  rxLoop("v514", "🗓️ 계획 소비와 하루 몫", [["🗓️", "홈 하루에 쓸 수 있는 돈 아래에 이번 달 계획 소비까지 빼면 얼마인지", "home"], ["🔢", "예산을 넘은 날의 내일부터 하루 몫, 계획 소비 카드의 하루 몫을 100원 단위로 (다른 곳과 똑같이)", "home"], ["✏️", "송년회/크리스마스, 적금/저축, 전세/이사, 목표/금액 같은 빗금 문구를 쉼표와 쉬운 말로", "home"], ["🌙", "다크 모드, 360px, 작은 버튼과 이름 없는 버튼 검사를 다시 돌려 이번 루프에서 만든 화면을 확인", "set"]]);
+  rxLoop("v515", "🤔 살까 말까 계산기", [["💰", "가격을 넣으면 이번 달 남은 생활비의 몇 %인지, 넘으면 얼마 모자라는지", "wish"], ["🧊", "남은 생활비보다 비싸면 꼬집이 의견이 한 단계 더 신중해져요", "wish"], ["🌱", "안 사고 1년 모으면 금액을 이자 세금 15.4% 뗀 실제 금액으로", "wish"], ["📅", "위시 탭에서 바로 열어도 하루 예산 비교가 빠지지 않게 늘 이번 달 숫자로 계산", "wish"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
