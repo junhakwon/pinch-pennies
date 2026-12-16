@@ -552,6 +552,7 @@ body.px-big .hfoot .lrow span small{display:block;margin:2px 0 0}
 .cal .c.zero{background:var(--good-soft);color:var(--good-ink)}
 .cal .c small{font-size:11px;font-weight:700}
 .cal .c.zero small{font-size:11px;margin-top:0}
+.cal .c.zero.live{background:transparent;color:var(--text)}.cal .c.zero.live small{font-size:10px;color:var(--text2)}
 .cal .c.good{background:var(--good-soft);color:var(--good-ink);box-shadow:inset 0 0 0 1.5px var(--good);opacity:.85}
 .cal .c.good small{font-size:11px;margin-top:0}
 .cal .c.before,.cal .c.future{color:var(--text4);opacity:1}
@@ -3150,7 +3151,8 @@ function calendar(s, interactive) {
   for (var i = 0; i < s.firstDow; i++) h += "<div></div>";
   s.cal.forEach(function (c) {
     var cls = "c " + c.state + (c.isToday ? " today" : "") + (st.sel === c.key ? " sel" : ""), style = "", inner = c.d, tip;
-    if (c.state === "zero") { inner = c.d + "<small>✓</small>"; tip = s.m + "월 " + c.d + "일, 무지출 ✓" + (c.fixedOnly ? " (고정비 " + won(c.fixedOnly) + ")" : ""); }
+    if (c.state === "zero" && c.isToday) { cls += " live"; inner = c.d + "<small>0원</small>"; tip = "오늘은 아직 0원, 자정까지 이대로면 무지출 ✓"; }   // v513: 오늘은 아직 확정 전
+    else if (c.state === "zero") { inner = c.d + "<small>✓</small>"; tip = s.m + "월 " + c.d + "일, 무지출 ✓" + (c.fixedOnly ? " (고정비 " + won(c.fixedOnly) + ")" : ""); }
     else if (c.state === "spend" && c.amount < GOOD_DAY) { cls += " good"; inner = c.d + "<small>👍</small>"; tip = s.m + "월 " + c.d + "일, " + won(c.amount) + ", 잘한 날 👍"; }
     else if (c.state === "spend") {
       var hx = heat(c.amount, max);
@@ -4589,6 +4591,7 @@ function viewHistory() {
   h += '<div class="card hsum"><div><div class="label">' + (st.sel ? esc(dateLabel(st.sel)) : st.cat ? esc(st.cat) + ", " + s.m + "월" + (fLab ? ", " + esc(fLab) : "") : q ? "‘" + esc(st.q.trim()) + "’ 찾은 결과, " + s.m + "월" : futureView ? s.m + "월에 나갈 돈 (예정)" : fLab ? esc(fLab) + "로 " + s.m + "월에 쓴 돈" : s.m + "월에 쓴 돈 <small>기록한 지출</small>") + '</div><div class="mid num">' + won(total + (futureView ? planSum : 0)) + "</div>" +
     (function () { var fxl = list.reduce(function (a, e) { return a + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); }, 0); return fxl ? '<div class="hplan">생활비 ' + won(total - fxl) + ", 고정비 " + won(fxl) + " (따로 계산)</div>" : ""; })() +
     (!q && !st.sel && !st.cat && st.filter === "all" && list.length && s.elapsed > 0 && !futureView ? '<div class="hplan">하루 평균 약 ' + won(Math.round((total - list.reduce(function (a, e) { return a + (e.fx >= 0 ? e.amount - (e.varAmt || 0) : 0); }, 0)) / s.elapsed / 100) * 100) + " (생활비)</div>" : "") +
+    (function () { if (!st.sel || futureView || st.cat || q || st.filter !== "all" || !(s.elapsed > 1)) return ""; var dayT = list.reduce(function (a, e) { return a + (e.fx >= 0 ? (e.varAmt || 0) : e.amount); }, 0), avg = Math.round(s.variable / s.elapsed / 100) * 100; if (!(avg > 0) || !(dayT > 0)) return ""; var r = dayT / avg; return '<div class="hplan">' + s.m + "월 하루 평균 약 " + won(avg) + (r >= 1.5 ? "의 " + (Math.round(r * 10) / 10) + "배를 쓴 날이에요" : r <= 0.67 ? "보다 " + won(Math.round((avg - dayT) / 100) * 100) + " 덜 쓴 날이에요" : "과 비슷한 날이에요") + " (고정비 빼고)</div>"; })() +   // 📆 v513: 그날이 평소보다 많았는지
     (function () { if (!st.cat || st.sel || futureView) return ""; var rl = list.filter(function (e) { return !e.synth; }); if (rl.length < 2) return ""; var avg = Math.round(total / rl.length / 100) * 100, mx = rl.reduce(function (a, e) { return e.amount > a.amount ? e : a; }); return '<div class="hplan">한 번에 약 ' + won(avg) + ", 가장 큰 건 " + won(mx.amount) + " (" + mx.m + "/" + mx.d + ")</div>"; })() +   // 🔎 v507: 카테고리로 들어오면 건당 평균과 최대
     (plans.length && !futureView ? '<div class="hplan">+ 남은 고정비 ' + won(planSum) + " 예정</div>" : "") + (function () { var bd = list.reduce(function (a, e) { return a + (e.synth && e.fut ? e.amtOrig || 0 : 0); }, 0); return bd ? '<div class="hplan">💳 카드 결제 예정 ' + won(bd) + " (지출엔 이미 포함)</div>" : ""; })() + "</div>" +
     '<div class="hcnt">' + (futureView && !list.length ? "예정 " + plans.length + "건" : list.filter(function (e) { return !e.synth; }).length + "건" + (plans.length ? ", 예정 " + plans.length : "")) + (st.sel ? '<button class="pill" data-sel-clear="1">전체 보기</button>' : "") + "</div></div>";
@@ -4643,7 +4646,7 @@ function drawDaily(s) {
     if (c.amount) g += '<path d="' + barPath(x + 1.5, T + ph - h, w, h, Math.min(4, w / 2)) + '" fill="' + (c.fixedOnly ? "var(--fixed)" : "var(--s1)") + '"/>';
     if (c.state === "zero") g += '<text x="' + (x + bw / 2) + '" y="' + (T + ph - 4) + '" text-anchor="middle" style="fill:var(--good);font-weight:800;font-size:11px">✓</text>';
     if (c.d === 1 || c.d % 5 === 0) g += '<text x="' + (x + bw / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + c.d + "</text>";
-    var tip = s.m + "/" + c.d + ", " + (c.state === "zero" ? "무지출 ✓" + (c.fixedOnly ? ", 고정비 " + won(c.fixedOnly) : "") : c.state === "spend" ? won(c.amount) : c.state === "future" ? "아직이에요" : "기록 전");
+    var tip = s.m + "/" + c.d + ", " + (c.state === "zero" && c.isToday ? "오늘은 아직 0원" : c.state === "zero" ? "무지출 ✓" + (c.fixedOnly ? ", 고정비 " + won(c.fixedOnly) : "") : c.state === "spend" ? won(c.amount) : c.state === "future" ? "아직이에요" : "기록 전");
     g += '<rect x="' + x + '" y="' + T + '" width="' + bw + '" height="' + ph + '" fill="transparent" data-tip="' + esc(tip) + '"/>';
   });
   g += '<line x1="' + L + '" x2="' + W + '" y1="' + (T + ph) + '" y2="' + (T + ph) + '" stroke="var(--text3)"/></svg>';
