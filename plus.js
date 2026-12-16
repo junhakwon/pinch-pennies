@@ -777,12 +777,22 @@
     r.onload = function () { var o; try { o = JSON.parse(r.result); } catch (e) { backupFromText(r.result); return; } backupApply(o); };
     r.readAsText(file);
   }
+  // 🛟 v511: 이 폰에만 있는 기록이 몇 건인지, 마지막 백업 뒤로 몇 건이 새로 쌓였는지
+  function bkStatus(at) {
+    var real = ENTRIES.filter(function (e) { return !e.synth; }), n = real.length; if (!n && !at) return "";
+    var bd = at ? new Date(at) : null, bk = bd ? bd.getFullYear() + "-" + ("0" + (bd.getMonth() + 1)).slice(-2) + "-" + ("0" + bd.getDate()).slice(-2) : "", ago = bk ? pdDaysX(bk, TODAY) : 0;
+    var since = bk ? real.filter(function (e) { return e.key >= bk; }).length : n, warn = !at ? n >= 5 : ago >= 14 && since >= 5;
+    return '<div class="px-bkst' + (warn ? " warn" : "") + '">' + (!at ? "⚠️ 아직 백업한 적이 없어요<small>기록 " + num(n) + "건이 이 폰에만 있어요. 폰을 잃어버리면 같이 사라져요</small>" :
+      (warn ? "⚠️ " : "✅ ") + "마지막 백업 " + (ago === 0 ? "오늘" : ago + "일 전") + " (" + (bd.getMonth() + 1) + "/" + bd.getDate() + ")<small>" + (since ? "그날부터 적은 기록 " + num(since) + "건은 아직 백업 전이에요" : "그 뒤로 새로 적은 기록은 없어요") + "</small>") + "</div>";
+  }
+  function pdDaysX(a, b) { var A = keyParts(a), B = keyParts(b); return Math.round((new Date(B.y, B.m - 1, B.d) - new Date(A.y, A.m - 1, A.d)) / 864e5); }
+  try { var bks = document.createElement("style"); bks.textContent = ".px-bkst{background:var(--fill);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:14.5px;font-weight:700;color:var(--text)}.px-bkst small{display:block;font-size:12.5px;font-weight:500;color:var(--text2);margin-top:3px;line-height:1.45}.px-bkst.warn{background:rgba(245,158,11,.14)}textarea.px-in{font-family:inherit}"; document.head.appendChild(bks); } catch (e) {}
   function backupSheet() {
     var at = +(LS.get("pp-backup-at") || 0); BK_TXT = null;
-    var sh = sheet('<div class="title" style="font-size:20px">💾 백업, 복원</div><p class="px-sub">이 기기에만 있는 모든 데이터(장부/설정/위시/워터탱크/게임 기록)를 <b>' + memoApp() + '</b>에 글로 저장해요. 폰을 바꾸거나 데이터가 날아가도 그 메모를 붙여 넣으면 그대로 돌아와요.<br>' + (at ? "마지막 백업: " + new Date(at).toLocaleDateString("ko-KR") : "아직 백업한 적이 없어요") + "</p>" +
+    var sh = sheet('<div class="title" style="font-size:20px">💾 백업, 복원</div><p class="px-sub">장부, 설정, 위시, 게임 기록까지 이 폰에만 있는 데이터를 <b>' + memoApp() + '</b>에 글로 저장해요. 폰을 바꿔도 그 메모를 붙여 넣으면 그대로 돌아와요.</p>' + bkStatus(at) +
       '<button class="px-primary" data-px="bksave" id="pxBkSave">📝 ' + memoApp() + '에 백업</button>' +
       '<p class="px-hint" style="margin:6px 2px 14px">공유 창이 뜨면 <b>' + (IS_IOS ? "메모" : IS_ANDR ? "Samsung Notes" : "메모 앱") + "</b>을 골라 저장해요" + (IS_ANDR ? " (안 보이면 ‘더보기’ 안에 있어요)" : "") + "</p>" +
-      '<div class="px-fl">메모에서 복원</div><textarea id="pxBkTxt" class="px-in" rows="3" placeholder="백업 메모 전체를 복사해서 여기에 붙여 넣어요" style="width:100%;resize:vertical;font-size:13px"></textarea>' +
+      '<div class="px-fl">메모에서 복원</div><textarea id="pxBkTxt" class="px-in" rows="3" placeholder="백업 메모 전체를 복사해서 여기에 붙여 넣어요" style="width:100%;resize:vertical;font-family:inherit;font-size:14px"></textarea>' +
       '<button class="px-ghost" data-px="bkpaste">📋 붙여 넣은 메모로 복원</button>' +
       '<button class="px-link" data-px="bkload" style="margin-top:6px">예전 백업 파일(.json) 불러오기</button><input type="file" id="pxBkIn" accept="application/json,.json,.txt,text/plain" hidden>' + closeBtn());
     var btn = document.getElementById("pxBkSave"); if (btn) { btn.disabled = true; btn.style.opacity = ".6"; }
@@ -5022,6 +5032,7 @@
   rxLoop("v508", "🔎 여러 달 검색", [["📚", "검색 결과 카드에서 다른 달 내역도 월별로 펼쳐 보고, 눌러서 바로 고칠 수 있어요", "history"], ["🧮", "펼친 목록의 달마다 그 달 합계", "history"], ["📅", "전체 기간 시작일을 2025.11.1 대신 2025년 11월 1일부터처럼 읽기 쉽게", "history"]]);
   rxLoop("v509", "💳 할부와 고정비 흐름", [["🩹", "앞으로 나갈 돈에서 이번 달 아직 안 나간 고정비(예: 25일 넷플릭스)가 빠지던 문제", "flow"], ["🩹", "홈의 곧 빠져나갈 돈 알림도 같은 문제를 고쳐서 이번 달 고정비를 미리 알려요", "home"], ["🐷", "적금은 앞으로 나갈 돈에서 고정비 대신 저축 이체로", "flow"], ["💳", "남은 할부 아래에 다음 결제 때 할부로 나갈 금액", "flow"], ["🔢", "월급날이 없을 때 같은 45일 합계가 두 번 보이던 칸을 그중 카드값으로", "flow"], ["📒", "월 결산의 고정비가 이번 달 실제로 나간 만큼과 남은 예정 금액으로 나뉘어요", "analysis"]]);
   rxLoop("v510", "💼 월급날과 실수령", [["🔗", "월급날 설정에 적은 실수령이 내 정보에도 저장돼서 시급, 저축률, 건강검진, 예산 추천이 같은 금액을 써요", "home"], ["📅", "월급날을 고르는 즉시 다음 월급날이 실제로 며칠 무슨 요일인지, 휴일이면 앞당겨진다고 알려줘요", "home"], ["🔢", "실수령 칸에 숫자를 치면 2,950,000처럼 쉼표가 붙어요", "home"], ["✏️", "주말/공휴일 대신 주말이나 공휴일로", "home"]]);
+  rxLoop("v511", "🛟 백업 상태", [["🛟", "백업 화면 맨 위에 마지막 백업이 며칠 전인지, 그 뒤로 백업 안 된 기록이 몇 건인지", "set"], ["⚠️", "백업한 적이 없거나 2주 넘게 지나면 노란 경고로 알려요", "set"], ["🔤", "복원 칸과 결제 알림 붙여넣기 칸 글씨가 고정폭 글꼴이라 띄엄띄엄 보이던 문제", "set"], ["✏️", "설명 문장의 장부/설정/위시 같은 빗금을 쉼표로, 더 짧게", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
