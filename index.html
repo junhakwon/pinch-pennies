@@ -3418,7 +3418,7 @@ function cdFace(p, side) {
     ? '<svg class="bsym" viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="84" text-anchor="middle" font-family="-apple-system,system-ui,sans-serif" font-weight="700" font-size="92" fill="#fff" stroke="#1a1612" stroke-width="4.5" paint-order="stroke" stroke-linejoin="round">★</text></svg>'
     : '<svg class="bsym" viewBox="0 0 120 92" aria-hidden="true" fill="#fff" stroke="#1a1612" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M24 40c0-16 16-26 36-26s36 10 36 26v10c0 14-12 24-24 26v8H60v-6H48v6H38v-10c-8-4-14-12-14-22z"/><path d="M96 38c6 0 10-4 10-9" fill="none"/><circle cx="76" cy="36" r="3" fill="#1a1612" stroke="none"/><path d="M48 18c4-8 16-8 20 0" fill="none"/><rect x="50" y="6" width="16" height="6" rx="2"/></svg>')
     + "</div></div>";
-  if (p.emg) return '<div class="cdc face ' + D.c + ' emg"><div class="fl">🚨 비상금 카드</div><div class="ftx"><h3>' + esc(p.t) + '</h3><p class="fs">' + esc(p.s) + '</p><p class="fa">' + num(p.a) + '원</p><p class="fs">비상금이 있었다면? 기타 / 비상금 지출로 기록돼요</p></div><div class="fart">' + cdArt(p) + "</div></div>";
+  if (p.emg) return '<div class="cdc face ' + D.c + ' emg"><div class="fl">🚨 비상금 카드</div><div class="ftx"><h3>' + esc(p.t) + '</h3><p class="fs">' + esc(p.s) + '</p><p class="fa">' + num(p.a) + '원</p><p class="fs">실제로 나간 돈이 아니에요. 이만큼 비상금 워터탱크에 미리 저축해요</p></div><div class="fart">' + cdArt(p) + "</div></div>";
   return '<div class="cdc face ' + D.c + '"><div class="fl">' + D.name + '</div><div class="ftx"><h3>' + esc(p.t) + "</h3>" + (p.s ? '<p class="fs">' + esc(p.s) + "</p>" : "") + '<p class="fa">' + esc(cdAmt(p)) + '</p></div><div class="fart">' + cdArt(p) + '</div></div>';
 }
 function cdChip() {
@@ -3535,7 +3535,7 @@ function openCardDraw() {
       var pool = D.list.filter(function (c) { return used.indexOf(c[0]) < 0; }); if (!pool.length) { pool = D.list; used = []; }
       var em = emgRoll(Math.random, o2.emgLast), p;
       if (em) {   // 🚨 4% 확률(2/50)로 비상금 카드, 같은 상황이 연달아 나오지 않아요. 잔액과 상관없이 뽑아요
-        p = { deck: k, emg: 1, id: em.id, ic: "siren", t: em.t, s: em.s, act: num(em.a) + "원 비상 지출", a: em.a, at: Date.now(), no: 0, did: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
+        p = { deck: k, emg: 1, id: em.id, ic: "siren", t: em.t, s: em.s, act: num(em.a) + "원 비상금 저축", a: em.a, at: Date.now(), no: 0, did: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
         o2.emgLast = em.id; o2.last = Date.now(); o2.pending = p; cdSave(o2);
       } else {
       var c = pool[Math.floor(Math.random() * pool.length)], a = c[5], sub = c[3], act = c[4];
@@ -3562,8 +3562,8 @@ function cdMission(enter, thrown) {
   if (!el) { el = document.createElement("div"); el.id = "mission"; el.setAttribute("role", "alertdialog"); document.body.appendChild(el); }
   var p = o.pending, D = CD_DECK[p.deck];
   el.className = "msn " + D.c + (enter ? " enter" : "") + ((p.no || 0) >= 2 && (p.no || 0) <= 3 ? " angry" : "");
-  el.innerHTML = '<button class="mc" data-m="show" aria-label="카드 다시 보기">' + cdSvg(p.ic, 26) + '</button><div class="mt"><b>' + (p.emg ? "🚨 비상 지출, 기록할까요?" : p.no ? "그래서, 했어요?" : "카드 미션, 했어요?") + "</b><small>" + esc(p.t) + ", " + esc(cdAmt(p)) + "</small>" + (p.no ? '<em>' + CD_SCOLD[Math.min(p.no - 1, CD_SCOLD.length - 1)] + "</em>" : thrown ? "<em>던진다고 안 사라져요 😏</em>" : "") + '</div><div class="mb">' + (!saveOn() ? '<button data-m="drop">내려놓기</button>' : "") + '<button data-m="no">아직…</button><button data-m="yes">' + (p.emg ? "기록하기" : "했어요") + "</button></div>" +
-    (p.a > 0 || p.ask ? '<div class="stp"><button data-m="back" class="stx" aria-label="금액 입력 닫기">✕</button>' + (p.emg ? emgPmSelect() : "") + '<button data-m="dec" aria-label="1,000원 빼기">−</button><input inputmode="numeric" aria-label="실제로 넣은 금액, ' + (p.ask ? (p.id === "f7" ? "편의점 들른 횟수 곱하기 3,000원" : "어제 실수의 절반") : "카드는 " + num(p.a) + "원") + '" placeholder="' + (p.ask ? (p.id === "f7" ? "횟수×3,000" : "절반 금액") : "") + '" value="' + (p.ask ? "" : num(p.a)) + '"><button data-m="inc" aria-label="1,000원 더하기">＋</button><button data-m="ok">확인</button></div>' : "");
+  el.innerHTML = '<button class="mc" data-m="show" aria-label="카드 다시 보기">' + cdSvg(p.ic, 26) + '</button><div class="mt"><b>' + (p.emg ? "🚨 비상금 채우기, 했어요?" : p.no ? "그래서, 했어요?" : "카드 미션, 했어요?") + "</b><small>" + esc(p.t) + ", " + esc(cdAmt(p)) + "</small>" + (p.no ? '<em>' + CD_SCOLD[Math.min(p.no - 1, CD_SCOLD.length - 1)] + "</em>" : thrown ? "<em>던진다고 안 사라져요 😏</em>" : "") + '</div><div class="mb">' + (!saveOn() ? '<button data-m="drop">내려놓기</button>' : "") + '<button data-m="no">아직…</button><button data-m="yes">' + (p.emg ? "저축하기" : "했어요") + "</button></div>" +
+    (p.a > 0 || p.ask ? '<div class="stp"><button data-m="back" class="stx" aria-label="금액 입력 닫기">✕</button>' + '<button data-m="dec" aria-label="1,000원 빼기">−</button><input inputmode="numeric" aria-label="실제로 넣은 금액, ' + (p.ask ? (p.id === "f7" ? "편의점 들른 횟수 곱하기 3,000원" : "어제 실수의 절반") : "카드는 " + num(p.a) + "원") + '" placeholder="' + (p.ask ? (p.id === "f7" ? "횟수×3,000" : "절반 금액") : "") + '" value="' + (p.ask ? "" : num(p.a)) + '"><button data-m="inc" aria-label="1,000원 더하기">＋</button><button data-m="ok">확인</button></div>' : "");
   var stIn = el.querySelector(".stp input");
   function stReset() { var ob = el.querySelector('[data-m="ok"]'); if (ob) { ob.removeAttribute("data-sure"); ob.textContent = "확인"; } if (stIn) stIn.value = p.ask ? "" : num(p.a); el.style.bottom = ""; }
   if (stIn) {
@@ -6363,11 +6363,11 @@ cdMission(false);
 function cdConfirm(el, p, amt) {
   var o = el.querySelector(".mcf"); if (o) o.remove();
   var d = document.createElement("div"); d.className = "mcf"; d.setAttribute("role", "alertdialog");
-  d.innerHTML = '<div class="mcft">' + (p.emg ? "<b>비상 지출로 기록할까요?</b><small>" + esc(p.t) + ", " + num(amt) + "원, 기타 / 비상금</small>" : "<b>오늘의 저축 약속을 지키시겠습니까?</b><small>" + num(amt) + "원, 워터탱크에 기록돼요</small>") + "</div>" +
-    '<div class="mcfb"><button data-m="cfno">다시 생각하기</button><button data-m="cfyes" class="on">' + (p.emg ? "기록하기" : "저축하기") + "</button></div>";
+  d.innerHTML = '<div class="mcft">' + (p.emg ? "<b>비상금으로 저축할까요?</b><small>" + esc(p.t) + " 대비, " + num(amt) + "원을 워터탱크에 채워요 (지출 아님)</small>" : "<b>오늘의 저축 약속을 지키시겠습니까?</b><small>" + num(amt) + "원, 워터탱크에 기록돼요</small>") + "</div>" +
+    '<div class="mcfb"><button data-m="cfno">다시 생각하기</button><button data-m="cfyes" class="on">저축하기</button></div>';
   el.appendChild(d); var y = d.querySelector('[data-m="cfyes"]'); if (y) y.focus();
 }
-// 🚨 비상금 카드: 실제로 일어났다면 얼마였을까. 지출(기타 / 비상금)로 기록, 비상금 워터탱크에서 몰래 빼지 않아요
+// 🚨 비상금 카드: 실제로 일어났다면 얼마였을까. 그 금액을 지출이 아니라 저축으로 비상금 워터탱크에 미리 채워요 (v520)
 var EMG_RATE = 2 / 50;
 var EMG_LIB = [   // [id, 제목, 설명, 최소, 최대, 가중치]
   ["em01", "휴대폰 액정 파손", "떨어뜨린 순간 화면에 금이 갔어요", 100000, 100000, 1],
@@ -6402,14 +6402,33 @@ function emgRecord(o2, amt) {
   var p = o2.pending; if (!p || !p.emg) return;
   o2.emgLog = o2.emgLog || [];
   if (o2.emgLog.some(function (x) { return x.did === p.did; })) { o2.pending = null; cdSave(o2); return; }   // 같은 카드는 한 번만
-  var sel = document.getElementById("emgPm"), pm = cardOf(sel ? sel.value : "이체", CARDS), tag = newTag(), at = Date.now();
-  o2.emgLog.push({ did: p.did, sid: p.id, amt: amt, tag: tag, at: at, pm: pm.key, src: "6시간 카드" }); if (o2.emgLog.length > 200) o2.emgLog = o2.emgLog.slice(-200);
+  var at = Date.now(), pAt = new Date(p.at || at), ymk = pAt.getFullYear() + "-" + pad2(pAt.getMonth() + 1);
+  o2.emgLog.push({ did: p.did, sid: p.id, amt: amt, at: at, sav: 1, src: "6시간 카드" }); if (o2.emgLog.length > 200) o2.emgLog = o2.emgLog.slice(-200);
+  o2.saved = (o2.saved || 0) + amt; o2.done = (o2.done || 0) + 1; o2.byMonth = o2.byMonth || {}; o2.byMonth[ymk] = (o2.byMonth[ymk] || 0) + amt;
   o2.pending = null; cdSave(o2);
-  if (BOOT.demo || !appMode()) { toast("🚨 비상 지출 " + won(amt) + ", 둘러보기에서는 기록하지 않아요"); return; }
-  bookAdd(TODAY, "기타", "비상금, " + p.t, amt, pm.key === "기타" ? "" : pm.label, tag);
-  txmSet(tag, { emg: { sid: p.id, did: p.did, at: at, src: "비상금 카드", st: "recorded", amt: amt, cat: "기타" } }); reparse();
-  toast("🚨 비상 지출 " + won(amt) + " 기록했어요. 기타 / 비상금, 비상금이 있으면 이럴 때 든든해요");
+  if (BOOT.demo) { toast("🛟 비상금 " + won(amt) + ", 둘러보기에서는 저축하지 않아요"); return; }
+  // 💧 v520: 지출이 아니라 저축. 저축 장부에 넣으면 비상금 워터탱크가 먼저 차요
+  ledgerAdd({ src: "card", amt: amt, desc: "비상금 카드 저금, " + p.t, key: "emg-" + p.did, ts: at });
+  if (typeof wishBurst === "function") wishBurst(["🛟", "💧", "🪙"]);
+  toast("🛟 " + p.t + " 대비 " + won(amt) + "을 비상금 워터탱크에 채웠어요. 지출엔 안 들어가요");
 }
+// 🩹 v520: 예전 버전에서 비상금 카드를 '기타 지출'로 적은 줄은 장부에서 빼고 저축으로 옮겨요 (한 번만)
+function emgMigrate() {
+  if (BOOT.demo || !appMode() || !PARSED || !NOTE_RAW) return;
+  var o2 = cdLoad(), L = o2.emgLog || [], moved = 0, sum = 0, ch = false;
+  L.forEach(function (x) {
+    if (x.sav || x.mig || !x.tag) return;
+    var e = (ENTRIES || []).filter(function (y) { return y.tag === x.tag && !y.synth; })[0];
+    if (e && !bookSetLine(e.key, e.raw, e.ln, null)) return;   // 줄을 못 찾으면 건드리지 않아요
+    var amt = e ? (e.amtOrig != null ? e.amtOrig : e.amount) : x.amt;
+    ledgerAdd({ src: "card", amt: amt, desc: "비상금 카드 저금" + (e && e.item ? ", " + String(e.item).replace(/^비상금,\s*/, "") : ""), key: "emg-" + x.did, ts: x.at || Date.now() });
+    x.mig = 1; x.sav = 1; ch = true; o2.saved = (o2.saved || 0) + amt; if (e) { moved++; sum += amt; }
+  });
+  if (!ch) return;
+  cdSave(o2); reparse(); renderApp();
+  if (moved) toast("🛟 비상금 카드 " + moved + "건(" + won(sum) + ")을 지출에서 빼고 비상금 워터탱크로 옮겼어요");
+}
+setTimeout(emgMigrate, 1800);
 function cdAuto() { if (BOOT.demo || document.body.classList.contains("guide-on")) return; if (!PARSED || !ENTRIES || !ENTRIES.length) return; if (document.body.classList.contains("sheet-open") || document.body.classList.contains("town-open") || document.getElementById("cdov")) return; if (+(LS.get("pp-cd-snooze") || 0) > Date.now()) return; if (saveOn() && cdReady(cdLoad())) openCardDraw(); }
 setTimeout(cdAuto, 1500);
 setTimeout(creditNotice, 1100);
