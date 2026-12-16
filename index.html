@@ -1134,6 +1134,43 @@ body.has-msn #app{padding-bottom:90px}
 .cdflip.flat .cdc,.cdfloat.held .cdflip.flat .cdc{box-shadow:none;clip-path:inset(0 round 10px);-webkit-mask-image:-webkit-radial-gradient(white,black);isolation:isolate}
 .cdflip.flat .cdc.face::after{border-radius:inherit}
 /* 던진 카드가 돌아가는 카드 더미 */
+/* v522 긁는 복권 */
+.tkwrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(60px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));color:#fff}
+.tkwrap .cds{margin:6px 0 18px;min-height:20px;text-align:center}
+.tkhold{position:relative;width:min(86vw,340px)}
+.tkt{position:relative;border-radius:14px;color:#1a1612;overflow:hidden;box-shadow:0 22px 50px rgba(0,0,0,.5);
+  -webkit-mask:radial-gradient(circle 11px at 0 46px,transparent 10.5px,#000 11px) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 46px,transparent 10.5px,#000 11px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 11px at 0 46px,transparent 10.5px,#000 11px) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 46px,transparent 10.5px,#000 11px) right/51% 100% no-repeat}
+.tkt.gold{background:radial-gradient(ellipse at 25% 10%,rgba(255,255,255,.45),transparent 55%),#ffd84d}
+.tkt.holo{background:radial-gradient(ellipse at 25% 10%,rgba(255,255,255,.4),transparent 55%),linear-gradient(135deg,#ff9ad5,#a58bff 45%,#6fd6ff)}
+.tkt.emg{background:radial-gradient(ellipse at 25% 10%,rgba(255,255,255,.4),transparent 55%),linear-gradient(135deg,#ffb36b,#ff6f6f)}
+.tktop{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:2px dashed rgba(26,22,18,.35)}
+.tktop b{font-family:"Black Han Sans","Pretendard Variable",sans-serif;font-weight:400;font-size:20px;letter-spacing:.5px}
+.tktop span{font-family:"Do Hyeon","Pretendard Variable",sans-serif;font-size:15px;opacity:.7}
+.tkwin{margin:12px;min-height:min(78vw,300px);border-radius:12px;background:rgba(255,255,255,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px 16px;gap:4px;box-shadow:inset 0 0 0 2px rgba(26,22,18,.12)}
+.tkart{width:min(34vw,128px)}.tkart svg{width:100%;height:auto;display:block}
+.tkt .pb{fill:#ffd84d}.tkt.holo .pb{fill:#c7b8ff}.tkt.emg .pb{fill:#ffc28a}
+.tkwin h3{font-family:"Black Han Sans","Pretendard Variable",sans-serif;font-weight:400;font-size:clamp(24px,7.4vw,30px);line-height:1.12;margin:4px 0 0;word-break:keep-all}
+.tkwin .tks{font-family:"Do Hyeon","Pretendard Variable",sans-serif;font-size:clamp(15px,4.4vw,18px);margin:0;line-height:1.25;word-break:keep-all}
+.tkwin .tka{font-family:"Black Han Sans","Pretendard Variable",sans-serif;font-size:clamp(19px,5.6vw,23px);margin:8px 0 0;padding:5px 16px;border-radius:999px;background:#1a1612;color:#ffd84d}
+.tkwin .tkn{font-size:12.5px;font-weight:600;margin:6px 0 0;opacity:.75;word-break:keep-all}
+.tkfoot{height:34px;display:flex;align-items:center;justify-content:center;font-family:"Do Hyeon","Pretendard Variable",sans-serif;font-size:13px;opacity:.65;border-top:2px dashed rgba(26,22,18,.35)}
+.tkcv{position:absolute;left:12px;right:12px;top:58px;bottom:46px;width:calc(100% - 24px);height:calc(100% - 104px);border-radius:12px;touch-action:none;cursor:pointer;transition:opacity .7s ease,transform .7s ease,filter .7s ease;outline:none}
+.tkcv:focus-visible{box-shadow:0 0 0 3px #3182f6}
+.tkcv.gone{opacity:0;transform:scale(1.06);filter:blur(6px);pointer-events:none}
+.tkt .tkwin>*{transition:transform .6s cubic-bezier(.2,.9,.3,1.3)}
+.tkt.won:not(.still){animation:tkwon .7s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes tkwon{40%{transform:scale(1.04) rotate(-1deg)}}
+.tkt.won::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.6) 48%,transparent 60%);transform:translateX(-120%);animation:cdsheen 3.2s ease-in-out .3s infinite;pointer-events:none}
+.tkbar{width:min(60vw,220px);height:6px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:18px;overflow:hidden;transition:opacity .3s}
+.tkbar i{display:block;height:100%;width:0;background:#ffd84d;border-radius:3px;transition:width .2s}
+.tkbar.hide{opacity:0}
+.tkbtns{min-height:56px;display:flex;align-items:center;justify-content:center;margin-top:10px}
+.tkok{border:0;border-radius:14px;padding:14px 26px;font:inherit;font-size:16px;font-weight:800;background:#ffd84d;color:#1a1612;animation:msnin .4s cubic-bezier(.2,.9,.3,1.3)}
+body.cd-open .wburst{z-index:210}
+.tknote{margin:0;font-size:13px;color:rgba(255,255,255,.55)}
+.tkwrap .cdlater{margin-top:0}
+@media (prefers-reduced-motion: reduce){.tkt.won::after,.tkt.won,.tkok{animation:none}.tkcv{transition:none}}
 .cdret{position:absolute;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));width:120px;height:80px;transform:translateX(-50%);opacity:0;z-index:1}
 .cdret i,.cdret .cdc{position:absolute;inset:0;border-radius:8px}
 .cdret i{background:#ece8de;box-shadow:0 4px 10px rgba(0,0,0,.3);transform:translate(4px,4px) rotate(3deg)}
@@ -3517,44 +3554,108 @@ function cdStage(ov, p, fromEl, reveal) {
     setTimeout(flat, 880);
   }, 760);
 }
+/* v522 긁는 복권 카드: 덱 하나, 50% 넘게 긁으면 전부 열려요 */
+function tkNo(o) { var n = ((o.cnt || {})[TODAY.slice(0, 7)] || 0) + 1; return "No." + (n < 10 ? "0" + n : n); }
+function tkHTML(p, no) {
+  var D = CD_DECK[p.deck], holo = D.c === "o";
+  var lbl = p.emg ? "🚨 비상금 복권" : holo ? "운명 복권" : "저금 복권";
+  var body = '<div class="tkart">' + cdArt(p) + '</div><h3>' + esc(p.t) + "</h3>" + (p.s ? '<p class="tks">' + esc(p.s) + "</p>" : "") +
+    '<p class="tka">' + esc(p.emg ? num(p.a) + "원 비상금 저축" : cdAmt(p)) + "</p>" + (p.emg ? '<p class="tkn">실제로 나간 돈이 아니에요. 워터탱크에 미리 저축해요</p>' : "");
+  return '<div class="tkt ' + (holo ? "holo" : "gold") + (p.emg ? " emg" : "") + '"><div class="tktop"><b>' + lbl + "</b><span>" + esc(no || "") + '</span></div><div class="tkwin">' + body + '</div><div class="tkfoot">6시간마다 한 장, 긁었으면 무조건 따라요</div></div>';
+}
+function tkPick() {
+  var o2 = cdLoad(), used = o2.used || {}, pool = [];
+  ["vault", "fate"].forEach(function (k) {
+    var u = used[k] || [], L = CD_DECK[k].list.filter(function (c) { return u.indexOf(c[0]) < 0; });
+    if (!L.length) L = CD_DECK[k].list;
+    L.forEach(function (c) { pool.push([k, c]); });
+  });
+  var em = emgRoll(Math.random, o2.emgLast), pk = pool[Math.floor(Math.random() * pool.length)], k = pk[0], c = pk[1];
+  if (em) return { deck: k, emg: 1, id: em.id, ic: "siren", t: em.t, s: em.s, act: num(em.a) + "원 비상금 저축", a: em.a, at: 0, no: 0, did: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
+  var fill = cdFill(c);
+  return { deck: k, id: c[0], ic: c[1], t: c[2], s: fill.s, act: fill.act, a: fill.a, ask: fill.ask ? 1 : 0, at: 0, no: 0 };
+}
+function tkCommit(p) {
+  var o2 = cdLoad(); if (o2.pending) return;
+  p.at = Date.now();
+  if (p.emg) o2.emgLast = p.id; else { o2.used = o2.used || {}; var u = o2.used[p.deck] || []; if (u.length >= CD_DECK[p.deck].list.length) u = []; o2.used[p.deck] = u.concat(p.id); }
+  o2.last = Date.now(); o2.pending = p; cdSave(o2); renderApp();
+}
+function tkScratch(cv, onStart, onPct, onDone) {
+  var dpr = Math.min(window.devicePixelRatio || 1, 2), r = cv.getBoundingClientRect(), W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+  cv.width = W; cv.height = H;
+  var g = cv.getContext("2d"), pc = document.createElement("canvas"), s = Math.round(12 * dpr); pc.width = pc.height = s;
+  var q = pc.getContext("2d"); q.fillStyle = "#c6cad2"; q.fillRect(0, 0, s, s); q.strokeStyle = "#b3b8c2"; q.lineWidth = 3 * dpr; q.beginPath();
+  for (var j = -1; j <= 1; j++) { q.moveTo(j * s, s); q.lineTo(j * s + s, 0); } q.stroke();
+  g.fillStyle = g.createPattern(pc, "repeat"); g.fillRect(0, 0, W, H);
+  g.fillStyle = "rgba(255,255,255,.22)"; for (var i = 0; i < 70; i++) g.fillRect(Math.random() * W, Math.random() * H, 2 * dpr, 2 * dpr);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = "#000"; g.font = Math.round(46 * dpr) + "px sans-serif"; g.fillText("🪙", W / 2, H / 2 - 40 * dpr);
+  g.fillStyle = "#555b68"; g.font = Math.round(30 * dpr) + 'px "Black Han Sans","Pretendard Variable",sans-serif'; g.fillText("여기를 긁어요", W / 2, H / 2 + 14 * dpr);
+  g.fillStyle = "#6b7180"; g.font = "600 " + Math.round(14 * dpr) + 'px "Pretendard Variable",sans-serif'; g.fillText("손가락으로 쓱쓱 문질러요", W / 2, H / 2 + 48 * dpr);
+  g.globalCompositeOperation = "destination-out"; g.lineCap = g.lineJoin = "round"; g.lineWidth = 46 * dpr;
+  var down = false, last = null, n = 0, fin = false, started = false;
+  function pt(e) { var b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * dpr, y: (e.clientY - b.top) * dpr }; }
+  function pct() {
+    var d = g.getImageData(0, 0, W, H).data, st = Math.max(4, Math.round(8 * dpr)), t = 0, c0 = 0;
+    for (var y = st >> 1; y < H; y += st) for (var x = st >> 1; x < W; x += st) { t++; if (d[(y * W + x) * 4 + 3] < 40) c0++; }
+    return t ? c0 / t : 0;
+  }
+  function check() { if (fin) return; var v = pct(); onPct(v); if (v >= 0.5) { fin = true; onDone(); } }
+  cv.addEventListener("pointerdown", function (e) {
+    if (fin) return; e.preventDefault(); down = true; last = pt(e); try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+    if (!started) { started = true; onStart(); }
+    g.beginPath(); g.arc(last.x, last.y, 23 * dpr, 0, 7); g.fill();
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!down || fin) return; var p2 = pt(e); g.beginPath(); g.moveTo(last.x, last.y); g.lineTo(p2.x, p2.y); g.stroke(); last = p2;
+    if (++n % 6 === 0) check();
+  });
+  function up() { if (down) { down = false; check(); } }
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && !fin) { e.preventDefault(); if (!started) { started = true; onStart(); } fin = true; onPct(1); onDone(); } });
+}
+function tkOpen(p, scratch) {
+  var ov = document.createElement("div"); ov.id = "cdov"; ov.className = "cdov tkov";
+  ov.innerHTML = '<div class="tkwrap"><div class="cdh">' + (scratch ? "운명의 시간이에요 🎟️" : "지금 미션이에요 🎟️") + '</div><div class="cds" id="tkmsg">' + (scratch ? "회색 칸을 손가락으로 긁어요" : "다 하면 아래 미션 칸에서 체크해요") + "</div>" +
+    '<div class="cdslide"><div class="tkhold">' + tkHTML(p, scratch ? tkNo(cdLoad()) : "") + (scratch ? '<canvas class="tkcv" tabindex="0" role="button" aria-label="복권 긁기, 엔터를 누르면 한 번에 열려요"></canvas>' : "") + "</div></div>" +
+    '<div class="tkbar"><i></i></div><div class="tkbtns">' + (scratch ? '<button class="cdlater">무서우니까 나중에 할래요</button>' : '<button class="tkok">확인했어요 👍</button>') + "</div></div>";
+  document.body.appendChild(ov); document.body.classList.add("cd-open");
+  var m = document.getElementById("mission"); if (m && !scratch) m.classList.add("hide");
+  requestAnimationFrame(function () { ov.classList.add("in"); });
+  var btns = ov.querySelector(".tkbtns"), msg = ov.querySelector("#tkmsg"), bar = ov.querySelector(".tkbar"), tk = ov.querySelector(".tkt");
+  function closeOk() { cdClose(ov, function () { cdMission(true); }); }
+  function addX() { if (ov.querySelector(".cdx")) return; var x = document.createElement("button"); x.className = "cdx"; x.setAttribute("aria-label", "카드 닫기"); x.textContent = "✕"; ov.appendChild(x); x.onclick = closeOk; }
+  if (!scratch) { tk.classList.add("won", "still"); bar.style.display = "none"; addX(); btns.querySelector(".tkok").onclick = closeOk; return ov; }
+  ov.querySelector(".cdlater").onclick = function () { LS.set("pp-cd-snooze", String(Date.now() + 6 * 3600000)); cdClose(ov); toast("🃏 6시간 뒤에 다시 물어볼게요. 긁고 싶으면 홈의 🃏 칸에서 언제든"); };
+  var cv = ov.querySelector(".tkcv");
+  requestAnimationFrame(function () {
+    tkScratch(cv, function () {
+      tkCommit(p); btns.innerHTML = '<p class="tknote">긁기 시작했으니 이제 무르기 없어요</p>'; addX(); msg.textContent = "절반 넘게 긁으면 전부 열려요";
+    }, function (v) {
+      var w = Math.min(100, Math.round(v / 0.5 * 100)); bar.firstChild.style.width = w + "%";
+      if (v < 0.5) msg.textContent = w < 40 ? "절반 넘게 긁으면 전부 열려요" : w < 80 ? "조금만 더! " + Math.round(v * 100) + "% 긁었어요" : "거의 다 왔어요 🔥";
+    }, function () {
+      var rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      cv.classList.add("gone"); bar.classList.add("full"); msg.textContent = p.emg ? "비상금 복권이에요! 워터탱크를 채워요" : "짠! 이번 미션이에요";
+      setTimeout(function () { cv.remove(); }, rm ? 10 : 800);
+      tk.classList.add("won"); try { navigator.vibrate && navigator.vibrate([18, 40, 18]); } catch (e) {}
+      if (!rm) setTimeout(function () { wishBurst(p.emg ? ["🚨", "💧", "🪙"] : ["🪙", "✨", "🎉"]); }, 250);
+      setTimeout(function () { bar.classList.add("hide"); btns.innerHTML = '<button class="tkok">미션 받기 👍</button>'; btns.querySelector(".tkok").onclick = closeOk; }, rm ? 50 : 700);
+    });
+  });
+  return ov;
+}
 function openCardDraw() {
   if (document.getElementById("cdov")) return;
   var o = cdLoad(); if (o.pending) { showCardAgain(); return; }
   if (!saveOn()) { toast("🐷 저축 기능이 꺼져 있어요. 설정 → 저축 기능 관리에서 켤 수 있어요"); return; }
   if (!cdReady(o)) { toast("🃏 다음 카드는 " + cdLeft(o) + " 뒤에 뽑을 수 있어요"); return; }
-  var ov = document.createElement("div"); ov.id = "cdov"; ov.className = "cdov";
-  ov.innerHTML = '<div class="cdpick"><div class="cdh">운명의 시간이에요 🃏</div><div class="cds">6시간마다 한 장, 뽑았으면 무조건 따르는 거예요</div><div class="cddecks">' +
-    ["vault", "fate"].map(function (k) { var D = CD_DECK[k]; return '<button class="cddeck ' + D.c + '" data-deck="' + k + '"><span class="pile"><i></i><i></i>' + cdFace({ deck: k }, "back") + '</span><b>' + D.name + "</b><small>" + D.tag + "</small></button>"; }).join("") +
-    '</div><button class="cdlater">무서우니까 나중에 할래요</button></div>';
-  document.body.appendChild(ov); document.body.classList.add("cd-open");
-  requestAnimationFrame(function () { ov.classList.add("in"); });
-  ov.querySelector(".cdlater").onclick = function () { LS.set("pp-cd-snooze", String(Date.now() + 6 * 3600000)); cdClose(ov); toast("🃏 6시간 뒤에 다시 물어볼게요. 뽑고 싶으면 홈의 🃏 칸에서 언제든"); };
-  Array.prototype.forEach.call(ov.querySelectorAll(".cddeck"), function (b) {
-    b.onclick = function () {
-      var k = b.getAttribute("data-deck"), D = CD_DECK[k], o2 = cdLoad(), used = (o2.used || {})[k] || [];
-      var pool = D.list.filter(function (c) { return used.indexOf(c[0]) < 0; }); if (!pool.length) { pool = D.list; used = []; }
-      var em = emgRoll(Math.random, o2.emgLast), p;
-      if (em) {   // 🚨 4% 확률(2/50)로 비상금 카드, 같은 상황이 연달아 나오지 않아요. 잔액과 상관없이 뽑아요
-        p = { deck: k, emg: 1, id: em.id, ic: "siren", t: em.t, s: em.s, act: num(em.a) + "원 비상금 저축", a: em.a, at: Date.now(), no: 0, did: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
-        o2.emgLast = em.id; o2.last = Date.now(); o2.pending = p; cdSave(o2);
-      } else {
-      var c = pool[Math.floor(Math.random() * pool.length)], a = c[5], sub = c[3], act = c[4];
-      var fill = cdFill(c); a = fill.a; sub = fill.s; act = fill.act;
-      p = { deck: k, id: c[0], ic: c[1], t: c[2], s: sub, act: act, a: a, ask: fill.ask ? 1 : 0, at: Date.now(), no: 0 };
-      o2.used = o2.used || {}; o2.used[k] = used.concat(c[0]); o2.last = Date.now(); o2.pending = p; cdSave(o2);
-      }
-      ov.querySelector(".cdpick").classList.add("gone");
-      b.querySelector(".pile").style.visibility = "hidden";
-      cdStage(ov, p, b.querySelector(".pile"), true);
-      renderApp();
-    };
-  });
+  tkOpen(tkPick(), true);
 }
 function showCardAgain() {
   var o = cdLoad(); if (!o.pending || document.getElementById("cdov")) return;
-  var ov = document.createElement("div"); ov.id = "cdov"; ov.className = "cdov in"; document.body.appendChild(ov); document.body.classList.add("cd-open");
-  var m = document.getElementById("mission"); if (m) m.classList.add("hide");
-  cdStage(ov, o.pending, null, false);
+  tkOpen(o.pending, false);
 }
 function cdMission(enter, thrown) {
   var o = cdLoad(), el = document.getElementById("mission");
