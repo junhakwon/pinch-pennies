@@ -4204,6 +4204,10 @@
     var y = Math.max(0, window.scrollY + c.getBoundingClientRect().top - jOff()), mx = document.documentElement.scrollHeight - window.innerHeight;
     if (y > mx) { var pg = document.querySelector("#app .pg") || document.getElementById("app"), sp = document.getElementById("pxJsp"); if (!sp) { sp = document.createElement("div"); sp.id = "pxJsp"; pg.appendChild(sp); } sp.style.height = ((parseFloat(sp.style.height) || 0) + y - mx + 4) + "px"; }
     J_LOCK = Date.now(); jMark(v); window.scrollTo({ top: y, behavior: CALM_NOW ? "auto" : "smooth" });
+    /* 🎯 도착한 뒤 한 번 더 재서, 지나오며 카드 높이가 바뀌었으면 살짝 맞춰요 */
+    var jy = -1, jk = 0, jn = 0, jt0 = Date.now();
+    var jSettle = function () { setTimeout(function () { if (!c.isConnected || st.tab !== "analysis" && st.tab !== "challenge" || Date.now() - jt0 > 4000) return; var sy = Math.round(window.scrollY); if (sy !== jy) { jy = sy; jSettle(); return; } var off = c.getBoundingClientRect().top - jOff(); if (Math.abs(off) > 8 && jn < 2 && window.scrollY + off <= document.documentElement.scrollHeight - window.innerHeight + 1) { jn++; jy = -1; J_LOCK = Date.now(); window.scrollTo({ top: Math.max(0, window.scrollY + off), behavior: CALM_NOW ? "auto" : "smooth" }); jSettle(); } }, 160); };
+    jSettle();
   };
   function jMark(v) { var bar = document.getElementById("pxJump"); if (!bar) return; bar.querySelectorAll("button").forEach(function (b) { var on = b.getAttribute("data-v") === v; b.classList.toggle("on", on); if (on && !b._on) bar.scrollTo({ left: b.offsetLeft - 16, behavior: "smooth" }); b._on = on; }); }
   var J_T = 0;

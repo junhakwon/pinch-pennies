@@ -1597,7 +1597,7 @@ button:not(:disabled):active,.it[data-id]:active,.wp:active,.hb:active{transitio
 button,a,label,input,select,textarea,summary,[role=button],.it[data-id],.wp,.hb,nav#tabs{touch-action:manipulation}
 .hero-streak .n{font-variant-numeric:tabular-nums}
 /* ⚡ 챌린지 탭: 화면 밖 카드는 보일 때 그려요 (첫 진입 레이아웃 0.7초 → 0.1초, 4배 느린 CPU 기준) */
-#app .pg-challenge>.card{content-visibility:auto;contain-intrinsic-size:auto 290px}
+#app .pg-challenge>.card,#app .pg-analysis>.card{content-visibility:auto;contain-intrinsic-size:auto 290px}
 button,nav#tabs,.wp,.hb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #sheet input,#sheet textarea,#sheet select{scroll-margin:24px 0 96px}
 </style>
@@ -6341,7 +6341,9 @@ function go(tab) {
   if (st.tab === "wish" && tab !== "wish" && typeof frOutro === "function" && frOutro(function () { goNow(tab); })) return;
   goNow(tab);
 }
-var TAB_SCROLL = {};
+var TAB_SCROLL = {}, TAB_ANCH = {};
+/* 📌 돌아올 때 픽셀이 아니라 "맨 위에 있던 카드"를 기준으로 맞춰요 (화면 밖 카드는 어림 높이라서) */
+function tabAnchor() { if ((window.scrollY || 0) < 1) return null; var C = document.querySelectorAll("#app .pg>.card"); for (var i = 0; i < C.length; i++) { var t = C[i].getBoundingClientRect(); if (t.height > 0 && t.bottom > 0) return [i, t.top]; } return null; }
 /* ⬆️ 같은 탭을 다시 누르면 맨 위로: 아무리 아래 있어도 iOS처럼 짧고 일정하게 (멀면 한 화면 거리까지 먼저 옮기고 나머지를 부드럽게) */
 function scrollTopFast() {
   var y = window.scrollY || 0, vh = window.innerHeight; if (y <= 0) return;
@@ -6352,9 +6354,12 @@ function scrollTopFast() {
 function goNow(tab) {
   var idx = function (k) { for (var i = 0; i < TABS.length; i++) if (TABS[i][0] === k) return i; return 0; };
   var dir = tab === st.tab ? "up" : idx(tab) > idx(st.tab) ? "r" : "l";
-  var run = function () { if (tab === "wish" && st.tab !== "wish") FR_DOOR = true; var same = tab === st.tab; if (!same) TAB_SCROLL[st.tab] = window.scrollY || 0; st.tab = tab; ANIM = same || tab === "wish"; TAB_IN = dir; try { localStorage.setItem("pp-tab", tab); } catch (e) {} window.scrollTo(0, 0); renderApp();
+  var run = function () { if (tab === "wish" && st.tab !== "wish") FR_DOOR = true; var same = tab === st.tab; if (!same) { TAB_SCROLL[st.tab] = window.scrollY || 0; TAB_ANCH[st.tab] = tabAnchor(); } st.tab = tab; ANIM = same || tab === "wish"; TAB_IN = dir; try { localStorage.setItem("pp-tab", tab); } catch (e) {} window.scrollTo(0, 0); renderApp();
     /* 📍 iOS 탭처럼 돌아오면 보던 자리 그대로 (같은 탭을 다시 누르면 맨 위로) */
-    var y = !same && TAB_SCROLL[tab]; if (y > 0) window.scrollTo(0, Math.min(y, Math.max(0, document.documentElement.scrollHeight - window.innerHeight))); };
+    var y = !same && TAB_SCROLL[tab], an = !same && TAB_ANCH[tab];
+    if (an && y > 0) { var ac = document.querySelectorAll("#app .pg>.card")[an[0]]; if (ac) y = window.scrollY + ac.getBoundingClientRect().top - an[1]; }
+    if (y > 0) window.scrollTo(0, Math.min(y, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)));
+    if (an && y > 0) { var fix = function (n) { requestAnimationFrame(function () { setTimeout(function () { if (st.tab !== tab) return; var ac = document.querySelectorAll("#app .pg>.card")[an[0]]; if (!ac) return; var d = ac.getBoundingClientRect().top - an[1]; if (Math.abs(d) > 2) window.scrollTo(0, window.scrollY + d); if (n < 2) fix(n + 1); }, 0); }); }; fix(0); } };
   // 🫧 메뉴 사이 이동은 아이폰 기본 앱처럼 즉시, 흔들림 없이 바꿔요.
   // 글래스 카드(배경 흐림)는 투명도나 위치가 움직이는 동안 아이폰에서 흐림이 꺼졌다 켜지며 깜빡여서, 화면 내용은 움직이지 않고 탭 알약만 미끄러져요
   document.body.classList.add("tabsw"); run(); document.body.classList.remove("scrolled");
