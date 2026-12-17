@@ -1597,7 +1597,7 @@ button:not(:disabled):active,.it[data-id]:active,.wp:active,.hb:active{transitio
 button,a,label,input,select,textarea,summary,[role=button],.it[data-id],.wp,.hb,nav#tabs{touch-action:manipulation}
 .hero-streak .n{font-variant-numeric:tabular-nums}
 /* ⚡ 챌린지 탭: 화면 밖 카드는 보일 때 그려요 (첫 진입 레이아웃 0.7초 → 0.1초, 4배 느린 CPU 기준) */
-#app .pg-challenge>.card,#app .pg-analysis>.card{content-visibility:auto;contain-intrinsic-size:auto 290px}
+#app .pg-challenge>.card,#app .pg-analysis>.card,#app .pg-wish>.card{content-visibility:auto;contain-intrinsic-size:auto 290px}#app .pg-analysis>.card{contain-intrinsic-size:auto 340px}#app .pg-wish>.card{contain-intrinsic-size:auto 190px}
 button,nav#tabs,.wp,.hb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #sheet input,#sheet textarea,#sheet select{scroll-margin:24px 0 96px}
 </style>
@@ -6170,6 +6170,7 @@ function renderApp() {
   tabPill(); TAB_IN = "";
   if (ANIM) { ANIM = false; countUp(); if (st.tab === "history") flyIn(); } else numMorph();
   if (st.tab === "analysis") { drawCum(s); drawDaily(s); drawWeekday(s); }
+  if (st.tab === "analysis" || st.tab === "challenge" || st.tab === "wish") cvWarm();
   var q = document.getElementById("q");
   /* ⌨️ 한글을 조합하는 중에는 화면을 다시 그리지 않고, 다 친 뒤 0.14초 쉬었다가 한 번만 걸러요 */
   if (q) {
@@ -6181,6 +6182,21 @@ function renderApp() {
 
 var ANIM = true;
 var Q_T = 0;
+/* 🧊 화면 밖 카드는 처음엔 건너뛰고(빠른 진입), 쉬는 틈에 한 장씩 미리 그려 둬요(그 뒤 스크롤도 부드럽게) */
+var CV_GEN = 0, CV_SCROLL = 0;
+window.addEventListener("scroll", function () { CV_SCROLL = Date.now(); }, { passive: true });
+function cvWarm() {
+  var gen = ++CV_GEN, tab = st.tab, ric = window.requestIdleCallback || function (f) { return setTimeout(function () { f({ timeRemaining: function () { return 8; } }); }, 60); };
+  var next = function (d) {
+    if (gen !== CV_GEN || st.tab !== tab) return;
+    if (Date.now() - CV_SCROLL < 250 || document.body.classList.contains("sheet-open")) { setTimeout(function () { ric(next, { timeout: 1500 }); }, 300); return; }
+    var c = Array.prototype.find.call(document.querySelectorAll("#app .pg>.card"), function (x) { return !x.style.contentVisibility; });
+    if (!c) return;
+    c.style.contentVisibility = "visible"; c.offsetHeight;
+    ric(next, { timeout: 1500 });
+  };
+  setTimeout(function () { ric(next, { timeout: 1500 }); }, 700);
+}
 // 🫧 매끄러운 움직임: 탭 방향 슬라이드, 탭 알약, 카드 순차 등장
 var TAB_IN = "up", TAB_PILL_X = null, VTX = null;
 // ⚡ 탭 버튼 위치는 화면 폭이 같으면 그대로라서 한 번 재고 기억해요 (탭마다 전체 화면을 다시 재지 않게)
@@ -6704,6 +6720,7 @@ window.addEventListener("load", function () { setTimeout(function () { var s = d
   var lastTouch = 0, step = 0;
   var STEPS = [
     function () { openSettings(); },
+    function () { openHelp(); }, /* 도움말도 처음 열 때 0.2초 걸렸어요 (기록을 남기지 않는 시트만 데워요) */
     function () { var e = (window.ENTRIES || []).filter(function (x) { return !x.synth; }).slice(-1)[0]; if (e) openDetail(e.id); } /* 날짜 칸, 고르기 칸이 처음 그려질 때 특히 무거워요 */
   ];
   document.addEventListener("pointerdown", function () { lastTouch = Date.now(); }, { capture: true, passive: true });
