@@ -1596,6 +1596,8 @@ button:not(:disabled):active,.it[data-id]:active,.wp:active,.hb:active{transitio
 }
 button,a,label,input,select,textarea,summary,[role=button],.it[data-id],.wp,.hb,nav#tabs{touch-action:manipulation}
 .hero-streak .n{font-variant-numeric:tabular-nums}
+/* ⚡ 챌린지 탭: 화면 밖 카드는 보일 때 그려요 (첫 진입 레이아웃 0.7초 → 0.1초, 4배 느린 CPU 기준) */
+#app .pg-challenge>.card{content-visibility:auto;contain-intrinsic-size:auto 290px}
 button,nav#tabs,.wp,.hb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #sheet input,#sheet textarea,#sheet select{scroll-margin:24px 0 96px}
 </style>
@@ -6159,7 +6161,7 @@ function renderApp() {
   var app = document.getElementById("app");
   app.innerHTML = (CLIP.show && !barHidden("clip") ? '<button class="clipbar" data-act="clip"><span>📋</span><span><b>클립보드로 업데이트</b><small>' + (IS_AND ? "메모 앱에서 복사한 최신 메모 불러오기" : "단축어로 복사한 최신 메모 불러오기") + '</small></span><i data-act="clipclose" aria-label="닫기">✕</i></button>' : "") +
     (BOOT.demo && !barHidden("demo") ? '<div class="demo">예시 데이터로 둘러보는 중이에요 <button data-boot="exitdemo">내 장부 시작하기</button><i class="demox" data-act="democlose" role="button" tabindex="0" aria-label="닫기"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></i></div>' : "") +
-    '<div class="pg' + (TAB_IN ? " tabin" + (TAB_IN === "up" ? "" : " " + TAB_IN) : "") + '">' + views[st.tab]() + "</div>" +
+    '<div class="pg pg-' + st.tab + (TAB_IN ? " tabin" + (TAB_IN === "up" ? "" : " " + TAB_IN) : "") + '">' + views[st.tab]() + "</div>" +
     (DATE_ISSUES.length ? '<div class="card warnbox">📅 날짜를 확인해 주세요. 연도를 잘못 적었을 수 있어요<br>' + DATE_ISSUES.map(esc).join("<br>") + "</div>" : "") +
     (DATA.skipped.length ? '<div class="card warnbox">⚠️ 읽지 못한 줄 ' + DATA.skipped.length + "개<br>" + DATA.skipped.map(esc).join("<br>") + "</div>" : "");
   document.getElementById("tabs").innerHTML = TABS.map(function (t) {
@@ -6169,10 +6171,16 @@ function renderApp() {
   if (ANIM) { ANIM = false; countUp(); if (st.tab === "history") flyIn(); } else numMorph();
   if (st.tab === "analysis") { drawCum(s); drawDaily(s); drawWeekday(s); }
   var q = document.getElementById("q");
-  if (q) q.addEventListener("input", function () { st.q = q.value; var pos = q.selectionStart; renderApp(); var nq = document.getElementById("q"); nq.focus(); try { nq.setSelectionRange(pos, pos); } catch (e) {} });
+  /* ⌨️ 한글을 조합하는 중에는 화면을 다시 그리지 않고, 다 친 뒤 0.14초 쉬었다가 한 번만 걸러요 */
+  if (q) {
+    var qRun = function () { Q_T = 0; if (q.value === st.q) return; var had = document.activeElement === q; st.q = q.value; var pos = q.selectionStart; renderApp(); var nq = document.getElementById("q"); if (had && nq) { nq.focus(); try { nq.setSelectionRange(pos, pos); } catch (e) {} } };
+    q.addEventListener("input", function (e) { if (e.isComposing) return; clearTimeout(Q_T); Q_T = setTimeout(qRun, 140); });
+    q.addEventListener("compositionend", function () { clearTimeout(Q_T); Q_T = setTimeout(qRun, 140); });
+  }
 }
 
 var ANIM = true;
+var Q_T = 0;
 // 🫧 매끄러운 움직임: 탭 방향 슬라이드, 탭 알약, 카드 순차 등장
 var TAB_IN = "up", TAB_PILL_X = null, VTX = null;
 // ⚡ 탭 버튼 위치는 화면 폭이 같으면 그대로라서 한 번 재고 기억해요 (탭마다 전체 화면을 다시 재지 않게)
@@ -6183,6 +6191,7 @@ var TAB_PRE = null, TAB_PEND = null, TAB_SLIDE = 320;
 function tabPreMove(btn) {
   var nav = document.getElementById("tabs"), pill = nav && nav.querySelector(".tabpill");
   if (!pill || !pill.animate || TAB_PILL_X == null) return false;
+  if (TAB_GEO_W !== VW_NOW || !TAB_GEO[btn.getAttribute("data-tab") + "|" + geoKey()]) tabGeoAll(nav);
   var x = btn.offsetLeft + btn.offsetWidth / 2, w = btn.offsetWidth, from = TAB_PILL_X;
   Array.prototype.forEach.call(nav.querySelectorAll("button.on"), function (b) { b.classList.remove("on"); }); btn.classList.add("on");
   pill.style.width = w + "px"; pill.style.marginLeft = -w / 2 + "px"; pill.style.transform = "translateX(" + x + "px)";
@@ -6195,13 +6204,19 @@ function tabPill() {
   var pill = document.createElement("i"); pill.className = "tabpill"; pill.setAttribute("aria-hidden", "true"); nav.insertBefore(pill, nav.firstChild);
   if (TAB_GEO_W !== VW_NOW) { TAB_GEO = {}; TAB_GEO_W = VW_NOW; }
   var key = on.getAttribute("data-tab") + "|" + geoKey(), g = TAB_GEO[key];
-  if (!g) { g = [on.offsetLeft + on.offsetWidth / 2, on.offsetWidth]; if (g[1] > 0) TAB_GEO[key] = g; }
+  if (!g) { tabGeoAll(nav); g = TAB_GEO[key] || [on.offsetLeft + on.offsetWidth / 2, on.offsetWidth]; }
   var x = g[0], from = TAB_PILL_X;
   pill.style.width = g[1] + "px"; pill.style.marginLeft = -g[1] / 2 + "px";
   pill.style.transform = "translateX(" + x + "px)"; TAB_PILL_X = x;
   var pre = TAB_PRE; TAB_PRE = null;
   if (pre && Math.abs(pre.to - x) < 1 && pill.animate && !CALM_NOW) { var el = performance.now() - pre.t0; if (el < TAB_SLIDE) try { pill.animate([{ transform: "translateX(" + pre.from + "px)" }, { transform: "translateX(" + x + "px)" }], { duration: TAB_SLIDE, easing: "cubic-bezier(.2,.8,.2,1)" }).currentTime = el; } catch (e) {} return; }
   if (from != null && Math.abs(from - x) > 1 && pill.animate) { if (!CALM_NOW) try { pill.animate([{ transform: "translateX(" + from + "px)" }, { transform: "translateX(" + x + "px)" }], { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" }); } catch (e) {} }
+}
+/* ⚡ 탭 버튼 자리는 한 번 잴 때 다섯 개를 다 재 둬요 (새 화면을 그린 직후에 재면 화면 전체를 다시 계산해서 0.9초 걸렸어요) */
+function tabGeoAll(nav) {
+  if (TAB_GEO_W !== VW_NOW) { TAB_GEO = {}; TAB_GEO_W = VW_NOW; }
+  var gk = geoKey();
+  Array.prototype.forEach.call(nav.querySelectorAll("button[data-tab]"), function (b) { var w = b.offsetWidth; if (w > 0) TAB_GEO[b.getAttribute("data-tab") + "|" + gk] = [b.offsetLeft + w / 2, w]; });
 }
 function geoKey() { var b = document.body; return document.documentElement.className + "|" + (document.documentElement.getAttribute("data-skin") || "") + "|" + (b && b.classList.contains("px-big") ? "big" : ""); }
 function chartW(el) { var k = el.id + "|" + VW_NOW + "|" + geoKey(); if (CHART_W[k]) return CHART_W[k]; var w = el.clientWidth; if (w > 0) CHART_W[k] = w; return w || 340; }
