@@ -143,7 +143,7 @@
     if (tm) shop = tm[1];
     if (!shop) { var em = t.match(/([^\n|:\u00B7]{1,30}?)\s*에서\s*[\d,]+\s*원/); if (em) shop = em[1]; }
     if (!shop) { var cand = lines.filter(function (x) { return !/원|승인|결제|누적|잔액|님|\d{1,2}[\/:]\d|\d{1,2}월\s*\d{1,2}일|카드|일시불|할부/.test(x) && x.length <= 24; }); shop = cand[cand.length - 1] || ""; }
-    shop = shop.replace(/(누적|잔액|잔여)[\s\S]*$/, "").replace(/[\d,]+\s*원/g, "").replace(/^(승인|결제|사용)\s*/, "").replace(/^\s*(\(주\)|㈜|주식회사)\s*/, "").replace(/\s{2,}/g, " ").replace(/^[\s|,:;·\-\/>]+|[\s|,:;\-\/]+$/g, "").trim().slice(0, 24);
+    shop = shop.replace(/(누적|잔액|잔여)[\s\S]*$/, "").replace(/[\d,]+\s*원/g, "").replace(/^(승인|결제|사용)\s*/, "").replace(/^\s*(\(주\)|㈜|주식회사)\s*/, "").replace(/\s{2,}/g, " ").replace(/^[\s|,:;\u00B7\-\/>]+|[\s|,:;\-\/]+$/g, "").trim().slice(0, 24);
     var im = t.match(/(\d{1,2})\s*개월/), inst = im && +im[1] >= 2 && +im[1] <= 36 ? +im[1] : 0;   // 💳 v512: 할부 개월 수도 읽어요
     if (card === "NH") card = "농협";
     return { amt: amt, k: k, shop: shop, card: card, cancel: cancel, inst: inst };
@@ -4632,7 +4632,7 @@
     x = x || { k: "bank", n: "", v: 0 };
     sheet('<div class="title" style="font-size:20px">' + (x.id ? "✏️ 잔고 고치기" : "＋ 통장, 빚 추가") + '</div><div class="px-seg2" id="nwK" style="flex-wrap:wrap">' + NWK.map(function (k) { return '<button data-px="nwk" data-v="' + k[0] + '"' + (k[0] === x.k ? ' class="on"' : "") + ">" + k[1] + " " + k[2].split(/[ ,]/)[0] + "</button>"; }).join("") + "</div>" +
       '<div class="px-fl">이름</div><input class="px-in" id="nwN" maxlength="16" value="' + esc(x.n || "") + '" placeholder="예: 월급 통장, 청년도약계좌, 학자금">' +
-      '<div class="px-fl" id="nwAL">' + (x.k === "loan" ? "남은 빚" : "지금 잔고") + '</div><input class="px-in" id="nwV" inputmode="numeric" value="' + (x.v ? num(x.v) : "") + '" placeholder="예: 1,250,000"><div id="nwR" class="px-xsub" style="min-height:18px"></div>' +
+      '<div class="px-fl" id="nwAL">' + (x.k === "loan" ? "남은 빚" : "지금 잔고") + '</div><input class="px-in" id="nwV" inputmode="numeric" value="' + (x.v ? num(x.v) : "") + '" placeholder="예: 1,200,000"><div id="nwR" class="px-xsub" style="min-height:18px"></div>' +
       '<button class="px-primary" data-px="nwsave" data-v="' + (x.id || "") + '" style="margin-top:12px">저장</button>' + (x.id ? rxBtn("nwdel", x.id, "🗑️ 이 항목 지우기", "px-ghost") : "") + rxBtn("nw", null, "돌아가기", "px-ghost"));
     var V = document.getElementById("nwV"), R = document.getElementById("nwR");
     function rd() { var n = parseWon(V.value); V.value = n ? num(n) : ""; R.textContent = n ? wonS(n) + "원" + (x.id && x.v && n !== x.v ? ", 지금보다 " + nwSgn(n - x.v) : "") : ""; }
