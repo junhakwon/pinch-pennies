@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v526"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v527"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -5165,14 +5165,14 @@
     ".tw-setup .tw-btns button{min-height:50px}",
     ".seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0}",
     ".seg2 button{border:0;border-radius:10px;background:#f1f3f8;font-size:12.5px;font-weight:700;padding:6px 2px;color:#25304a;line-height:1.25}",
-    ".seg2 button small{display:block;font-size:10px;font-weight:500;color:#7a8396}",
+    ".seg2 button small{display:block;font-size:11px;font-weight:500;color:#5b6475}",
     ".seg2 button.on{background:#fff1a8;box-shadow:inset 0 0 0 2px #ffb300}",
     ".sndb{font-size:17px}.tw-tb{display:flex;gap:2px}.fastb{font-size:17px;opacity:.55}.fastb.on{opacity:1;background:rgba(255,211,77,.18);border-radius:12px}",
     ".tok-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0}",
     ".tokb{border:0;border-radius:10px;background:#fff;font-size:22px;height:38px;box-shadow:inset 0 0 0 1.5px #e3e0d4}",
     ".tokb.on{background:#fff1a8;box-shadow:inset 0 0 0 2.5px #18a058;transform:scale(1.06)}",
     ".tw-card{background:#1f2a44;color:#fff;border-radius:10px;padding:7px;text-align:center;animation:cardin .35s ease}",
-    ".tw-card span{font-size:22px;display:block}.tw-card b{display:block;font-size:12.5px;margin-top:2px}.tw-card small{font-size:10px;opacity:.7}",
+    ".tw-card span{font-size:22px;display:block}.tw-card b{display:block;font-size:12.5px;margin-top:2px}.tw-card small{font-size:11px;opacity:.82}",
     "@keyframes cardin{from{transform:rotateY(90deg)}to{transform:none}}",
     ".tw-log{font-size:10.5px;line-height:1.35;color:#3d4b42;display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden}",
     ".tw-log div{display:flex;gap:4px}.tw-log div:first-child{font-weight:700;color:#1d2b22}",
@@ -5219,7 +5219,7 @@
     ".tw-pl{gap:5px}",
     ".pl{display:flex;align-items:center;gap:6px;background:#f3f5fa;border-radius:12px;padding:5px 6px;box-shadow:none;transition:box-shadow .2s,background .2s}",
     ".pl .av{font-style:normal;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:16px;flex:none;box-shadow:0 0 0 2px var(--pc)}",
-    ".pl .pm{min-width:0;flex:1;line-height:1.15}.pl .pm span{display:block;font-size:10px;color:#5b6475;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.2;letter-spacing:-.2px}.pl .pm span small{display:block;font-size:9px}",
+    ".pl .pm{min-width:0;flex:1;line-height:1.15}.pl .pm span{display:block;font-size:11px;color:#5b6475;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.2;letter-spacing:-.2px}.pl .pm span small{display:block;font-size:9px}",
     ".pl .pm b{display:block;font-size:14px;color:#151b2b;text-align:left;letter-spacing:-.3px}.pl .pm small{display:block;font-size:9.5px;color:#8a93a6}",
     ".pl.now{background:#fff;box-shadow:0 0 0 2px var(--pc),0 0 14px color-mix(in srgb,var(--pc) 45%,transparent)}",
     ".pl.out{opacity:.4}",

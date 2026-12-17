@@ -553,7 +553,7 @@ body.px-big .hfoot .lrow span small{display:block;margin:2px 0 0}
 .cal .c.zero{background:var(--good-soft);color:var(--good-ink)}
 .cal .c small{font-size:11px;font-weight:700}
 .cal .c.zero small{font-size:11px;margin-top:0}
-.cal .c.zero.live{background:transparent;color:var(--text)}.cal .c.zero.live small{font-size:10px;color:var(--text2)}
+.cal .c.zero.live{background:transparent;color:var(--text)}.cal .c.zero.live small{font-size:11px;color:var(--text2)}
 .cal .c.good{background:var(--good-soft);color:var(--good-ink);box-shadow:inset 0 0 0 1.5px var(--good);opacity:.85}
 .cal .c.good small{font-size:11px;margin-top:0}
 .cal .c.before,.cal .c.future{color:var(--text4);opacity:1}
@@ -726,7 +726,7 @@ nav#tabs button:not(.on) svg{color:var(--text4)}
 .fxprev{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;border-radius:16px;background:var(--accent-soft);color:var(--accent-ink);padding:15px 16px;font-size:15px;font-weight:700;text-align:left;margin-bottom:6px}
 .fxprev small{font-size:13px;font-weight:600;opacity:.8;white-space:nowrap;margin-left:auto}
 .fxprev{flex-wrap:wrap;row-gap:2px}
-.fxprev:disabled{background:var(--fill);color:var(--text4)}
+.fxprev:disabled{background:var(--fill);color:var(--text2)}.fxprev:disabled small{opacity:1}
 .bbar .fp{background:var(--fixed)}
 /* 고정비 잠그기 */
 .lockrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--fill)}
@@ -1254,7 +1254,8 @@ body.has-msn #app{padding-bottom:80px}
 .bmrow .inp input::placeholder{font-weight:500;font-size:13px}
 .field label.bmrow{display:flex;margin:0;font-size:15px;color:var(--text);min-height:54px;padding:6px 6px 6px 14px}
 .field .bmrow .inp{flex:0 1 180px;height:42px;border-radius:10px;padding:0 12px;background:var(--card,#fff)}
-.field .bmrow .inp b{font-size:14px;color:var(--text2)}
+.field .bmrow .inp b{font-size:14px;color:var(--text2)}.bmrow .inp input{align-self:stretch;height:100%}
+.xbtn,[data-px=hsort],[data-px=qdate]{position:relative}.xbtn::before,[data-px=hsort]::before,[data-px=qdate]::before{content:"";position:absolute;inset:-7px -3px}
 .ledger .lg-big{font-size:28px;font-weight:800;letter-spacing:-.5px;margin:6px 0 2px}
 .lg-rows{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.lg-row{display:flex;justify-content:space-between;font-size:15px}.lg-row span{color:var(--text2)}
 .lg-list{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:8px}.lg-it{display:flex;gap:10px;align-items:baseline;padding:6px 0;font-size:14px}
