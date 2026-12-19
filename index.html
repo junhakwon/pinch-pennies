@@ -4583,8 +4583,7 @@ function openProfile() {
   var sh = document.getElementById("sheet");
   function render() {
     sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">나에 대해 알려주세요</div>' +
-      '<div class="sub" style="margin:-4px 0 14px">같은 나이대/성별의 평균과 비교해서 잘 쓰고 있는지 알려드려요. 이 기기에만 저장돼요.</div>' +
-      '<div class="pfprev" aria-hidden="true"><div class="l">이렇게 보여드려요</div><b>또래보다 한 달 <em>23만원 덜</em> 써요</b><div class="r"><span>🍽️ 외식</span><i style="width:55%"></i><u style="left:78%"></u></div><div class="r"><span>🚗 교통</span><i style="width:40%"></i><u style="left:52%"></u></div></div>' +
+      '<div class="sub" style="margin:-4px 0 14px">생일 인사, 월급날, 실수령 계산에만 써요. 이 기기에만 저장돼요.</div>' +
       '<div class="field"><label>태어난 해와 월</label><div class="pfrow"><select class="tin" id="pby"><option value="">연도</option>' + yo + '</select><select class="tin" id="pbm"><option value="">월</option>' + mo + "</select></div></div>" +
       '<div class="field"><label>성별</label><div class="pfseg"><button data-sex="m" class="' + (p.sex === "m" ? "on" : "") + '">남성</button><button data-sex="f" class="' + (p.sex === "f" ? "on" : "") + '">여성</button><button data-sex="x" class="' + (p.sex === "x" ? "on" : "") + '">선택 안 함</button></div></div>' +
       '<div class="field"><label>월 실수령액 <small style="font-weight:500;color:var(--text3)">(선택)</small></label><div class="inp"><input id="pinc" inputmode="numeric" placeholder="0" value="' + (p.income ? num(p.income) : "") + '"><span style="font-weight:700">원</span></div><div class="hint">넣으면 또래가 얼마나 모으는지와 나를 비교해 드려요</div></div>' +
@@ -4600,7 +4599,7 @@ function openProfile() {
       if (!p.sex) { toast("성별을 골라 주세요"); return; }
       SET = Object.assign({}, SET, { profile: { by: p.by, bm: p.bm, sex: p.sex, income: p.income || 0, save: p.save || 0, assets: p.assets || 0 } }); send({ type: "settings", settings: SET });
       LS.set("pp-profile-asked", "1"); closeSheet(); renderApp();
-      toast("👤 만 " + profAge(p) + "세 또래와 비교할게요. 분석 탭에서 볼 수 있어요");
+      toast("👤 저장했어요");
     };
   }
   sh.onclick = function (ev) { var b = ev.target.closest("[data-sex]"); if (!b) return; p.sex = b.getAttribute("data-sex"); render(); };
@@ -4665,7 +4664,7 @@ function viewAnalysis() {
   if (ins.length) h += '<div class="card"><div class="title">' + (s.isCurrent ? "이번 달" : s.m + "월") + ' 분석<small>생활비 기준</small></div>' + ins.map(function (t) { var tg = t[0].split("@"); return tg[1] ? '<button class="insight ai tap" data-cat="' + esc(tg[1]) + '"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + '</div><i class="chev">›</i></button>' : '<div class="insight ai"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + "</div></div>"; }).join("") + "</div>";
 
   h += deepCard(s, vlist);
-  h += peerCard(s, vlist) + saveCard(s);
+  /* v534: 또래, 평균과 비교하는 카드는 모두 없앴어요 (비교는 골대를 계속 옮겨요) */
   if (s.total > 0 || s.fixedPlan || prevPace(s)) /* 쓴 돈도 비교할 지난달도 없으면 빈 그래프는 안 그려요 */
   h += '<div class="card"><div class="title">누적 지출' + (prevPace(s) ? "<small>지난달 속도와 비교</small>" : "<small>터치해서 날짜별 확인</small>") + '</div><div id="cum"></div>' +
     (prevPace(s) || s.fixedPlan ? '<div class="legend"><span><i class="sw" style="background:var(--s1);height:3px;width:14px;border-radius:2px"></i>누적 지출</span>' + (s.fixedPlan ? '<span><i class="sw" style="background:var(--fixed);opacity:.6;width:12px;height:10px;border-radius:3px"></i>고정비</span>' : "") +
@@ -4954,7 +4953,7 @@ function openSettings() {
     if (!IS_AND && !appMode()) h += '<div class="field"><label>단축어 이름</label><input class="tin" id="scn" value="' + esc(draft.shortcut) + '"><div class="hint">↻ 버튼이 이 이름의 단축어를 실행해 최신 메모를 받아와요</div></div>';
     h += '<button class="primary" id="save">저장</button>';
     h += '<div class="field" style="margin-top:28px"><label>데이터</label><div class="list">' +
-      '<button class="rowbtn" data-sh="profile">👤 내 정보 (또래 비교), ' + (SET.profile && SET.profile.by ? SET.profile.by + "년 " + SET.profile.bm + "월생" : "입력 전") + "</button>" +
+      '<button class="rowbtn" data-sh="profile">👤 내 정보, ' + (SET.profile && SET.profile.by ? SET.profile.by + "년 " + SET.profile.bm + "월생" : "입력 전") + "</button>" +
       (appMode() ? "" : '<button class="rowbtn" data-sh="clip">📋 복사한 메모로 업데이트</button>') +
       (appMode() ? '<button class="rowbtn" data-sh="help">📝 기록하는 방법</button>' : IS_AND ? '<button class="rowbtn" data-sh="help">📝 갤럭시에서 기록하는 방법</button>' : '<button class="rowbtn" data-sh="help">⚡️ 단축어로 자동 연결하기</button>') +
       (typeof ppxSettingsRows === "function" ? ppxSettingsRows() : "") +
@@ -6530,7 +6529,7 @@ else if (BOOT.imported || /[?&]ok=1/.test(location.search)) {
 if (/[?&]ok=1/.test(location.search)) history.replaceState(null, "", location.pathname);
 autoClipboard();
 setTimeout(function () {
-  if (BOOT.demo || !PARSED || (SET.profile && SET.profile.by) || LS.get("pp-profile-asked")) return;
+  return; /* v534: 비교용 질문은 없앴어요 */
   if (document.body.classList.contains("sheet-open")) return;
   // 🙋 또래 비교용 질문은 기록이 3일 넘게 쌓인 뒤에 (처음 켜자마자 묻지 않아요)
   var pfDays = {}; (ENTRIES || []).forEach(function (e) { if (e && e.key) pfDays[e.key] = 1; }); if (Object.keys(pfDays).length < 3) return;

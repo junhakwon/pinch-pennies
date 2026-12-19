@@ -1666,6 +1666,15 @@
     QT_HID = 0;
   });
   // ── 🎯 나의 저축 목표 (SMART), pp-goal {what, amount, start, monthly, why, due:"YYYY-MM", at}
+  /* 🥅 움직이지 않는 골대: 목표에 닿으면 골대를 자동으로 옮기지 않고, '이 정도면 충분' 기준선을 잠글지 물어요 */
+  function goalEnoughAsk() {
+    var g = goalLoad(); if (!g || document.body.classList.contains("sheet-open")) return;
+    sheet('<div class="title" style="font-size:20px">🏁 ' + esc(g.what) + ', 다 왔어요</div><p class="px-sub">여기서 골대를 더 멀리 옮기지 않아도 돼요. <b>이 정도면 충분하다</b>고 정해 두는 것도 실력이에요.</p>' +
+      '<div class="px-xsub" style="margin:0 0 14px">앞으로 더 모이는 돈은 🛟 비상금이나 빚 정리에 먼저 보태면, 갑자기 일이 생겨도 버틸 시간이 늘어나요.</div>' +
+      '<button class="px-primary" data-px="goallock">🔒 ' + wonS(g.amount) + '원, 이 정도면 충분해요</button>' +
+      '<button class="px-ghost" data-px="goalkeep">나중에 정할게요</button>');
+  }
+  function glLockNote() { var g = goalLoad(); return g && g.locked ? '<div class="px-xsub" style="margin:-4px 0 12px">🔒 기준선 <b>' + wonS(g.amount) + '원</b>을 잠가 뒀어요. 올리려면 상황이 바뀌었는지 한 번 물어볼게요</div>' : ""; }
   function goalLoad() { var g = ls("pp-goal", null); return g && g.amount > 0 && g.what ? g : null; }
   function goalSaved(g) { return saveFlow(g).gl; }
   function ymNow() { return TODAY.slice(0, 7); }
@@ -1712,7 +1721,7 @@
     var g = goalLoad() || {}, p = (typeof SET !== "undefined" && SET.profile) || {};
     var due = g.due && monthsTo(g.due) > 0 ? g.due : ymAdd(12);
     var chips = ["비상금", "여행", "전세, 이사 자금", "노트북", "자기계발", "결혼 자금"];
-    var sh = sheet('<div class="title" style="font-size:20px">🎯 나의 저축 목표</div><p class="px-sub">SMART 방법으로 세우면 지킬 확률이 훨씬 높아요. 다 세우면 금색 명판 뒷면에 새겨져요.</p>' +
+    var sh = sheet('<div class="title" style="font-size:20px">🎯 나의 저축 목표</div>' + glLockNote() + '<p class="px-sub">SMART 방법으로 세우면 지킬 확률이 훨씬 높아요. 다 세우면 금색 명판 뒷면에 새겨져요.</p>' +
       '<div class="px-sm"><b>S</b><div><span>구체적으로, Specific</span><label>무엇을 위해 모으나요?</label></div></div><input class="px-in" id="glWhat" maxlength="24" autocomplete="off" placeholder="예: 제주도 여행, 비상금" value="' + esc(g.what || "") + '">' +
       '<div class="px-glchips">' + chips.map(function (c) { return '<button data-px="glchip" data-v="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + "</div>" +
       '<div class="px-sm"><b>M</b><div><span>측정 가능하게, Measurable</span><label>얼마를 모을까요?</label></div></div><div class="px-qrow"><input id="glAmt" inputmode="numeric" autocomplete="off" placeholder="목표 금액" value="' + (g.amount ? num(g.amount) : "") + '"><span class="px-won">원</span></div>' +
@@ -5002,7 +5011,7 @@
 
   rxLoop("v490", "💼 연봉 실수령 계산기", [["💼", "설정 > 연봉 실수령 계산기: 세전 연봉으로 한 달 실수령 어림", "netpay"], ["🧓", "국민연금, 건강보험, 장기요양, 고용보험을 2026년 요율로 하나씩", "netpay"], ["🧾", "소득세, 지방세를 연말정산 식으로 어림 (1인 가구)", "netpay"], ["🍱", "식대 비과세 월 20만원 넣고 빼기", "netpay"], ["📈", "연봉이 5% 오르면 실수령이 한 달 얼마 느는지", "netpay"], ["💸", "계산한 실수령을 버튼 하나로 내 월급으로", "netpay"], ["🚦", "연말정산 신호등에 적은 연봉을 그대로 불러와요", "netpay"], ["🔍", "설정 찾기: 실수령, 세후, 연봉, 4대보험", "netpay"]]);
   // ═══ 루프 44 (v491): 분석 탭을 핵심만 먼저 (나머지는 접어 두기)
-  var AN_CORE = ["지출", "이번 달 분석", "이번 달 더 깊이 보기", "또래와 비교", "누적 지출", "일별 지출", "카테고리", "요일별 평균"];
+  var AN_CORE = ["지출", "이번 달 분석", "이번 달 더 깊이 보기", "누적 지출", "일별 지출", "카테고리", "요일별 평균"];
   function anFold() {
     if (st.tab !== "analysis") return; var pg = document.querySelector("#app .pg"); if (!pg || pg.querySelector("#pxAnMore")) return;
     var kids = [].slice.call(pg.children), lastCore = -1;
@@ -5173,7 +5182,7 @@
       lsSet("pp-goal", G1); closeSheet(); QT_FLIP = true; renderApp();
       setTimeout(function () { var s2 = document.querySelector(".px-flip .px-plq.silver"); if (s2) { s2.classList.remove("shine"); void s2.offsetWidth; s2.classList.add("shine"); } var fl = document.querySelector(".px-flip"); if (fl) fl.scrollIntoView({ block: "center", behavior: "smooth" }); }, 120);
       var pc = Math.floor(Math.min(100, tot / g0.amount * 100));
-      if (tot >= g0.amount && before < g0.amount) { if (typeof wishBurst === "function") wishBurst(["🎯", "🏆", "✨"]); toast("🏆 " + g0.what + " 목표 달성! 정말 해냈어요"); }
+      if (tot >= g0.amount && before < g0.amount) { if (typeof wishBurst === "function") wishBurst(["🎯", "🏆", "✨"]); toast("🏆 " + g0.what + " 목표 달성! 정말 해냈어요"); if (!g0.locked) setTimeout(function () { goalEnoughAsk(); }, 900); }
       else toast("🎯 " + g0.what + " " + pc + "%, " + (tot > before ? "+" + wonS(tot - before) + "원 반영했어요" : "총액을 " + wonS(tot) + "원으로 맞췄어요"));
       return;
     }
@@ -5203,10 +5212,24 @@
       if (!amt) { toast("🎯 M, 목표 금액을 적어 주세요"); return; }
       if (!/^\d{4}-\d{2}$/.test(due) || monthsTo(due) < 1) { toast("🎯 T, 다음 달 이후로 기한을 정해 주세요"); return; }
       var old = goalLoad(), G = { what: what.slice(0, 24), amount: Math.min(amt, 99999999999), start: glNum("glStart"), monthly: glNum("glMon"), why: String((document.getElementById("glWhy") || {}).value || "").trim().slice(0, 40), due: due, at: old && old.amount === amt && old.start === glNum("glStart") ? old.at : Date.now() };
+      /* 🥅 잠긴 기준선을 올리려 하면: 사실(소득, 고정비, 가족)이 바뀌었는지, 비교에서 온 마음인지 한 번만 물어요. 막지는 않아요 */
+      if (old && old.locked && G.amount > old.amount) { window.__GPEND = G;
+        sheet('<div class="title" style="font-size:20px">🥅 골대를 옮기기 전에</div><p class="px-sub">기준선 <b>' + wonS(old.amount) + '원</b>을 잠가 뒀어요. ' + wonS(G.amount) + '원으로 올리는 건 언제든 괜찮아요. 한 번만 살펴봐요.</p>' +
+          '<div class="px-xsub" style="margin:0 0 14px">• 소득, 고정비, 가족 상황이 실제로 바뀌었나요?<br>• 아니면 누군가와 견주다 생긴 마음인가요?</div>' +
+          '<button class="px-primary" data-px="gfact" data-v="1">📋 네, 상황이 바뀌었어요</button><button class="px-ghost" data-px="gfact" data-v="0">💭 견주다 생긴 마음이에요, 그대로 둘게요</button>');
+        return; }
+      if (old && old.locked) { G.locked = old.locked; G.dlog = old.dlog; }
       lsSet("pp-goal", G); LS.set("pp-goal-asked", "1"); closeSheet(); QT_FLIP = true; renderApp();
       setTimeout(function () { var s2 = document.querySelector(".px-flip .px-plq.silver"); if (s2) s2.classList.add("shine"); var fl = document.querySelector(".px-flip"); if (fl) fl.scrollIntoView({ block: "center", behavior: "smooth" }); }, 120);
       toast("🎯 명판 뒷면에 새겼어요. " + ymLabel(due) + "까지 " + wonS(amt) + "원"); return;
     }
+    if (a === "goallock") { var gk = goalLoad(); if (gk) { gk.locked = Date.now(); lsSet("pp-goal", gk); } closeSheet(); renderApp(); toast("🔒 기준선 " + wonS(gk ? gk.amount : 0) + "원을 잠갔어요. 골대는 여기 그대로예요"); return; }
+    if (a === "goalkeep") { closeSheet(); return; }
+    if (a === "gfact") { var yes = b.getAttribute("data-v") === "1", P0 = window.__GPEND, O0 = goalLoad(); window.__GPEND = null; if (!P0) { closeSheet(); return; }
+      var ent = { t: Date.now(), from: O0 ? O0.amount : 0, to: P0.amount, fact_changed: yes, thesis: P0.why || "" };   /* 결정 기록: 사실이 바뀌었는지 + 그때의 이유 */
+      if (yes) { P0.locked = Date.now(); P0.dlog = ((O0 && O0.dlog) || []).concat([ent]).slice(-20); lsSet("pp-goal", P0); closeSheet(); QT_FLIP = true; renderApp(); toast("📋 상황이 바뀌었으니 기준선을 " + wonS(P0.amount) + "원으로 다시 잠갔어요"); }
+      else { if (O0) { O0.dlog = (O0.dlog || []).concat([ent]).slice(-20); lsSet("pp-goal", O0); } closeSheet(); renderApp(); toast("🔒 골대는 " + wonS(O0 ? O0.amount : 0) + "원 그대로예요. 잘 지켰어요"); }
+      return; }
     if (a === "finread") { finRead(); return; }
     if (a === "priv") { privSet(!privOn()); b.textContent = "🙈 금액 가리기 모드 " + (privOn() ? "(켜짐)" : "(꺼짐)"); return; }
     if (a === "csv") { csvExport(); return; }
