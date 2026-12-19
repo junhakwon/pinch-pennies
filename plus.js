@@ -86,9 +86,7 @@
     if (amt > 100000000) { toast("금액이 너무 커요. 0을 더 누르지 않았는지 봐 주세요"); el.focus(); return; }
     var item = (document.getElementById("pxItem") || {}).value || "";
     if (!force && window.pinchCareful && !pinchCareful(amt)) { el.focus(); return; }
-    // 이미 쓴 필수 지출(밥, 장보기, 교통, 병원, 고정비)이나 지난 날 기록은 참아 보기를 묻지 않아요
-    var coolSkip = PXQ.day || PXQ.dk || /^(식사|배달|카페|간식|편의점|장보기|마트|교통|이동|따릉이|자동차|의료|고정비|구독|통신|이체|회사|부모님)$/.test(PXQ.cat || "");
-    if ((amt >= 30000 || (coolNight() && amt >= 10000)) && !force && !coolSkip) { coolAsk(amt, item); return; }
+    /* ✍️ v538: 이 앱은 쓴 뒤에 적는 장부예요. 기록 앞에서 붙잡지 않고 바로 적어요 (사기 전 고민은 위시 탭의 살까 말까에서) */
     try { if (typeof dayRoll === "function") dayRoll(); } catch (e) {}
     var k = PXQ.dk || (PXQ.day ? addDays(TODAY, -1) : TODAY);
     if (!force && window.ppxDupTap && ppxDupTap(amt, PXQ.cat || "기타", item)) return;
@@ -101,7 +99,7 @@
       var ydTxt = k !== TODAY ? (k === addDays(TODAY, -1) ? "어제" : "") + "(" + (+k.slice(5, 7)) + "/" + (+k.slice(8)) + ")에 " : ""; PXQ.day = 0; PXQ.dk = 0;
       renderApp(); if (fq) ppFlipEnd(fq); if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
       toastAction("✍️ " + ydTxt + cat0 + " " + won(amt) + " 장부에 적었어요" + (window.ppxLeftTxt ? ppxLeftTxt(k) : ""), "되돌리기", function () { var fu = window.ppFlipStart ? ppFlipStart() : null; bookSetLine(k, ln0, null, null); renderApp(); if (fu) ppFlipEnd(fu); toast("기록을 지웠어요"); }, 7000);
-      catWarnCheck(cat0); if (window.pinchSay) pinchSay("spend", { amt: amt, cat: cat0 }); return;
+      catWarnCheck(cat0); if (window.pinchSay) pinchSay("spend", { amt: amt, cat: cat0 }); afterAngel(k, amt, cat0, item); return;
     }
     var Q = quickLoad(), q = { id: "q" + Date.now().toString(36), k: k, cat: PXQ.cat || "기타", item: item.trim(), amt: amt, card: PXQ.card ? cardOf(PXQ.card, CARDS).label : "", t: Date.now() };
     Q.push(q); quickSave(Q); PXQ.dk = 0; PXQ.day = 0; rebuildNote(); renderApp();
@@ -576,6 +574,25 @@
   function coolList() { return ls("pp-cool", []); }
   // 🌙 포클랜드의 법칙: 밤 11시~새벽 5시엔 1만 원부터 "내일 아침에 다시 볼까요?"
   function coolNight() { var h = new Date().getHours(); return h >= 23 || h < 5; }
+  /* 👼 쓴 뒤의 천사: 판결 없이, 이미 일어난 일이 남은 날에 어떻게 닿는지만 비춰요. 밥, 병원, 경조사, 가족 같은 꼭 필요한 돈엔 아무 말도 안 해요 */
+  var CARE_CAT = /^(식사|배달|카페|간식|편의점|장보기|마트|교통|이동|따릉이|자동차|의료|병원|약국|건강|고정비|구독|통신|이체|회사|부모님|가족|경조사|선물|축의금|조의금|육아|교육)$/;
+  function afterAngel(k, amt, cat, item) {
+    if (amt < 30000 || CARE_CAT.test(cat || "") || /축의|조의|부조|결혼|장례|돌잔치|병원|약국|진료|치료|부모님|엄마|아빠|선물/.test(item || "") || k.slice(0, 7) !== TODAY.slice(0, 7) || privOn()) return;
+    var s = null; try { s = monthStats(ENTRIES, +TODAY.slice(0, 4), +TODAY.slice(5, 7), TODAY, SET, CARDS); } catch (e) {}
+    if (!s || !s.isCurrent || !(s.budget > 0)) return;
+    window.__ANGT = Date.now();   /* 천사가 말할 땐 🫶 위로 토스트는 쉬어요 (토스트 3연속 방지) */
+    setTimeout(function () {   /* 기록 토스트(되돌리기) 뒤에 줄 서요 */
+      if (s.left < 0) {
+        toastAction("👼 적어 둔 것만으로도 잘했어요. 이번 달 생활비를 " + won(-s.left) + " 넘었어요. 홈에 둘 수 있는 수가 있어요", "보기", function () {
+          go("home"); setTimeout(function () { var m = document.querySelector(".mvlist"); if (m) m.scrollIntoView({ block: "center", behavior: "smooth" }); }, 420);
+        }, 7000);
+        return;
+      }
+      var nd = s.remainDays > 1 ? s.remainDays - 1 : 0;
+      if (nd > 0) toast("👼 큰 지출도 빠짐없이 적었어요. 내일부터 남은 " + nd + "일 하루 몫은 " + won(Math.floor((s.left + amt) / nd / 100) * 100) + " → " + won(Math.floor(s.left / nd / 100) * 100) + "이에요");
+      else toast("👼 큰 지출도 빠짐없이 적었어요. 이번 달 남은 생활비는 " + won(s.left) + "이에요");
+    }, 1700);
+  }
   function coolMorning() { var d = new Date(); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d.getTime(); }
   /* 👼 천사: 판결하지 않고 사실만 비춰 줘요. 고르는 건 사용자 (의료, 부모님 같은 필수 지출은 이 화면이 아예 안 떠요) */
   function angelSay(amt) {
@@ -605,9 +622,10 @@
   }
   function coolStart(amt, name, night) {
     var L = coolList(), c = { id: "c" + Date.now().toString(36), n: name, a: amt, t: Date.now(), cat: PXQ.cat }; if (night) c.due = coolMorning(); L.push(c); lsSet("pp-cool", L);
-    if (night) { var el0 = document.getElementById("pxAmt"); if (el0) el0.value = ""; closeSheet(); renderApp(); toast("🌙 잘 자요! 내일 아침 9시에 다시 물어볼게요"); return; }
-    var el = document.getElementById("pxAmt"); if (el) el.value = "";
-    closeSheet(); renderApp(); toast("⏳ 타이머 시작! 내일 이 시간에 다시 물어볼게요");
+    if (night) { var el0 = document.getElementById("pxAmt"); if (el0) el0.value = ""; ["pxBuyP", "pxBuyN", "pxBuyU"].forEach(function (i) { var x = document.getElementById(i); if (x) x.value = ""; }); if (typeof buyCalc === "function") try { buyCalc(); } catch (e) {} closeSheet(); renderApp(); toast("🌙 잘 자요! 내일 아침 9시에 다시 물어볼게요" + (st.tab !== "home" ? ". 홈의 '참는 중'에서 볼 수 있어요" : "")); return; }
+    var el = document.getElementById("pxAmt"); if (el) el.value = ""; var onW = st.tab !== "home";
+    ["pxBuyP", "pxBuyN", "pxBuyU"].forEach(function (i) { var x = document.getElementById(i); if (x) x.value = ""; }); if (typeof buyCalc === "function") try { buyCalc(); } catch (e) {}
+    closeSheet(); renderApp(); toast("⏳ 타이머 시작! 내일 이 시간에 다시 물어볼게요" + (onW ? ". 홈의 '참는 중'에서 볼 수 있어요" : ""));
   }
   function coolHTML() {
     var L = coolList(); if (!L.length) return "";
@@ -2461,7 +2479,9 @@
     }
     var vd = U === 0 ? "몇 번 쓸지 적어 보면 판단이 쉬워져요" : score >= 3 ? "🧊 꼬집이 의견: 냉장고에 넣고 며칠 식혀요" : score >= 1 ? "🤔 꼬집이 의견: 하루만 자고 다시 생각해요" : "👍 꼬집이 의견: 자주 쓸 거라면 괜찮은 소비예요";
     out.innerHTML = rows.map(function (r) { return '<div class="px-xrow"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") + pathH + '<div class="px-xsub" style="margin-top:6px;font-weight:600;color:var(--text)">' + vd + "</div>" +
-      '<div class="px-xbtns"><button class="pri" data-px="coolfridge" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "살까 말까") + '">🧊 위시 냉장고에 넣기</button></div>';
+      '<div class="px-xbtns">' + (coolNight() ? '<button class="pri" data-px="coolnight" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "살까 말까") + '">🌙 내일 아침에 다시 보기</button>' : '<button class="pri" data-px="coolstart" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "살까 말까") + '">⏳ 24시간 뒤에 다시 묻기</button>') +
+      '<button data-px="coolfridge" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "살까 말까") + '">🧊 위시 냉장고에 넣기</button></div>' +
+      (coolNight() ? '<div class="px-xsub" style="margin-top:6px">🌙 밤엔 지갑이 쉽게 열려요. 아침에 맑은 머리로 다시 봐도 늦지 않아요</div>' : "");
   }
   RXW.push(function () {
     return '<div class="card px-x" id="pxBuy"><div class="title">🤔 살까 말까 계산기</div><div class="px-xsub">사기 전에 숫자로 한 번 보면 마음이 차분해져요</div>' +
@@ -3675,7 +3695,7 @@
   RXK.careok = function () { LS.set("pp-care", mondayOf(TODAY)); renderApp(); };
   // ⑦ 하루 몫 두 배를 넘겼을 때 다독이기
   var _lt2 = window.ppxLeftTxt;
-  window.ppxLeftTxt = function (k) { var t = _lt2(k), s = window.PP_LAST_S; if (s && s.budget && s.perDay > 0 && k === TODAY && s.todayVar >= s.perDay * 2 && LS.get("pp-over2") !== TODAY) { LS.set("pp-over2", TODAY); setTimeout(function () { toast("🫶 그럴 수 있는 날이에요. 남은 날로 골고루 나누면 돼요. 자책은 금지!"); }, 5600); } return t; };
+  window.ppxLeftTxt = function (k) { var t = _lt2(k), s = window.PP_LAST_S; if (s && s.budget && s.perDay > 0 && k === TODAY && s.todayVar >= s.perDay * 2 && LS.get("pp-over2") !== TODAY) { LS.set("pp-over2", TODAY); setTimeout(function () { if (Date.now() - (window.__ANGT || 0) < 9000) return; toast("🫶 그럴 수 있는 날이에요. 남은 날로 골고루 나누면 돼요. 자책은 금지!"); }, 5600); } return t; };
   // ⑧ 앱 체크인 연속일
   (function () { try { var C = ls("pp-ckin", {}) || {}; if (C.d !== TODAY) { C.n = C.d === addDays(TODAY, -1) ? (C.n || 0) + 1 : 1; C.d = TODAY; lsSet("pp-ckin", C); if (C.n === 7 || C.n === 30 || C.n === 100) setTimeout(function () { toast("📒 " + C.n + "일 연속 체크인! 돈을 들여다보는 습관이 생겼어요"); if (typeof wishBurst === "function") wishBurst(["📒", "✨", "🔥"]); }, 6000); } } catch (e) {} })();
   // ⑨ 기록 습관 신호
