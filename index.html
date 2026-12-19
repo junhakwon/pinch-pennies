@@ -3898,6 +3898,13 @@ function viewHome() {
         (s.todayLeft <= 0 && s.remainDays > 1 ? "<small>내일부터는 하루 <b>" + won(tmr) + "</b>씩 (남은 " + (s.remainDays - 1) + "일)</small>" : "") +
         "</span><b>" + won(Math.max(0, s.todayLeft)) + "</b></div>";
     }
+    /* ♟️ 고정비를 빼면 생활비가 너무 작아 하루 몫이 비현실적일 때: 숫자를 탓하지 않고, 현실에 맞추는 수를 보여 줘요 */
+    var npd = s.days > 0 ? s.avail / s.days : 0, fxR = Math.max(0, s.budget - s.avail);
+    if (s.isCurrent && s.budget > 0 && s.left > 0 && npd < 7000) {
+      h += '<div class="perday mvhead"><span>고정비를 빼면 생활비가 한 달 ' + won(Math.max(0, s.avail)) + '이에요<small>하루 평균 ' + won(Math.floor(Math.max(0, npd) / 100) * 100) + '으로는 밥값도 빠듯해요. 버티는 대신 숫자를 생활에 맞추는 수가 있어요</small></span><b aria-hidden="true">♟️</b></div>' +
+        '<div class="mvlist"><button class="mvopt" data-act="settings"><b>예산을 생활에 맞게 다시 정하기</b><small>고정비 ' + wonS(fxR) + '원에 하루 1만원이면 한 달 약 ' + wonS(fxR + 10000 * s.days) + '원이에요</small></button>' +
+        '<button class="mvopt" data-act="settings"><b>고정비에서 줄일 곳 찾기</b><small>통신비, 구독처럼 바꿀 수 있는 게 있는지 같이 봐요</small></button></div>';
+    }
     var paceOver = s.isCurrent && s.avail > 0 && s.left >= 0 && V > s.avail * s.pace;   // ⚠️ 오늘까지 적정 사용선을 넘었어요
     h += '<div class="bwrap' + (paceOver ? " pover" : "") + '"><div class="bbar">' +
       (F ? '<i class="fp" style="width:' + pw(F) + '" data-tip="고정비 ' + (s.isFuture ? "예정 " : "") + won(F) + '"></i>' : "") +
@@ -4671,18 +4678,24 @@ function viewAnalysis() {
     ins.push(["예측", "📈", "이 속도면 월말 생활비는 <b>" + wonS(proj) + "원</b>" + (lim ? (proj > lim ? ", 한도보다 <b class=\"bad\">" + wonS(proj - lim) + "원</b> 넘어요" : ", 한도보다 <b class=\"good\">" + wonS(lim - proj) + "원</b> 남아요") : "")]);
   }
   // ② 집중도: 큰 지출 3건이 차지하는 비중
-  if (vsorted.length >= 4) {
-    var t3 = vsorted.slice(0, 3).reduce(function (a, e) { return a + e.amount; }, 0), t3p = Math.round(t3 / Math.max(1, vtot) * 100);
-    ins.push(["집중도", "🎯", "큰 지출 3건이 생활비의 <b>" + t3p + "%</b>, " + vsorted.slice(0, 3).map(function (e) { return esc(dispName(e)); }).join(", ") + (t3p >= 50 ? ", 몇 번의 큰 결정이 한 달을 좌우해요" : ", 자잘한 지출이 고르게 쌓이는 달이에요")]);
+  /* 의료, 가족 돌봄 지출은 줄일 대상이 아니라서 큰 지출 목록에서 빼요. 같은 이름은 "무신사 2건"으로 묶어요 */
+  var vbig = vsorted.filter(function (e) { return !/^(의료|병원|약국|건강|부모님|가족)/.test(e.cat || "") && !/약국|병원|진료|치료/.test(e.item || ""); });
+  if (vbig.length >= 4) {
+    var t3 = vbig.slice(0, 3).reduce(function (a, e) { return a + e.amount; }, 0), t3p = Math.round(t3 / Math.max(1, vtot) * 100), t3n = [];
+    vbig.slice(0, 3).forEach(function (e) { var n = dispName(e), f = t3n.filter(function (x) { return x[0] === n; })[0]; if (f) f[1]++; else t3n.push([n, 1]); });
+    ins.push(["집중도", "🎯", "큰 지출 3건이 생활비의 <b>" + t3p + "%</b>, " + t3n.map(function (x) { return esc(x[0]) + (x[1] > 1 ? " " + x[1] + "건" : ""); }).join(", ") + (t3p >= 50 ? ", 몇 번의 큰 결정이 한 달을 좌우해요" : ", 자잘한 지출이 고르게 쌓이는 달이에요")]);
   }
   // ③ 소액 결제(라떼 효과)
-  var small = vlist.filter(function (e) { return e.amount > 0 && e.amount < 10000; });
-  if (small.length >= 3) { var ss = small.reduce(function (a, e) { return a + e.amount; }, 0); ins.push(["습관", "☕", "1만원 미만 결제 <b>" + small.length + "건</b>, 합치면 <b>" + wonS(ss) + "원</b> (" + Math.round(ss / Math.max(1, vtot) * 100) + "%), 한 달이면 " + (s.isCurrent ? "약 " + wonS(ss / Math.max(1, s.elapsed) * s.days) + "원" : wonS(ss) + "원")]); }
+  var small = vlist.filter(function (e) { return e.amount > 0 && e.amount < 10000 && !/^(식사|장보기|마트|교통|이동|의료|약국|병원)/.test(e.cat || ""); });   /* 밥, 장보기, 교통은 줄일 '새는 돈'이 아니에요 */
+  if (small.length >= 3) { var ss = small.reduce(function (a, e) { return a + e.amount; }, 0); ins.push(["습관", "☕", "밥, 장보기, 교통 빼고 1만원 미만 결제 <b>" + small.length + "건</b>, 합치면 <b>" + wonS(ss) + "원</b> (" + Math.round(ss / Math.max(1, vtot) * 100) + "%), 한 달이면 " + (s.isCurrent ? "약 " + wonS(ss / Math.max(1, s.elapsed) * s.days) + "원" : wonS(ss) + "원")]); }
+  /* 📝 기록이 있는 날이 적으면: 기록 없는 날은 무지출로 치지만, 빠뜨린 날이 있으면 숫자가 작게 보인다고 알려 줘요 */
+  var recD = {}; vlist.forEach(function (e) { recD[e.d] = 1; }); var recN = Object.keys(recD).length, lowRec = s.isCurrent && s.elapsed >= 7 && recN / s.elapsed < 0.6;
+  if (lowRec) ins.push(["기록", "📝", "이번 달 " + s.elapsed + "일 중 <b>" + recN + "일</b>에 기록이 있어요. 기록 없는 날은 무지출로 쳐요. 혹시 빠뜨린 날이 있다면 적어 두면 분석이 더 정확해져요"]);
   // ④ 주말 vs 평일 (기록된 날 하루 평균)
   var wkS = 0, wkN = 0, wdS = 0, wdN = 0, vbd = {};
   vlist.forEach(function (e) { vbd[e.d] = (vbd[e.d] || 0) + e.amount; });
   s.cal.forEach(function (c) { if (c.state !== "zero" && c.state !== "spend") return; var v = vbd[c.d] || 0; if (c.dow === 0 || c.dow === 6) { wkS += v; wkN++; } else { wdS += v; wdN++; } });
-  if (wkN && wdN) { var wa = wkS / wkN, da = wdS / wdN; if (wa || da) ins.push(["패턴", "📅", "주말 하루 <b>" + wonS(wa) + "원</b>, 평일 하루 <b>" + wonS(da) + "원</b>" + (da && wa > da * 1.3 ? ", 주말에 " + (wa / da).toFixed(1) + "배 더 써요" : wa && da > wa * 1.3 ? ", 평일에 " + (da / Math.max(1, wa)).toFixed(1) + "배 더 써요" : ", 고르게 써요")]); }
+  if (wkN && wdN && !lowRec) { var wa = wkS / wkN, da = wdS / wdN; if (wa || da) ins.push(["패턴", "📅", "주말 하루 <b>" + wonS(wa) + "원</b>, 평일 하루 <b>" + wonS(da) + "원</b>" + (da && wa > da * 1.3 ? ", 주말에 " + (wa / da).toFixed(1) + "배 더 써요" : wa && da > wa * 1.3 ? ", 평일에 " + (da / Math.max(1, wa)).toFixed(1) + "배 더 써요" : ", 고르게 써요")]); }
   // ⑤ 지난달 같은 기간 대비 가장 많이 늘어난 카테고리
   if (s.prevKnown) {
     var up = s.categories.map(function (c) { return [c.name, c.amount - (c.prev || 0)]; }).sort(function (a, z) { return z[1] - a[1]; })[0];
@@ -5818,7 +5831,7 @@ function viewWish() {
   h += '<div class="frz"><i class="frz-handle" aria-hidden="true"></i>' +
     '<div class="frz-top"><div><div class="frz-l">냉장고 속 물건</div><div class="frz-big">' + act.length + '<span>개</span></div></div>' +
     '<div class="frz-lcd" aria-label="다음 꺼낼 물건"><small>' + (ready.length ? "꺼낼 때" : nextW ? "다음 꺼내는 날" : "숙성 모드") + "</small><b>" + (ready.length ? "🔔 " + ready.length + "개" : nextW ? "D-" + nextL : "-3°C") + "</b></div></div>" +
-    '<div class="frz-sub">' + (act.length ? "모두 사면 " + won(sum(act)) : "지금은 냉장고가 비어 있어요") + (nextW ? ", 다음은 <b>" + esc(nextW.name) + "</b>" : "") + "</div>" +
+    '<div class="frz-sub">' + (act.length ? "모두 사면 " + won(sum(act)) : "지금은 냉장고가 비어 있어요") + (nextW ? ", 다음은 <b>" + esc(nextW.name) + "</b>" : "") + (nextW && !ready.length && nextL > 60 && nextW.price > 0 ? '<br>⏳ 기다리는 동안 한 달에 <b>' + wonS(Math.ceil(nextW.price / Math.max(1, nextL / 30) / 1000) * 1000) + "원</b>씩 모으면, 그날 모은 돈으로 바로 살 수 있어요" : "") + "</div>" +
     (ready.length ? '<button class="frz-cta" data-w="' + ready[0].id + '"><span>🔔 숙성 완료된 물건 ' + ready.length + "개, 꺼내서 결정해요</span>" + I.chev + "</button>" : "") +
     '<div class="frz-mags"><div class="m1"><small>참아서 아낀 돈</small><b>' + won(saved) + '</b></div><div class="m2"><small>산 물건</small><b>' + bought.length + '개</b></div><div class="m3"><small>평균 고민</small><b>' + (doneW.length ? avgWait + "일" : "–") + "</b></div></div>" +
     (saved ? '<div class="frz-note">' + wishEquivSentence(saved) + (moved ? "<br>💰 그중 <b>" + won(moved) + "</b>은 워터탱크로 옮겼어요" : "") +

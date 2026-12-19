@@ -581,8 +581,10 @@
   function angelSay(amt) {
     var s = null, T = []; try { s = monthStats(ENTRIES, +TODAY.slice(0, 4), +TODAY.slice(5, 7), TODAY, SET, CARDS); } catch (e) {}
     if (s && s.isCurrent && s.budget > 0 && s.remainDays > 0) {
-      var rest = s.left - amt, pd2 = Math.floor(Math.max(0, rest) / s.remainDays / 100) * 100;
-      T.push(rest >= 0 ? "사면 남은 " + s.remainDays + "일 하루 몫이 <b>" + won(Math.max(0, s.perDay)) + " → " + won(pd2) + "</b>이 돼요" : "사면 이번 달 생활비보다 <b>" + won(-rest) + "</b> 많아요. 다음 달 예산에서 메우는 길도 있어요");
+      var rest = s.left - amt, tdy = (s.todayVar || 0) > 0 && s.remainDays > 1, nd = tdy ? s.remainDays - 1 : s.remainDays;   /* 오늘 이미 썼으면 홈처럼 '내일부터' 기준 */
+      if (s.left <= 0) T.push("이미 이번 달 생활비를 <b>" + won(-s.left) + "</b> 넘었어요. 사면 넘은 돈이 <b>" + won(-rest) + "</b>이 돼요");
+      else if (rest < 0) T.push("사면 이번 달 생활비보다 <b>" + won(-rest) + "</b> 많아요. 다음 달 예산에서 메우는 길도 있어요");
+      else T.push("사면 " + (tdy ? "내일부터 " : "") + "남은 " + nd + "일 하루 몫이 <b>" + won(Math.floor(s.left / nd / 100) * 100) + " → " + won(Math.floor(rest / nd / 100) * 100) + "</b>이 돼요");
     }
     T.push("아무도 모른다 해도 갖고 싶은지 한 번만 떠올려 봐요");
     return '<div class="px-angel"><i aria-hidden="true">👼</i><div><b>천사가 비춰 볼게요</b>' + T.map(function (t) { return "<small>" + t + "</small>"; }).join("") + '<small class="px-angel-f">어느 쪽이든 고르는 건 당신이에요</small></div></div>';
