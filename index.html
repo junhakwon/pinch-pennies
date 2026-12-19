@@ -4142,7 +4142,7 @@ function viewChallenge() {
 
   // 🪙 코인 지갑
   var cs = coinStats(ch), shown = Math.min(cs.avail, 12);
-  h += '<div class="card coincard"><div class="cctop"><div class="ccoin">🪙</div><div><div class="label">내 코인, 1개 = 🧊 아아 한 잔</div><div class="big num">' + cs.avail + '<span class="u">개</span></div></div></div>' +
+  if (false) h += '<div class="card coincard"><div class="cctop"><div class="ccoin">🪙</div><div><div class="label">내 코인, 1개 = 🧊 아아 한 잔</div><div class="big num">' + cs.avail + '<span class="u">개</span></div></div></div>' +
 
     (s.isCurrent ? '<div class="ccnext"><div>무지출 ' + cs.goal + "일마다 🪙 1개, 다음 코인까지 <b>" + cs.toNext + "일</b></div>" + '<div class="sbar"><i style="width:' + Math.max(4, (cs.goal - cs.toNext) / cs.goal * 100).toFixed(0) + '%"></i></div></div>' : "") +
     '<button class="primary coinbtn" data-act="coinuse"' + (cs.avail ? "" : " disabled") + ">" + (cs.avail ? "🧊 아아 한 잔 마시기, 코인 1개" : "코인을 모으면 아아를 마실 수 있어요") + "</button>" +
@@ -4154,7 +4154,7 @@ function viewChallenge() {
     if (COINS.seen < 0) { COINS.seen = cs.earned; saveCoins(); }
     else if (cs.earned > COINS.seen) {
       var gotN = cs.earned - COINS.seen; COINS.seen = cs.earned; saveCoins();
-      setTimeout(function () { toast("🪙 코인 " + gotN + "개 획득! 아이스 아메리카노 한 잔 쿠폰이에요 🧊"); if (typeof wishBurst === "function") wishBurst(["🪙", "✨", "🧊"]); }, 400);
+      if (false) setTimeout(function () { toast("🪙 코인 " + gotN + "개 획득! 아이스 아메리카노 한 잔 쿠폰이에요 🧊"); if (typeof wishBurst === "function") wishBurst(["🪙", "✨", "🧊"]); }, 400);
     }
   }
 
@@ -4505,7 +4505,7 @@ function deepCard(s, vlist) {
   var dw = [0, 0, 0, 0, 0, 0, 0], dn = [0, 0, 0, 0, 0, 0, 0], NM = "일월화수목금토";
   (s.cal || []).forEach(function (c) { if (c.state !== "zero" && c.state !== "spend") return; dw[c.dow] += byD[c.d] ? byD[c.d].a : 0; dn[c.dow]++; });
   var bi = -1, bv = 0; for (var i = 0; i < 7; i++) if (dn[i] && dw[i] / dn[i] > bv) { bv = dw[i] / dn[i]; bi = i; }
-  if (bi >= 0 && bv > 0 && dn[bi] >= 2) row("📆", "요일", "<b>" + NM[bi] + "요일</b>에 가장 많이 써요. 하루 평균 " + won(Math.round(bv / 100) * 100));
+  if (false && bi >= 0 && bv > 0 && dn[bi] >= 2) row("📆", "요일", "<b>" + NM[bi] + "요일</b>에 가장 많이 써요. 하루 평균 " + won(Math.round(bv / 100) * 100));
   // 💳 신용카드
   var cr = L.filter(function (x) { return /신용/.test((cardOf(x.e.card, CARDS) || {}).type || ""); }).reduce(function (a, x) { return a + x.a; }, 0);
   if (cr) row("💳", "신용카드", "신용카드로 <b>" + won(cr) + "</b> (" + Math.round(cr / tot * 100) + "%), " + (cur ? "다음 달 카드값으로 나가요" : "그다음 달 카드값으로 나갔어요"));
@@ -4691,7 +4691,7 @@ function viewAnalysis() {
   }
   // ③ 소액 결제(라떼 효과)
   var small = vlist.filter(function (e) { return e.amount > 0 && e.amount < 10000 && !/^(식사|장보기|마트|교통|이동|의료|약국|병원)/.test(e.cat || ""); });   /* 밥, 장보기, 교통은 줄일 '새는 돈'이 아니에요 */
-  if (small.length >= 3) { var ss = small.reduce(function (a, e) { return a + e.amount; }, 0); ins.push(["습관", "☕", "밥, 장보기, 교통 빼고 1만원 미만 결제 <b>" + small.length + "건</b>, 합치면 <b>" + wonS(ss) + "원</b> (" + Math.round(ss / Math.max(1, vtot) * 100) + "%), 한 달이면 " + (s.isCurrent ? "약 " + wonS(ss / Math.max(1, s.elapsed) * s.days) + "원" : wonS(ss) + "원")]); }
+  if (false && small.length >= 3) { var ss = small.reduce(function (a, e) { return a + e.amount; }, 0); ins.push(["습관", "☕", "밥, 장보기, 교통 빼고 1만원 미만 결제 <b>" + small.length + "건</b>, 합치면 <b>" + wonS(ss) + "원</b> (" + Math.round(ss / Math.max(1, vtot) * 100) + "%), 한 달이면 " + (s.isCurrent ? "약 " + wonS(ss / Math.max(1, s.elapsed) * s.days) + "원" : wonS(ss) + "원")]); }
   /* 📝 기록이 있는 날이 적으면: 기록 없는 날은 무지출로 치지만, 빠뜨린 날이 있으면 숫자가 작게 보인다고 알려 줘요 */
   var recD = {}; vlist.forEach(function (e) { recD[e.d] = 1; }); var recN = Object.keys(recD).length, lowRec = s.isCurrent && s.elapsed >= 7 && recN / s.elapsed < 0.6;
   if (lowRec) ins.push(["기록", "📝", "이번 달 " + s.elapsed + "일 중 <b>" + recN + "일</b>에 기록이 있어요. 기록 없는 날은 무지출로 쳐요. 혹시 빠뜨린 날이 있다면 적어 두면 분석이 더 정확해져요"]);
