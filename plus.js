@@ -577,17 +577,27 @@
   // 🌙 포클랜드의 법칙: 밤 11시~새벽 5시엔 1만 원부터 "내일 아침에 다시 볼까요?"
   function coolNight() { var h = new Date().getHours(); return h >= 23 || h < 5; }
   function coolMorning() { var d = new Date(); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d.getTime(); }
+  /* 👼 천사: 판결하지 않고 사실만 비춰 줘요. 고르는 건 사용자 (의료, 부모님 같은 필수 지출은 이 화면이 아예 안 떠요) */
+  function angelSay(amt) {
+    var s = null, T = []; try { s = monthStats(ENTRIES, +TODAY.slice(0, 4), +TODAY.slice(5, 7), TODAY, SET, CARDS); } catch (e) {}
+    if (s && s.isCurrent && s.budget > 0 && s.remainDays > 0) {
+      var rest = s.left - amt, pd2 = Math.floor(Math.max(0, rest) / s.remainDays / 100) * 100;
+      T.push(rest >= 0 ? "사면 남은 " + s.remainDays + "일 하루 몫이 <b>" + won(Math.max(0, s.perDay)) + " → " + won(pd2) + "</b>이 돼요" : "사면 이번 달 생활비보다 <b>" + won(-rest) + "</b> 많아요. 다음 달 예산에서 메우는 길도 있어요");
+    }
+    T.push("아무도 모른다 해도 갖고 싶은지 한 번만 떠올려 봐요");
+    return '<div class="px-angel"><i aria-hidden="true">👼</i><div><b>천사가 비춰 볼게요</b>' + T.map(function (t) { return "<small>" + t + "</small>"; }).join("") + '<small class="px-angel-f">어느 쪽이든 고르는 건 당신이에요</small></div></div>';
+  }
   function coolAsk(amt, item) {
     if (coolNight()) {
       var nm = esc(item || PXQ.cat || "물건");
       sheet('<div class="title" style="font-size:20px">🌙 밤이 깊었어요, ' + won(amt) + '</div><p class="px-sub">밤엔 지갑이 쉽게 열려요. 지금 꼭 정할 필요가 없다면, 정하지 않는 것도 좋은 결정이에요. <b>내일 아침 9시</b>에 맑은 머리로 다시 물어볼게요</p>' +
-        '<button class="px-primary" data-px="coolnight" data-a="' + amt + '" data-n="' + nm + '">🌙 내일 아침에 다시 보기</button>' +
+        angelSay(amt) + '<button class="px-primary" data-px="coolnight" data-a="' + amt + '" data-n="' + nm + '">🌙 내일 아침에 다시 보기</button>' +
         '<button class="px-ghost" data-px="coolfridge" data-a="' + amt + '" data-n="' + nm + '">🧊 위시 냉장고에 넣기, 더 오래 숙성</button>' +
         '<button class="px-ghost" data-px="coolbought">이미 샀어요. 지금 기록</button>');
       return;
     }
     sheet('<div class="title" style="font-size:20px">⏳ ' + won(amt) + ', 잠깐만요</div><p class="px-sub">3만 원이 넘는 지출이에요 (위시의 ⏳ 큰 결심 금액). 아직 안 샀다면 <b>24시간만 참아 보고</b> 그래도 사고 싶으면 사요. 대부분은 하루 지나면 마음이 바뀌어요.</p>' +
-      '<button class="px-primary" data-px="coolstart" data-a="' + amt + '" data-n="' + esc(item || PXQ.cat || "물건") + '">⏳ 24시간 참아 보기</button>' +
+      angelSay(amt) + '<button class="px-primary" data-px="coolstart" data-a="' + amt + '" data-n="' + esc(item || PXQ.cat || "물건") + '">⏳ 24시간 참아 보기</button>' +
       '<button class="px-ghost" data-px="coolfridge" data-a="' + amt + '" data-n="' + esc(item || PXQ.cat || "물건") + '">🧊 위시 냉장고에 넣기, 더 오래 숙성</button>' +
       '<button class="px-ghost" data-px="coolbought">이미 샀어요. 지금 기록</button>');
   }
@@ -2428,8 +2438,18 @@
     rows.push(["☕ 커피로 치면", Math.round(P / 4500) + "잔"]);
     rows.push(["🌱 안 사고 1년 모으면", "약 " + won(Math.round(P * (1 + 0.035 * 0.846) / 100) * 100) + " (연 3.5%, 이자 세금 15.4% 뗀 값)"]);
     var score = (inc && P > inc * 0.1 ? 2 : 0) + (U > 0 && P / U > 10000 ? 1 : 0) + (U > 0 && U < 5 ? 1 : 0) + (s && s.perDay > 0 && P > s.perDay * 5 ? 1 : 0) + (s && s.isCurrent && s.budget > 0 && P > Math.max(0, s.left) ? 1 : 0);
+    /* 🔭 세 갈래 길: 지금 사기 / 한 달 뒤 / 안 사기를 나란히. 고르지 않고 비춰만 줘요 */
+    var pathH = "";
+    if (s && s.isCurrent && s.budget > 0) {
+      var lf = Math.max(0, s.left), dayB = s.budget / (s.days || 30), rwd = dayB > 0 ? Math.round(P / dayB) : 0;
+      pathH = '<div class="px-path"><small>🔭 3개월 뒤 세 갈래 길 (어느 쪽이 맞는지는 당신이 알아요)</small>' + [
+        ["🛍️ 지금 사기", lf >= P ? "이번 달 남는 생활비 " + wonS(lf - P) + "원" : "이번 달 " + wonS(P - lf) + "원 모자라요"],
+        ["📅 한 달 뒤 사기", "이번 달 " + wonS(lf) + "원 그대로, 다음 달 생활비에서 " + wonS(P) + "원"],
+        ["🌱 안 사기", "석 달 뒤에도 " + wonS(P) + "원이 남아요" + (rwd > 0 ? ", 생활비로 약 " + rwd + "일 버틸 수 있는 돈" : "")]
+      ].map(function (r) { return '<div class="px-xrow"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") + "</div>";
+    }
     var vd = U === 0 ? "몇 번 쓸지 적어 보면 판단이 쉬워져요" : score >= 3 ? "🧊 꼬집이 의견: 냉장고에 넣고 며칠 식혀요" : score >= 1 ? "🤔 꼬집이 의견: 하루만 자고 다시 생각해요" : "👍 꼬집이 의견: 자주 쓸 거라면 괜찮은 소비예요";
-    out.innerHTML = rows.map(function (r) { return '<div class="px-xrow"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") + '<div class="px-xsub" style="margin-top:6px;font-weight:600;color:var(--text)">' + vd + "</div>" +
+    out.innerHTML = rows.map(function (r) { return '<div class="px-xrow"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") + pathH + '<div class="px-xsub" style="margin-top:6px;font-weight:600;color:var(--text)">' + vd + "</div>" +
       '<div class="px-xbtns"><button class="pri" data-px="coolfridge" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "살까 말까") + '">🧊 위시 냉장고에 넣기</button></div>';
   }
   RXW.push(function () {

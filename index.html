@@ -1600,6 +1600,16 @@ button,a,label,input,select,textarea,summary,[role=button],.it[data-id],.wp,.hb,
 .hero-streak .n{font-variant-numeric:tabular-nums}
 /* ⚡ 챌린지 탭: 화면 밖 카드는 보일 때 그려요 (첫 진입 레이아웃 0.7초 → 0.1초, 4배 느린 CPU 기준) */
 #app .pg-challenge>.card,#app .pg-analysis>.card,#app .pg-wish>.card{content-visibility:auto;contain-intrinsic-size:auto 290px}#app .pg-analysis>.card{contain-intrinsic-size:auto 340px}#app .pg-wish>.card{contain-intrinsic-size:auto 190px}
+.mvhead{background:var(--fill)!important;color:var(--text)!important}.mvhead b{font-size:22px}
+.mvlist{display:grid;gap:8px;margin:8px 0 6px}.mvopt{display:block;width:100%;text-align:left;border:0;border-radius:14px;background:var(--fill);color:var(--text);padding:11px 14px;font:inherit}
+.mvopt b{display:block;font-size:14px;font-weight:700}.mvopt small{display:block;font-size:12px;color:var(--text2);margin-top:3px;line-height:1.4}
+.mvopt.on{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent-ink)}.mvopt.on b::before{content:"♟️ "}
+.px-angel{display:flex;gap:10px;align-items:flex-start;background:var(--fill);border-radius:14px;padding:12px 14px;margin:10px 0 12px;text-align:left}
+.px-angel>i{font-style:normal;font-size:24px;line-height:1}.px-angel>div>b{display:block;font-size:14px;margin-bottom:2px}
+.px-angel small{display:block;font-size:13px;color:var(--text2);line-height:1.5;margin-top:3px}.px-angel small b{color:var(--text)}.px-angel .px-angel-f{color:var(--text3)}
+@media (prefers-reduced-motion: no-preference){.px-angel>i{animation:angelin .55s cubic-bezier(.34,1.4,.64,1) both}.mvopt{transition:transform .38s cubic-bezier(.32,.72,0,1),background-color .2s}.mvopt:active{transform:scale(.98);transition-duration:.08s}}
+@keyframes angelin{from{opacity:0;transform:translateY(-6px) scale(.7)}}
+.px-path{margin-top:10px;border-radius:14px;background:var(--fill);padding:10px 12px}.px-path .px-xrow{padding:6px 0}.px-path>small{display:block;font-size:12px;color:var(--text3);margin-bottom:2px}
 button,nav#tabs,.wp,.hb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #sheet input,#sheet textarea,#sheet select{scroll-margin:24px 0 96px}
 </style>
@@ -3830,11 +3840,22 @@ function viewHome() {
     var F = s.fixedSpend, V = s.variable, scale = Math.max(s.budget, F + V);
     var pw = function (v) { return (Math.max(0, v) / scale * 100) + "%"; };
     var lrow = function (col, name, val, note) { return '<div class="lrow"><i style="background:' + col + '"></i><span>' + name + (note ? "<small>" + note + "</small>" : "") + "</span><b>" + val + "</b></div>"; };
-    h += '<div class="card"><div class="hhead"><div class="label">' + s.m + "월 " + (s.isFuture ? "쓸 수 있는 돈" : s.left >= 0 ? (s.isCurrent ? "남은 돈" : "남긴 돈") : "예산 초과") + "</div>" +
+    h += '<div class="card"><div class="hhead"><div class="label">' + s.m + "월 " + (s.isFuture ? "쓸 수 있는 돈" : s.left >= 0 ? (s.isCurrent ? "남은 돈" : "남긴 돈") : "넘은 돈") + "</div>" +
       '<button class="pill" data-act="settings">예산 ' + wonS(s.budget) + "원</button></div>" +
       '<div class="big num cheerable"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>' +
       '<div class="sub">' + (s.isFuture ? "아직 시작 전이에요. 생활비 한도 <b>" + won(s.avail) + "</b>" : (F ? "생활비 " + won(s.avail) + " 중 <b>" + won(V) + "</b> 썼어요" : "예산 " + won(s.budget) + " 중 <b>" + won(V) + "</b> 썼어요")) + "</div>";
-    if (s.isCurrent && s.left <= 0) h += '<div class="perday over"><span>예산을 ' + won(-s.left) + ' 넘었어요<small>남은 ' + s.remainDays + '일은 0원 모드로 버텨요. 다음 달 예산에서 이만큼 먼저 빼 두면 안전해요</small></span><b>0원</b></div>';
+    if (s.isCurrent && s.left <= 0) {
+      /* ♟️ One More Move: 넘었어도 판은 안 끝났어요. 둘 수 있는 수를 결과 숫자와 함께 나란히 보여 주고, 고르는 건 사용자 */
+      var mvX = -s.left, mvR = s.remainDays || 0, mvY = +TODAY.slice(0, 4), mvM = +TODAY.slice(5, 7), mvND = new Date(mvY, mvM + 1, 0).getDate();
+      var mvNorm = Math.floor(s.avail / mvND / 100) * 100, mvPull = Math.floor(Math.max(0, s.avail - mvX) / mvND / 100) * 100, mvHalf = s.days > 0 ? Math.floor(s.avail / s.days / 2 / 100) * 100 : 0;
+      var mvOn = LS.get("pp-move-" + TODAY.slice(0, 7)) || "";
+      var mvO = [["a", "남은 " + mvR + "일은 0원으로", "월말 -" + wonS(mvX) + "원에서 멈춰요, 다음 달은 그대로"]];
+      if (mvR > 0 && mvHalf > 0) mvO.push(["b", "하루 " + wonS(mvHalf) + "원만 쓰기 (평소 하루 몫의 절반)", "월말 약 -" + wonS(mvX + mvHalf * mvR) + "원, 숨 쉴 틈은 남겨요"]);
+      if (s.avail > 0) mvO.push(["c", "다음 달 예산에서 " + wonS(mvX) + "원 먼저 빼 두기", "다음 달 하루 몫 " + wonS(mvNorm) + "원 → " + wonS(mvPull) + "원 (예산이 이번 달과 같다면)"]);
+      else mvO.push(["f", "고정비부터 다시 보기", "고정비 " + wonS(s.fixedSpend || 0) + "원이 예산 " + wonS(s.budget) + ((s.fixedSpend || 0) >= s.budget ? "원보다 커요" : "원을 거의 다 써요") + ". 예산이나 고정비를 같이 살펴봐요", "settings"]);
+      h += '<div class="perday mvhead"><span>지금 판세는 불리해요, ' + won(mvX) + ' 넘었어요<small>그래도 아직 둘 수 있는 수가 ' + mvO.length + '가지 있어요. 고르는 건 당신이에요</small></span><b aria-hidden="true">♟️</b></div>' +
+        '<div class="mvlist">' + mvO.map(function (o) { return '<button class="mvopt' + (mvOn === o[0] ? " on" : "") + '" data-act="' + (o[3] || "move") + '" data-v="' + o[0] + '" aria-pressed="' + (mvOn === o[0]) + '"><b>' + o[1] + "</b><small>" + o[2] + "</small></button>"; }).join("") + "</div>";
+    }
     else if (s.isCurrent) {
       // 오늘 쓴 돈이 있으면 큰 숫자를 "오늘 남은 돈"으로 바꿔요 (다 썼으면 0원). 넘었으면 내일부터 하루 몫을 다시 계산해 보여 줘요
       var tmr = s.remainDays > 1 ? Math.floor(Math.max(0, s.left) / (s.remainDays - 1) / 100) * 100 : 0;
@@ -6431,6 +6452,7 @@ document.addEventListener("click", function (ev) {
   }
   if (a) {
     var act = a.getAttribute("data-act");
+    if (act === "move") { var mvk = "pp-move-" + TODAY.slice(0, 7), mvv = a.getAttribute("data-v"); LS.set(mvk, LS.get(mvk) === mvv ? "" : mvv); renderApp(); toast(LS.get(mvk) ? "♟️ 이 수로 가 볼게요. 언제든 바꿀 수 있어요" : "고른 수를 풀었어요"); return; }
     if (act === "settings") openSettings();
     if (act === "month") openMonthPicker();
     if (act === "fxlock" || act === "fxunlock") { fxLock(act === "fxlock"); return; }
