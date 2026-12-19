@@ -3865,7 +3865,10 @@
   RXK.qamt = function (v) { var A = document.getElementById("pxAmt"); if (!A) return; A.value = num(+v); QDRAFT.a = A.value; amtRead(); sgPaint(); };
   document.addEventListener("input", function (ev) {
     var t = ev.target; if (!t) return;
-    if (t.id === "pxItem") { var r = sgIndex()[sgNorm(t.value)]; if (r && r.n >= 2) { var c = topOf(r.C); if (c && c !== PXQ.cat) qSetCat(c); } sgPaint(); }
+    if (t.id === "pxItem") { var r = sgIndex()[sgNorm(t.value)]; if (r && r.n >= 2) { var c = topOf(r.C); if (c && c !== PXQ.cat) qSetCat(c); }
+      /* 💐 v540: 축의금, 조의금, 결혼식처럼 적으면 경조사 칩을 자동으로 (한 번도 안 쓴 사람도) */
+      else if (PXQ.cat !== "경조사" && /축의|조의|부의금|부조|돌잔치|결혼식|장례|조문|화환|근조/.test(t.value)) { qSetCat("경조사"); document.querySelectorAll(".px-quick .cgc").forEach(function (x) { x.classList.toggle("has", !!x.parentNode && !!document.querySelector('.px-quick [data-cgp="' + x.getAttribute("data-cg") + '"] [data-v="경조사"]')); }); toast("💐 경조사로 골랐어요"); }
+      sgPaint(); }
     if (t.id === "pxAmt") sgPaint();
   });
   document.addEventListener("click", function (ev) { if (ev.target.closest && ev.target.closest('[data-px="qcat"]')) setTimeout(sgPaint, 0); });
@@ -5144,6 +5147,7 @@
   rxLoop("v532", "🔟 돈 흐름 또렷하게", [["🔎", "홈에서 지난달보다 더 썼을 때 가장 많이 늘어난 카테고리를 같이 알려 줘요", "home"], ["📈", "예산이 없어도 홈에서 이 속도면 월말 생활비가 얼마인지 보여요", "home"], ["💳", "결제일을 안 적은 신용카드도 앞으로 나갈 돈에 날짜 모름으로 잡혀요 (카드값 0원으로 안 보이게)", "flow"], ["🐷", "앞으로 나갈 돈에서 저축 이체는 모으는 돈이라고 따로 알려 주고, 빼면 얼마인지도", "flow"], ["💰", "결산의 들어온 돈 칸에서 바로 적기", "set"], ["🎯", "결산에 예산이 없으면 정하기 바로가기", "set"], ["🔁", "내역을 열면 같은 내용을 이번 달 몇 번, 얼마나 샀는지", "history"], ["📺", "매달 나가는 것 같아요 카드에 1년이면 얼마인지", "home"], ["🗓️", "워터탱크에 매달 얼마씩이면 몇 달 뒤 가득 차는지", "home"], ["🎨", "미션 칩의 아직과 했어요 버튼이 한 덩어리로 붙어 보이지 않게", "home"]]);
   rxLoop("v538", "✍️ 쓴 뒤에 바로 적기", [["✍️", "3만원이 넘어도, 밤이어도 기록 앞에서 붙잡지 않고 바로 적어요", "home"], ["👼", "큰 지출을 적고 나면 천사가 내일부터 하루 몫이 얼마가 되는지 비춰 줘요. 넘었으면 홈의 둘 수 있는 수로 데려가요", "home"], ["🫶", "경조사, 축의금, 병원, 부모님, 선물엔 아무 말도 하지 않아요", "home"], ["⏳", "24시간 참기와 🌙 아침에 다시 보기는 위시 탭의 살까 말까에서, 사기 전에 써요", "wish"]]);
   rxLoop("v539", "⏳ 참는 중을 위시 탭에도", [["⏳", "살까 말까에서 건 타이머가 위시 탭에도 보여요", "wish"]]);
+  rxLoop("v540", "💐 경조사 칩", [["💐", "👥 사람 묶음에 경조사 칩이 늘 있어요", "home"], ["✍️", "내용에 축의금, 조의금, 결혼식, 장례처럼 적으면 경조사로 자동으로 골라요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
