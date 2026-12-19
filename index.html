@@ -1085,6 +1085,7 @@ body.has-msn #app{padding-bottom:90px}
 .msn{border-radius:22px;padding:14px;background:#191f28}
 .msn .mb [data-m=yes]{background:#3182f6;color:#fff}
 .msn .mb [data-m=no]{background:rgba(255,255,255,.1)}
+.msn .mb{background:none!important;padding:0!important;box-shadow:none!important}.msn .mb [data-m=no]{background:rgba(255,255,255,.14)!important;color:#fff!important}   /* v527: 아직과 했어요가 한 덩어리로 붙어 보이지 않게 */
 .msn.angry{background:#3a1214;box-shadow:0 10px 30px rgba(240,68,82,.35)}
 .msn.angry .mt em{color:#ff8a93}
 @media (prefers-reduced-motion: reduce){.msn.shake{animation:none}}
@@ -1259,7 +1260,8 @@ body.has-msn #app{padding-bottom:80px}
 .ledger .lg-big{font-size:28px;font-weight:800;letter-spacing:-.5px;margin:6px 0 2px}
 .lg-rows{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.lg-row{display:flex;justify-content:space-between;font-size:15px}.lg-row span{color:var(--text2)}
 .lg-list{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:8px}.lg-it{display:flex;gap:10px;align-items:baseline;padding:6px 0;font-size:14px}
-.lg-chev{display:inline-flex;width:14px;height:14px;flex:none;color:var(--text3);transform:rotate(90deg);transition:transform .2s}.lg-chev.up{transform:rotate(-90deg)}.lg-chev svg{width:14px;height:14px}.lg-grp .lg-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg-sub{padding-left:22px!important;font-size:13px;opacity:.85}.lg-sub2{padding-left:40px!important}.lg-day .lg-t{font-weight:700}.lg-dn{font-size:12px;font-weight:600;color:var(--text3);margin-left:4px}.lg-dayin{background:var(--fill);border-radius:12px;margin:2px 0 6px;padding:2px 0}.lg-dayin .lg-sub{opacity:1}.lg-dayin .lg-d{display:none}.lg-mon{font-size:12px;font-weight:700;color:var(--text3);margin:10px 0 2px}.lg-x{font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:8px;padding:1px 6px;margin-right:2px}.lg-d{color:var(--text3);min-width:38px;font-variant-numeric:tabular-nums}.lg-t{flex:1;min-width:0}.lg-it b{color:var(--good,#18a058);font-variant-numeric:tabular-nums}.lg-fl{color:#c77700;font-weight:700}
+.lg-chev{display:inline-flex;width:14px;height:14px;flex:none;color:var(--text3);transform:rotate(90deg);transition:transform .2s}.lg-chev.up{transform:rotate(-90deg)}.lg-chev svg{width:14px;height:14px}.lg-grp .lg-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg-sub{padding-left:22px!important;font-size:13px;opacity:.85}.lg-sub2{padding-left:40px!important}.lg-day .lg-t{font-weight:700}.lg-dn{font-size:12px;font-weight:600;color:var(--text3);margin-left:4px}.lg-dayin{background:var(--fill);border-radius:12px;margin:2px 0 6px;padding:2px 0}.lg-dayin .lg-sub{opacity:1}.lg-dayin .lg-d{display:none}.px-dsame{margin:-4px 0 12px;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:13.5px;text-align:center;line-height:1.5}.px-dsame small{display:block;color:var(--text3);font-size:12px}
+.lg-mon{font-size:12px;font-weight:700;color:var(--text3);margin:10px 0 2px}.lg-x{font-size:12px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:8px;padding:1px 6px;margin-right:2px}.lg-d{color:var(--text3);min-width:38px;font-variant-numeric:tabular-nums}.lg-t{flex:1;min-width:0}.lg-it b{color:var(--good,#18a058);font-variant-numeric:tabular-nums}.lg-fl{color:#c77700;font-weight:700}
 .amtf{margin:12px 0 4px}.amtf label{display:block;font-size:14px;font-weight:600;color:var(--text2);margin-bottom:8px}
 .amtrow{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:16px;padding:6px}
 .amtrow button{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:var(--card);color:var(--text);font-size:22px;font-weight:700}
@@ -3867,7 +3869,8 @@ function viewHome() {
     h += '<div class="card"><div class="label">' + s.m + "월에 쓴 돈</div>" + '<div class="big num cheerable">' + num(s.total) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>';
     if (s.prevKnown) {
       var diff = s.total - s.prevTotal;
-      h += '<div class="sub">지난달 같은 기간보다 <b class="' + (diff > 0 ? "up" : "down") + '">' + won(Math.abs(diff)) + (diff > 0 ? " 더" : " 덜") + "</b> 썼어요" + (diff > 0 && s.isCurrent && s.remainDays > 1 ? '<br><small class="px-soft">괜찮아요. 아직 ' + s.remainDays + "일 남았으니 천천히 맞춰 가요</small>" : "") + "</div>";
+      h += '<div class="sub">지난달 같은 기간보다 <b class="' + (diff > 0 ? "up" : "down") + '">' + won(Math.abs(diff)) + (diff > 0 ? " 더" : " 덜") + "</b> 썼어요" + (diff > 0 && s.isCurrent && s.remainDays > 1 ? '<br><small class="px-soft">' + (function () { var up = (s.categories || []).filter(function (c) { return c.prev != null; }).map(function (c) { return [c.name, c.amount - (c.prev || 0)]; }).sort(function (a, b) { return b[1] - a[1]; })[0]; return up && up[1] >= 10000 ? "가장 많이 늘어난 건 " + esc(up[0]) + ", +" + wonS(up[1]) + "원. " : ""; })() + "괜찮아요. 아직 " + s.remainDays + "일 남았으니 천천히 맞춰 가요</small>" : "") + "</div>";   /* 🔎 v527: 무엇이 늘었는지 한 줄 */
+    if (s.isCurrent && s.elapsed >= 3 && s.variable > 0 && s.remainDays > 1) h += '<div class="sub">📈 이 속도면 월말 생활비 약 <b>' + wonS(Math.round(s.variable / s.elapsed * s.days / 10000) * 10000) + "원</b></div>";   /* v527: 예산이 없어도 월말 예측 */
     } else h += '<div class="sub">' + s.count + "건, 지출한 날 " + s.spendDays + "일</div>";
     if (s.billDue > 0) h += '<div class="sub">💳 이번 달 신용카드 결제 예정 <b>' + won(s.billDue) + "</b>, 지출에는 이미 들어가 있어요</div>";
     h += incWarn(s).h;
