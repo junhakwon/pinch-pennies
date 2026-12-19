@@ -1610,6 +1610,16 @@ button,a,label,input,select,textarea,summary,[role=button],.it[data-id],.wp,.hb,
 @media (prefers-reduced-motion: no-preference){.px-angel>i{animation:angelin .55s cubic-bezier(.34,1.4,.64,1) both}.mvopt{transition:transform .38s cubic-bezier(.32,.72,0,1),background-color .2s}.mvopt:active{transform:scale(.98);transition-duration:.08s}}
 @keyframes angelin{from{opacity:0;transform:translateY(-6px) scale(.7)}}
 .px-path{margin-top:10px;border-radius:14px;background:var(--fill);padding:10px 12px}.px-path .px-xrow{padding:6px 0}.px-path>small{display:block;font-size:12px;color:var(--text3);margin-bottom:2px}
+.angelfx{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+.angelfx .ag{position:absolute;bottom:-64px;font-style:normal;line-height:1;opacity:0;animation:agfly 2.6s cubic-bezier(.22,.8,.3,1) forwards;will-change:transform,opacity}
+.angelfx .ag.sp{font-size:20px;animation-duration:2.2s}
+@keyframes agfly{0%{opacity:0;transform:translate(0,0) rotate(-10deg) scale(.8)}14%{opacity:1}45%{transform:translate(var(--dx),-48vh) rotate(8deg) scale(1)}100%{opacity:0;transform:translate(calc(var(--dx) * 2),-100vh) rotate(-6deg) scale(1.05)}}
+.angelmsg{position:absolute;left:50%;top:40%;width:calc(100% - 56px);max-width:300px;transform:translate(-50%,-50%);background:var(--card,#fff);color:var(--text);border-radius:22px;padding:18px 20px 16px;text-align:center;box-shadow:0 16px 48px rgba(0,0,0,.2);opacity:0;animation:agmsg 3.2s cubic-bezier(.32,.72,0,1) .15s forwards}
+.angelmsg b{display:block;font-size:13px;font-weight:700;color:var(--text3);letter-spacing:.2px}.angelmsg em{display:block;font-style:normal;font-size:26px;font-weight:800;margin:4px 0 6px;font-variant-numeric:tabular-nums}
+.angelmsg span{display:block;font-size:15px;font-weight:600;line-height:1.55;word-break:keep-all;text-wrap:balance}
+@keyframes agmsg{0%{opacity:0;transform:translate(-50%,-42%) scale(.92)}14%{opacity:1;transform:translate(-50%,-50%) scale(1)}84%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-56%)}}
+@media (prefers-reduced-motion: reduce){.angelfx .ag{display:none}.angelmsg{animation:agmsgc 3.2s linear forwards}}
+@keyframes agmsgc{0%,100%{opacity:0}8%,88%{opacity:1}}
 button,nav#tabs,.wp,.hb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #sheet input,#sheet textarea,#sheet select{scroll-margin:24px 0 96px}
 </style>
@@ -3326,6 +3336,27 @@ document.addEventListener("input", function (ev) {
 });
 function ledgerRemove(id) { var L = ledgerLoad(); L.entries = L.entries.filter(function (e) { return e.id !== id; }); ledgerSave(L); }
 // ✍️ 직접 기록: 출처를 고르고 금액/메모를 적어요 (결산 저금도 이 창에서 금액을 고쳐 적어요)
+/* 👼 천사들의 축하: 저축을 정한 순간, 천사들이 날아올라 진심으로 축하해요 (움직임 줄이기면 말만 조용히) */
+var ANGEL_MSG = {
+  tank: ["참는 건 쉽지 않았을 거예요. 그 마음, 우리가 다 봤어요", "오늘의 내가 미래의 나에게 숨 쉴 틈을 선물했어요", "작은 물방울이 모여 언젠가 나를 지켜 줄 거예요", "쓰지 않기로 한 그 순간이 제일 멋졌어요", "이 돈은 갑자기 비가 와도 나를 젖지 않게 해 줄 우산이에요", "조용히 쌓는 사람이 결국 단단해져요. 정말 잘했어요"],
+  goal: ["{w}에 한 걸음 더 가까워졌어요. 진심으로 축하해요", "{w}, 꿈이 조금씩 현실이 되고 있어요", "꾸준히 모으는 당신이 정말 자랑스러워요", "약속을 지킨 건 다른 누구도 아닌 당신이에요", "오늘 넣은 이 돈이 {w}의 한 조각이 됐어요"]
+};
+function angelCheer(amt, kind, what) {
+  try {
+    var L = ANGEL_MSG[kind] || ANGEL_MSG.tank, last = +LS.get("pp-angel-last") || 0, i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === last) i = (i + 1) % L.length; LS.set("pp-angel-last", String(i));
+    var msg = esc(L[i].replace(/\{w\}/g, what || "목표")), old = document.querySelector(".angelfx"); if (old) old.remove();
+    var fx = document.createElement("div"); fx.className = "angelfx"; fx.setAttribute("aria-hidden", "true");
+    var A = ["👼", "👼", "👼", "👼", "👼"], P = ["✨", "💛", "🤍", "✨", "💫", "🤍"], h = "";
+    A.forEach(function (a, k) { var x = 6 + k * 18 + (Math.random() * 4 - 2), dx = (k - 2) * 14; h += '<i class="ag" style="left:' + x + "%;--dx:" + dx + "px;animation-delay:" + (k * 0.11).toFixed(2) + "s;font-size:" + (34 + (k % 2) * 8) + 'px">' + a + "</i>"; });
+    P.forEach(function (p, k) { h += '<i class="ag sp" style="left:' + (12 + k * 15) + "%;--dx:" + ((k % 2 ? 1 : -1) * 18) + "px;animation-delay:" + (0.25 + k * 0.09).toFixed(2) + 's">' + p + "</i>"; });
+    fx.innerHTML = h + '<div class="angelmsg"><b>👼 천사들의 축하</b><em>+' + won(amt) + "</em><span>" + msg + "</span></div>";
+    document.body.appendChild(fx);
+    var live = document.getElementById("angelLive"); if (!live) { live = document.createElement("div"); live.id = "angelLive"; live.setAttribute("aria-live", "polite"); live.className = "sr-only"; live.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"; document.body.appendChild(live); }
+    live.textContent = "천사들의 축하, " + won(amt) + ", " + L[i].replace(/\{w\}/g, what || "목표");
+    setTimeout(function () { fx.remove(); }, 3400);
+  } catch (e) {}
+}
+window.angelCheer = angelCheer;
 function openLedgerAdd(o) {
   o = o || {}; var sh = document.getElementById("sheet"); if (!sh) return;
   var src = o.src || "etc", opts = ["etc", "fridge", "devil", "town", "card", "wrap"];
@@ -3347,8 +3378,8 @@ function openLedgerAdd(o) {
     if (!r) { closeSheet(); toast("이미 기록된 저금이에요"); return; }
     if (o.after) o.after(amt);
     closeSheet(); renderApp();
-    if (typeof wishBurst === "function") wishBurst(["💰", "🐷", "✨"]);
-    if (typeof pinchSay === "function") pinchSay("save", { amt: amt, delay: 1200 });
+    setTimeout(function () { angelCheer(amt, "tank"); }, 260);
+    if (typeof pinchSay === "function") pinchSay("save", { amt: amt, delay: 3600 });
     toastAction("💧 " + won(amt) + " 워터탱크에 채웠어요", "취소", function () { ledgerRemove(r.id); if (o.undo) o.undo(); renderApp(); toast("기록을 취소했어요"); }, 5000);
   };
   SHEET_AT = Date.now(); document.body.classList.add("sheet-open");
@@ -6586,7 +6617,7 @@ function emgRecord(o2, amt) {
   if (BOOT.demo) { toast("🛟 비상금 " + won(amt) + ", 둘러보기에서는 저축하지 않아요"); return; }
   // 💧 v520: 지출이 아니라 저축. 저축 장부에 넣으면 비상금 워터탱크가 먼저 차요
   ledgerAdd({ src: "card", amt: amt, desc: "비상금 카드 저금, " + p.t, key: "emg-" + p.did, ts: at });
-  if (typeof wishBurst === "function") wishBurst(["🛟", "💧", "🪙"]);
+  setTimeout(function () { angelCheer(amt, "tank"); }, 260);
   toast("🛟 " + p.t + " 대비 " + won(amt) + "을 비상금 워터탱크에 채웠어요. 지출엔 안 들어가요");
 }
 // 🩹 v520: 예전 버전에서 비상금 카드를 '기타 지출'로 적은 줄은 장부에서 빼고 저축으로 옮겨요 (한 번만)

@@ -5180,9 +5180,10 @@
       if (tot === before) { closeSheet(); return; }
       var G1 = Object.assign({}, g0, { start: Math.max(0, Math.min(tot, 99999999999)), at: Date.now() }); G1.log = (g0.log || []).concat([{ t: Date.now(), total: G1.start }]).slice(-60);
       lsSet("pp-goal", G1); closeSheet(); QT_FLIP = true; renderApp();
+      if (tot > before && typeof window.angelCheer === "function") setTimeout(function () { window.angelCheer(tot - before, "goal", g0.what); }, 420);   /* 👼 명판에 저금이 새겨지면 천사들이 축하해요 */
       setTimeout(function () { var s2 = document.querySelector(".px-flip .px-plq.silver"); if (s2) { s2.classList.remove("shine"); void s2.offsetWidth; s2.classList.add("shine"); } var fl = document.querySelector(".px-flip"); if (fl) fl.scrollIntoView({ block: "center", behavior: "smooth" }); }, 120);
       var pc = Math.floor(Math.min(100, tot / g0.amount * 100));
-      if (tot >= g0.amount && before < g0.amount) { if (typeof wishBurst === "function") wishBurst(["🎯", "🏆", "✨"]); toast("🏆 " + g0.what + " 목표 달성! 정말 해냈어요"); if (!g0.locked) setTimeout(function () { goalEnoughAsk(); }, 900); }
+      if (tot >= g0.amount && before < g0.amount) { if (typeof wishBurst === "function") wishBurst(["🎯", "🏆", "✨"]); toast("🏆 " + g0.what + " 목표 달성! 정말 해냈어요"); if (!g0.locked) setTimeout(function () { goalEnoughAsk(); }, 3500); }
       else toast("🎯 " + g0.what + " " + pc + "%, " + (tot > before ? "+" + wonS(tot - before) + "원 반영했어요" : "총액을 " + wonS(tot) + "원으로 맞췄어요"));
       return;
     }
