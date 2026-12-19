@@ -577,10 +577,14 @@
   function coolNight() { var h = new Date().getHours(); return h >= 23 || h < 5; }
   /* 👼 쓴 뒤의 천사: 판결 없이, 이미 일어난 일이 남은 날에 어떻게 닿는지만 비춰요. 밥, 병원, 경조사, 가족 같은 꼭 필요한 돈엔 아무 말도 안 해요 */
   var CARE_CAT = /^(식사|배달|카페|간식|편의점|장보기|마트|교통|이동|따릉이|자동차|의료|병원|약국|건강|고정비|구독|통신|이체|회사|부모님|가족|경조사|선물|축의금|조의금|육아|교육)$/;
-  function afterAngel(k, amt, cat, item) {
-    if (amt < 30000 || CARE_CAT.test(cat || "") || /축의|조의|부조|결혼|장례|돌잔치|병원|약국|진료|치료|부모님|엄마|아빠|선물/.test(item || "") || k.slice(0, 7) !== TODAY.slice(0, 7) || privOn()) return;
+  function angelWill(k, amt, cat, item) {
+    if (amt < 30000 || CARE_CAT.test(cat || "") || /축의|조의|부조|결혼|장례|돌잔치|병원|약국|진료|치료|부모님|엄마|아빠|선물/.test(item || "") || k.slice(0, 7) !== TODAY.slice(0, 7) || privOn()) return null;
     var s = null; try { s = monthStats(ENTRIES, +TODAY.slice(0, 4), +TODAY.slice(5, 7), TODAY, SET, CARDS); } catch (e) {}
-    if (!s || !s.isCurrent || !(s.budget > 0)) return;
+    return s && s.isCurrent && s.budget > 0 ? s : null;
+  }
+  window.ppAngelWill = angelWill;
+  function afterAngel(k, amt, cat, item) {
+    var s = angelWill(k, amt, cat, item); if (!s) return;
     window.__ANGT = Date.now();   /* 천사가 말할 땐 🫶 위로 토스트는 쉬어요 (토스트 3연속 방지) */
     setTimeout(function () {   /* 기록 토스트(되돌리기) 뒤에 줄 서요 */
       if (s.left < 0) {
@@ -4196,7 +4200,7 @@
     var g = function (id) { return ((document.getElementById(id) || {}).value || "").trim(); }, io = (document.querySelector("#gIo .on") || {}).getAttribute ? document.querySelector("#gIo .on").getAttribute("data-v") : "out", ty = document.querySelector("#gTy .on") ? document.querySelector("#gTy .on").getAttribute("data-v") : "etc";
     var p = g("gP"), a = parseWon(g("gA")), d = /^\d{4}-\d{2}-\d{2}$/.test(g("gD")) ? g("gD") : TODAY; if (!p) { toast("누구인지 적어 주세요"); return; } if (!(a > 0)) { toast("금액을 적어 주세요"); return; }
     var L = gLoad(); L.push({ id: "g" + Date.now().toString(36), p: p.slice(0, 16), t: ty, io: io, a: a, d: d, m: g("gM").slice(0, 30) }); gSave(L); renderApp(); RXK.gift();
-    toast(io === "in" ? "💌 받은 마음을 적어 뒀어요. 나중에 꼭 돌려줘요" : d > TODAY ? "🗓️ 적어 뒀어요. 사흘 전에 알려 줄게요" : "💸 적어 뒀어요" + (d <= TODAY ? ". 생활비 장부에도 적었는지 확인해요" : ""));
+    toast(io === "in" ? "💌 받은 마음을 적어 뒀어요. 나중에 꼭 돌려줘요" : d > TODAY ? "🗓️ 적어 뒀어요. 사흘 전에 알려 줄게요" : "💸 적어 뒀어요" + (d <= TODAY && Date.now() - (window.__GFROMREC || 0) > 120000 ? ". 생활비 장부에도 적었는지 확인해요" : ""));   /* v542: 방금 장부에 적고 넘어온 거면 확인하라고 하지 않아요 */
   };
   RXK.gdel = function (v) { if (!confirm("이 기록을 지울까요?")) return; gSave(gLoad().filter(function (g) { return g.id !== v; })); RXK.gift(); };
   RXK.gcopy = function () { var t = gLoad().sort(function (a, b) { return a.d < b.d ? 1 : -1; }).map(function (g) { return g.d + " " + g.p + " " + gTy(g.t).slice(2).trim() + " " + (g.io === "in" ? "받음 +" : "냄 -") + num(g.a) + (g.m ? " (" + g.m + ")" : ""); }).join("\n"); try { navigator.clipboard.writeText("💌 경조사 장부\n" + t).then(function () { toast("📋 복사했어요. 메모에 붙여 두면 든든해요"); }); } catch (e) {} };
@@ -4213,7 +4217,7 @@
   RXA.push(function () { var L = gLoad(), y = TODAY.slice(0, 4), out = L.filter(function (g) { return g.io === "out" && g.d.slice(0, 4) === y; }); if (!out.length) return ""; var t = out.reduce(function (a, g) { return a + g.a; }, 0), inc = (SET.profile && +SET.profile.income) || 0, py = L.filter(function (g) { return g.io === "out" && g.d.slice(0, 4) === String(+y - 1); }).reduce(function (a, g) { return a + g.a; }, 0), base = Math.max(t, py);
     return '<div class="card px-x"><div class="title">💌 ' + y + "년 경조사비 <small>" + out.length + '번</small></div><div class="px-xbig">' + won(t) + '</div><div class="px-xsub">' + (inc ? "월급의 " + Math.round(t / inc * 100) + "%예요. " : "") + "매달 <b>" + won(Math.ceil(base / 12 / 10000) * 10000) + "</b>씩 경조사 통장에 떼어 두면 봄, 가을에 한꺼번에 나가도 흔들리지 않아요</div>" + rxBtn("gift", null, "장부 열기", "px-mini") + "</div>"; });
   // ⑨ 빠른 기록에 축의, 조의를 적으면 장부에도
-  var _qa19 = quickAdd; quickAdd = function (f) { var it = ((document.getElementById("pxItem") || {}).value || ""), r = _qa19(f); if (/축의|조의|부의|돌잔치|결혼식/.test(it)) { var nm = it.replace(/축의금?|조의금?|부의금?|돌잔치|결혼식/g, "").trim(); setTimeout(function () { toastAction("💌 방금 적은 " + (it.trim().length > 14 ? it.trim().slice(0, 14) + "…" : it.trim()) + ", 경조사 장부에도 남길까요?", "남기기", function () { RXK.gadd(nm); }, 7000); }, 1600);   /* v541: 기록 알림 바로 다음 차례로, 무엇을 묻는지 이름까지 */ } return r; };
+  var _qa19 = quickAdd; quickAdd = function (f) { var it = ((document.getElementById("pxItem") || {}).value || ""), r = _qa19(f); if (/축의|조의|부의|돌잔치|결혼식/.test(it)) { var nm = it.replace(/축의금?|조의금?|부의금?|돌잔치|결혼식/g, "").trim(); setTimeout(function () { toastAction("💌 방금 적은 " + (it.trim().length > 14 ? it.trim().slice(0, 14) + "…" : it.trim()) + ", 경조사 장부에도 남길까요?", "남기기", function () { window.__GFROMREC = Date.now(); RXK.gadd(nm); }, 7000); }, 1600);   /* v541: 기록 알림 바로 다음 차례로, 무엇을 묻는지 이름까지 */ } return r; };
   rxLoop("v456", "루프 19 경조사 장부", [["💌", "낸 돈, 받은 돈 경조사 장부", "set"], ["💍", "결혼, 장례, 돌잔치, 생일, 집들이", "set"], ["🔎", "이름으로 주고받은 내역 찾기", "set"], ["📒", "이름을 적으면 예전에 받은 금액이 바로", "set"], ["📏", "관계별 나의 경조사비 기준", "set"], ["👆", "기준 금액 칩으로 한 번에", "set"], ["📊", "올해 낸 돈, 받은 돈 합계", "set"], ["🫶", "받았는데 아직 마음 못 전한 사람", "set"], ["🗓️", "앞으로 갈 경조사 사흘 전 홈 알림", "home"], ["💼", "올해 경조사비가 월급의 몇 %", "analysis"], ["🐷", "한 달에 떼어 둘 경조사비 제안", "analysis"], ["✍️", "빠른 기록에 축의금을 적으면 장부에도", "home"], ["📝", "메모 한 줄 (식장, 화환 등)", "set"], ["📋", "장부 전체 복사", "set"], ["✕", "잘못 적은 건 지우기", "set"]]);
   // ═══ 루프 20 (v457): 정리와 마무리 2
   // ⑮ 경조사 알림도 홈 알림 2개 제한에 (돌봄 다음 순서)
@@ -5156,10 +5160,18 @@
     var q = window.__QX || {}; window.__QX = null;
     if (/^(경조사|의료|병원|약국|건강|부모님|가족|축의금|조의금)$/.test(q.cat || "") || /축의|조의|부의금|부조|돌잔치|결혼식|장례|조문|병원|약국|진료|치료/.test(q.item || "")) return "";
     var t = _lt541(k), s = window.PP_LAST_S;
+    if (q.amt && window.ppAngelWill && ppAngelWill(k, q.amt, q.cat, q.item)) return "";   /* v542: 👼 천사가 곧 숫자를 말하니 기록 알림은 짧게 */
     if (q.amt && s && s.isCurrent && k === TODAY && s.todayLeft < 0 && s.todayLeft + q.amt < 0 && q.amt < 30000) return "";
     return t;
   };
   rxLoop("v541", "🫶 기록 알림 덜 아프게", [["💐", "경조사, 병원, 부모님 돈을 적을 땐 더 썼어요, N일치 같은 말을 붙이지 않아요", "home"], ["🔁", "오늘 이미 넘은 날, 작은 기록마다 같은 말을 되풀이하지 않아요", "home"], ["💌", "경조사 장부 질문이 방금 적은 기록 이름과 함께 바로 다음에 나와요", "home"], ["🎯", "무지출 목표가 지금 속도로 빡빡하면, 이번 달에 닿을 만한 작은 목표를 보여 줘요", "challenge"]]);
+  /* v542: 경조사를 처음 남긴 사람에게, 앞으로 갈 날도 미리 적을 수 있다고 한 번만 */
+  var _gs542 = RXK.gsave; RXK.gsave = function () {
+    var n0 = gLoad().length, r = _gs542.apply(this, arguments);
+    try { var L = gLoad(); if (L.length > n0 && !LS.get("pp-gtip") && !L.some(function (g) { return g.io === "out" && g.d > TODAY; })) { LS.set("pp-gtip", "1"); setTimeout(function () { toastAction("💌 앞으로 갈 결혼식도 날짜를 미리 적어 두면, 사흘 전에 홈에서 알려 드려요", "미리 적기", function () { RXK.gadd(""); }, 8000); }, 1600); } } catch (e) {}
+    return r;
+  };
+  rxLoop("v542", "🧭 화면끼리 같은 말", [["🗓️", "분석의 무지출 예측도 챌린지처럼, 빡빡하면 이번 달에 닿을 만한 작은 목표로", "analysis"], ["👼", "큰 지출을 적으면 숫자는 천사가 한 번만 말해요", "home"], ["♟️", "넘은 달엔 분석 첫 줄도 홈의 둘 수 있는 수로 이어 줘요", "analysis"], ["🏙️", "챌린지 탭 티끌 타운 카드에 게임 속 소식이라고 알려 줘요", "challenge"], ["💌", "경조사를 처음 남기면 앞으로 갈 날도 미리 적을 수 있다고 한 번 알려 줘요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

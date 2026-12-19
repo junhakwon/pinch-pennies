@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v541"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v542"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -5053,8 +5053,8 @@
     var left = rollsLeft(), devs = G.pl.slice(1).map(function (p) { return p.out ? "💀" : p.e; }).join("");
     return '<div class="card towncard"><div class="twc-top"><div class="twc-e">🏙️</div><div><div class="label">미니게임, 티끌 타운</div>' +
       '<div class="twc-t">아낀 돈으로 땅 사고 호텔 세워서<br>악마들을 파산시켜요</div></div></div>' +
-      '<div class="twc-news">📰 오늘: ' + todayEvent().e + " " + todayEvent().n + ", " + todayEvent().d + "</div>" +
-      '<div class="twc-row"><span>🐷 ' + (G.setup ? "새 판 준비" : wonS(me().cash) + "원") + "</span><span>VS " + (G.setup ? "👹😈👺" : devs) + "</span><span>🏆 " + (G.wins || 0) + "승</span></div>" +
+      '<div class="twc-news">📰 오늘 게임 속 소식: ' + todayEvent().e + " " + todayEvent().n + ", " + todayEvent().d + "</div>" +
+      '<div class="twc-row"><span>🐷 나 ' + (G.setup ? "새 판 준비" : wonS(me().cash) + "원") + "</span><span>VS 악마 " + (G.setup ? "👹😈👺" : devs) + "</span><span>🏆 " + (G.wins || 0) + "승</span></div>" +
       (feeTotal() ? '<div class="twc-fee">🐷 게임비로 진짜 저금한 돈 <b>' + won(feeTotal()) + "</b></div>" : "") +
       '<button class="primary" data-town="open">' + (G.setup || G.over ? "🎲 새 판 하러 가기" : "🎲 이어서 하기") + "</button></div>";
   };
