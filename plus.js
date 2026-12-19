@@ -622,10 +622,10 @@
   }
   function coolStart(amt, name, night) {
     var L = coolList(), c = { id: "c" + Date.now().toString(36), n: name, a: amt, t: Date.now(), cat: PXQ.cat }; if (night) c.due = coolMorning(); L.push(c); lsSet("pp-cool", L);
-    if (night) { var el0 = document.getElementById("pxAmt"); if (el0) el0.value = ""; ["pxBuyP", "pxBuyN", "pxBuyU"].forEach(function (i) { var x = document.getElementById(i); if (x) x.value = ""; }); if (typeof buyCalc === "function") try { buyCalc(); } catch (e) {} closeSheet(); renderApp(); toast("🌙 잘 자요! 내일 아침 9시에 다시 물어볼게요" + (st.tab !== "home" ? ". 홈의 '참는 중'에서 볼 수 있어요" : "")); return; }
+    if (night) { var el0 = document.getElementById("pxAmt"); if (el0) el0.value = ""; ["pxBuyP", "pxBuyN", "pxBuyU"].forEach(function (i) { var x = document.getElementById(i); if (x) x.value = ""; }); if (typeof buyCalc === "function") try { buyCalc(); } catch (e) {} closeSheet(); renderApp(); toast("🌙 잘 자요! 내일 아침 9시에 다시 물어볼게요"); return; }
     var el = document.getElementById("pxAmt"); if (el) el.value = ""; var onW = st.tab !== "home";
     ["pxBuyP", "pxBuyN", "pxBuyU"].forEach(function (i) { var x = document.getElementById(i); if (x) x.value = ""; }); if (typeof buyCalc === "function") try { buyCalc(); } catch (e) {}
-    closeSheet(); renderApp(); toast("⏳ 타이머 시작! 내일 이 시간에 다시 물어볼게요" + (onW ? ". 홈의 '참는 중'에서 볼 수 있어요" : ""));
+    closeSheet(); renderApp(); toast("⏳ 타이머 시작! 내일 이 시간에 다시 물어볼게요" + (onW && st.tab !== "wish" ? ". 홈의 '참는 중'에서 볼 수 있어요" : ""));
   }
   function coolHTML() {
     var L = coolList(); if (!L.length) return "";
@@ -2479,10 +2479,11 @@
     }
     var vd = U === 0 ? "몇 번 쓸지 적어 보면 판단이 쉬워져요" : score >= 3 ? "🧊 꼬집이 의견: 냉장고에 넣고 며칠 식혀요" : score >= 1 ? "🤔 꼬집이 의견: 하루만 자고 다시 생각해요" : "👍 꼬집이 의견: 자주 쓸 거라면 괜찮은 소비예요";
     out.innerHTML = rows.map(function (r) { return '<div class="px-xrow"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") + pathH + '<div class="px-xsub" style="margin-top:6px;font-weight:600;color:var(--text)">' + vd + "</div>" +
-      '<div class="px-xbtns">' + (coolNight() ? '<button class="pri" data-px="coolnight" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "살까 말까") + '">🌙 내일 아침에 다시 보기</button>' : '<button class="pri" data-px="coolstart" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "살까 말까") + '">⏳ 24시간 뒤에 다시 묻기</button>') +
-      '<button data-px="coolfridge" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "살까 말까") + '">🧊 위시 냉장고에 넣기</button></div>' +
+      '<div class="px-xbtns">' + (coolNight() ? '<button class="pri" data-px="coolnight" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "고민 중인 물건") + '">🌙 내일 아침에 다시 보기</button>' : '<button class="pri" data-px="coolstart" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "고민 중인 물건") + '">⏳ 24시간 뒤에 다시 묻기</button>') +
+      '<button data-px="coolfridge" data-a="' + P + '" data-n="' + esc(g("pxBuyN").trim() || "고민 중인 물건") + '">🧊 위시 냉장고에 넣기</button></div>' +
       (coolNight() ? '<div class="px-xsub" style="margin-top:6px">🌙 밤엔 지갑이 쉽게 열려요. 아침에 맑은 머리로 다시 봐도 늦지 않아요</div>' : "");
   }
+  RXW.push(function () { return coolHTML(); });   /* v539: 살까 말까에서 건 ⏳ 타이머를 위시 탭에서도 바로 봐요 */
   RXW.push(function () {
     return '<div class="card px-x" id="pxBuy"><div class="title">🤔 살까 말까 계산기</div><div class="px-xsub">사기 전에 숫자로 한 번 보면 마음이 차분해져요</div>' +
       '<input id="pxBuyN" class="px-in" style="margin-top:10px" maxlength="20" autocomplete="off" placeholder="뭘 사려고요? (선택)">' +
@@ -5141,6 +5142,8 @@
   rxLoop("v525", "📣 도전장 링크", [["📣", "미니 챌린지 도전장을 보내면 링크가 같이 가요", "challenge"], ["👯", "친구가 링크를 누르면 챌린지 탭이 열리고 같은 도전을 바로 받을 수 있어요", "challenge"], ["📩", "홈 화면 앱처럼 링크가 안 닿을 땐 받은 메시지를 붙여 넣어서 받아요", "challenge"]]);
   rxLoop("v526", "🏠 티끌 타운 꾸미기 넓히기", [["🎨", "보드 6가지 더: 바다, 노을, 숲, 사탕, 우주, 네온", "challenge"], ["✨", "말 효과 4가지 더: 하트, 불꽃, 얼음, 무지개 오라", "challenge"], ["🎲", "주사위 4가지: 황금, 네온, 옥, 딸기", "challenge"], ["🌌", "배경 4가지: 반짝이는 별, 흩날리는 꽃잎, 반딧불, 동전 비", "challenge"], ["👀", "안 가진 꾸미기는 눌러서 미리 보고 사요", "challenge"]]);
   rxLoop("v532", "🔟 돈 흐름 또렷하게", [["🔎", "홈에서 지난달보다 더 썼을 때 가장 많이 늘어난 카테고리를 같이 알려 줘요", "home"], ["📈", "예산이 없어도 홈에서 이 속도면 월말 생활비가 얼마인지 보여요", "home"], ["💳", "결제일을 안 적은 신용카드도 앞으로 나갈 돈에 날짜 모름으로 잡혀요 (카드값 0원으로 안 보이게)", "flow"], ["🐷", "앞으로 나갈 돈에서 저축 이체는 모으는 돈이라고 따로 알려 주고, 빼면 얼마인지도", "flow"], ["💰", "결산의 들어온 돈 칸에서 바로 적기", "set"], ["🎯", "결산에 예산이 없으면 정하기 바로가기", "set"], ["🔁", "내역을 열면 같은 내용을 이번 달 몇 번, 얼마나 샀는지", "history"], ["📺", "매달 나가는 것 같아요 카드에 1년이면 얼마인지", "home"], ["🗓️", "워터탱크에 매달 얼마씩이면 몇 달 뒤 가득 차는지", "home"], ["🎨", "미션 칩의 아직과 했어요 버튼이 한 덩어리로 붙어 보이지 않게", "home"]]);
+  rxLoop("v538", "✍️ 쓴 뒤에 바로 적기", [["✍️", "3만원이 넘어도, 밤이어도 기록 앞에서 붙잡지 않고 바로 적어요", "home"], ["👼", "큰 지출을 적고 나면 천사가 내일부터 하루 몫이 얼마가 되는지 비춰 줘요. 넘었으면 홈의 둘 수 있는 수로 데려가요", "home"], ["🫶", "경조사, 축의금, 병원, 부모님, 선물엔 아무 말도 하지 않아요", "home"], ["⏳", "24시간 참기와 🌙 아침에 다시 보기는 위시 탭의 살까 말까에서, 사기 전에 써요", "wish"]]);
+  rxLoop("v539", "⏳ 참는 중을 위시 탭에도", [["⏳", "살까 말까에서 건 타이머가 위시 탭에도 보여요", "wish"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
