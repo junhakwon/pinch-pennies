@@ -4112,7 +4112,10 @@ function viewChallenge() {
   var stg = STAGES[si], nx = STAGES[si + 1], fire = cur > 0;
   var bigN = cur, goalN0 = Math.max(1, SET.goal || 10);
   var hmsg = s.isFuture ? "아직 시작 전이에요. 목표 " + goalN0 + "일" : cur >= goalN0 ? "🎉 목표 " + goalN0 + "일 달성! 띄엄띄엄이어도 충분해요" : "목표까지 " + (goalN0 - cur) + "일 남았어요. 연속이 아니어도 괜찮아요";
-  if (s.isCurrent && cur < goalN0) { var leftD = s.days - s.elapsed + (ch.todayZero ? 1 : 0); hmsg = leftD >= goalN0 - cur ? "남은 " + leftD + "일 중 " + (goalN0 - cur) + "일만 더, 연속이 아니어도 괜찮아요" : "이번 달은 " + cur + "일까지, 다음 달 다시 도전해요"; }
+  if (s.isCurrent && cur < goalN0) { var leftD = s.days - s.elapsed + (ch.todayZero ? 1 : 0); hmsg = leftD >= goalN0 - cur ? "남은 " + leftD + "일 중 " + (goalN0 - cur) + "일만 더, 연속이 아니어도 괜찮아요" : "이번 달은 " + cur + "일까지, 다음 달 다시 도전해요";
+    /* v541: 지금 속도로는 거의 안 되는 목표면, 이번 달에 닿을 만한 작은 목표를 보여 줘요 */
+    var need0 = goalN0 - cur, rate0 = cur / Math.max(1, s.elapsed);
+    if (leftD >= need0 && leftD > 0 && need0 / leftD > 0.6 && rate0 < need0 / leftD * 0.5) { var sm0 = Math.max(1, Math.min(need0, Math.ceil(leftD * Math.max(rate0, 0.15)))); hmsg = "남은 " + leftD + "일 중 " + need0 + "일은 빡빡해요. 이번 달은 " + sm0 + "일만 해 봐도 잘한 거예요"; } }
   var byV = sumVarByDay(counted(ENTRIES, SET.exclude)), st0 = startKey(ENTRIES), mon = addDays(TODAY, -((dow(TODAY) + 6) % 7));
   var days = [];
   s.cal.forEach(function (c) { if (c.state === "zero") days.push(c.key); });
