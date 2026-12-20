@@ -1787,7 +1787,8 @@ function cardOf(key, cards) {
 }
 
 function counted(entries, exclude) {
-  return entries.filter(function (e) { return (exclude || []).indexOf(e.cat) < 0; });
+  if (!exclude || !exclude.length) return entries.slice();   // ⚡ v552: 뺄 게 없으면 훑지 않아요
+  return entries.filter(function (e) { return exclude.indexOf(e.cat) < 0; });
 }
 
 function sumByDay(list) {
@@ -1803,7 +1804,7 @@ function sumVarByDay(list) {
   return by;
 }
 
-function startKey(entries) { return entries.map(function (e) { return e.key; }).sort()[0] || null; }
+function startKey(entries) { var m = null; for (var i = 0; i < entries.length; i++) if (entries[i].key && (m === null || entries[i].key < m)) m = entries[i].key; return m; }
 
 // 👍 잘한 날: 무지출은 아니어도 하루 2천 원 미만이면 잘 버틴 날로 쳐요
 var GOOD_DAY = 2000;
@@ -1847,13 +1848,14 @@ function badgeFacts(entries, today, exclude, start, by) {
   // 지난 달들: 예산/지난달 대비/큰 지출/체크카드
   var S = typeof SET !== "undefined" ? SET : {}, CD = typeof CARDS !== "undefined" ? CARDS : [];
   X.hasBudget = (S.budget > 0 || Object.keys(S.budgetMonths || {}).some(function (m) { return S.budgetMonths[m] > 0; })) ? 1 : 0;
-  var sp = keyParts(start), tp = keyParts(today), y = sp.y, m = sp.m, prev = null;
+  var sp = keyParts(start), tp = keyParts(today), y = sp.y, m = sp.m, prev = null, BM = {};
+  counted(entries, exclude).forEach(function (e) { if (e.excl) return; var k = e.y * 12 + e.m; (BM[k] || (BM[k] = [])).push(e); });   // ⚡ v552: 달마다 전체를 다시 훑지 않게 한 번만 나눠요
   for (var guard = 0; guard < 120 && (y < tp.y || (y === tp.y && m < tp.m)); guard++) {
     try {
       var ms = monthStats(entries, y, m, today, S, CD), bud = budgetFor(S, y, m), tot = ms.total;
       if (bud > 0 && tot > 0) { if (tot <= bud) X.under++; if (tot <= bud * 0.9) X.under90++; if (tot <= bud * 0.8) X.under80++; }
       if (prev != null && prev > 0 && tot > 0) { if (tot < prev) X.less++; if (tot <= prev * 0.9) X.less10++; }
-      var ml = counted(entries, exclude).filter(function (e) { return e.y === y && e.m === m && !e.excl; }), big = false, chk = 0, all = 0;
+      var ml = BM[y * 12 + m] || [], big = false, chk = 0, all = 0;
       ml.forEach(function (e) { var v = e.varAmt != null ? e.varAmt : e.amount; if (v > 100000) big = true; var a = e.synth ? 0 : (e.billBase || e.amount); all += a; if (cardOf(e.card, CD).type === "체크") chk += a; });
       if (ml.length && !big) X.noBig++;
       if (all > 0 && chk / all >= 0.7) X.check70++;
@@ -2037,10 +2039,16 @@ function projOk(s) { return !s.isCurrent || (s.elapsed >= 15 && s.count >= 10); 
 function outSpend(s) { return s.isFuture ? 0 : s.outNow - (s.fixedPaidSav || 0); }
 // 아직 안 나간 고정비 (예산에서 미리 빼 둔 돈이라 나간 돈에 들어가 있어요)
 function outNote(s) { var un = (s.fixedNS || []).reduce(function (a, f) { return a + (f.ok ? 0 : f.amount || 0); }, 0); return "생활비 + 고정비, 적금 제외" + (un > 0 && !s.isFuture ? "<br>안 나간 고정비 " + wonS(un) + "원 포함" : ""); }
+/* ⚡ v552: 같은 장부를 달마다 여러 번 훑지 않게, 달별 묶음을 한 번만 만들어 둬요 (장부가 바뀌면 배열이 새로 와서 저절로 버려져요) */
+var MIX = { ref: null, n: -1, start: null, by: null };
+function monthIx(entries) {
+  if (MIX.ref !== entries || MIX.n !== entries.length) { var b = {}; entries.forEach(function (e) { var k = e.y * 12 + e.m; (b[k] || (b[k] = [])).push(e); }); MIX = { ref: entries, n: entries.length, start: startKey(entries), by: b }; }
+  return MIX;
+}
 function monthStats(entries, y, m, today, settings, cards) {
-  var ex = settings.exclude || [], start = startKey(entries);
-  var all = counted(entries, ex);
-  var list = all.filter(function (e) { return e.y === y && e.m === m; });
+  var ex = settings.exclude || [], IX = monthIx(entries), start = IX.start;
+  var inM = function (yy, mm) { return counted(IX.by[yy * 12 + mm] || [], ex); };
+  var list = inM(y, m);
   var by = sumByDay(list), vby = sumVarByDay(list);
   var days = new Date(y, m, 0).getDate();
   var s = {
@@ -2090,7 +2098,7 @@ function monthStats(entries, y, m, today, settings, cards) {
   // 지난달 같은 기간 비교
   var pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y, pdays = new Date(py, pm, 0).getDate();
   var upto = s.isCurrent ? Math.min(s.elapsed, pdays) : pdays;
-  var prev = all.filter(function (e) { return e.y === py && e.m === pm && e.d <= upto; });
+  var prev = inM(py, pm).filter(function (e) { return e.d <= upto; });
   s.prevKnown = !!start && start <= dkey(py, pm, 1) && !s.isFuture;
   s.prevTotal = prev.reduce(function (a, e) { return a + e.amount; }, 0);
   s.prevVar = prev.reduce(function (a, e) { return a + (e.fx >= 0 ? (e.varAmt || 0) : e.amount); }, 0);
@@ -5432,7 +5440,7 @@ function openDetail(id) {
   ENTRIES.forEach(function (x) { if (cats.indexOf(x.cat) < 0) cats.push(x.cat); });
   var fxName = e.fx >= 0 ? e.fxName || "" : "";
   var h = '<div class="grab"></div><div class="dhead"><div class="av big">' + eIcon(e) + '</div><div style="min-width:0"><div class="dn">' + esc(nm) + '</div><div class="da num">-' + won(e.amtOrig != null ? e.amtOrig : e.amount) + "</div></div></div>";
-  h += '<div class="kv"><span>날짜</span><b>' + e.y + "." + e.m + "." + e.d + " (" + DOW[dow(e.key)] + ")</b></div>";
+  if (e.synth || !appMode()) h += '<div class="kv"><span>날짜</span><b>' + e.y + "." + e.m + "." + e.d + " (" + DOW[dow(e.key)] + ")</b></div>";
   h += '<div class="kv"><span>카드</span><b>' + esc(c.label) + " " + typeTag(c.type) + "</b></div>";
   h += txDetailHTML(e);
   if (fxName) h += '<div class="kv"><span>고정비</span><b>' + esc(fxName) + (e.varAmt > 0 ? ", " + won(e.varAmt) + " 초과분은 생활비" : "") + "</b></div>";
@@ -6339,11 +6347,13 @@ function cheerNext() {
   LS.set("pp-cheer-q", JSON.stringify(CHEER_Q)); LS.set("pp-cheer-last", String(i));
   return i;
 }
-function cheer() {
-  var i = cheerNext();
+/* v552: 적은 뒤에 "쓰지마"가 뜨지 않게, 기록하고 나면 기록을 반기는 말만 */
+var CHEER_OK = ["잘 적었어요", "기록 끝!", "한 줄 더 쌓였어요", "꼼꼼해요", "바로 적었네요", "이게 습관이에요", "장부가 또렷해졌어요", "적은 사람이 이겨요", "오늘도 챙겼네요", "좋은 버릇이에요"];
+function cheer(list) {
+  var i = list ? 0 : cheerNext();
   var tm = document.querySelector("#app .tapme"); if (tm) tm.classList.add("tapped");
   Array.prototype.forEach.call(document.querySelectorAll(".cheer"), function (x) { x.remove(); });
-  var el = document.createElement("div"); el.className = "cheer"; el.setAttribute("aria-live", "polite"); el.textContent = CHEERS[i];
+  var el = document.createElement("div"); el.className = "cheer"; el.setAttribute("aria-live", "polite"); el.textContent = list ? list[Math.floor(Math.random() * list.length)] : CHEERS[i];
   document.body.appendChild(el);
   setTimeout(function () { el.remove(); }, 1800);
   setTimeout(function () { if (tm) tm.classList.remove("tapped"); }, 380);

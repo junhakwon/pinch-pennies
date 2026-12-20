@@ -97,14 +97,14 @@
       var cat0 = PXQ.cat || "기타", cd0 = PXQ.card ? cardOf(PXQ.card, CARDS).label : "", ln0 = bookAdd(k, cat0, item.trim(), amt, cd0, tg0);
       if (tg0) { txmSet(tg0, { inst: { n: ni0, kind: "free", apr: 0 } }); reparse(); } PXQ.inst = 1;
       var ydTxt = k !== TODAY ? (k === addDays(TODAY, -1) ? "어제" : "") + "(" + (+k.slice(5, 7)) + "/" + (+k.slice(8)) + ")에 " : ""; PXQ.day = 0; PXQ.dk = 0;
-      renderApp(); if (fq) ppFlipEnd(fq); if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
+      renderApp(); if (fq) ppFlipEnd(fq); if (typeof cheer === "function") { try { cheer(CHEER_OK); } catch (e) {} }
       window.__QX = { cat: cat0, amt: amt, item: item };
       toastAction("✍️ " + ydTxt + cat0 + " " + won(amt) + " 장부에 적었어요" + (window.ppxLeftTxt ? ppxLeftTxt(k) : ""), "되돌리기", function () { var fu = window.ppFlipStart ? ppFlipStart() : null; bookSetLine(k, ln0, null, null); renderApp(); if (fu) ppFlipEnd(fu); toast("기록을 지웠어요"); }, 7000);
       catWarnCheck(cat0); if (window.pinchSay) pinchSay("spend", { amt: amt, cat: cat0 }); afterAngel(k, amt, cat0, item); return;
     }
     var Q = quickLoad(), q = { id: "q" + Date.now().toString(36), k: k, cat: PXQ.cat || "기타", item: item.trim(), amt: amt, card: PXQ.card ? cardOf(PXQ.card, CARDS).label : "", t: Date.now() };
     Q.push(q); quickSave(Q); PXQ.dk = 0; PXQ.day = 0; rebuildNote(); renderApp();
-    if (typeof cheer === "function") { try { cheer(); } catch (e) {} }
+    if (typeof cheer === "function") { try { cheer(CHEER_OK); } catch (e) {} }
     if (scOn()) toast("✍️ " + q.cat + " " + won(amt) + " 기록, 메모에도 적는 중…"); else toastAction("✍️ " + q.cat + " " + won(amt) + " 기록했어요", "되돌리기", function () { var Q2 = quickLoad().filter(function (x) { return x.id !== q.id; }); quickSave(Q2); rebuildNote(); renderApp(); toast("기록을 지웠어요"); }, 5000);
     catWarnCheck(q.cat); if (window.pinchSay) pinchSay("spend", { amt: amt, cat: q.cat });
     if (scOn()) setTimeout(function () { scSend([q]); }, 900);
@@ -3721,7 +3721,7 @@
   RXK.worry = function (v) { var d = dow(TODAY), W = ls("pp-worry", {}) || {}; W[mondayOf(addDays(TODAY, d === 0 ? -6 : 0))] = +v; lsSet("pp-worry", W); renderApp(); toast(+v >= 4 ? "🫂 적은 것만으로도 반은 정리됐어요. 분석 탭 건강검진부터 같이 봐요" : "🙂 기록했어요. 이 온도를 계속 지켜요"); };
   RXA.push(function () { var W = ls("pp-worry", {}) || {}, ks = Object.keys(W).sort(); if (ks.length < 2) return ""; var L = ks.slice(-6); return '<div class="card px-x"><div class="title">🌡️ 돈 걱정 온도 <small>최근 ' + L.length + '주</small></div><div class="px-xbig">' + L.map(function (k) { return ["😌", "🙂", "😐", "😟", "😫"][W[k] - 1]; }).join(" ") + '</div><div class="px-xsub">' + (W[L[L.length - 1]] < W[L[0]] ? "걱정이 줄고 있어요. 기록의 힘이에요" : W[L[L.length - 1]] > W[L[0]] ? "걱정이 조금 늘었어요. 혼자 안고 있지 말고 고정비부터 같이 정리해요" : "온도가 일정해요") + "</div></div>"; });
   // ⑮ 사흘 연속 하루 몫 지키면 칭찬
-  setTimeout(function () { try { var s = window.PP_LAST_S; if (!s || !s.budget || !(s.perDay > 0) || LS.get("pp-keep3") === TODAY) return; var L = nowE(), ok = 0; for (var i = 1; i <= 3; i++) { var k = addDays(TODAY, -i), t = L.filter(function (e) { return e.key === k; }).reduce(function (a, e) { return a + xVar(e); }, 0); if (t <= s.perDay) ok++; } if (ok === 3) { LS.set("pp-keep3", TODAY); toast("👏 사흘 연속 하루 몫 안에서 지냈어요. 이게 진짜 실력이에요"); } } catch (e) {} }, 7600);
+  setTimeout(function () { try { var s = window.PP_LAST_S; if (!s || !s.budget || !(s.perDay > 0) || LS.get("pp-keep3") === TODAY) return; var L = nowE(), ok = 0; for (var i = 1; i <= 3; i++) { var k = addDays(TODAY, -i), t = L.filter(function (e) { return e.key === k; }).reduce(function (a, e) { return a + xVar(e); }, 0); if (t <= s.perDay) ok++; } if (ok === 3 && !(s.todayVar > s.perDay)) { LS.set("pp-keep3", TODAY); toast("👏 사흘 연속 하루 몫 안에서 지냈어요. 이게 진짜 실력이에요"); } } catch (e) {} }, 7600);
   try { new MutationObserver(function () { try { ckinLine(); peerDeco(); } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   rxLoop("v446", "루프 10 돈 심리와 습관", [["🤔", "산 지 3일 지난 큰 지출, 지금은 만족해요?", "home"], ["😊", "만족한 지출, 후회한 지출 비율", "analysis"], ["😣", "후회가 많은 카테고리", "analysis"], ["⭐", "가장 만족한 지출", "analysis"], ["🎁", "무지출 날 밤, 오늘의 0원 선물", "home"], ["🫂", "스트레스 지출이 잦은 주엔 쉬어 가기", "home"], ["🫶", "하루 몫 두 배를 넘긴 날 다독이기", "home"], ["📒", "앱 체크인 연속일", "home"], ["🔗", "기록 습관 신호 정하기", "set"], ["🙂", "또래 비교엔 지난달의 나 한 줄", "analysis"], ["📔", "0원으로 좋았던 것 한 줄", "home"], ["📖", "0원 행복 노트", "analysis"], ["🌡️", "일요일 밤 돈 걱정 온도", "home"], ["📉", "돈 걱정 온도 추세", "analysis"], ["👏", "사흘 연속 하루 몫 지키면 칭찬", "home"]]);
   // ── v447 루프 11: 올해 돌아보기와 새해 준비
@@ -5513,6 +5513,7 @@
   })();
   try { var c551 = document.createElement("style"); c551.textContent = ".px-fw>div small{white-space:normal}.px-skn button,[data-px=ansug]{display:inline-flex;align-items:center;justify-content:center}"; document.head.appendChild(c551); } catch (e) {}
   rxLoop("v551", "🗂️ 설정을 하는 일대로 다시 나눴어요", [["📝", "기록 묶음에 27개가 섞여 있던 걸 돈 장부, 목표와 계산기, 알림, 화면, 데이터로 나눴어요", "set"], ["⬆️", "묶음마다 자주 쓰는 게 맨 위로", "set"], ["🔍", "설정 찾기에서 이름으로 바로 찾는 건 그대로예요", "set"]]);
+  rxLoop("v552", "⚡ 더 빠르고, 더 다정하게", [["⚡", "기록이 몇천 건 쌓여도 홈과 챌린지가 더 빨리 떠요", "home"], ["✍️", "적고 나면 쓰지 말라는 말 대신 기록을 반기는 말이 떠요", "home"], ["👏", "오늘 하루 몫을 넘긴 날엔 사흘 연속 칭찬이 안 나와요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
