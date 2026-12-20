@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v557"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v558"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -122,6 +122,149 @@
     cheap: ["가성비왕", "다이소순례단", "쿠폰집착왕", "떨이사냥꾼", "묶음할인왕", "최저가탐정", "공짜중독왕", "사은품광", "1원딜헌터님", "대용량왕"]
   };
   var DEVIL_TAG = {}; DEVILS.forEach(function (d) { DEVIL_TAG[d.id] = d.tag; });
+  // 😈 v558: 악마 102명. 성격(바탕 악마) 17가지마다 6명씩, 저마다 이름과 대사가 달라요. 티끌 타운 판에도, 화면을 서성이는 악마로도 나와요
+  var CAST = {
+    carpoor: [
+      ["원룸카푸어", "🚗", ["원룸이지만 차는 외제차야", "할부는 인생의 동반자", "주차비가 월세보다 비싸", "시동 소리 들었어?"]],
+      ["리스왕자", "🏎️", ["리스는 빌리는 게 아니라 타는 거야", "3년마다 새 차가 국룰", "잔존가치는 3년 뒤의 내가 알아서", "계약서 글씨가 너무 작더라"]],
+      ["튜닝중독자", "🔧", ["휠만 바꾸면 완성이야", "배기음이 곧 내 목소리", "순정은 촌스러워", "이번 달 월급은 머플러에 넣었어"]],
+      ["주유비폭탄", "⛽", ["가득이요! 고급유로", "기름값 오르면 덜 밟으면 되지", "걸어서 5분? 차로 가야지", "공회전은 내 심장 소리"]],
+      ["세차장귀족", "🧽", ["손세차 아니면 안 해", "광택 코팅 또 했어", "비 오는 날은 차가 울어", "세차비가 밥값보다 중요해"]],
+      ["오토캠핑족", "🏕️", ["장비는 일단 풀세트", "캠핑 의자 하나에 20만 원", "자연은 공짜, 장비는 비싸", "트렁크가 모자라서 차를 바꿨어"]]
+    ],
+    luxe: [
+      ["명품호소인", "👜", ["이거 한정판인 거 알지?", "대기만 3년 걸렸어", "가격표는 안 보는 편", "질감부터 다르잖아"]],
+      ["오픈런여왕", "👑", ["새벽 다섯 시 줄 서기는 기본", "매장 문 열리면 전력 질주", "리셀가 보면 이건 투자야", "줄 서는 것도 스펙이야"]],
+      ["로고사냥꾼", "🏷️", ["로고가 크게 박혀야 진짜지", "안 보이면 산 의미가 없어", "가방보다 쇼핑백이 더 좋아", "같은 디자인으로 색깔별로"]],
+      ["시계수집가", "⌚", ["시간은 금이니까 금시계", "세 번째 시계는 출근용", "팔면 오른다던데 팔진 않아", "손목이 두 개라서 다행이야"]],
+      ["향수탐험가", "🧴", ["향 하나에 기억 하나", "이번엔 니치 향수야", "공병이 쌓이면 행복도 쌓여", "샘플로는 성에 안 차"]],
+      ["구두백작", "👠", ["신발이 사람을 좋은 데로 데려다준대", "굽 높이만큼 자존감 상승", "신발장 하나 더 사야겠어", "안 신는 구두도 보는 맛이야"]]
+    ],
+    doen: [
+      ["된장찌개남", "🍲", ["점심은 된장찌개면 충분해", "아낀 돈은 전부 땅으로", "외식비 아껴서 한 칸 더", "커피는 믹스가 진리"]],
+      ["도시락장인", "🍱", ["점심값 아껴서 땅 한 칸", "반찬은 주말에 몰아서", "보온병 커피가 최고야", "식비 장부는 내 일기장"]],
+      ["가계부마녀", "📒", ["영수증은 다 모아 둬", "10원 단위까지 맞아야 잠이 와", "새는 돈은 내가 다 막아", "엑셀이 내 단짝이야"]],
+      ["짠테크박사", "🧮", ["포인트도 돈이야", "앱테크로 커피 한 잔 벌었어", "만 원의 행복을 알아?", "적금 이자 계산이 취미야"]],
+      ["중고거래고수", "♻️", ["새 거는 사치야", "직거래로 반값에 샀지", "안 쓰는 건 바로 판다", "흥정은 예의야"]],
+      ["장바구니비우미", "🛒", ["장바구니는 담기만 하는 곳", "사흘 지나면 다 필요 없더라", "결제 버튼 앞에서 숨 세 번", "안 사면 100% 할인이야"]]
+    ],
+    kjir: [
+      ["지름천왕", "🛍️", ["장바구니 다 결제!", "택배 상자로 성을 쌓자", "지르는 순간이 제일 행복해", "카드는 긁으라고 있는 거지"]],
+      ["새벽배송대장", "🚚", ["자기 전에 주문하면 아침에 와", "문 앞 택배가 내 알람이야", "내일 필요할지도 모르잖아", "배송비 아끼려고 더 샀어"]],
+      ["라방폭주족", "📺", ["방송 끝나기 전에 사야 해!", "선착순 100명이래!", "쇼호스트가 울면서 팔더라", "알림 설정은 필수"]],
+      ["언박싱귀신", "📦", ["포장 뜯는 소리가 좋아", "상자 열 때 심장이 뛰어", "내용물보다 설렘이 중요해", "이번 주 택배만 열두 개"]],
+      ["장바구니폭군", "🧺", ["찜 목록이 천 개 넘었어", "담아 두면 언젠가 산다", "품절 알림 오면 바로 결제", "장바구니가 꽉 차야 마음이 편해"]],
+      ["쇼핑몰VIP", "🛎️", ["등급 유지하려면 더 사야 해", "VIP 라운지 커피 맛있더라", "적립금 쓰려고 또 샀어", "이번 달 실적 채우자"]]
+    ],
+    ktang: [
+      ["탕진천왕", "🎰", ["통장은 비우라고 있는 거야", "월급날이 제일 짧은 날이야", "남는 돈이 어딨어", "다 쓰고 나니 개운해"]],
+      ["가챠중독자", "🎲", ["열 번만 더 뽑으면 나와", "확률은 거짓말 안 해, 아마도", "천장까지 가면 확정이야", "이번엔 느낌이 와"]],
+      ["로또명당순례자", "🍀", ["이번 주는 1등 꿈 꿨어", "명당은 줄 서서라도 산다", "자동이 나을까 수동이 나을까", "당첨되면 다 갚을게"]],
+      ["경마장단골", "🏇", ["3번 말 눈빛이 달라", "이번엔 진짜 정보야", "본전만 찾고 갈게", "마지막 경주가 진짜지"]],
+      ["한방역전꾼", "💥", ["역전은 한 번이면 돼", "티끌 모아 봤자 티끌이야", "크게 걸어야 크게 받지", "아직 끝난 거 아니야"]],
+      ["불금탕진러", "🍾", ["금요일은 계산 안 해", "2차는 내가 쏜다!", "영수증은 내일의 내가 볼게", "택시비까지 쭉 간다"]]
+    ],
+    kloan: [
+      ["대출천왕", "💳", ["영끌은 기본이지", "일단 빌리고 보자", "이자? 나중의 내가 내", "대출 문자 오면 반가워"]],
+      ["리볼빙요정", "🧚", ["최소 금액만 내면 돼", "다음 달로 넘기면 마법처럼 사라져", "이자는 요정 가루야", "결제일이 하나도 안 무서워"]],
+      ["마통도사", "🧙", ["마이너스 통장도 통장이야", "잔고가 음수면 더 쿨해", "한도가 곧 내 월급이지", "빨간 숫자가 내 행운색"]],
+      ["돌려막기장인", "🔄", ["카드로 카드를 막는다", "세 장이면 석 달은 버텨", "다음 달 일은 다음 달에", "돌리고 돌리고 또 돌리고"]],
+      ["현금서비스왕", "🏧", ["ATM이 지갑보다 가까워", "수수료는 기분 탓", "현금이 필요할 땐 카드에서", "버튼 몇 번이면 돈이 나와"]],
+      ["할부귀족", "🧾", ["12개월이면 한 달에 얼마 안 해", "무이자니까 이득이지", "할부 끝나기 전에 또 할부", "갚는 중인 게 몇 개더라"]]
+    ],
+    kcred: [
+      ["신용천왕", "💎", ["신용 점수 950점이야", "연체는 한 번도 없어", "좋은 빚, 나쁜 빚이 있지", "한도 올려 달라고 안 해도 올려 줘"]],
+      ["실적요정", "🎯", ["카드 실적 채우러 왔어", "혜택 받으려고 30만 원 더 썼지", "할인받았으니 번 거야", "실적표가 내 달력이야"]],
+      ["포인트수집가", "✨", ["포인트가 만 점 넘었어", "적립률 2%면 남는 장사", "마일리지로 언젠간 간다", "유효기간이 제일 무서워"]],
+      ["연회비백작", "🎟️", ["연회비 30만 원은 혜택으로 뽑지", "라운지 쓰러 공항 간다", "프리미엄 카드는 품격이야", "바우처 쓰려고 또 예약했어"]],
+      ["혜택분석가", "📊", ["카드 일곱 장 할인처가 다 달라", "이건 이 카드로, 저건 저 카드로", "엑셀로 혜택 정리 끝", "할인율 계산하다 하루 다 갔어"]],
+      ["무이자논리왕", "🧠", ["무이자면 안 사는 게 손해", "현금가랑 같으면 할부가 이득", "돈의 시간 가치를 몰라?", "논리적으로 완벽한 소비야"]]
+    ],
+    byeorak: [
+      ["벼락부자", "⚡", ["코인으로 벼락 맞았지", "어제 번 걸 오늘 다 써", "차트는 위로만 가", "다음 벼락은 언제 치지?"]],
+      ["코인존버단", "🪙", ["존버는 승리한다", "떨어지면 더 산다", "지갑 비밀번호를 까먹었어", "언젠간 달 간다"]],
+      ["테마주사냥꾼", "📈", ["뉴스 뜨기 전에 사야 해", "이름만 들어도 오를 것 같아", "상한가 두 번이면 원금 회복", "단톡방에서 들은 거야"]],
+      ["리딩방VIP", "📞", ["고급 정보라 비싸", "선생님이 시키는 대로 했어", "오늘 밤 공지 기다리는 중", "수익 인증 캡처 봤지?"]],
+      ["물타기달인", "💧", ["물렸다… 물타기 간다", "평단 낮추면 이긴 거야", "손절은 패배자의 단어", "바닥 아래엔 지하실이 있대"]],
+      ["불장막차족", "🚂", ["지금 안 사면 늦어!", "다들 산대!", "꼭대기는 원래 경치가 좋아", "막차라도 탄 게 어디야"]]
+    ],
+    sellsuc: [
+      ["성공팔이", "📢", ["월 천 버는 법 알려 줄까?", "강의 링크는 프로필에", "마인드셋이 전부야", "나도 처음엔 0원이었어"]],
+      ["부업전도사", "💼", ["퇴근 후 2시간이면 월 백", "부업 강의 듣는 게 내 부업이야", "준비물은 노트북 하나", "일단 등록비부터"]],
+      ["동기부여장사꾼", "🔥", ["할 수 있다! 결제하면", "의지는 돈 주고 사는 거야", "새벽 4시 기상 챌린지, 유료야", "포기하지 마, 환불은 안 돼"]],
+      ["전자책장인", "📘", ["이 PDF가 인생을 바꿔", "목차만 봐도 부자가 돼", "한정 판매 오늘까지", "후기는 다 진짜야, 아마"]],
+      ["수익인증러", "📸", ["통장 캡처 보여 줄까?", "월 천은 기본이지", "비결은 다음 강의에서", "믿는 만큼 벌어"]],
+      ["인맥장사꾼", "🤝", ["이분 알면 인생 풀려", "모임 회비는 투자야", "명함은 많을수록 좋아", "다음 달 골프 모임 갈래?"]]
+    ],
+    spoon: [
+      ["자칭금수저", "🥄", ["우리 집안이 원래 그래", "아버지 카드는 내 카드", "용돈이 월급보다 많아", "가난은 체험해 본 적 없어"]],
+      ["호캉스귀족", "🏨", ["집은 잠만 자는 곳", "주말엔 무조건 호텔", "조식 뷔페가 내 아침", "룸서비스 불러 줘"]],
+      ["오마카세미식가", "🍣", ["셰프 앞자리는 내 자리", "한 끼 20만 원은 경험값", "예약 앱 알림이 제일 설레", "회전초밥은 초밥이 아니야"]],
+      ["골프입문러", "⛳", ["장비부터 풀세트로", "필드는 매주 나가야지", "골프웨어도 시즌마다", "타수는 비밀이야"]],
+      ["인증샷백작", "🤳", ["인증샷 각이다", "사진 잘 나오면 맛은 상관없어", "좋아요 수가 내 연봉", "필터값도 밥값에 포함이야"]],
+      ["와인플렉서", "🍷", ["빈티지가 중요해", "이 정도 와인은 마셔 줘야지", "디캔팅 기다리는 시간도 비싸", "와인 냉장고 하나 더"]]
+    ],
+    jeonse: [
+      ["전세사기범", "🏚️", ["보증금은 걱정 마~", "등기부는 안 봐도 돼", "이 집 시세 곧 올라", "계약서 여기 사인만"]],
+      ["깡통빌라왕", "🏢", ["빌라 백 채가 다 내 거야", "명의만 잠깐 빌려줘", "세입자는 걱정이 없어서 좋아", "시세? 내가 정하면 돼"]],
+      ["분양홍보왕", "📣", ["마지막 한 세대 남았어요", "역세권 예정이에요", "프리미엄 붙는 건 시간문제", "계약금만 있으면 돼"]],
+      ["기획부동산꾼", "🗺️", ["이 땅에 곧 공항 들어와", "지도에 없는 길이 생길 거야", "평당 만 원, 지금이 기회", "개발 소식은 나만 알아"]],
+      ["갭투자매니아", "🏘️", ["전세 끼고 사면 내 돈은 0원", "집값은 떨어진 적 없어", "세 채부터가 진짜야", "역전세? 처음 듣는데"]],
+      ["월세폭탄주인", "🧨", ["관리비는 별도예요", "수리비는 세입자 몫", "보증금은 나가면 줄게", "월세 올리는 날이 내 생일"]]
+    ],
+    banji: [
+      ["반지하도굴꾼", "⛏️", ["싸니까 일단 판다!", "반지하에도 보물은 있어", "1층 아래가 진짜야", "땅은 파 봐야 알지"]],
+      ["떨이사냥꾼", "🥡", ["마감 30분 전이 골든타임", "반값 스티커 보면 손이 가", "유통기한 오늘까지면 더 좋아", "떨이 세 봉지면 일주일 버텨"]],
+      ["천원순례자", "🧷", ["천 원이니까 괜찮아", "들어가면 만 원은 기본", "필요한 건 없는데 다 필요해", "신상 코너부터 돌자"]],
+      ["쿠폰집착러", "✂️", ["쿠폰 먹이면 공짜지", "쿠폰 쓰려고 2만 원 더 채웠어", "유효기간 지나면 잠이 안 와", "할인 코드 찾다가 한 시간"]],
+      ["원플원중독자", "➕", ["1+1이면 이득이야", "하나 사면 하나가 따라와", "두 개 사서 하나는 썩혀", "2+1이면 무조건 셋"]],
+      ["최저가탐정", "🔍", ["10원이라도 싼 데서", "배송비 넣으니 더 비싸네", "가격 비교 앱만 다섯 개", "찾다 보니 품절됐어"]]
+    ],
+    freeride: [
+      ["무임승차러버", "🚌", ["이번 것도 n분의 1이지?", "내 몫은 다음에 낼게", "공짜면 양잿물도", "카풀 되나?"]],
+      ["더치페이도망자", "🏃", ["화장실 잠깐 다녀올게", "지갑을 두고 왔네", "다음엔 내가 살게, 진짜로", "계좌는 나중에 보내 줘"]],
+      ["시식코너빌런", "🍢", ["이거 한 번만 더 먹어 볼게요", "시식만으로 점심 끝", "마트 한 바퀴면 배불러", "맛만 보고 갈게요"]],
+      ["와이파이도둑", "📶", ["비밀번호 뭐예요?", "데이터는 아껴야지", "카페는 와이파이 쓰러 가는 곳", "옆집 와이파이 잡힌다"]],
+      ["공짜샘플러", "🎁", ["샘플은 많을수록 좋아", "사은품 두 개 주세요", "체험단이 내 직업이야", "무료라는 말에 약해"]],
+      ["숟가락얹기왕", "🍽️", ["나도 한 숟가락만", "내 이름도 넣어 줘", "같이 먹는 건 원래 공짜야", "숟가락 하나 더 놓으면 되지"]]
+    ],
+    benz: [
+      ["벤츠타고무상급식", "🚘", ["무료 시식 어디야?", "주차는 공짜인 데만", "세금은 아깝잖아", "정부 지원금 또 없나?"]],
+      ["명품백쿠폰러", "👛", ["가방은 명품, 커피는 쿠폰", "할인 문자 오면 바로 가", "포인트로 결제할게요", "명품도 아울렛에서만"]],
+      ["주차도장빌런", "🅿️", ["주차 할인 도장 찍어 주세요", "5분만 세워 둘게", "주차비 아끼려고 한 바퀴 더", "무료 주차 2시간 꽉 채운다"]],
+      ["그린피알뜰러", "🏌️", ["그린피는 아깝지 않아", "물은 집에서 싸 와", "캐디피는 나눠서 내자", "회원권은 있는데 우산은 빌려"]],
+      ["지원금사냥꾼", "🏛️", ["관리비 지원 신청했어?", "혜택은 다 챙겨야지", "서류는 많을수록 좋아", "줄 수 있는 건 다 받아"]],
+      ["어메니티수집가", "🧼", ["샴푸는 챙겨 가는 거야", "슬리퍼도 가져가도 되지?", "어메니티로 1년 버텨", "조식 빵 몇 개만 싸 가자"]]
+    ],
+    danso: [
+      ["단소살인마", "🎋", ["삑사리 나면 다시!", "박자 틀렸어, 처음부터", "한 번 더 불어 봐", "손바닥 내밀어"]],
+      ["리코더귀신", "🎶", ["삑 소리 나면 처음부터", "운지법 틀렸어", "소리는 작게, 지출은 크게", "숙제 검사 시작한다"]],
+      ["받아쓰기대마왕", "✏️", ["영수증 받아쓰기 시작", "틀린 금액 열 번 써 와", "가계부 맞춤법 검사 중", "빨간 펜이 기다린다"]],
+      ["출석부저승사자", "📋", ["지각 한 번에 벌금 천 원", "출석 안 부르면 결석이야", "이름 불렀는데 대답이 없네", "벌금은 내 통장으로"]],
+      ["실내화검사관", "👟", ["실내화 안 가져왔지?", "새 실내화 사러 가자", "복도에서 뛰면 벌금", "검사는 불시에 한다"]],
+      ["줄넘기교관", "🪢", ["이단 뛰기 백 번!", "줄넘기도 브랜드가 중요해", "걸리면 처음부터", "운동 장비는 일단 사"]]
+    ],
+    airport: [
+      ["공항도둑", "✈️", ["면세 한도? 그게 뭐야", "출국 전 면세점 오픈런", "마일리지로 땅 살 수 있나?", "다음 주엔 오사카"]],
+      ["면세점털이범", "🛫", ["면세니까 반값이지", "출국 세 시간 전 도착 완료", "선물용이니까 괜찮아", "기내 면세도 봐야지"]],
+      ["여행가방수집가", "🧳", ["여행 가방부터 새로 사자", "비즈니스석 한 번 타 볼까", "환전은 공항에서 그냥", "여행지에선 돈 개념이 없어져"]],
+      ["마일리지망상가", "🛩️", ["마일리지 모으려고 카드 긁어", "언젠간 퍼스트 탄다", "적립은 많은데 쓸 날이 없네", "항공권보다 유류할증료가 비싸"]],
+      ["기념품폭주족", "🗿", ["자석은 나라마다 하나씩", "이거 한국엔 없어", "회사 사람들 다 챙겨야지", "캐리어 하나 더 샀어"]],
+      ["주말해외러", "🌏", ["금요일 퇴근하고 바로 공항", "주말엔 해외가 국룰", "연차는 비행기 표 값", "월요일 출근은 시차 적응 중"]]
+    ],
+    mm: [
+      ["마스터마인드 회장", "🐐", ["복리는 세계 8대 불가사의", "예산 없는 소비는 없다", "남들이 탐욕스러울 때 두려워하라", "현금 흐름이 왕이야"]],
+      ["복리마법 회장", "🐐", ["이자에 이자가 붙는 걸 봐", "시간이 내 편이야", "일찍 시작한 자가 이긴다", "72를 금리로 나눠 봐"]],
+      ["인덱스펀드 회장", "🐐", ["시장 전체를 사면 돼", "고르지 말고 다 사", "수수료가 수익을 갉아먹지", "적립식은 지루해서 이겨"]],
+      ["현금흐름 회장", "🐐", ["매달 들어오는 돈이 진짜 자산", "월세 받는 땅부터 산다", "현금 없는 부자는 위험해", "들어오는 길을 먼저 만들어"]],
+      ["분산투자 회장", "🐐", ["달걀은 한 바구니에 담지 마", "한 동네만 사면 한 번에 무너져", "위험은 나누면 작아져", "다 오를 땐 조금만 기뻐해"]],
+      ["비상금 회장", "🐐", ["비상금 없는 투자는 도박이야", "여섯 달 생활비부터 챙겨", "급할 때 안 팔아도 되게", "버틸 힘이 곧 수익률이야"]]
+    ]
+  };
+  var CAST_N = {}; Object.keys(CAST).forEach(function (b) { CAST[b].forEach(function (c) { CAST_N[c[0]] = { b: b, n: c[0], e: c[1], t: c[2] }; }); });
+  var CAST_ALL = Object.keys(CAST_N).map(function (k) { return CAST_N[k]; });
+  function castOf(p) { var c = p && CAST_N[p.n]; return c && (c.b === p.id || (p.mm && c.b === "mm")) ? c : null; }
+  var CAST_DEF = {};
   var GRADE_N = { S: "👑 최상위", A: "🥇 상위", B: "🥈 중위", C: "🥉 하위" }, GRADE_CASH = { S: 1, A: 1.2, B: 1.1, C: 1 };
   function gradeOf(P) { var d = DEVILS.filter(function (x) { return x.id === (P && P.id); })[0]; return P && P.mm ? "S" : (d && d.grade) || "C"; }
   // 🎚️ 난이도별 등급 비율 (하위 C, 중위 B, 상위 A)
@@ -153,7 +296,7 @@
   var MM_CHANCE = 0.08;   // 🐐 마스터마인드 등장 확률 (판마다)
   var MM_GONE_N = 10, MM_GONE_P = 0.05;   // 🐐 우승 뒤 은둔: 다음 10판은 5% 확률로만 재참가
   function devilName(id, used) {
-    var pool = (DEVIL_NAMES[id] || []).filter(function (n) { return used.indexOf(n) < 0; });
+    var pool = (CAST[id] ? CAST[id].map(function (c) { return c[0]; }) : DEVIL_NAMES[id] || []).filter(function (n) { return used.indexOf(n) < 0; });
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : (DEVILS.filter(function (d) { return d.id === id; })[0] || {}).n;
   }
   var ME_COLOR = "#18a058";
@@ -297,7 +440,7 @@
     ["heir", "🧓", "뜻밖의 유산", "먼 친척의 유산 상속"],
     ["haggle", "🤏", "흥정왕", "흥정으로 15% 이상 이득 보기"],
     ["bonk", "🔨", "상어 사냥꾼", "뿅망치로 상어 쫓아내기"],
-    ["goat", "🐐", "GOAT 격파", "레어 악마 마스터마인드 회장 파산시키기"],
+    ["goat", "🐐", "GOAT 격파", "레어 악마 🐐 회장님 파산시키기"],
     ["news20", "📰", "뉴스 수집가", "뉴스 도감 20개 모으기"],
     ["newsall", "🗞️", "전설의 기자", "뉴스 도감 전부 모으기"],
     ["mortwin", "🏦", "저당 고수", "빌려준 악마가 파산해서 저당 땅 인수하기"],
@@ -405,8 +548,8 @@
     if (Number(LS.get("pp-town-mmgone") || 0) > 0) mmP = MM_GONE_P;
     if (Math.random() < mmP) picks[picks.length - 1] = DEVILS.filter(function (d) { return d.id === "mm"; })[0];
     picks.forEach(function (d, k) {
-      var n = d.rare ? d.n : devilName(d.id, usedN); usedN.push(n);
-      pl.push({ id: d.id, n: n, e: d.e || face[k], c: d.c, cash: sc, pos: 0, jail: 0, out: false, mm: d.rare ? 1 : 0 });
+      var n = devilName(d.id, usedN); usedN.push(n);
+      pl.push({ id: d.id, n: n, e: (CAST_N[n] && CAST_N[n].b === d.id ? CAST_N[n].e : "") || d.e || face[k], c: d.c, cash: sc, pos: 0, jail: 0, out: false, mm: d.rare ? 1 : 0 });
     });
     return {
       gid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tx: [], txk: {}, skill: skillFor(wins, prev ? prev.losses || 0 : 0), tier: tier,
@@ -428,7 +571,7 @@
     mms.forEach(function (p) {
       if (p === keep) return;
       var d = pool.shift() || DEVILS.filter(function (x) { return !x.rare && !x.legacy; })[0];
-      p.id = d.id; p.n = devilName(d.id, G.pl.map(function (x) { return x.n; })); p.e = d.e || DEVIL_FACES[0]; p.c = d.c; p.mm = 0; p.rival = 0;
+      p.id = d.id; p.n = devilName(d.id, G.pl.map(function (x) { return x.n; })); p.e = (CAST_N[p.n] || {}).e || d.e || DEVIL_FACES[0]; p.c = d.c; p.mm = 0; p.rival = 0;
     });
   }
   function load() {
@@ -473,7 +616,7 @@
   function devilsAlive() { return G.pl.filter(function (p, i) { return i > 0 && !p.out; }); }
   function pi(p) { return G.pl.indexOf(p); }
   function nm(p) { return p.e + " " + p.n; }
-  function devilDef(p) { return DEVILS.filter(function (d) { return d.id === p.id; })[0]; }
+  function devilDef(p) { var d = DEVILS.filter(function (x) { return x.id === p.id; })[0], c = d && castOf(p); if (!c) return d; var k = d.id + ":" + c.n; if (!CAST_DEF[k]) { var o = {}; for (var q in d) o[q] = d[q]; o.talk = c.t; o.n = c.n; o.e = c.e; CAST_DEF[k] = o; } return CAST_DEF[k]; }
 
   function syncReal() {
     load();
@@ -781,7 +924,7 @@
   }
   function bankrupt(p, creditor) {
     var k = pi(p);
-    if (p.mm && !me().out) { unlock("goat"); setTimeout(function () { arcade("GOAT DOWN!", "🐐 마스터마인드 회장 파산", "#d4a017"); burst(["🐐", "🏆", "✨"]); }, 600); }
+    if (p.mm && !me().out) { unlock("goat"); setTimeout(function () { arcade("GOAT DOWN!", "🐐 " + p.n + " 파산", "#d4a017"); burst(["🐐", "🏆", "✨"]); }, 600); }
     p.out = true; p.cash = 0;
     rivalOut(p);
     mortOnBankrupt(p);
@@ -3686,13 +3829,14 @@
   }
   // 📖 도감: 만난 악마/쓰러뜨린 악마/가져 본 땅/무찌른 서성이 악마
   function cdexGet() { var X; try { X = JSON.parse(LS.get("pp-dex") || "null"); } catch (e) {} X = X || {}; X.ko = X.ko || {}; X.met = X.met || {}; X.lands = X.lands || {}; X.wander = X.wander || {}; return X; }
+  function castMeet(n) { if (!CAST_N[n]) return; var X = cdexGet(); X.mn = X.mn || {}; if (X.mn[n]) return; X.mn[n] = 1; LS.set("pp-dex", JSON.stringify(X)); }
   function cdexAdd(kind, id) { if (id == null) return; var X = cdexGet(); X[kind][id] = (X[kind][id] || 0) + 1; LS.set("pp-dex", JSON.stringify(X)); }
   function dexTick() {
     var X = cdexGet(), ch = 0;
     Object.keys(G.own).forEach(function (i) { if (G.own[i].by === 0 && !X.lands[i]) { X.lands[i] = 1; ch = 1;
       var g = TILES[i].g, all = TILES.map(function (t, j) { return j; }).filter(function (j) { return TILES[j].g === g && TILES[j].t === "p"; });
       if (all.every(function (j) { return X.lands[j]; })) setTimeout(function () { toast("🗺️ 땅 도감, " + GROUPS[g].name + " 동네 완성!"); burst(["🗺️", "✨"]); }, 1200); } });
-    G.pl.forEach(function (P, k) { var id = P.mm ? "mm" : P.id; if (k && !X.met[id]) { X.met[id] = 1; ch = 1; } });
+    X.mn = X.mn || {}; G.pl.forEach(function (P, k) { var id = P.mm ? "mm" : P.id; if (k && !X.met[id]) { X.met[id] = 1; ch = 1; } if (k && CAST_N[P.n] && !X.mn[P.n]) { X.mn[P.n] = 1; ch = 1; } });
     if (ch) LS.set("pp-dex", JSON.stringify(X));
     if (DEVILS.every(function (d) { return X.met[d.id]; })) unlock("dexall");
   }
@@ -3704,7 +3848,9 @@
     var wt = Object.keys(X.wander).reduce(function (a, k) { return a + X.wander[k]; }, 0), kt = Object.keys(X.ko).reduce(function (a, k) { return a + X.ko[k]; }, 0);
     sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">📖 티끌 도감</div>' +
       '<p class="sub" style="margin:0 0 8px">파산시킨 악마 <b>' + kt + "</b>, 무찌른 서성이 악마 <b>" + wt + "</b>, 가져 본 땅 <b>" + got + "/" + props.length + "</b></p>" +
-      '<div class="dxg">' + dv + "</div>" +
+      '<div class="dxg">' + dv + "</div>" + (function () { var mn = X.mn || {}, got = CAST_ALL.filter(function (c) { return mn[c.n]; }).length;
+        return '<b style="display:block;margin:12px 0 4px;font-size:14px">😈 악마 명부 ' + got + " / " + CAST_ALL.length + '</b><p class="sub" style="margin:0 0 6px;font-size:11.5px">만난 악마는 이름과 말버릇이 적혀요</p>' +
+          Object.keys(CAST).map(function (b) { return '<div class="dxh">' + esc((DEVIL_TAG[b] || "🐐 돈관리계의 GOAT")) + '</div><div class="dxg dxc">' + CAST[b].map(function (c) { var m = mn[c[0]]; return '<div class="dx' + (m ? "" : " no") + '"><i>' + (m ? c[1] : "❓") + "</i><b>" + (m ? esc(c[0]) : "???") + "</b><small>" + (m ? "“" + esc(c[2][0]) + "”" : "") + "</small></div>"; }).join("") + "</div>"; }).join(""); })() +
       '<b style="display:block;margin:10px 0 4px;font-size:14px">🗺️ 땅 도감 ' + got + "/" + props.length + " " + Object.keys(GROUPS).filter(function (g) { var a = props.filter(function (i) { return TILES[i].g === g; }); return a.length && a.every(function (i) { return X.lands[i]; }); }).map(function (g) { return '<small style="font-size:11px;color:' + GROUPS[g].c + '">✅' + GROUPS[g].name + "</small>"; }).join(" ") + "</b><div class=\"dxl\">" + props.map(function (i) { return "<span class=\"" + (X.lands[i] ? "on" : "") + "\" style=\"--gc:" + ((GROUPS[TILES[i].g] || {}).c || "#999") + "\">" + (X.lands[i] ? TILES[i].n : "?") + "</span>"; }).join("") + "</div>" +
       "<p class=\"sub\" style=\"font-size:11.5px;margin-top:8px\">💀 = 파산시킨 횟수, 🚶 = 화면을 서성이다 무찌른 횟수</p>" +
       '<button class="dexbtn" data-town="dex" style="margin-top:10px">📰 뉴스 도감, ' + Object.keys(dexGet()).length + " / " + (DISASTERS.length + BOOMS.length) + '</button>' +
@@ -4247,7 +4393,7 @@
       "<li><b>😰 조심</b> 경매에서 땅값보다 비싸게 산 악마는 그 판 내내 돈을 덜 써요</li>" +
       "<li><b>🎲 주사위</b>: 개수 제한 없이 언제든 굴려요. 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
       "<li>😈 악마는 판마다 성격 8가지 중에서 뽑히고 이름도 새로 지어져요(리볼빙신, 마통백작, 커피흡혈귀님…). 🛍️ 충동구매형은 웬만하면 사고, 💳 빚부터 쓰는 형은 돈이 없어도 사고, 🛵 티끌 새는 형은 핫플을 노리고 침착해요. 💎 허세형은 비싼 땅만 사고 호텔부터 짓고, 📈 FOMO형은 호재에 올인하고 피해 나면 던져요. 🎰 욜로형은 반은 그냥 지르고, 📺 구독 중독형은 매 턴 구독료가 새고, 🧾 가성비 착각형은 싼 땅만 줍줍해요.</li>" +
-      "<li>🐐 <b>레어 악마 마스터마인드 회장</b>: 가끔(약 8%) 돈관리계의 GOAT가 나타나요. 매 턴 복리 이자를 받고, 빚을 지지 않고, 독점이 보이면 과감하게 사요. 파산시키면 업적 🐐 GOAT 격파! 한 번 우승하면 유유히 모습을 감추고, 다음 10판은 5% 확률로만 다시 나타나요.</li>" +
+      "<li>🐐 <b>레어 악마 회장님들</b> (마스터마인드 회장 외 5명): 가끔(약 8%) 돈관리계의 GOAT가 나타나요. 매 턴 복리 이자를 받고, 빚을 지지 않고, 독점이 보이면 과감하게 사요. 파산시키면 업적 🐐 GOAT 격파! 한 번 우승하면 유유히 모습을 감추고, 다음 10판은 5% 확률로만 다시 나타나요.</li>" +
       "<li>🧠 <b>판매 심리</b>: 피해 지역/현금 바닥이면 팔고 싶어하고, 호재/독점/대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
       "<li>⚡ <b>선매수</b>: 내가 살 돈이 있는데 패스하면 실력 있는 악마가 경매 전에 정가로 먼저 사 갈 수 있어요. 반대로 악마가 안 산 땅은 내가 <b>✊✌️🖐️ 가위바위보</b>로 도전해서, 이기면 경매 전에 정가로 먼저 사요 (비기면 다시, 세 번 비기거나 지면 경매로). 살 돈이 모자라서 못 산 땅은 선매수 없이 바로 경매로 가요</li>" +
       "<li>🔨 <b>경매 (비공개 봉투 입찰)</b>: 빈 땅에 서서 안 사면 경매가 열려요. 봉투를 내려면 참가비 3,000원(돌려받지 못하고 🐷 티끌 저금통으로)을 내요. 모두 봉투에 금액을 한 번만 적어 내고, 남이 얼마를 냈는지는 끝까지 몰라요. 마감 뒤 봉투를 작은 금액부터 한 장씩 열고, 가장 높게 쓴 사람이 자기 금액을 내고 가져가요. 내 땅도 🔨 버튼으로 경매에 붙일 수 있어요.</li>" +
@@ -5395,7 +5541,7 @@
     ".wlg{background:#1d2340;color:#fff;border-radius:14px;padding:10px 12px;margin:10px 0;text-align:left}.wlg>b{display:block;font-size:14px;margin-bottom:5px}.wlg>b small{font-size:11px;opacity:.7;font-weight:600}.wlg div{display:flex;align-items:center;gap:8px;padding:3px 4px;font-size:13px;border-radius:8px}.wlg div.me{background:rgba(255,213,74,.22);font-weight:900}.wlg div span{width:16px;opacity:.7}.wlg div i{font-style:normal}.wlg div em{flex:1;font-style:normal}.wlg div b{color:#ffd54a}.wlg>small{display:block;font-size:10.5px;opacity:.55;margin-top:4px}",
     ".dlybtn,.cdexbtn{display:block;width:100%;margin:8px 0 2px;min-height:44px;border:0;border-radius:12px;background:linear-gradient(135deg,#4fc3f7,#2979ff);color:#fff;font-weight:900;font-size:14.5px;padding:8px 12px;text-align:left}.dlybtn small{display:block;font-size:11.5px;font-weight:600;opacity:.9}.cdexbtn{background:linear-gradient(135deg,#8d6e63,#5d4037);min-height:40px;font-size:13.5px}",
     ".dly{background:#e3f2fd;border-radius:12px;padding:8px 12px;margin:10px 0;text-align:left;font-size:12.5px}.dly b{display:block;color:#1565c0;font-size:13.5px}",
-    ".dxg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dx{background:#f4f1ea;border-radius:12px;padding:7px 4px;text-align:center}.dx i{display:block;font-style:normal;font-size:26px}.dx b{display:block;font-size:11px;line-height:1.25}.dx small{font-size:10.5px;color:#7a6f5b}.dx.no{opacity:.45}",
+    ".dxg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dx{background:#f4f1ea;border-radius:12px;padding:7px 4px;text-align:center}.dx i{display:block;font-style:normal;font-size:26px}.dx b{display:block;font-size:11px;line-height:1.25}.dx small{font-size:10.5px;color:#7a6f5b}.dx.no{opacity:.45}.dxh{font-size:12px;font-weight:800;color:#7a6f5b;margin:10px 2px 4px}.dxc{align-items:start}.dxc .dx.no{padding:6px 4px}.dxc .dx.no i{font-size:16px}.dxc .dx.no small{display:none}.dxc .dx small{display:block;line-height:1.35;margin-top:2px}",
     ".dxl{display:flex;flex-wrap:wrap;gap:4px}.dxl span{font-size:11px;padding:3px 7px;border-radius:8px;background:#eee;color:#aaa}.dxl span.on{background:var(--gc);color:#fff;font-weight:800}",
     ".pl .av .dmk{position:absolute;right:-6px;top:-7px;font-style:normal;font-size:12px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}.pl .av .dmk.dmkr{animation:dmkp 1s ease-in-out infinite}@keyframes dmkp{50%{opacity:.35}}",
     ".nwm .rk{color:#ffd54a;font-weight:900}.nwm .rk.r1{color:#5cf09a}",
@@ -5827,12 +5973,13 @@
     var g = null; try { g = load(); } catch (e) { g = null; }
     var list = g && g.pl && !g.setup ? g.pl.slice(1).filter(function (p) { return p && p.n; }) : [];
     if (list.length && Math.random() < 0.85) {
-      var p = list[Math.floor(Math.random() * list.length)], d = devilDef(p) || {};
+      var p = list[Math.floor(Math.random() * list.length)], d = devilDef(p) || {}; try { castMeet(p.n); } catch (e) {}
       var ctx = g.over ? (p.out ? "out" : "won") : p.out ? "out" : "live";
       return { n: p.n, e: p.mm ? "🐐" : p.e || WD_FACES[0], id: p.id, tag: d.tag || "", talk: d.talk || [], ctx: ctx, mm: !!p.mm };
     }
-    var pool = DEVILS.filter(function (d) { return !d.rare && !d.legacy; }), d2 = pool[Math.floor(Math.random() * pool.length)];
-    return { n: devilName(d2.id, []), e: WD_FACES[Math.floor(Math.random() * WD_FACES.length)], id: d2.id, tag: d2.tag || "", talk: d2.talk || [], ctx: "stray", mm: false };
+    var cs = CAST_ALL.filter(function (c) { return c.b !== "mm"; }), c2 = cs[Math.floor(Math.random() * cs.length)], d2 = DEVILS.filter(function (d) { return d.id === c2.b; })[0] || {};
+    try { castMeet(c2.n); } catch (e) {}
+    return { n: c2.n, e: c2.e, id: c2.b, tag: d2.tag || "", talk: c2.t, ctx: "stray", mm: false };
   }
   var WD_INTRO = {
     live: ["판 몰래 빠져나왔지~ 여기 통장 열려 있네? 😈", "티끌 타운은 잠깐 쉬고, 네 통장 구경 왔어!", "게임 중인데 배고파서 나왔어. 떡볶이 사 줘~"],
@@ -6246,10 +6393,10 @@
   var PARTY_PROP = ["🥳", "🎈", "🍾", "🥂", "🎶", "🪩", "🎤", "🍕", "🍻", "🎸", "🎺", "🍗"];
   function wdParty(ov, n) {
     var layer = document.createElement("div"); layer.className = "wcu-party"; ov.insertBefore(layer, ov.firstChild);
-    var cnt = Math.min(25, 12 + n * 3), pool = DEVILS.slice().sort(function () { return Math.random() - 0.5; }), used = [], P = [];
+    var cnt = Math.min(25, 12 + n * 3), pool = CAST_ALL.filter(function (c) { return c.b !== "mm"; }).sort(function () { return Math.random() - 0.5; }), used = [], P = [];
     var W = function () { return ov.clientWidth || innerWidth; }, H = function () { return ov.clientHeight || innerHeight; };
     for (var k = 0; k < cnt; k++) {
-      var d = pool[k % pool.length], nm = ""; try { nm = devilName(d.id, used); } catch (e) { nm = d.n; } used.push(nm);
+      var d = pool[k % pool.length], nm = d.n; used.push(nm); d = { e: d.e, talk: d.t };
       var el = document.createElement("div"); el.className = "wcu-dv d" + (k % 4);
       el.innerHTML = "<span>" + (d.e || DEVIL_FACES[k % DEVIL_FACES.length]) + "</span><i>" + PARTY_PROP[k % PARTY_PROP.length] + "</i><b>" + esc(nm) + "</b>";
       var fromL = k % 2;
