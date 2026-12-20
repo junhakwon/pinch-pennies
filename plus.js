@@ -2046,6 +2046,7 @@
     wish: function () { return RXW.map(function (f) { try { return f() || ""; } catch (e) { console.error(e); return ""; } }).join(""); },
     urgent: function (k, parts) { try { return !!(RXU[k] && RXU[k](parts)); } catch (e) { return false; } } };
   var RXK = {}; window.ppxRXH = RXH;
+  RXK.privtg = function (v, b) { privSet(!privOn()); if (b) b.setAttribute("aria-label", privOn() ? "금액 보이기" : "금액 가리기"); };
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest && ev.target.closest("[data-px]"); if (!b) return;
     var a = b.getAttribute("data-px"); if (RXK[a]) RXK[a](b.getAttribute("data-v"), b, ev);
@@ -5173,6 +5174,7 @@
   };
   rxLoop("v542", "🧭 화면끼리 같은 말", [["🗓️", "분석의 무지출 예측도 챌린지처럼, 빡빡하면 이번 달에 닿을 만한 작은 목표로", "analysis"], ["👼", "큰 지출을 적으면 숫자는 천사가 한 번만 말해요", "home"], ["♟️", "넘은 달엔 분석 첫 줄도 홈의 둘 수 있는 수로 이어 줘요", "analysis"], ["🏙️", "챌린지 탭 티끌 타운 카드에 게임 속 소식이라고 알려 줘요", "challenge"], ["💌", "경조사를 처음 남기면 앞으로 갈 날도 미리 적을 수 있다고 한 번 알려 줘요", "home"]]);
   rxLoop("v543", "빼는 게 더하는 것: 겹치는 카드 15군데 정리", [["🧹", "홈에서 월말 생활비 예상 카드, 오늘 무지출 다짐, 일한 시간으로 보기, 오늘의 고정비 심사를 뺐어요", "home"], ["📊", "분석에서 신용카드 비중, 고정비 몫, 6개월 생활비 흐름, 올해 돌아보기, 소비 배지, 소비 성격, 위험 요일, 오늘의 금융 상식을 뺐어요", "analysis"], ["🗓️", "요일 이야기는 요일별 평균 차트와 패턴 줄 하나로 모았어요", "analysis"], ["🫥", "비어 있는 건강검진, 1년에 한 번 나가는 돈, 왜 썼을까 카드는 내용이 생기기 전까지 숨겨요", "analysis"], ["🌱", "챌린지에서 이번 주 무지출 목표와 내 코인 카드를 빼서 한 달 목표 하나만 남겼어요", "challenge"], ["🔒", "기록은 하나도 안 지워져요. 화면에서만 빠졌어요", "home"]]);
+  rxLoop("v544", "남은 돈 옆 금액 가리기 버튼", [["👁️", "12월 남은 돈 바로 옆 눈 버튼을 누르면 금액이 흐려지고, 한 번 더 누르면 다시 보여요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

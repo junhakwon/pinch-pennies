@@ -473,7 +473,7 @@ nav#tabs button.on{color:var(--text)}
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #toast button{color:#90c2ff;text-decoration:none;margin-left:10px}
 /* R9 홈 첫 카드 */
-.hhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.lbeye{display:flex;align-items:center;gap:2px}.eyebtn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin:-6px 0;padding:0;border:0;border-radius:50%;background:none;color:var(--text3);cursor:pointer;-webkit-tap-highlight-color:transparent}.eyebtn::after{content:"";position:absolute;inset:-7px}.eyebtn:active{background:var(--fill)}.eyebtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.eyebtn .ec{display:none}body.px-priv .eyebtn .eo{display:none}body.px-priv .eyebtn .ec{display:block}body.px-priv .eyebtn{color:var(--accent,#3b82f6)}body.px-priv #app .card:has(.eyebtn) .sub,body.px-priv #app .card:has(.eyebtn) .hint,body.px-priv #app .card:has(.eyebtn) .pill,body.px-priv #app .card:has(.eyebtn) .lrow small{filter:blur(6px);transition:filter .2s}
 .pill{border:0;background:var(--fill);color:var(--text2);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;white-space:nowrap}
 .bwrap{margin:18px 0 6px}
 .bbar{height:10px;border-radius:5px;gap:2px;background:var(--fill)}
@@ -3872,7 +3872,7 @@ function viewHome() {
     var F = s.fixedSpend, V = s.variable, scale = Math.max(s.budget, F + V);
     var pw = function (v) { return (Math.max(0, v) / scale * 100) + "%"; };
     var lrow = function (col, name, val, note) { return '<div class="lrow"><i style="background:' + col + '"></i><span>' + name + (note ? "<small>" + note + "</small>" : "") + "</span><b>" + val + "</b></div>"; };
-    h += '<div class="card"><div class="hhead"><div class="label">' + s.m + "월 " + (s.isFuture ? "쓸 수 있는 돈" : s.left >= 0 ? (s.isCurrent ? "남은 돈" : "남긴 돈") : "넘은 돈") + "</div>" +
+    h += '<div class="card"><div class="hhead"><div class="label lbeye">' + s.m + "월 " + (s.isFuture ? "쓸 수 있는 돈" : s.left >= 0 ? (s.isCurrent ? "남은 돈" : "남긴 돈") : "넘은 돈") + '<button class="eyebtn" data-px="privtg" aria-label="금액 가리기"><svg class="eo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ec" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4"/><path d="M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>' +
       '<button class="pill" data-act="settings">예산 ' + wonS(s.budget) + "원</button></div>" +
       '<div class="big num cheerable"' + (s.left < 0 ? ' style="color:var(--bad)"' : "") + ">" + (s.left < 0 ? "-" : "") + num(Math.abs(s.left)) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>' +
       '<div class="sub">' + (s.isFuture ? "아직 시작 전이에요. 생활비 한도 <b>" + won(s.avail) + "</b>" : (F ? "생활비 " + won(s.avail) + " 중 <b>" + won(V) + "</b> 썼어요" : "예산 " + won(s.budget) + " 중 <b>" + won(V) + "</b> 썼어요")) + "</div>";
@@ -3926,7 +3926,7 @@ function viewHome() {
       (hfDiff ? '<div class="lrow"><span>' + (s.isCurrent ? "지난달 이맘때보다" : "지난달보다") + "<small>생활비</small></span><b class=\"" + (diffB > 0 ? "up" : "down") + '">' + (diffB > 0 ? "+" : "−") + won(Math.abs(diffB)) + "</b></div>" : "") + "</div>";
     h += "</div>";
   } else {
-    h += '<div class="card"><div class="label">' + s.m + "월에 쓴 돈</div>" + '<div class="big num cheerable">' + num(s.total) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>';
+    h += '<div class="card"><div class="label lbeye">' + s.m + '월에 쓴 돈<button class="eyebtn" data-px="privtg" aria-label="금액 가리기"><svg class="eo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ec" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4"/><path d="M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>' + '<div class="big num cheerable">' + num(s.total) + '<span class="u">원</span><span class="tapme" aria-hidden="true">나를 눌러줘</span></div>';
     if (s.prevKnown) {
       var diff = s.total - s.prevTotal;
       h += '<div class="sub">지난달 같은 기간보다 <b class="' + (diff > 0 ? "up" : "down") + '">' + won(Math.abs(diff)) + (diff > 0 ? " 더" : " 덜") + "</b> 썼어요" + (diff > 0 && s.isCurrent && s.remainDays > 1 ? '<br><small class="px-soft">' + (function () { var up = (s.categories || []).filter(function (c) { return c.prev != null; }).map(function (c) { return [c.name, c.amount - (c.prev || 0)]; }).sort(function (a, b) { return b[1] - a[1]; })[0]; return up && up[1] >= 10000 ? "가장 많이 늘어난 건 " + esc(up[0]) + ", +" + wonS(up[1]) + "원. " : ""; })() + "괜찮아요. 아직 " + s.remainDays + "일 남았으니 천천히 맞춰 가요</small>" : "") + "</div>";   /* 🔎 v527: 무엇이 늘었는지 한 줄 */
