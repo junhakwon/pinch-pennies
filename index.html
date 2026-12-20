@@ -421,15 +421,15 @@ textarea#pastebox{width:100%;height:220px;border:0;border-radius:14px;background
 .trbtn.on{background:var(--accent-soft);color:var(--accent)}
 /* ═════════ 토스 스타일 레이어 (v18) ═════════ */
 /* R1 색: 회색 단계 + 파랑 하나만 강조 */
-:root{--bg:#f2f4f6;--card:#fff;--text:#191f28;--text-strong:#333d4b;--text2:#6b7684;--text3:#66707d;--text4:#b0b8c1;--line:#f2f4f6;--line2:#e5e8eb;--fill:#f2f4f6;--press:#e5e8eb;
-  --accent:#3182f6;--accent-press:#1b64da;--accent-soft:#e8f3ff;--accent-ink:#1b64da;--good:#03b26c;--good-soft:#e5f8ef;--good-ink:#029359;--bad:#f04452;--bad-soft:#ffeeee;
+:root{--bg:#f2f4f6;--card:#fff;--text:#191f28;--text-strong:#333d4b;--text2:#5b6573;--text3:#66707d;--text4:#b0b8c1;--line:#f2f4f6;--line2:#e5e8eb;--fill:#f2f4f6;--press:#e5e8eb;
+  --accent:#1a68dd;--accent-press:#1554b8;--accent-soft:#e8f3ff;--accent-ink:#1b64da;--good:#03b26c;--good-soft:#e5f8ef;--good-ink:#067647;--bad:#d42a38;--bad-soft:#ffeeee;
   --s1:#3182f6;--s2:#ff9a3c;--s3:#18b7a0;--today:#191f28;
-  --h1:#c9e2ff;--h2:#90c2ff;--h3:#64a8ff;--h4:#3182f6;--h5:#1b64da;--h6:#194aa6;--hi-ink:#194aa6;
+  --h1:#c9e2ff;--h2:#90c2ff;--h3:#64a8ff;--h4:#2272e6;--h5:#1b64da;--h6:#194aa6;--hi-ink:#0f3478;
   --fixed:#b0b8c1;--fixed-soft:#d1d6db;--fixed-softer:#e5e8eb;--shadow:none;--sheet-dim:rgba(0,0,0,.45);--toast:rgba(51,61,75,.96)}
 @media (prefers-color-scheme: dark){:root{--bg:#17171c;--card:#202027;--text:#f9f9fb;--text-strong:#e4e4e9;--text2:#9e9ea7;--text3:#95959f;--text4:#5e5e68;--line:#2c2c35;--line2:#3c3c47;--fill:#2c2c35;--press:#3c3c47;
   --accent:#4593fc;--accent-press:#3182f6;--accent-soft:#1d2c45;--accent-ink:#90c2ff;--good:#15c47e;--good-soft:#16322a;--good-ink:#4fd69c;--bad:#fa616d;--bad-soft:#3c1f24;
   --s1:#4593fc;--s2:#ff9a3c;--s3:#2cc4ad;--today:#f9f9fb;
-  --h1:#1b3459;--h2:#1d4a8a;--h3:#2563c4;--h4:#3182f6;--h5:#64a8ff;--h6:#90c2ff;--hi-ink:#fff;--hi-ink5:#0b1f3f;--hi-ink6:#0b1f3f;
+  --h1:#1b3459;--h2:#1d4a8a;--h3:#2563c4;--h4:#2872e0;--h5:#64a8ff;--h6:#90c2ff;--hi-ink:#fff;--hi-ink5:#0b1f3f;--hi-ink6:#0b1f3f;
   --fixed:#5e5e68;--fixed-soft:#45454f;--fixed-softer:#33333c;--toast:rgba(60,60,71,.97)}}
 /* R2/R3 글꼴과 글자 크기 */
 html,body{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-0.3px;word-break:keep-all}
@@ -2106,7 +2106,7 @@ function monthStats(entries, y, m, today, settings, cards) {
   s.locked = !!fxInfo.locked;
   var started = dkey(y, m, 1) <= today;
   s.fixed = fixedOn ? fixed.map(function (f) {
-    return { name: f.name, amount: +f.amount || 0, transfer: !!f.transfer, day: +f.day || 0, paid: 0, memo: 0, spent: 0, last: null, ln: [] };
+    return { name: f.name, amount: +f.amount || 0, transfer: !!f.transfer, day: +f.day || 0, end: f.end || "", paid: 0, memo: 0, spent: 0, last: null, ln: [] };
   }) : [];
   list.forEach(function (e) {
     var fx = e.fx >= 0 && s.fixed[e.fx];
@@ -2512,9 +2512,9 @@ function fixedOwnKey(set, ym) {
 function fixedListFor(set, ym) {
   var lk = (set.fixedLocks || {})[ym];
   if (lk) return { list: lk, own: "", locked: true };
-  var own = fixedOwnKey(set, ym);
-  if (own) return { list: set.fixedMonths[own] || [], own: own };
-  if ((set.fixed || []).length && ym >= (set.fixedFrom || "0000-00")) return { list: set.fixed, own: "" };
+  var own = fixedOwnKey(set, ym), alive = function (f) { return !f.end || f.end >= ym; };   // 🏁 v548: 끝나는 달이 지난 고정비는 빠져요
+  if (own) return { list: (set.fixedMonths[own] || []).filter(alive), own: own };
+  if ((set.fixed || []).length && ym >= (set.fixedFrom || "0000-00")) return { list: set.fixed.filter(alive), own: "" };
   var mf = memoFixedFor(ym);
   return mf ? { list: mf.list, own: "", memo: mf.from } : { list: [], own: "" };
 }
@@ -3118,7 +3118,7 @@ function fxSync() {
   var s = stats(), k = s.y + "-" + pad2(s.m), prev = SET, n = s.fixedSyncN;
   var l = s.fixed.map(function (f) {
     var one = f.actual && !f.multi, o = { name: f.name, amount: one ? f.memo : f.plan }, d = one ? +f.last.slice(8, 10) : f.day;
-    if (f.transfer) o.transfer = true; if (d) o.day = d; return o;
+    if (f.transfer) o.transfer = true; if (d) o.day = d; if (f.end) o.end = f.end; return o;
   });
   var fm = Object.assign({}, SET.fixedMonths || {}), patch = { fixedMonths: fm }; fm[k] = l;
   if ((SET.fixedLocks || {})[k]) { var lk = Object.assign({}, SET.fixedLocks); lk[k] = l; patch.fixedLocks = lk; }
@@ -3915,7 +3915,7 @@ function viewHome() {
     h += '<div class="lrows">' +
       (F ? lrow("var(--fixed)", "고정비", won(F), s.fixed.length ? (s.isFuture ? s.fixed.length + "개 예정" : (s.fixedNS && s.fixedNS.length ? s.fixedPaidNS + "/" + s.fixedNS.length : s.fixedPaidN + "/" + s.fixed.length) + " 납부") : "") : "") +
       lrow(s.left < 0 ? "var(--bad)" : "var(--accent)", "생활비", won(V)) +
-      lrow("var(--line2)", s.left < 0 ? "초과" : "남은 돈", won(Math.abs(s.left))) + "</div>";
+      "</div>"; /* v546: 남은 돈은 맨 위 큰 숫자와 똑같아서 뺐어요 */
     var iw = incWarn(s), iwH = iw.h;
     if (s.savFx > 0 && s.budget && !iw.sav) h += '<div class="hint" style="margin-top:6px">🏦 적금, 저축 ' + won(s.savFx) + "은 예산 밖으로 따로 쳐요. 저축은 벌이 아니라 상이에요</div>";
     h += iwH;
@@ -3967,7 +3967,7 @@ function viewHome() {
     h += s.locked
       ? '<div class="lockrow on slim"><span><b>🔒 ' + s.m + '월 고정비 고정됨</b></span><button class="pill" data-act="fxunlock">고정 풀기</button></div>'
       : '<div class="lockrow slim"><span><b>🔓 ' + (appMode() ? "기록이" : "메모가") + ' 바뀌어도 ' + s.m + '월은 그대로</b></span><button class="pill blue" data-act="fxlock">고정하기</button></div>';
-    if (s.fixedSyncN && !s.isFuture) h += '<div class="lockrow slim fxsync"><span><b>📝 메모와 금액/날짜가 다른 고정비 ' + s.fixedSyncN + '개</b><small>목록에 반영하면 다음 달부터 이 금액/날짜로 잡혀요</small></span><button class="pill blue" data-act="fxsync">반영하기</button></div>';
+    if (s.fixedSyncN && !s.isFuture) h += '<div class="lockrow slim fxsync"><span><b>📝 기록과 금액/날짜가 다른 고정비 ' + s.fixedSyncN + '개</b><small>목록에 반영하면 다음 달부터 이 금액/날짜로 잡혀요</small></span><button class="pill blue" data-act="fxsync">반영하기</button></div>';
       h += '<div class="list">';
       fxByAmt(s.fixed).forEach(function (f) {
         var pd = f.transfer ? f.day || 1 : fixDay(f.name) || f.day;
@@ -3975,12 +3975,13 @@ function viewHome() {
         var lds = f.ln.map(function (l) { return s.m + "/" + l.d; });
         var sub = f.actual && !f.multi ? lds[lds.length - 1] + " 빠져나갔어요 ✓" + (f.plan && f.plan !== f.memo ? ', <span class="was">목록 ' + won(f.plan) + "</span>" : "")
           : f.actual ? (lds.length > 3 ? lds.slice(0, 2).join("/") + " 외 " + (lds.length - 2) + "번" : lds.join("/")) + (f.amount > f.memo ? ", 계획 " + wonS(f.plan) + "원" : f.plan > 0 && f.memo > f.plan ? ', <span class="up">계획보다 ' + won(f.memo - f.plan) + " 초과</span>" : ", " + lds.length + "번 ✓")
-          : done && f.transfer ? "이체, 매달 빠져나가요 ✓" : done && f.memo && lp ? lp.m + "/" + lp.d + " 메모에서 확인 ✓" : done ? "매달 고정, 1일부터 나간 돈으로 쳐요 ✓" : part ? won(f.paid) + " 사용, " + won(f.amount - f.paid) + " 남음" : pd ? s.m + "월 " + Math.min(pd, s.days) + "일 예정" : s.isFuture ? "예정" : "이번 달 예정";
+          : done && f.transfer ? "이체, 매달 빠져나가요 ✓" : done && f.memo && lp ? lp.m + "/" + lp.d + " 기록에서 확인 ✓" : done ? "매달 고정, 1일부터 나간 돈으로 쳐요 ✓" : part ? won(f.paid) + " 사용, " + won(f.amount - f.paid) + " 남음" : pd ? s.m + "월 " + Math.min(pd, s.days) + "일 예정" : s.isFuture ? "예정" : "이번 달 예정";
+        if (f.end) { var fe = (+f.end.slice(0, 4) - s.y) * 12 + +f.end.slice(5) - s.m; sub += fe <= 0 ? ", 🏁 이번 달이 마지막" : ", 🏁 " + fe + "달 더"; }
         if (!f.actual && f.spent > f.amount) sub += ', <span class="up">' + won(f.spent - f.amount) + " 초과</span>";
         h += '<div class="it"><div class="av">' + fxIcon(f) + '</div><div class="main"><div class="n">' + esc(f.name) + '</div><div class="m">' + sub +
           '</div></div><div class="a"' + (done ? ' style="color:var(--text2)"' : "") + ">" + won(f.actual ? f.memo : f.amount) + "</div></div>";
       });
-      h += '</div><div class="hint">메모에 같은 지출(보험, 유튜브, 주유 등)이 있으면 그 금액과 날짜를 그대로 써요. 메모에 없으면 매달 1일부터 나간 돈으로 쳐요. 두 번 세지 않아요. 고정비만 나간 날은 무지출이에요. 고치려면 ⚙︎ 설정.</div>';
+      h += '</div><div class="hint">기록에 같은 지출(보험, 유튜브, 주유 등)이 있으면 그 금액과 날짜를 그대로 써요. 기록에 없으면 매달 1일부터 나간 돈으로 쳐요. 두 번 세지 않아요. 고정비만 나간 날은 무지출이에요. 고치려면 ⚙︎ 설정.</div>';
     }
     h += "</div>";
   }
@@ -4716,6 +4717,7 @@ function viewAnalysis() {
   if (ins.length) h += '<div class="card"><div class="title">' + (s.isCurrent ? "이번 달" : s.m + "월") + ' 분석<small>생활비 기준</small></div>' + ins.map(function (t) { var tg = t[0].split("@"); return tg[1] ? '<button class="insight ai tap" data-cat="' + esc(tg[1]) + '"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + '</div><i class="chev">›</i></button>' : '<div class="insight ai"><div class="e">' + t[1] + '</div><div class="t"><span class="tg">' + tg[0] + "</span>" + t[2] + "</div></div>"; }).join("") + "</div>";
 
   h += deepCard(s, vlist);
+  try { if (typeof ppxPeriod === "function") h += ppxPeriod(s); } catch (e) { console.error(e); }
   /* v534: 또래, 평균과 비교하는 카드는 모두 없앴어요 (비교는 골대를 계속 옮겨요) */
   if (s.total > 0 || s.fixedPlan || prevPace(s)) /* 쓴 돈도 비교할 지난달도 없으면 빈 그래프는 안 그려요 */
   h += '<div class="card"><div class="title">누적 지출' + (prevPace(s) ? "<small>지난달 속도와 비교</small>" : "<small>터치해서 날짜별 확인</small>") + '</div><div id="cum"></div>' +
@@ -4765,7 +4767,7 @@ function billRows(g) {
 // ── 내역 ──
 function viewHistory() {
   var s = stats(), h = header("내역", true);
-  h += '<label class="search">' + I.search + '<input id="q" type="search" placeholder="항목, 카테고리, 카드 검색" value="' + esc(st.q) + '"></label>';
+  h += '<div class="hsrow"><label class="search">' + I.search + '<input id="q" type="search" placeholder="항목, 카테고리, 카드 검색" value="' + esc(st.q) + '"></label>' + (appMode() ? '<button class="px-ffb" data-px="ffopen">자세히</button>' : "") + "</div>";
   var chips = [["all", "전체"], ["체크", "체크카드"], ["신용", "신용카드"]].concat(CARDS.map(function (c) { return ["card:" + c.key, c.label]; }));
   h += '<div class="chips">' + (st.cat ? '<button class="chip on" data-cat-clear="1">' + esc(st.cat) + " ✕</button>" : "") +
     chips.map(function (c) { return '<button class="chip' + (st.filter === c[0] ? " on" : "") + '" data-filter="' + c[0] + '">' + c[1] + "</button>"; }).join("") + "</div>";
@@ -4794,7 +4796,7 @@ function viewHistory() {
   if (q && typeof ppxSearchAll === "function") { try { h += ppxSearchAll(q, st.filter, st.cat); } catch (e) { console.error(e); } }
   if (plans.length) h += planCard(s, plans);
   if (!list.length) return h + (plans.length ? "" : !s.entries.length ? '<div class="card"><div class="empty"><div class="e">📝</div>' + s.m + "월에는 아직 기록이 없어요" + (s.isCurrent ? '<br><small>홈의 ⚡ 빠른 기록으로 적으면 여기에 모여요</small>' : "") + "</div></div>" : '<div class="card"><div class="empty"><div class="e">🔍</div>' + (q ? s.m + "월에는 ‘" + esc(st.q.trim()) + "’ 내역이 없어요<br><small>띄어쓰기를 빼거나 짧게 찾아보세요</small>" : "조건에 맞는 내역이 없어요") + '<div style="margin-top:12px"><button class="pill" data-px="hxreset">' + (q ? "검색 지우기" : "전체 보기") + "</button></div></div></div>");
-  function sortSeg() { return list.length > 1 ? '<div class="hseg" role="group" aria-label="정렬"><button data-px="hsort" data-v="date"' + (st.hsort === "amt" ? "" : ' class="on" aria-pressed="true"') + ">날짜순</button><button data-px=\"hsort\" data-v=\"amt\"" + (st.hsort === "amt" ? ' class="on" aria-pressed="true"' : "") + ">금액 큰 순</button></div>" : ""; }
+  function sortSeg() { return list.length > 1 ? '<div class="ms-sr">' + (appMode() ? '<button class="ms-sel" data-px="mson">선택</button>' : "<span></span>") + '<div class="hseg" role="group" aria-label="정렬"><button data-px="hsort" data-v="date"' + (st.hsort === "amt" ? "" : ' class="on" aria-pressed="true"') + ">날짜순</button><button data-px=\"hsort\" data-v=\"amt\"" + (st.hsort === "amt" ? ' class="on" aria-pressed="true"' : "") + ">금액 큰 순</button></div></div>" : ""; }
   if (st.hsort === "amt") {
     var amtOf = function (e) { return e.pend || e.info || e.excl ? e.amtOrig || 0 : e.amount; }, A = list.slice().sort(function (a, b) { return amtOf(b) - amtOf(a) || (a.key < b.key ? 1 : -1); });
     return h + '<div class="card hist hamt">' + sortSeg() + (function () { if (A.length < 6 || !total) return ""; var t3 = A.slice(0, 3).reduce(function (a, e) { return a + amtOf(e); }, 0), p = Math.round(t3 / total * 100); return p >= 30 && p <= 100 ? '<div class="hamtn">큰 지출 3건이 ' + (q || fLab || st.cat ? "이 목록" : "이번 달 기록") + "의 <b>" + p + "%</b>예요. 큰 것 하나 줄이는 게 커피 열 잔 아끼는 것보다 빨라요</div>" : ""; })() + "<div class=\"dsec\"><div class=\"dhd\" hidden><span>금액 큰 순</span></div><div class=\"list\">" + A.map(function (e) { return entryRow(e, true); }).join("") + '</div></div></div><div class="presshint">내역을 꾹 누르면 삭제할 수 있어요</div>';
@@ -4925,7 +4927,8 @@ function drawWeekday(s) {
 }
 
 // ── 설정 시트 ──
-function fxCopy(l) { return (l || []).map(function (f) { var o = { name: f.name, amount: +f.amount || 0 }; if (f.transfer) o.transfer = true; if (f.day) o.day = +f.day; return o; }); }
+function fxEnds(cur) { var o = "", y = NOW.getFullYear(), m = NOW.getMonth() + 1, hit = !cur; for (var i = 0; i < 60; i++) { var k = y + "-" + pad2(m); if (k === cur) hit = true; o += '<option value="' + k + '"' + (k === cur ? " selected" : "") + ">" + String(y).slice(2) + "년 " + m + "월까지</option>"; if (++m > 12) { m = 1; y++; } } return (hit ? "" : '<option value="' + cur + '" selected>' + cur.slice(2, 4) + "년 " + +cur.slice(5) + "월까지</option>") + o; }
+function fxCopy(l) { return (l || []).map(function (f) { var o = { name: f.name, amount: +f.amount || 0 }; if (f.transfer) o.transfer = true; if (f.day) o.day = +f.day; if (f.end) o.end = f.end; return o; }); }
 var FXYM = "";
 function prevFixedFor(pym) {
   var base = fxCopy(fixedListFor(SET, pym).list); if (!base.length) base = fxCopy(SET.fixed);
@@ -4955,7 +4958,7 @@ function openSettings() {
   var BM_ALL = false;   // 🧹 v363: 처음엔 이번 달, 다음 달, 보고 있는 달, 미리 정해 둔 앞으로의 달만
   function bmShow() { return BM_ALL ? bmList : bmList.filter(function (k) { var key = bmKey(k); return k === nowMK || k === nowMK + 1 || key === FXYM || (k > nowMK && bmDraft[key] > 0); }); }
   var draft = { budget: bsrc.v || 0, goal: SET.goal || 10, exclude: (SET.exclude || []).slice(),
-    fixed: fxByAmt(fixedListFor(SET, FXYM).list).map(function (f) { var o = { name: f.name, amount: f.amount }; if (f.transfer) o.transfer = true; return o; }), fixedFrom: SET.fixedFrom || "", shortcut: SET.shortcut || "Pinch Pennies v5", perfs: (function () { var o = {}; (SET.perfs || (SET.perf ? [SET.perf] : [])).forEach(function (p) { if (p && p.card && +p.amount > 0) o[perfCardOf(p.card).key] = +p.amount; }); return o; })() };
+    fixed: fxCopy(fxByAmt(fixedListFor(SET, FXYM).list)), fixedFrom: SET.fixedFrom || "", shortcut: SET.shortcut || "Pinch Pennies v5", perfs: (function () { var o = {}; (SET.perfs || (SET.perf ? [SET.perf] : [])).forEach(function (p) { if (p && p.card && +p.amount > 0) o[perfCardOf(p.card).key] = +p.amount; }); return o; })() };
   function render() {
     var h = '<div class="grab"></div><div class="title" style="font-size:20px">설정</div>';
     h += '<div class="field"><label>달별 예산</label><div class="bmtable">' + bmShow().map(function (k) {
@@ -4973,7 +4976,7 @@ function openSettings() {
     var FM = +FXYM.slice(5, 7), PYM = prevYMOf(FXYM), PM = +PYM.slice(5, 7), PF = prevFixedFor(PYM), prevL = PF.list, curInfo = fixedListFor(SET, FXYM);
     var prevSum = prevL.reduce(function (a, f) { return a + (+f.amount || 0); }, 0);
     // 🧾 v506: 지난달과 똑같으면 가져오기 버튼을 잠가요 (눌러도 바뀌는 게 없으니)
-    var fxSig = function (L) { return L.map(function (f) { return f.name + "|" + (+f.amount || 0); }).sort().join(","); }, fxSame = prevL.length > 0 && fxSig(prevL) === fxSig(draft.fixed);
+    var fxSig = function (L) { return L.map(function (f) { return f.name + "|" + (+f.amount || 0) + "|" + (f.end || ""); }).sort().join(","); }, fxSame = prevL.length > 0 && fxSig(prevL) === fxSig(draft.fixed);
     var stLine = fxChanged ? "저장하면 " + FM + "월부터 이 목록을 써요" : curInfo.own === FXYM ? FM + "월에 정한 고정비예요. 다음 달도 이어서 써요" : curInfo.memo ? +curInfo.memo.slice(5, 7) + "월 메모에 '고정비'로 적은 지출로 만든 목록이에요. 다음 달도 이어서 써요" : curInfo.own ? +curInfo.own.slice(5, 7) + "월에 정한 고정비를 이어 쓰는 중이에요" : "매달 같은 고정비를 이어 쓰는 중이에요";
     if (curInfo.locked) {
       h += '<div class="field"><label>' + FM + '월 고정비 🔒 고정됨</label><div class="hint" style="margin:-4px 0 10px">고정한 달은 메모나 설정을 바꿔도 그대로예요.</div>' +
@@ -4984,9 +4987,9 @@ function openSettings() {
     h += '<div class="field"><label>' + FM + '월 고정비, 예산에서 먼저 빼둬요</label><div class="hint" style="margin:-4px 0 10px">' + stLine + "</div>" +
       (draft.fixed.length ? '<div class="lockrow" style="margin:0 0 12px"><span><b>🔓 ' + FM + '월 고정비 고정하기</b><small>' + (appMode() ? "기록" : "메모") + '이 바뀌어도 ' + FM + '월은 그대로예요</small></span><button class="pill blue" id="fxlockS">고정하기</button></div>' : "") +
       '<button class="fxprev" id="fxprev"' + (prevL.length && !fxSame ? "" : " disabled") + '><span>📋 지난달 고정비 가져오기</span><small>' + (fxSame ? PM + "월과 같아요 ✓" : prevL.length ? PM + "월 " + (PF.memo && !PF.base ? "메모 " : "") + prevL.length + "개, " + won(prevSum) : PM + "월 고정비가 없어요") + "</small></button>" +
-      draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 자동이체" : appMode() ? "📝 기록에서 확인" : "📝 메모에서 확인") + '</button></span><select class="fxday" data-fxd="' + i + '" aria-label="' + esc(f.name) + ' 나가는 날"><option value="">날짜</option>' + (function () { var o = ""; for (var dd = 1; dd <= 31; dd++) o += '<option value="' + dd + '"' + (+f.day === dd ? " selected" : "") + ">" + dd + "일</option>"; return o; })() + '</select><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
+      draft.fixed.map(function (f, i) { return '<div class="fixrow"><span>' + esc(f.name) + ' <button class="trbtn' + (f.transfer ? " on" : "") + '" data-fxt="' + i + '">' + (f.transfer ? "💸 자동이체" : appMode() ? "📝 기록에서 확인" : "📝 메모에서 확인") + '</button></span><select class="fxday" data-fxd="' + i + '" aria-label="' + esc(f.name) + ' 나가는 날"><option value="">날짜</option>' + (function () { var o = ""; for (var dd = 1; dd <= 31; dd++) o += '<option value="' + dd + '"' + (+f.day === dd ? " selected" : "") + ">" + dd + "일</option>"; return o; })() + '</select><select class="fxday fxend" data-fxe="' + i + '" aria-label="' + esc(f.name) + ' 끝나는 달"><option value="">계속</option>' + fxEnds(f.end) + '</select><b class="num">' + won(+f.amount || 0) + '</b><button class="xbtn" data-fx="' + i + '" aria-label="' + esc(f.name) + ' 빼기">✕</button></div>'; }).join("") +
       (draft.fixed.length ? '<div class="hint">이름 옆 버튼을 누르면 바뀌어요. <b>📝 ' + (appMode() ? "기록" : "메모") + '에서 확인</b>은 적은 지출로 냈는지 봐요. <b>💸 자동이체</b>는 안 적어도 그날 나간 걸로 쳐요</div>' : "") +
-      '<div class="hint">나가는 날을 고르면 분석의 누적 그래프가 그날 올라가요' + (appMode() ? "" : ', 메모에는 <b>고정비: 넷플릭스 17,000 25일</b>처럼 적어도 돼요') + '</div>' + (NOTE_CFG.fixed && !appMode() ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" maxlength="24" placeholder="이름 (예: 넷플릭스)" aria-label="고정비 이름"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액" aria-label="고정비 금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
+      '<div class="hint">나가는 날을 고르면 분석의 누적 그래프가 그날 올라가요. 할부나 약정은 끝나는 달을 정해 두면 그다음 달부터 빠져요' + (appMode() ? "" : ', 메모에는 <b>고정비: 넷플릭스 17,000 25일</b>처럼 적어도 돼요') + '</div>' + (NOTE_CFG.fixed && !appMode() ? '<div class="hint">메모의 ‘고정비:’ 줄이 기본 목록이에요. 여기서 고치면 ' + FM + "월부터 바뀌어요.</div>" : "") + '<div class="fixin"><input class="tin" id="fxn" maxlength="24" placeholder="이름 (예: 넷플릭스)" aria-label="고정비 이름"><input class="tin" id="fxa" inputmode="numeric" placeholder="금액" aria-label="고정비 금액"><button class="xbtn" id="fxadd" aria-label="고정비 추가">＋</button></div>' +
       (draft.fixed.length ? '<div class="hint">고정비 ' + won(FTsp) + (FTsp > 0 ? ", 1년이면 <b>" + won(FTsp * 12) + "</b>" : "") + (FTsav ? "<br>적금과 저축 이체 " + won(FTsav) + "은 예산 밖으로 따로 쳐요" : "") + (draft.budget ? "<br>생활비 한도 = 예산 " + won(draft.budget) + " − 고정비 " + won(FTsp) + " = <b>" + won(draft.budget - FTsp) + "</b>" : "") + "</div>" : "") + "</div>";
     }
     var crd = (CARDS || []).filter(function (c) { return c.type === "신용" && (c.active !== false || draft.perfs[c.key]); });
@@ -5036,6 +5039,9 @@ function openSettings() {
       if (!draft.fixedFrom) draft.fixedFrom = dkey(NOW.getFullYear(), NOW.getMonth() + 1, 1).slice(0, 7);
       render();
     };
+    Array.prototype.forEach.call(document.querySelectorAll("[data-fxe]"), function (sel) {
+      sel.onchange = function () { var ff = draft.fixed[+sel.getAttribute("data-fxe")]; if (sel.value) ff.end = sel.value; else delete ff.end; fxChanged = true; };
+    });
     Array.prototype.forEach.call(document.querySelectorAll("[data-fxd]"), function (sel) {
       sel.onchange = function () { var ff = draft.fixed[+sel.getAttribute("data-fxd")]; var v = +sel.value || 0; if (v) ff.day = v; else delete ff.day; fxChanged = true; };
     });
