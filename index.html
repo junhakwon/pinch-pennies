@@ -2275,8 +2275,11 @@ function bookInsert(text, k, line) {
   return L.concat(["", bookDate(k), line]).join("\n");
 }
 function bookCommit(text) {
-  // 💾 저장 공간이 꽉 차면 화면엔 보여도 다시 열면 사라져요. 그때는 꼭 알려요
-  if (!LS.set("pp-note", text) && !BOOT.demo) setTimeout(function () { toastAction("⚠️ 저장 공간이 꽉 차서 방금 기록을 저장하지 못했어요. 위시 사진을 줄이거나 백업해 주세요", "백업", function () { try { window.ppxBackup(); } catch (e) {} }, 9000); }, 400);
+  // 💾 저장 공간이 꽉 차면 화면엔 보여도 다시 열면 사라져요. 먼저 옛 복사본을 비워 다시 저장하고, 그래도 안 되면 계속 보이게 알려요
+  var okS = LS.set("pp-note", text);
+  if (!okS && !BOOT.demo && window.ppxFree) okS = window.ppxFree(function () { return LS.set("pp-note", text); });
+  if (window.ppxUnsaved && !BOOT.demo) window.ppxUnsaved(!okS);
+  if (!okS && !BOOT.demo) setTimeout(function () { toastAction("⚠️ 저장 공간이 꽉 차서 방금 기록을 저장하지 못했어요. 위시 사진을 줄이거나 백업해 주세요", "백업", function () { try { window.ppxBackup(); } catch (e) {} }, 9000); }, 400);
   LS.set("pp-synced", String(Date.now())); NOTE_RAW = text; NOTE = text; reparse();
 }
 function bookAdd(k, cat, item, amt, card, tag) { var line = quickLine({ cat: cat, item: item, amt: amt, card: card, tag: tag }); bookCommit(bookInsert(NOTE_RAW || BOOK_HEAD, k, line)); return line; }

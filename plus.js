@@ -5519,6 +5519,29 @@
   try { var c553 = document.createElement("style"); c553.textContent = ".it[data-id]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:12px}"; document.head.appendChild(c553); } catch (e) {}
   rxLoop("v553", "♿ 손이 불편해도, 눈이 불편해도", [["♿", "화면 읽어 주기(VoiceOver)가 내역 한 줄을 단추로 알려 주고, 키보드로도 열려요", "history"], ["📣", "폰 알림 이름을 누르면 켜고 끄기가, 시간을 누르면 시간 고르기가 돼요", "ntfy"]]);
   rxLoop("v554", "🗓️ 달이 바뀌는 날에도 자연스럽게", [["🌙", "달의 마지막 며칠, 하루 몫이 갑자기 커 보이면 다 안 써도 된다고 같이 알려 줘요", "home"], ["🧾", "1일엔 최근 내역에 지난달 마지막 기록이 보여요", "home"], ["🩺", "월급이 얼마나 남을지는 5일은 지나야 어림해요", "analysis"]]);
+  // ═══ v555: 페이퍼/글래스 화면에서도 글씨가 또렷하게, 홈 꾸미기 버튼 크게
+  try { var c555 = document.createElement("style"); c555.textContent = "html[data-skin=paper]{--text3:#6A6761;--accent:#0069B3}.it .m .cr{color:#a84e00}html[data-skin=paper] .w,html[data-skin=paper] .delta.down{opacity:1}" +
+    "[data-px=hup],[data-px=hdn],[data-px=hhide]{min-height:44px!important;min-width:44px!important}.dp-w:not(.now):not(.fut) i{background:#90c2ff!important}#pxGlR{height:44px}.px-glr{padding:0 4px 4px}" +
+    "@media (prefers-color-scheme:dark){.dp-w:not(.now):not(.fut) i{background:#1f4b87!important}html[data-skin=paper]{--text3:#A09C93;--accent:#69A9D5}.it .m .cr{color:#ffb066}html[data-skin=paper] .px-primary,html[data-skin=paper] button.primary,html[data-skin=paper] .primary,html[data-skin=paper] .px-ffc button.on,html[data-skin=paper] button.pri,html[data-skin=paper] button.px-efadd,html[data-skin=paper] .px-seg2 button.on,html[data-skin=paper] .pill.blue,html[data-skin=paper] .px-chip.on{color:#101418!important}html[data-skin=paper] .px-primary small,html[data-skin=paper] .primary small{color:#101418!important}}"; document.head.appendChild(c555); } catch (e) {}
+  // 💾 v555: 저장 공간이 꽉 찼을 때. 장부가 먼저예요. 지워도 되는 복사본(오래된 스냅샷, 옛 버전 이사용 사본)부터 비워요
+  window.ppxFree = function (tryAgain) {
+    var S = snLoad();
+    if (S.length > 1) { snSave(S.slice(0, 1)); if (tryAgain()) return true; }
+    if ((LS.get("pp-premig-v307") || "").length > 5) { LS.set("pp-premig-v307", "1"); if (tryAgain()) return true; }
+    if (S.length) { LS.del("ppx-snap"); if (tryAgain()) return true; }
+    return false;
+  };
+  window.ppxUnsaved = function (bad) {
+    var b = document.getElementById("pxUnsv");
+    if (!bad) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement("div"); b.id = "pxUnsv"; b.setAttribute("role", "alert");
+    b.innerHTML = '<span>⚠️ 저장 공간이 꽉 차서 방금 기록이 저장되지 않았어요. 앱을 닫기 전에 백업해 주세요</span><button data-px="unsvbk">백업</button>';
+    document.body.appendChild(b);
+  };
+  RXK.unsvbk = function () { backupSheet(); };
+  try { var cUn = document.createElement("style"); cUn.textContent = "#pxUnsv{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:9400;display:flex;gap:10px;align-items:center;background:#b3261e;color:#fff;border-radius:16px;padding:12px 14px;font-size:14px;font-weight:700;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25)}#pxUnsv span{flex:1}#pxUnsv button{flex:none;min-height:44px;padding:0 16px;border-radius:12px;background:#fff;color:#b3261e;font-weight:800}.sheet-open #pxUnsv{display:none}"; document.head.appendChild(cUn); } catch (e) {}
+  rxLoop("v555", "🛟 기록을 더 안전하게, 글씨는 더 또렷하게", [["💾", "저장 공간이 꽉 차면 오래된 복사본부터 비우고 다시 저장해요. 그래도 안 되면 빨간 안내가 계속 보여요", "set"], ["📄", "페이퍼와 글래스 화면의 흐린 글씨와 버튼이 또렷해졌어요", "set"], ["🏠", "홈 꾸미기 화살표 버튼이 커졌어요", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
