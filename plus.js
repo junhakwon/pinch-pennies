@@ -5350,10 +5350,10 @@
     CI.body.forEach(function (r, i) { var k = ciDate(r[M.d]), v = vals[i]; if (!k || !v || Math.abs(v) > 1e8) { o.bad++; return; } if (mixed && v > 0) { o.inc++; return; } v = Math.abs(v); var bk = k + "|" + v; if (CI.skip && B[bk]) { B[bk]--; o.dup++; return; } var it = M.t >= 0 ? r[M.t] : "", cat = M.c >= 0 ? r[M.c] : ""; if (!cat) cat = guessCat("", it); o.ok.push({ k: k, a: v, t: it.slice(0, 60), c: cat.slice(0, 14), p: M.p >= 0 ? r[M.p] : "" }); });
     return o;
   }
-  RXS.push(function () { return appMode() ? '<button class="rowbtn" data-px="csvin">📥 CSV 가져오기 (엑셀, 다른 가계부, 카드사)</button>' : ""; });
-  RXK.csvin = function () { CI = null; sheet('<div class="title" style="font-size:20px">📥 CSV 가져오기</div><p class="px-sub">다른 가계부나 카드사에서 받은 CSV를 장부에 합쳐요. 엑셀 파일은 엑셀에서 CSV로 저장한 뒤 골라 주세요. 파일은 이 폰에서만 읽어요</p><button class="px-primary" data-px="csvpick">📂 파일 고르기</button><input type="file" id="ciF" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden><div class="px-fl">또는 표를 복사해 붙여 넣기</div><textarea class="px-in" id="ciT" rows="4" placeholder="날짜,카테고리,항목,금액,결제수단" aria-label="CSV 글"></textarea>' + rxBtn("csvread", "", "붙여 넣은 표 읽기", "px-ghost") + closeBtn()); };
+  RXS.push(function () { return appMode() ? '<button class="rowbtn" data-px="csvin">📥 엑셀, CSV 가져오기 (다른 가계부, 카드사)</button>' : ""; });
+  RXK.csvin = function () { CI = null; sheet('<div class="title" style="font-size:20px">📥 엑셀, CSV 가져오기</div><p class="px-sub">다른 가계부나 카드사에서 받은 파일을 장부에 합쳐요. 엑셀 파일(.xlsx)도 바로 읽어요. 파일은 이 폰에서만 읽어요</p><button class="px-primary" data-px="csvpick">📂 파일 고르기</button><input type="file" id="ciF" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><div class="px-fl">또는 표를 복사해 붙여 넣기</div><textarea class="px-in" id="ciT" rows="4" placeholder="날짜,카테고리,항목,금액,결제수단" aria-label="CSV 글"></textarea>' + rxBtn("csvread", "", "붙여 넣은 표 읽기", "px-ghost") + closeBtn()); };
   RXK.csvpick = function () { var f = document.getElementById("ciF"); if (f) f.click(); };
-  document.addEventListener("change", function (ev) { if (!ev.target || ev.target.id !== "ciF" || !ev.target.files[0]) return; var f = ev.target.files[0]; if (/\.xlsx?$/i.test(f.name)) { toast("엑셀에서 CSV로 저장한 뒤 골라 주세요"); return; } f.arrayBuffer().then(function (b) { var t; try { t = new TextDecoder("utf-8", { fatal: true }).decode(b); } catch (e) { t = new TextDecoder("euc-kr").decode(b); } ciLoad(t); }).catch(function () { toast("파일을 읽지 못했어요. 다시 골라 주세요"); }); });
+  document.addEventListener("change", function (ev) { if (!ev.target || ev.target.id !== "ciF" || !ev.target.files[0]) return; var f = ev.target.files[0]; f.arrayBuffer().then(function (b) { var t, h4 = new Uint8Array(b.slice(0, 4)); if (h4[0] === 0x50 && h4[1] === 0x4b) { if (!window.DecompressionStream) { toast("이 폰에서는 엑셀 파일을 못 풀어요. 엑셀에서 CSV로 저장한 뒤 골라 주세요"); return; } return xlRead(b).then(function (R) { ciLoad(rowsCsv(R)); }); } if (h4[0] === 0xd0 && h4[1] === 0xcf) { toast("옛날 엑셀 파일(.xls)이나 암호가 걸린 파일이에요. 엑셀에서 .xlsx나 CSV로 다시 저장해 주세요"); return; } try { t = new TextDecoder("utf-8", { fatal: true }).decode(b); } catch (e) { t = new TextDecoder("euc-kr").decode(b); } ciLoad(t); }).catch(function () { toast("파일을 읽지 못했어요. 다시 골라 주세요"); }); });
   RXK.csvread = function () { ciLoad((document.getElementById("ciT") || {}).value); };
   function ciLoad(t) { var R = csvRows(t); if (R.length < 2) { toast("표를 찾지 못했어요. 첫 줄은 열 이름, 다음 줄부터 내역이어야 해요"); return; } var hi = 0; R.slice(0, 15).some(function (r, i) { var n = CIF.filter(function (f) { return r.some(function (x) { return f[2].test(x); }); }).length; if (n >= 2) { hi = i; return true; } return false; }); var H = R[hi], body = R.slice(hi + 1); if (H.some(function (x) { return ciDate(x); })) { body = R; H = H.map(function (x, i) { return (i + 1) + "번째 열"; }); } CI = { H: H, body: body, skip: true, map: ciGuess(H, body) }; ciDraw(); }
   function ciDraw() {
@@ -5470,6 +5470,29 @@
   RXK.firstrec = function () { go("home"); setTimeout(function () { var i = document.getElementById("pxAmt"); if (i) { i.scrollIntoView({ block: "center" }); i.focus(); } }, 120); };
   rxLoop("v549", "🧭 겹치는 건 빼고, 자주 보는 건 위로", [["🧾", "최근 내역이 빠른 기록 바로 아래로 올라왔어요", "home"], ["💳", "내역 위쪽엔 실제로 쓴 카드 단추만 보여요", "history"], ["💰", "이달 큰 지출 TOP 5는 금액 큰 순 단추로 합쳤어요", "history"], ["💼", "월급에서 얼마 남을지가 카드마다 다르게 보이던 걸 같은 계산으로 맞췄어요", "analysis"], ["⏰", "이미 지난 날짜를 예측으로 보여 주던 걸 고쳤어요", "analysis"], ["⬆️", "맨 위로 단추가 알림 말풍선의 단추를 가리지 않아요", "home"], ["📣", "폰 알림마다 받을 시간을 따로 정해요", "ntfy"]]);
   rxLoop("v548", "🗓️ 기간별로 보고, 알림은 골라서", [["🗓️", "분석의 기간별 지출: 일, 주, 월, 월급 주기, 년을 바꿔 보고 막대를 누르면 그 기간 내역으로 이어져요", "analysis"], ["🔍", "카테고리나 결제 수단 하나만 골라 흐름을 봐요", "analysis"], ["📅", "바로 앞 기간, 작년 이맘때의 나와 카테고리별 차이를 봐요", "analysis"], ["🏁", "할부나 구독이 끝나는 달을 고정비에 정해 두면 그다음 달부터 알아서 빠져요", "set"], ["🩹", "설정을 열고 고정비를 고치면 나가는 날짜가 사라지던 문제를 고쳤어요", "set"], ["🔔", "알림 고르기: 생활비 80%, 100%, 내일 나가는 고정비, 지난주 요약", "set"]]);
+  // ═══ v550: 엑셀 파일(.xlsx)도 바로 읽기. 라이브러리 없이 zip을 풀어 첫 시트를 표로 바꿔요 (이 폰에서만)
+  function xlInflate(u) { return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer().then(function (b) { return new TextDecoder().decode(b); }); }
+  function xlUnzip(buf) {
+    var d = new DataView(buf), u = new Uint8Array(buf), e = buf.byteLength - 22, F = {}; while (e >= 0 && d.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error("zip");
+    var n = d.getUint16(e + 10, true), p = d.getUint32(e + 16, true);
+    for (var i = 0; i < n; i++) { var m = d.getUint16(p + 10, true), cs = d.getUint32(p + 20, true), nl = d.getUint16(p + 28, true), xl = d.getUint16(p + 30, true), cl = d.getUint16(p + 32, true), lo = d.getUint32(p + 42, true), nm = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl)), st0 = lo + 30 + d.getUint16(lo + 26, true) + d.getUint16(lo + 28, true); F[nm] = { m: m, b: u.subarray(st0, st0 + cs) }; p += 46 + nl + xl + cl; }
+    return { names: Object.keys(F), get: function (k) { var f = F[k]; return !f ? Promise.resolve("") : f.m ? xlInflate(f.b) : Promise.resolve(new TextDecoder().decode(f.b)); } };
+  }
+  function xlRead(buf) {
+    var Z = xlUnzip(buf), sh = Z.names.filter(function (x) { return /^xl\/worksheets\/[^\/]+\.xml$/.test(x); }).sort(function (a, b) { return (parseInt(a.replace(/\D/g, ""), 10) || 0) - (parseInt(b.replace(/\D/g, ""), 10) || 0); })[0]; if (!sh) return Promise.reject(new Error("sheet"));
+    return Promise.all([Z.get("xl/sharedStrings.xml"), Z.get("xl/styles.xml"), Z.get(sh)]).then(function (T) {
+      var X = function (t) { return new DOMParser().parseFromString(t || "<x/>", "application/xml"); }, all = function (n, t) { return [].slice.call(n.getElementsByTagNameNS("*", t)); }, txt = function (n) { return all(n, "t").filter(function (t) { return t.parentNode.localName !== "rPh"; }).map(function (t) { return t.textContent; }).join(""); };
+      var SS = all(X(T[0]), "si").map(txt), S = X(T[1]), NF = {}, XF = all(S, "cellXfs")[0]; all(S, "numFmt").forEach(function (f) { NF[f.getAttribute("numFmtId")] = f.getAttribute("formatCode") || ""; });
+      var DT = XF ? all(XF, "xf").map(function (x) { var i = +x.getAttribute("numFmtId"); return (i >= 14 && i <= 17) || i === 22 || (i >= 27 && i <= 36) || (i >= 50 && i <= 58) || /[yd년일]/i.test((NF[i] || "").replace(/"[^"]*"|\[[^\]]*\]/g, "")); }) : [], D = X(T[2]), e1904 = false;
+      return all(D, "row").map(function (r) {
+        var o = [], nx = 0; all(r, "c").forEach(function (c) { var ref = (c.getAttribute("r") || "").replace(/\d/g, ""), i = nx; if (ref) { i = 0; for (var j = 0; j < ref.length; j++) i = i * 26 + ref.charCodeAt(j) - 64; i--; } nx = i + 1; var t = c.getAttribute("t"), v = all(c, "v")[0], x = v ? v.textContent : "";
+          if (t === "s") x = SS[+x] || ""; else if (t === "inlineStr") x = txt(c); else if (t !== "str" && x !== "" && DT[+c.getAttribute("s") || 0] && +x > 20000 && +x < 80000) { var dd = new Date(Date.UTC(1899, 11, 30) + Math.floor(+x) * 864e5); x = dd.getUTCFullYear() + "-" + pad2(dd.getUTCMonth() + 1) + "-" + pad2(dd.getUTCDate()); }
+          o[i] = x; }); for (var k = 0; k < o.length; k++) if (o[k] == null) o[k] = ""; return o;
+      }).filter(function (r) { return r.some(function (x) { return String(x).trim(); }); });
+    });
+  }
+  function rowsCsv(R) { return R.map(function (r) { return r.map(function (x) { x = String(x); return /[",\n\t;]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(","); }).join("\n"); }
+  rxLoop("v550", "📥 엑셀 파일을 그대로", [["📥", "카드사나 다른 가계부의 엑셀 파일(.xlsx)을 CSV로 바꾸지 않고 바로 가져와요", "csvin"], ["🔒", "파일은 어디에도 안 보내고 이 폰에서만 읽어요", "csvin"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
