@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v550"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v551"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -3230,7 +3230,7 @@
     if (LS.get("pp-town-new") === WHATS_NEW || BOOT.demo || document.body.classList.contains("sheet-open")) return;
     LS.set("pp-town-new", WHATS_NEW);
     var sh = document.getElementById("sheet"); if (!sh) return; sh.onclick = null;
-    sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">🆕 티끌 타운 새 기능</div><p class="sub" style="margin:0 0 8px">전문가 회의에서 나온 아이디어를 넣었어요</p><ul class="wnew">' +
+    sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">🆕 티끌 타운 새 기능</div><p class="sub" style="margin:0 0 8px">새로 넣은 것들이에요</p><ul class="wnew">' +
       ["🎲 <b>출발 순서</b>, 판 시작 때 주사위로 정하고 동점은 다시 굴려요", "🎯 <b>독점 임박 표시</b>, 내 기회는 초록, 악마 위협은 빨강", "🎲 <b>다음 굴림 위험도</b>, 악마 땅에 걸릴 확률을 미리", "📊 <b>공시지가</b>, 8번마다 동네 시세가 오르내려요",
        "🏗️ <b>청약 추첨</b>, 빈 땅을 시세 70%에 분양", "📋 <b>판별 미션 3개</b>, 이룰 때마다 2만 원", "🎒 <b>아이템</b>, 면제권/순간이동권/월급 가불권", "😇 <b>엔젤 투자</b>, 크게 밀리면 역전 기회",
        "🔥 <b>무지출 버프</b>, 진짜 무지출이 게임 수입을 올려요", "💹 <b>수익률</b>, 땅마다 임대 수익률, 🧾 라운드 요약"].map(function (x) { return "<li>" + x + "</li>"; }).join("") +
