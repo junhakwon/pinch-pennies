@@ -3213,7 +3213,7 @@ function dispName(e) { return cleanName(e.item) || e.cat; }
 
 function entryRow(e, showDate) {
   var c = cardOf(e.card, CARDS), gray = !!(e.pend || e.info || e.excl), bn = billNote(e);
-  return '<div class="it' + (gray ? " pend" : "") + '" data-id="' + e.id + '"><div class="av">' + eIcon(e) + '</div><div class="main"><div class="n">' + esc(dispName(e)) + "</div>" +
+  return '<div class="it' + (gray ? " pend" : "") + '" data-id="' + e.id + '" role="button" tabindex="0"><div class="av" aria-hidden="true">' + eIcon(e) + '</div><div class="main"><div class="n">' + esc(dispName(e)) + "</div>" +
     '<div class="m"><span class="mt">' + [cleanName(e.item) ? esc(e.cat) : "", e.fx >= 0 && !/고정/.test(e.cat) ? '<b class="fxt">고정비</b>' : "", esc(c.label) + (c.type === "신용" ? ' <em class="cr">신용</em>' : "")].filter(Boolean).join(", ") + "</span></div>" + (bn ? '<div class="bn">' + esc(bn) + "</div>" : "") + "</div>" +
     '<div class="a' + (e.fx >= 0 && !e.varAmt && !gray ? " fxa" : "") + '">-' + num(gray ? e.amtOrig : e.amount) + "원" + (showDate ? "<small> " + e.m + "/" + e.d + "</small>" : "") + "</div></div>";
 }
