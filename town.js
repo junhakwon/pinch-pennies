@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v556"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v557"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -5090,7 +5090,7 @@
     ".feejar{margin-top:10px;background:var(--fill);border-radius:12px;padding:10px 12px}.fj-h{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}.fj-h span{color:var(--text2)}.fj-h b{font-size:12.5px;white-space:nowrap}",
     ".fj-bar{height:8px;border-radius:4px;background:rgba(0,0,0,.08);margin:6px 0 4px;overflow:hidden}.fj-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ff9ec4,#f06292)}.feejar small{font-size:11px;color:var(--text3)}",
     ".twc-news{margin-top:12px;font-size:13px;background:rgba(255,211,77,.16);color:#ffe08a;border-radius:10px;padding:8px 10px;font-weight:600}",
-    ".twc-row{display:flex;gap:8px;margin:12px 0 4px;font-size:13px;font-weight:600}.twc-row span{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 10px}",
+    ".twc-row{display:flex;gap:8px;margin:12px 0 4px;font-size:13px;font-weight:600}.twc-row span{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 10px;white-space:nowrap}.twc-row{flex-wrap:wrap}@media (max-width:374px){.twc-row{font-size:12px;gap:6px}.twc-row span{padding:6px 8px}}",
     ".towncard .primary{background:#ffd34d;color:#1f2a44}",
     "body.town-open{overflow:hidden}",
     "body.town-open #sheet-bg{z-index:44}body.town-open #sheet{z-index:45}body.town-open #toast,body.town-open #tip{z-index:50}",

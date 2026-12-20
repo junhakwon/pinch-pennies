@@ -4009,7 +4009,7 @@ function viewHome() {
   // 2. 오늘 + 최근 7일
   if (s.isCurrent) {
     var ic, t1, t2;
-    if (ch.todayZero) { ic = '<div class="ic good">💚</div>'; t1 = "오늘은 아직 무지출이에요"; t2 = "이대로 마치면 오늘도 무지출 하루 추가!";
+    if (ch.todayZero) { ic = '<div class="ic good">💚</div>'; t1 = "오늘은 아직 무지출이에요"; t2 = "이대로 마치면 무지출 하루 추가!";
       var nh = new Date(); if (nh.getHours() >= 18) { var mleft = (24 - nh.getHours()) * 60 - nh.getMinutes(); t1 = "자정까지 " + (mleft >= 60 ? Math.floor(mleft / 60) + "시간 " : "") + (mleft % 60) + "분만 버티면 돼요 🔒"; t2 = "오늘 무지출 거의 다 왔어요. 지금 결제 앱 닫기"; } }
     else { ic = '<div class="ic spend">🧾</div>'; t1 = "오늘 " + won(s.todaySpend) + " 썼어요"; t2 = "내일 다시 무지출에 도전해요"; }
     h += '<div class="card"><div class="status">' + ic + '<div><div class="t">' + t1 + '</div><div class="s">' + t2 + "</div></div></div>";
@@ -5282,8 +5282,8 @@ function txDetailHTML(e) {
       (c.inst ? '<select id="txKind" aria-label="이자"><option value="free"' + (inst.kind !== "int" ? " selected" : "") + '>무이자</option><option value="int"' + (inst.kind === "int" ? " selected" : "") + ">유이자</option></select>" +
         '<input id="txApr" inputmode="decimal" placeholder="연 %" aria-label="연 이자율 퍼센트" value="' + (inst.apr ? inst.apr : "") + '">' : "") +
       '</div><button class="ghost" id="txInstSave" style="margin-top:8px">결제 방식 저장</button><div class="hint">' +
-      (c.dueDay ? "매달 " + c.dueDay + "일 결제, 결제일 " + billGap() + "일 전까지 쓴 돈이 그달에 나가요. 지출은 산 날 반영되고, 빠져나가는 날은 회색으로 보여요" : "이 카드는 결제일이 없어요. 설정 → 결제 수단 관리에서 정하면 결제일 일정을 보여 드려요") +
-      (c.inst ? ", 유이자는 카드사가 알려 준 연 이자율을 적어 주세요" : ", 이 카드는 할부 불가로 되어 있어요") + "</div></div>";
+      (c.dueDay ? "매달 " + c.dueDay + "일 결제, 결제일 " + billGap() + "일 전까지 쓴 돈이 그달에 나가요. 지출은 산 날 반영되고, 빠져나가는 날은 회색으로 보여요" : "이 카드는 결제일이 아직 없어요. 설정의 결제 수단 관리에서 정하면 나가는 날을 알려 드려요") + "." +
+      (c.inst ? "<br>유이자 할부는 카드사가 알려 준 연 이자율을 적어 주세요." : "<br>이 카드는 할부 불가로 되어 있어요.") + "</div></div>";
   }
   var got = reimbSum(M, "got"), exp = reimbSum(M, "exp");
   h += '<div class="list txl"><button class="rowbtn" data-tx="reimb">🧾 환급 관리' + (got || exp ? ", 받음 " + won(got) + (exp ? ", 받을 예정 " + won(exp) : "") + ", 내 부담 " + won(Math.max(0, orig - got)) : "") + "</button>" +
