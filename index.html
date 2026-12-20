@@ -3901,7 +3901,7 @@ function viewHome() {
       var tmr = s.remainDays > 1 ? Math.floor(Math.max(0, s.left) / (s.remainDays - 1) / 100) * 100 : 0;
       // 🗓️ v514: 이번 달 남은 계획 소비가 있으면 그것까지 뺀 하루 몫도 같이
       var plM = typeof window.ppxPlanMonth === "function" ? window.ppxPlanMonth() : 0, plPd = plM > 0 && s.remainDays > 0 ? Math.floor(Math.max(0, s.left + (s.todayVar || 0) - plM) / s.remainDays / 100) * 100 : -1;
-      if (!s.todayVar) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>' + keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일</small>" + (plPd >= 0 ? "<small>🗓️ 계획 소비 " + wonS(plM) + "원까지 빼면 <b>" + won(plPd) + "</b></small>" : "") + "</span><b>" + won(s.perDay) + "</b></div>";
+      if (!s.todayVar) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>' + keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일</small>" + (s.remainDays <= 3 && s.perDay > s.avail / s.days * 2 ? "<small>다 안 써도 돼요. 남기면 워터탱크나 다음 달로</small>" : "") + (plPd >= 0 ? "<small>🗓️ 계획 소비 " + wonS(plM) + "원까지 빼면 <b>" + won(plPd) + "</b></small>" : "") + "</span><b>" + won(s.perDay) + "</b></div>";
       else h += '<div class="perday' + (s.todayLeft <= 0 ? " tover tzero" : "") + '"><span>오늘 쓸 수 있는 돈' +
         (s.todayLeft >= 0 ? "<small>하루 몫 " + won(s.perDay) + " 중 " + won(s.todayVar) + " 썼어요</small>" : '<small class="tbad">하루 몫 ' + won(s.perDay) + "보다 " + won(-s.todayLeft) + " 더 썼어요</small>") +
         (s.todayLeft <= 0 && s.remainDays > 1 ? "<small>내일부터는 하루 <b>" + won(tmr) + "</b>씩 (남은 " + (s.remainDays - 1) + "일)</small>" : "") +
@@ -4050,10 +4050,13 @@ function viewHome() {
   mark("cdchip"); h += cdChip();
   mark("recent");
   // 4. 최근 내역
-  h += '<div class="card"><div class="title">최근 내역</div><div class="list">';
-  var recent = s.entries.slice(0, 3);
+  h += '<div class="card"><div class="title">최근 내역' + "@@REC@@" + '</div><div class="list">';
+  var recent = s.entries.slice(0, 3), recOld = false;
+  /* v554: 달이 막 바뀌어 비어 보이면 지난달 마지막 기록을 보여 줘요 */
+  if (s.isCurrent && !recent.length) { recent = ENTRIES.filter(function (e) { return !e.synth && e.key <= TODAY; }).sort(function (a, b) { return a.key < b.key ? 1 : a.key > b.key ? -1 : b.id - a.id; }).slice(0, 3); recOld = recent.length > 0; }
   h += recent.length ? recent.map(function (e) { return entryRow(e, true); }).join("") : '<div class="empty" style="padding:16px">아직 0원. 이대로만 가요 😎</div>';
   h += "</div>" + (s.entries.length > 3 ? '<button class="more" data-tab="history">전체 ' + s.entries.length + "건 보기</button>" : "") + "</div>";
+  h = h.replace("@@REC@@", recOld ? "<small>이번 달은 아직 0원</small>" : "");
   mark("habit"); h += habitCard();
   try { if (typeof ppxHome === "function") return ppxHome(h, SEG, s); } catch (e) { console.error(e); }
   return h;
