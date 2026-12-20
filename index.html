@@ -146,7 +146,7 @@ svg.chart text{fill:var(--text3);font-size:11px;font-family:inherit}
 .search input{flex:1;border:0;background:transparent;font-size:16px;color:var(--text);outline:none;min-width:0}
 .search input::placeholder{color:var(--text3)}
 /* v364 */
-@media (max-width:360px){.foldhd .fmid{-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent);mask-image:linear-gradient(90deg,#000 78%,transparent)}}
+@media (max-width:360px){.foldhd .fmid{display:none;-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent);mask-image:linear-gradient(90deg,#000 78%,transparent)}}
 .cal{grid-template-columns:repeat(7,minmax(0,1fr))}.cal .c{min-width:0}
 @media (max-width:360px){.cal{gap:4px}body.px-big .cal .c{font-size:13px}body.px-big .cal .c small{font-size:10.5px;letter-spacing:-.5px}}
 .search input{align-self:stretch}
@@ -4513,14 +4513,14 @@ function deepCard(s, vlist) {
   // ⏰ 한도 소진 예측
   if (cur && s.avail > 0 && s.elapsed >= 3) {
     var pace = tot / s.elapsed, dayOut = Math.ceil(s.avail / Math.max(1, pace)), leftD = Math.max(1, s.days - s.elapsed);
-    if (dayOut <= s.days) row("⏰", "소진 예측", "이 속도면 <b class=\"bad\">" + s.m + "월 " + dayOut + "일</b>에 생활비 한도를 다 써요. 남은 날 하루 <b>" + won(Math.max(0, Math.round((s.avail - tot) / leftD / 100) * 100)) + "</b>으로 줄이면 버텨요");
+    if (tot < s.avail && dayOut <= s.days && dayOut > s.elapsed) row("⏰", "소진 예측", "이 속도면 <b class=\"bad\">" + s.m + "월 " + dayOut + "일</b>에 생활비 한도를 다 써요. 남은 날 하루 <b>" + won(Math.max(0, Math.round((s.avail - tot) / leftD / 100) * 100)) + "</b>으로 줄이면 버텨요");
   }
   // 🧊 연속 무지출
   var run = 0, best = 0; (s.cal || []).forEach(function (c) { if (c.state === "zero") { run++; if (run > best) best = run; } else if (c.state === "spend") run = 0; });
   if (best >= 2) row("🔗", "연속", "최장 <b>" + best + "일</b> 연속 무지출" + (best >= 3 ? ", 그 감각, 다음 주에도 한 번 더" : ""));
   // ☕ 환산
   var eq = (typeof EQUIV !== "undefined" && EQUIV[0]) || ["🧊", "아이스 아메리카노", 2000, "잔"];
-  row(eq[0], "환산", "생활비 " + won(tot) + " = " + eq[1] + " <b>" + num(Math.round(tot / eq[2])) + eq[3] + "</b>");
+  /* v549: 환산 줄은 재미뿐이라 뺐어요 */ if (false) row(eq[0], "환산", "생활비 " + won(tot) + " = " + eq[1] + " <b>" + num(Math.round(tot / eq[2])) + eq[3] + "</b>");
   // 📊 주차별 막대
   var nW = Math.ceil(s.days / 7), wk = []; for (var w = 0; w < nW; w++) wk.push(0);
   L.forEach(function (x) { wk[Math.min(nW - 1, Math.floor((x.e.d - 1) / 7))] += x.a; });
@@ -4665,6 +4665,7 @@ function anTopCard(s) {
 }
 function viewAnalysis() {
   var s = stats(), h = header("분석", true);
+  if (!ENTRIES.length && !s.fixedPlan) return h + '<div class="card"><div class="empty"><div class="e">📊</div>지출을 세 번만 적어도<br>어디에 얼마나 쓰는지 여기서 보여요<br><button class="primary" data-px="firstrec" style="margin-top:16px">첫 지출 적기</button></div></div>';
   h += anTopCard(s);
   try { if (typeof ppxFin === "function") h += ppxFin(); } catch (e) { console.error(e); }
 
@@ -4700,7 +4701,7 @@ function viewAnalysis() {
   var wkS = 0, wkN = 0, wdS = 0, wdN = 0, vbd = {};
   vlist.forEach(function (e) { vbd[e.d] = (vbd[e.d] || 0) + e.amount; });
   s.cal.forEach(function (c) { if (c.state !== "zero" && c.state !== "spend") return; var v = vbd[c.d] || 0; if (c.dow === 0 || c.dow === 6) { wkS += v; wkN++; } else { wdS += v; wdN++; } });
-  if (wkN && wdN && !lowRec) { var wa = wkS / wkN, da = wdS / wdN; if (wa || da) ins.push(["패턴", "📅", "주말 하루 <b>" + wonS(wa) + "원</b>, 평일 하루 <b>" + wonS(da) + "원</b>" + (da && wa > da * 1.3 ? ", 주말에 " + (wa / da).toFixed(1) + "배 더 써요" : wa && da > wa * 1.3 ? ", 평일에 " + (da / Math.max(1, wa)).toFixed(1) + "배 더 써요" : ", 고르게 써요")]); }
+  if (wkN && wdN && !lowRec) { var wa = Math.round(wkS / wkN / 100) * 100, da = Math.round(wdS / wdN / 100) * 100; if (wa || da) ins.push(["패턴", "📅", "주말 하루 <b>" + wonS(wa) + "원</b>, 평일 하루 <b>" + wonS(da) + "원</b>" + (da && wa > da * 1.3 ? ", 주말에 " + (wa / da).toFixed(1) + "배 더 써요" : wa && da > wa * 1.3 ? ", 평일에 " + (da / Math.max(1, wa)).toFixed(1) + "배 더 써요" : ", 고르게 써요")]); }
   // ⑤ 지난달 같은 기간 대비 가장 많이 늘어난 카테고리
   if (s.prevKnown) {
     var up = s.categories.map(function (c) { return [c.name, c.amount - (c.prev || 0)]; }).sort(function (a, z) { return z[1] - a[1]; })[0];
@@ -4769,7 +4770,11 @@ function viewHistory() {
   var s = stats(), h = header("내역", true);
   h += '<div class="hsrow"><label class="search">' + I.search + '<input id="q" type="search" placeholder="항목, 카테고리, 카드 검색" value="' + esc(st.q) + '"></label>' + (appMode() ? '<button class="px-ffb" data-px="ffopen">자세히</button>' : "") + "</div>";
   var chips = [["all", "전체"], ["체크", "체크카드"], ["신용", "신용카드"]].concat(CARDS.map(function (c) { return ["card:" + c.key, c.label]; }));
-  h += '<div class="chips">' + (st.cat ? '<button class="chip on" data-cat-clear="1">' + esc(st.cat) + " ✕</button>" : "") +
+  /* v549: 한 번도 안 쓴 카드 칩은 숨기고, 종류 칩은 그 종류 카드를 둘 이상 쓸 때만 */
+  var useC = {}, useT = {}; ENTRIES.forEach(function (e) { if (e.card && !useC[e.card]) { useC[e.card] = 1; var t = cardOf(e.card, CARDS).type; useT[t] = (useT[t] || 0) + 1; } });
+  chips = chips.filter(function (c) { return c[0] === "all" || c[0] === st.filter || (c[0].indexOf("card:") === 0 ? useC[c[0].slice(5)] : useT[c[0]] > 1); });
+  if (chips.length === 2 && st.filter === "all") chips = [];
+  if (chips.length > 1 || st.cat) h += '<div class="chips">' + (st.cat ? '<button class="chip on" data-cat-clear="1">' + esc(st.cat) + " ✕</button>" : "") +
     chips.map(function (c) { return '<button class="chip' + (st.filter === c[0] ? " on" : "") + '" data-filter="' + c[0] + '">' + c[1] + "</button>"; }).join("") + "</div>";
   var fLab = st.filter === "체크" ? "체크카드" : st.filter === "신용" ? "신용카드" : st.filter.indexOf("card:") === 0 ? cardOf(st.filter.slice(5), CARDS).label + " 카드" : "";
   var q = st.q.trim().toLowerCase();
