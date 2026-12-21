@@ -5553,7 +5553,115 @@
   rxLoop("v555", "🛟 기록을 더 안전하게, 글씨는 더 또렷하게", [["💾", "저장 공간이 꽉 차면 오래된 복사본부터 비우고 다시 저장해요. 그래도 안 되면 빨간 안내가 계속 보여요", "set"], ["📄", "페이퍼와 글래스 화면의 흐린 글씨와 버튼이 또렷해졌어요", "set"], ["🏠", "홈 꾸미기 화살표 버튼이 커졌어요", "set"]]);
   rxLoop("v556", "돈 계산 더 정직하게 10군데", [["📈", "월말 예측에서 한 번에 10만원 넘게 쓴 건 매일 쓰는 셈 치지 않아요. 코트 한 벌이 한 달 예측을 부풀리지 않게", "home"], ["🔍", "이거 아꼈으면 카드도 한 번 산 큰 물건은 1년으로 곱하지 않아요", "analysis"], ["👻", "이번 주 기록이 비어 있으면 지난주의 나를 이겼다고 미리 말하지 않아요", "home"], ["🛟", "워터탱크 설명을 한 줄로 줄였어요", "home"], ["🏷️", "가격 변화 카드에서 구독은 빼요. 구독 카드가 따로 알려 줘요", "analysis"], ["🧾", "내역 요약 숫자에 원을 붙였어요", "history"], ["💳", "결제수단의 지난달 비교를 1.9만원 덜처럼 말로 보여 줘요", "analysis"], ["📱", "작은 폰에서도 예산 시작 버튼이 한 줄로 보여요", "home"], ["🗣️", "페이스를 속도로, 같은 기간을 이맘때로 말을 맞췄어요", "analysis"], ["🔢", "홈 맨 위 지난달 비교도 20.2만원처럼 분석과 같은 모양으로", "home"]]);
   rxLoop("v557", "한 번 더 다듬기 10군데", [["📌", "매달 나가는 것 카드에서 고정비로 등록하기를 누르면 설정에 이름과 금액이 미리 채워져요", "home"], ["🏷️", "가격 변화 카드는 값이 바뀐 것만 보여 주고, 그대로인 건 한 줄로 묶어요", "analysis"], ["🌱", "1년 잔디도 통계에서 뺀 카테고리를 챌린지와 똑같이 빼고 세요", "challenge"], ["🧾", "내역 상세의 카드 안내를 두 문장으로 또렷하게", "history"], ["🛟", "작은 폰에서 워터탱크 제목이 두 줄로 꺾이지 않아요", "home"], ["🏙️", "작은 폰에서 티끌 타운 카드의 판 정보가 한 줄로 보여요", "challenge"], ["📊", "작은 폰에서 기간별 지출 막대 위 숫자가 겹치지 않아요", "analysis"], ["💚", "오늘 무지출 카드 문장을 한 줄로", "home"], ["🌱", "챌린지 맨 위 한 줄 요약은 바로 아래 무지출 카드와 같은 말이라 뺐어요", "challenge"], ["📆", "예산 추천 버튼을 55만원으로 정하기처럼 짧게", "analysis"]]);
+  // ═══ v559: 🐐 꽁돈 상담소. "적금이 만기됐어요, 어떻게 할까요?" 같은 질문에 마스터마인드 회장이 내 기록을 보고 답해요
+  //   답의 뼈대는 김경필 머니 트레이너가 알려 온 원칙: 선저축 후소비, 연간 이벤트 몫 분리, 목적 통장 하나로 덩치 키우기, 결제 3심, 차 허세 지수, 식비 6:2:2
+  //   계산은 전부 폰 안에서 해요. 기록은 밖으로 나가지 않아요
+  var GG_Q = [
+    ["matur", "🏦", "적금 만기", function (a) { return "적금이 만기가 되어서 " + a + " 정도의 돈이 생겼어요. 어떻게 하는 게 좋을까요?"; }, "만기 축하해! 그런데 지금이 제일 위험한 순간이야. 목적 없이 모은 적금은 만기 날 여행이나 쇼핑으로 새기 쉬워. 이 돈은 쓰는 돈이 아니라 다음 목돈의 씨앗이야. 깨지 말고 목적 통장 하나로 옮겨서 덩치를 키우자."],
+    ["parent", "👪", "부모님 용돈", function (a) { return "부모님이 " + a + "을 용돈으로 주셨어요. 어떻게 할까요?"; }, "고맙다는 연락부터 드리자. 마음이 담긴 돈은 오래 남는 데 둬야 해. 쓰고 남은 돈을 모으려 하면 한 푼도 못 모아. 먼저 떼어 두고, 남은 몫만 즐겁게 쓰는 거야."],
+    ["bonus", "💼", "보너스, 성과급", function (a) { return "보너스로 " + a + "을 받았어요. 어떻게 쓰는 게 좋을까요?"; }, "수고했어! 규칙은 똑같아. 선저축 후소비. 통장에 들어온 날 저축 몫부터 떼고, 남은 것만 쓰는 거야. 보너스로 생활 수준을 올리면 다음 달부터 고정비가 돼서 돌아와."],
+    ["refund", "🧾", "연말정산 환급", function (a) { return "연말정산 환급으로 " + a + "이 들어왔어요. 어떻게 할까요?"; }, "환급은 원래 내 월급이었던 돈이야. 공돈처럼 써 버리면 일 년 동안 아낀 걸 하루에 쓰는 셈이지. 없던 돈처럼 여기고 저축으로 옮기면 이기는 거야."],
+    ["sell", "📦", "중고 판매", function (a) { return "안 쓰는 물건을 팔아서 " + a + "이 생겼어요. 어디에 두면 좋을까요?"; }, "잠자던 물건이 돈이 됐네! 이 돈으로 또 물건을 사면 제자리야. 그대로 저축으로 옮기면 집도 통장도 가벼워져."],
+    ["luck", "🍀", "당첨, 행운", function (a) { return "운 좋게 " + a + "이 생겼어요. 어떻게 하면 좋을까요?"; }, "운으로 온 돈은 운처럼 사라지기 쉬워. 들뜬 날엔 결정을 미루자. 순서대로 자리를 잡아 두면 행운이 실력이 돼."],
+    ["etc", "✨", "그냥 생긴 돈", function (a) { return a + " 정도 여윳돈이 생겼어요. 어떻게 하는 게 좋을까요?"; }, "어디서 왔든 돈은 돈이야. 빚, 바닥, 곧 나갈 돈, 목표 순서로 자리를 잡아 주자."]
+  ];
+  var GG_W = [["none", "🙂", "딱히 없어요", ""], ["trip", "✈️", "여행", " 여행도 가고 싶어요."], ["shop", "🛍️", "사고 싶은 것", " 사고 싶은 것도 있어요."], ["car", "🚗", "차", " 차를 살까 고민 중이에요."], ["invest", "📈", "투자", " 투자를 해 볼까 싶기도 해요."]];
+  function ggLoad() { var d = { a: 0, src: "matur", want: "none", debt: 0, joy: 10 }, o = ls("pp-ggong", d); return o && typeof o === "object" ? o : d; }
+  function ggRevol() { var from = addDays(TODAY, -60), R = /리볼빙|현금\s*서비스|카드\s*론|단기\s*카드\s*대출|장기\s*카드\s*대출/; return nowE().filter(function (e) { return e.key >= from && R.test((e.item || "") + " " + (e.cat || "")); }); }
+  function ggFood() { var from = addDays(TODAY, -29), R = /데이트|식사|식비|외식|카페|커피|술자리|술집|회식|배달|간식|음식|점심|저녁|아침|밥|치킨|맥주|베이커리|빵|마트|장보기|식료품/; return nowE().filter(function (e) { return e.key >= from && e.key <= TODAY && !e.fut && R.test((e.cat || "") + " " + (e.item || "")); }).reduce(function (a, e) { return a + (e.fx >= 0 ? e.varAmt : e.amount); }, 0); }
+  function ggPlan(X, debt, joyR, src) {
+    var s = window.PP_LAST_S || LAST_S || {}, rows = [], left = X, r1k = function (v) { return Math.round(v / 1000) * 1000; };
+    var joy = Math.min(X, r1k(X * joyR / 100)); left -= joy;
+    var take = function (k, ic, t, need, why) { var a = Math.min(left, Math.max(0, r1k(need))); if (a < 1000) return 0; left -= a; rows.push({ k: k, ic: ic, t: t, a: a, why: why, sav: /^(ef|goal|long|soon)/.test(k) }); return a; };
+    if (debt > 0) take("debt", "💳", "이자 비싼 빚 먼저 갚기", debt, "리볼빙, 현금서비스, 카드론은 이자가 연 15%를 훌쩍 넘어요. 갚는 순간 그 이자만큼 확실하게 버는 셈이에요");
+    var iou = 0; try { iou = iouLoad().filter(function (x) { return !x.done && x.dir === "in"; }).reduce(function (a, x) { return a + (+x.amt || 0); }, 0); } catch (e) {}
+    if (iou) take("iou", "🤝", "빌린 돈 갚기", iou, "돈도 사람도 잃지 않게, 받은 마음부터 돌려줘요");
+    if (s.isCurrent && s.budget && s.left < 0) take("over", "🩹", "이번 달 넘은 예산 메우기", -s.left, "넘은 만큼 메워 두면 다음 달을 빚 없이 시작해요");
+    var on = saveOn(), F = { T: 0, ef: 0 }, base = 0; try { F = saveFlow(); base = efBase(); } catch (e) {}
+    var ef1 = on && F.ef < base ? take("ef1", "🛟", "워터탱크 1개월치까지", base - F.ef, "급할 때 적금 깨거나 빚 내지 않게, 한 달 생활비는 바로 꺼낼 수 있어야 해요") : 0;
+    var soon = [], sum = 0; try { fwList(60).forEach(function (x) { if (x.t === "an") { soon.push(x.n); sum += x.a; } }); } catch (e) {}
+    try { gLoad().forEach(function (g) { if (g.io === "out" && g.d > TODAY && g.d <= addDays(TODAY, 60) && g.a > 0) { soon.push((g.p || "") + " 경조사"); sum += g.a; } }); } catch (e) {}
+    if (sum) take("soon", "🗓️", "연간 이벤트 몫 떼어 두기", sum, esc(soon.slice(0, 3).join(", ")) + (soon.length > 3 ? " 외" : "") + "가 두 달 안에 나가요. 저축이 무너지는 가장 큰 이유가 이런 비정기 지출이에요");
+    if (on && F.T > F.ef + ef1) take("ef", "🛟", "워터탱크 가득 채우기", F.T - F.ef - ef1, "생활비 " + ((efLoad() || {}).months || 3) + "개월치가 차면 웬만한 일엔 안 흔들려요");
+    var G = null; try { G = goalLoad(); } catch (e) {}
+    if (G && G.amount) { var gl = 0; try { gl = goalSaved(G); } catch (e) {} if (G.amount > gl) take("goal", "🎯", esc(G.what || "내 목표") + " 목표에 보태기", G.amount - gl, "목적이 있는 돈은 잘 안 새요. 꽁돈이 목표까지 가는 지름길이 돼요"); }
+    if (left >= 1000) { var a = r1k(left); rows.push({ k: "long", ic: "🌱", t: "목적 저축통장으로", a: a, why: src === "matur" ? "만기 날 바로 다음 목돈 통장으로 옮겨요. 자잘하게 나누지 말고 하나로 모아 월급 3배 넘는 덩치로 키워요" : "쓸 곳 없는 돈은 바로 종잣돈 통장으로. 작은 통장 여러 개보다 큰 통장 하나가 안 깨져요", sav: true }); left -= a; }
+    if (joy) rows.push({ k: "joy", ic: "🎁", t: "나를 위한 몫", a: joy, why: "이 안에서는 마음 편히 써요. 다 묶으면 오래 못 가요" });
+    return rows;
+  }
+  function ggTips(P, X, rows) {
+    var I = pdInc(), out = [], R = function (v) { return wonS(Math.round(v / 10000) * 10000) + "원"; }, has = function (k) { return rows.some(function (r) { return r.k === k; }); }, joy = rows.filter(function (r) { return r.k === "joy"; })[0];
+    if (P.want === "trip" || P.want === "shop") out.push(["⚖️", "결제 3심부터", (joy ? "쓰는 건 나를 위한 몫 " + won(joy.a) + " 안에서만. " : "나를 위한 몫을 0으로 골랐으니, 쓰고 싶으면 10%만 열어 봐. ") + "1심 장바구니에 담고 3일 기다리기, 2심 지금 가진 걸로 대신할 수 있는지 보기, 3심 연간 이벤트 예산이 남았는지 보기. 셋 다 통과하면 그때 사."]);
+    if (P.want === "car") out.push(["🚗", "차 허세 지수", I > 0 ? "차 값을 월급 6개월치로 나눈 값이야. 1.0 이하가 적정이니 " + R(I * 6) + "까지, 1.5를 넘는 " + R(I * 9) + " 위로는 유지비와 감가가 자산을 막아. 2.0인 " + R(I * 12) + "이면 1년 치 월급을 다 넣은 거야." + (I < 4500000 ? " 그리고 대중교통 되는 곳에 산다면 월 450만 원 되기 전까진 미루는 게 이득이야." : "") : "차 값은 월급 6개월치까지가 적정, 9개월치를 넘으면 위험이야. 설정의 내 정보에 실수령을 적으면 금액으로 계산해 줄게."]);
+    if (P.want === "invest") out.push(["📈", "1억 전까진 저축률", "종잣돈 1억 전까지는 수익률보다 모으는 금액이 자산을 키워. 빚과 바닥을 먼저 채우고, 한 방을 노리기보다 꾸준히 넣을 수 있는 만큼만 해."]);
+    var f = I > 0 ? ggFood() : 0; if (I > 0 && f > I * 0.3) out.push(["🍽️", "식비 6:2:2", "최근 30일 먹는 데 " + R(f) + ", 월급의 " + Math.round(f / I * 100) + "%야. 식비는 월급의 20~30% 안으로. 그 안을 장보기 60, 외식 20, 배달 20으로 나누면 새는 곳이 보여."]);
+    var G = null; try { G = goalLoad(); } catch (e) {}
+    if (!(G && G.amount) && (P.src === "matur" || X >= 1000000)) out.push(["🎯", "목적 통장 하나", "목적 없는 5만 원, 10만 원 적금은 만기 때 소비로 새. 목표는 월급 3배 넘는 천만 원 단위로 세우자." + (I > 0 ? " 내 월급이면 " + R(Math.max(10000000, Math.ceil(I * 3 / 10000000) * 10000000)) + "부터야." : "") + " 그다음 목표가 첫 1억이야."]);
+    if (!has("soon") && out.length < 3) out.push(["🗓️", "연간 이벤트 통장", "경조사, 세금, 자동차보험, 계절 옷, 여행처럼 1년에 몇 번 나가는 돈을 다 더해 12로 나눈 만큼 매달 떼어 둬. 연 500만 원이면 한 달 약 42만 원. 그래야 적금을 안 깨."]);
+    if (out.length < 3) out.push(["💸", "월급날 0원 세팅", I > 0 ? "월급이 들어온 날 자동이체로 월급통장을 0원으로 만들어. 사회초년생이면 5년 차까지 50%, 10년 차까지 40%가 목표야. 내 월급이면 " + R(I * 0.5) + " 먼저 떼기." : "월급이 들어온 날 자동이체로 저축부터 빼고 월급통장을 0원으로 만들어. 쓰고 남은 돈은 절대 안 모여."]);
+    return out.slice(0, 3);
+  }
+  function ggForm() {
+    var P = ggLoad(), rv = ggRevol();
+    sheet('<div class="gg-hero"><span>🐐</span><div><b>꽁돈 상담소</b><small>마스터마인드 회장이 내 기록을 보고 답해 줘요</small></div></div>' +
+      '<div class="px-fl">무슨 돈이 생겼어요?</div><div class="gg-chips gg-src">' + GG_Q.map(function (x) { return '<button data-px="ggsrc" data-v="' + x[0] + '" class="' + (P.src === x[0] ? "on" : "") + '">' + x[1] + " " + x[2] + "</button>"; }).join("") + "</div>" +
+      '<div class="px-fl">얼마예요?</div><div class="gg-amt"><input id="ggA" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (P.a ? num(P.a) : "") + '"><span>원</span></div>' +
+      '<div class="gg-chips">' + [100000, 300000, 500000, 1000000, 3000000].map(function (v) { return '<button data-px="ggset" data-v="' + v + '">' + wonS(v) + "원</button>"; }).join("") + "</div>" +
+      '<div class="px-fl">쓰고 싶은 곳이 있어요?</div><div class="gg-chips gg-want">' + GG_W.map(function (x) { return '<button data-px="ggwant" data-v="' + x[0] + '" class="' + (P.want === x[0] ? "on" : "") + '">' + x[1] + " " + x[2] + "</button>"; }).join("") + "</div>" +
+      '<div class="px-fl">이자 비싼 빚이 남았어요? <em>선택</em></div><div class="gg-amt sm"><input id="ggD" inputmode="numeric" autocomplete="off" placeholder="없으면 비워 둬요" value="' + (P.debt ? num(P.debt) : "") + '"><span>원</span></div>' +
+      '<p class="gg-note">' + (rv.length ? "🚨 최근 " + esc(rv[rv.length - 1].item || rv[rv.length - 1].cat) + " 기록이 보여요. 아직 남은 돈이 있다면 적어 주세요" : "리볼빙, 현금서비스, 카드론처럼 이자가 붙는 빚의 남은 돈이에요") + "</p>" +
+      '<div class="px-fl">마음 편히 쓸 몫</div><div class="px-seg gg-joy">' + [0, 10, 20].map(function (v) { return '<button data-px="ggjoy" data-v="' + v + '" class="' + (+P.joy === v ? "on" : "") + '">' + (v ? v + "%" : "안 쓸래요") + "</button>"; }).join("") + "</div>" +
+      '<button class="px-primary" data-px="ggrun" style="margin-top:16px">🐐 회장님께 물어보기</button>' + closeBtn());
+    var a = document.getElementById("ggA"), d = document.getElementById("ggD");
+    [a, d].forEach(function (el) { if (el) el.addEventListener("input", function () { var v = Math.min(9999999999, parseInt(el.value.replace(/[^0-9]/g, ""), 10) || 0); el.value = v ? num(v) : ""; }); });
+  }
+  function ggRead() { var P = ggLoad(), a = document.getElementById("ggA"), d = document.getElementById("ggD"); if (a) P.a = parseInt(a.value.replace(/[^0-9]/g, ""), 10) || 0; if (d) P.debt = parseInt(d.value.replace(/[^0-9]/g, ""), 10) || 0; lsSet("pp-ggong", P); return P; }
+  var GG_LAST = null;
+  function ggResult() {
+    var P = ggLoad(), X = P.a, Q = GG_Q.filter(function (x) { return x[0] === P.src; })[0] || GG_Q[6], W = GG_W.filter(function (x) { return x[0] === P.want; })[0] || GG_W[0];
+    var rows = ggPlan(X, P.debt || 0, +P.joy || 0, P.src), tips = ggTips(P, X, rows), mx = Math.max.apply(null, rows.map(function (r) { return r.a; }).concat([1]));
+    var savA = saveOn() ? rows.filter(function (r) { return r.sav; }).reduce(function (a, r) { return a + r.a; }, 0) : 0; GG_LAST = { sav: savA, src: Q[2] };
+    sheet('<div class="gg-q">' + esc((function (t) { var i = t.lastIndexOf(". "); return i < 0 ? t + W[3] : t.slice(0, i + 1) + W[3] + t.slice(i + 1); })(Q[3](wonS(X) + "원"))) + "</div>" +
+      '<div class="gg-a"><span>🐐</span><div><b>마스터마인드 회장</b><p>' + Q[4] + "</p></div></div>" +
+      '<div class="gg-h">이렇게 나눠 봐</div>' +
+      rows.map(function (r, i) { return '<div class="gg-row"><i>' + (i + 1) + '</i><span class="gg-ic">' + r.ic + '</span><div><div class="gg-t"><b>' + r.t + "</b><em>" + won(r.a) + '</em></div><div class="gg-bar"><s style="width:' + Math.max(4, Math.round(r.a / mx * 100)) + '%"></s></div><small>' + r.why + "</small></div></div>"; }).join("") +
+      (tips.length ? '<div class="gg-h">회장님 한마디</div>' + tips.map(function (t) { return '<div class="gg-tip"><span>' + t[0] + "</span><div><b>" + t[1] + "</b><small>" + t[2] + "</small></div></div>"; }).join("") : "") +
+      '<p class="gg-note">회장님은 계산만 해요. 실제로 옮기는 건 내 통장에서 직접 해요. 답의 뼈대는 김경필 머니 트레이너가 알려 온 돈 관리 원칙이에요</p>' +
+      (savA >= 1000 ? '<button class="px-primary" data-px="ggsave">🐷 저축 몫 ' + won(savA) + " 저금 기록하기</button>" : "") +
+      '<button class="px-ghost" data-px="ggback">✏️ 다시 물어보기</button>' + closeBtn());
+  }
+  function ggPick(cls, v, b, key) { var P = ggRead(); P[key] = v; lsSet("pp-ggong", P); document.querySelectorAll(cls + " button").forEach(function (x) { x.classList.toggle("on", x === b); }); }
+  RXK.ggong = function () { ggForm(); };
+  RXK.ggset = function (v) { var a = document.getElementById("ggA"); if (a) a.value = num(+v); };
+  RXK.ggsrc = function (v, b) { ggPick(".gg-src", v, b, "src"); };
+  RXK.ggwant = function (v, b) { ggPick(".gg-want", v, b, "want"); };
+  RXK.ggjoy = function (v, b) { ggPick(".gg-joy", +v, b, "joy"); };
+  RXK.ggrun = function () { var P = ggRead(); if (!(P.a >= 1000)) { toast("얼마 생겼는지 적어 주세요"); var a = document.getElementById("ggA"); if (a) a.focus(); return; } ggResult(); };
+  RXK.ggback = function () { ggForm(); };
+  RXK.ggsave = function () {
+    if (!GG_LAST || !(GG_LAST.sav >= 1000)) return;
+    var amt = GG_LAST.sav, r = ledgerAdd({ src: "ggong", amt: amt, desc: "꽁돈 저금 (" + GG_LAST.src + ")", key: "ggong-" + Date.now().toString(36) });
+    if (!r) return; var P = ggLoad(); P.a = 0; P.debt = 0; lsSet("pp-ggong", P); closeSheet(); renderApp();
+    setTimeout(function () { if (typeof wishBurst === "function") wishBurst(["🐐", "💧", "✨"]); toast("🐐 " + won(amt) + " 저금 기록 완료"); }, 300);
+  };
+  try { LEDGER_SRC.ggong = "🐐 꽁돈 저금"; } catch (e) {}
+  rxAddSec("ggong", "🐐 꽁돈 상담소", "efund", true);
+  RXH.ggong = function (s) { if (!s || !s.isCurrent) return ""; return '<button class="card gg-card" data-px="ggong"><span>🐐</span><div><b>꽁돈 생겼어요?</b><small>적금 만기, 용돈, 보너스. 회장님께 어떻게 할지 물어봐요</small></div><i>›</i></button>'; };
+  RXS.push(function () { return '<button class="rowbtn" data-px="ggong">🐐 꽁돈 상담소</button>'; });
+  try { var ggcss = document.createElement("style"); ggcss.textContent =
+    ".gg-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;font:inherit;color:var(--text);cursor:pointer;padding:14px 18px}.gg-card>span{font-size:30px;flex:none}.gg-card div{flex:1;min-width:0}.gg-card b{display:block;font-size:15.5px}.gg-card small{display:block;font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.4}.gg-card>i{font-style:normal;font-size:22px;color:var(--text3)}" +
+    ".gg-hero{display:flex;align-items:center;gap:12px;margin:4px 0 10px}.gg-hero>span,.gg-a>span{font-size:34px;line-height:1;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f7e3a1,#d4a017);flex:none}.gg-hero b{display:block;font-size:20px;letter-spacing:-.3px}.gg-hero small{display:block;font-size:13px;color:var(--text2);margin-top:2px;line-height:1.4}" +
+    ".gg-amt{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:14px;padding:2px 14px}.gg-amt input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:24px;font-weight:800;color:var(--text);padding:8px 0;text-align:right;font-variant-numeric:tabular-nums}.gg-amt.sm input{font-size:17px;font-weight:700}.gg-amt input:focus{outline:none}.gg-amt span{font-size:15px;color:var(--text2)}" +
+    ".gg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.gg-chips button{border:0;border-radius:999px;padding:8px 12px;background:var(--fill);color:var(--text);font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap}.gg-chips button.on{background:var(--accent);color:#fff}" +
+    ".gg-note{font-size:12.5px;color:var(--text2);line-height:1.5;margin:8px 2px 6px}" +
+    ".gg-q{margin:6px 0 12px auto;max-width:86%;background:var(--accent);color:#fff;border-radius:18px 18px 4px 18px;padding:11px 14px;font-size:14.5px;line-height:1.5;width:fit-content}" +
+    ".gg-a{display:flex;gap:10px;align-items:flex-start}.gg-a>span{width:42px;height:42px;font-size:26px;border-radius:14px}.gg-a>div{flex:1;min-width:0;background:var(--fill);border-radius:4px 18px 18px 18px;padding:10px 14px}.gg-a b{font-size:12.5px;color:#b8860b}.gg-a p{margin:3px 0 0;font-size:14.5px;line-height:1.55}" +
+    ".gg-h{font-size:13px;font-weight:800;color:var(--text2);margin:18px 2px 2px}" +
+    ".gg-row{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.gg-row>i{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:#d4a017;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:3px}.gg-ic{font-size:22px;flex:none;line-height:1.1}.gg-row>div{flex:1;min-width:0}.gg-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.gg-t b{font-size:15px}.gg-t em{font-style:normal;font-weight:800;font-size:15.5px;white-space:nowrap;font-variant-numeric:tabular-nums}.gg-bar{height:6px;border-radius:3px;background:var(--fill);margin:6px 0 5px;overflow:hidden}.gg-bar s{display:block;height:100%;background:linear-gradient(90deg,#f2c94c,#d4a017);border-radius:3px}.gg-row small,.gg-tip small{display:block;font-size:12.5px;color:var(--text2);line-height:1.5}" +
+    ".gg-tip{display:flex;gap:10px;align-items:flex-start;background:var(--fill);border-radius:14px;padding:11px 13px;margin-top:8px}.gg-tip>span{font-size:20px;flex:none;line-height:1.2}.gg-tip b{display:block;font-size:14px;margin-bottom:2px}";
+    document.head.appendChild(ggcss); } catch (e) {}
   rxLoop("v558", "악마 102명, 저마다 이름과 말버릇", [["😈", "악마가 17명에서 102명이 됐어요. 성격 17가지마다 6명씩, 이름과 말버릇 네 마디가 저마다 달라요", "challenge"], ["🏙️", "티끌 타운 판에 나오는 악마도, 화면을 서성이는 악마도 102명 중에서 나와요", "challenge"], ["🐐", "레어 회장님도 여섯 분이 됐어요. 복리마법 회장, 비상금 회장 등", "challenge"], ["📖", "도감에 악마 명부가 생겼어요. 만난 악마는 이름과 말버릇이 적혀요", "challenge"]]);
+  rxLoop("v559", "🐐 꽁돈 상담소 오픈", [["🐐", "적금 만기, 부모님 용돈, 보너스처럼 꽁돈이 생기면 마스터마인드 회장에게 물어봐요", "home"], ["📋", "빚, 워터탱크, 연간 이벤트 몫, 목표, 목적 통장 순서로 얼마씩 둘지 나눠 줘요", "home"], ["⚖️", "여행, 차, 투자 고민엔 결제 3심, 차 허세 지수 같은 원칙으로 답해요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
