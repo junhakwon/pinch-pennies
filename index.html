@@ -3876,7 +3876,7 @@ function viewHome() {
   if (s.isCurrent && lastKey && lastKey < addDays(TODAY, -4)) {
     var lp = keyParts(lastKey);
     GAP_H = '<div class="card tight" style="display:flex;gap:12px;align-items:flex-start"><div style="font-size:22px">📝</div><div class="sub" style="margin:0;line-height:1.5"><b style="color:var(--text)">' +
-      lp.m + "월 " + lp.d + "일 이후 기록이 없어요</b><br>정말 계속 무지출이었다면 대단해요! 기록이 빠졌다면 " + (appMode() ? "⚡ 빠른 기록으로 적어" : IS_AND ? "메모를 복사해서 다시 불러와" : "단축어로 한 번 동기화해") + " 주세요." + (function () { var g = gapDays(addDays(TODAY, -1)); return g.length ? '<div class="px-cbtn" style="margin-top:8px"><button class="px-mini" data-px="zerogap">🌱 ' + g.length + '일 모두 무지출 맞아요 (어제까지)</button></div>' : ""; })() + "</div></div>";
+      lp.m + "월 " + lp.d + "일 이후 기록이 없어요</b><br>정말 계속 무지출이었다면 대단해요! 기록이 빠졌다면 " + (appMode() ? "⚡ 빠른 기록으로 적어" : IS_AND ? "메모를 복사해서 다시 불러와" : "단축어로 한 번 동기화해") + " 주세요." + (function () { var g = gapDays(addDays(TODAY, -1)); return g.length ? '<div class="px-cbtn" style="margin-top:8px"><button class="px-mini" data-px="zerogap">🌱 ' + g.length + '일 모두 무지출 맞아요 (어제까지)</button></div>' : ""; })() + (appMode() ? '<div class="px-cbtn" style="margin-top:8px"><button class="px-mini" data-px="gapq">⚡ 빠진 기록 지금 적기</button></div>' : "") + "</div></div>";
   }
 
   var SEG = []; function mark(n) { SEG.push([n, h.length]); }
