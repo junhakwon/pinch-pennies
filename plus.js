@@ -1680,7 +1680,10 @@
     if (e.animationName === "svsh") { var s = e.target.closest(".px-plq.silver"); if (s) s.classList.remove("shine"); }
   });
   document.addEventListener("contextmenu", function (e) { if (e.target.closest && e.target.closest(".px-flip")) e.preventDefault(); });
-  function qtAdvance() { var n = QT.length; if (n > 1) QT_IDX = (QT_IDX + 1 + Math.floor(Math.random() * (n - 1))) % n; QT_FLIP = false; }
+  // v560: 📌 마음에 드는 명언 고정 (pp-qt-pin 에 문장을 저장, 고정 중엔 새 명언으로 안 넘어가요)
+  function qtPinIdx() { var p = LS.get("pp-qt-pin"); if (!p) return -1; for (var i = 0; i < QT.length; i++) if (QT[i][0] === p) return i; return -1; }
+  (function () { var i = qtPinIdx(); if (i >= 0) QT_IDX = i; })();
+  function qtAdvance() { var pi = qtPinIdx(); if (pi >= 0) { QT_IDX = pi; QT_FLIP = false; return; } var n = QT.length; if (n > 1) QT_IDX = (QT_IDX + 1 + Math.floor(Math.random() * (n - 1))) % n; QT_FLIP = false; }
   function qtRefresh() { var el = document.querySelector(".px-flip"); if (!el) return; el.outerHTML = quoteHTML(); qtWrap(); var f = document.querySelector(".px-flip .px-plq.gold"); if (f) f.classList.add("shine"); }
   // 다른 탭에서 홈으로 돌아오면 새 명언
   (function () { var g0 = window.goNow; if (typeof g0 !== "function") return; window.goNow = function (tab) { if (tab === "home" && typeof st !== "undefined" && st.tab !== "home") qtAdvance(); return g0.apply(this, arguments); }; })();
@@ -1836,7 +1839,7 @@
     var q = QT[(QT_IDX % QT.length + QT.length) % QT.length]; QT_CUR = q[0]; if (!BOOT.demo) LS.set("pp-qt-last", String(QT_IDX));
     return '<div class="px-flip' + (QT_FLIP ? " on" : "") + '" data-px="qtflip" role="button" tabindex="0" aria-label="' + (QT_FLIP ? "명언 보기" : "뒤집어서 나의 저축 목표 보기") + '"><div class="px-flipin">' +
       '<div class="px-plq gold"><i class="sc"></i><i class="sc"></i><i class="sc"></i><i class="sc"></i><div class="px-plq-in">' +
-      '<small>기록의 힘</small><p><span class="qt">' + qtBody(q[0], 0) + '</span></p><i class="orn"></i><b>' + esc(q[1]) + "</b><em>" + (q[2] ? esc(q[2]) : "&nbsp;") + "</em>" + '</div><i class="gl"></i><i class="sw"></i></div>' +
+      '<button class="qt-pin' + (qtPinIdx() >= 0 ? " on" : "") + '" data-px="qtpin" aria-label="' + (qtPinIdx() >= 0 ? "명언 고정 풀기" : "이 명언 고정하기") + '">📌</button><small>기록의 힘</small><p><span class="qt">' + qtBody(q[0], 0) + '</span></p><i class="orn"></i><b>' + esc(q[1]) + "</b><em>" + (q[2] ? esc(q[2]) : "&nbsp;") + "</em>" + '</div><i class="gl"></i><i class="sw"></i></div>' +
       '<div class="px-plq silver"><i class="sc"></i><i class="sc"></i><i class="sc"></i><i class="sc"></i>' + goalBackHTML() + '<i class="sv1"></i></div>' +
       "</div></div>";
   }
@@ -5645,8 +5648,8 @@
     setTimeout(function () { if (typeof wishBurst === "function") wishBurst(["🐐", "💧", "✨"]); toast("🐐 " + won(amt) + " 저금 기록 완료"); }, 300);
   };
   try { LEDGER_SRC.ggong = "🐐 꽁돈 저금"; } catch (e) {}
-  rxAddSec("ggong", "🐐 꽁돈 상담소", "efund", true);
-  RXH.ggong = function (s) { if (!s || !s.isCurrent) return ""; return '<button class="card gg-card" data-px="ggong"><span>🐐</span><div><b>꽁돈 생겼어요?</b><small>적금 만기, 용돈, 보너스. 회장님께 어떻게 할지 물어봐요</small></div><i>›</i></button>'; };
+  // v560: 홈 카드 대신 왼쪽 아래 떠 있는 회장님 버블 (모든 탭에서 그대로)
+  (function () { try { if (document.getElementById("ggFab")) return; var b = document.createElement("button"); b.id = "ggFab"; b.setAttribute("data-px", "ggong"); b.setAttribute("aria-label", "꽁돈 상담소 열기"); b.innerHTML = '<span class="gf-b"></span><span class="gf-g">🐐</span>'; document.body.appendChild(b); } catch (e) {} })();
   RXS.push(function () { return '<button class="rowbtn" data-px="ggong">🐐 꽁돈 상담소</button>'; });
   try { var ggcss = document.createElement("style"); ggcss.textContent =
     ".gg-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;font:inherit;color:var(--text);cursor:pointer;padding:14px 18px}.gg-card>span{font-size:30px;flex:none}.gg-card div{flex:1;min-width:0}.gg-card b{display:block;font-size:15.5px}.gg-card small{display:block;font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.4}.gg-card>i{font-style:normal;font-size:22px;color:var(--text3)}" +
@@ -5658,10 +5661,15 @@
     ".gg-a{display:flex;gap:10px;align-items:flex-start}.gg-a>span{width:42px;height:42px;font-size:26px;border-radius:14px}.gg-a>div{flex:1;min-width:0;background:var(--fill);border-radius:4px 18px 18px 18px;padding:10px 14px}.gg-a b{font-size:12.5px;color:#b8860b}.gg-a p{margin:3px 0 0;font-size:14.5px;line-height:1.55}" +
     ".gg-h{font-size:13px;font-weight:800;color:var(--text2);margin:18px 2px 2px}" +
     ".gg-row{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.gg-row>i{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:#d4a017;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:3px}.gg-ic{font-size:22px;flex:none;line-height:1.1}.gg-row>div{flex:1;min-width:0}.gg-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.gg-t b{font-size:15px}.gg-t em{font-style:normal;font-weight:800;font-size:15.5px;white-space:nowrap;font-variant-numeric:tabular-nums}.gg-bar{height:6px;border-radius:3px;background:var(--fill);margin:6px 0 5px;overflow:hidden}.gg-bar s{display:block;height:100%;background:linear-gradient(90deg,#f2c94c,#d4a017);border-radius:3px}.gg-row small,.gg-tip small{display:block;font-size:12.5px;color:var(--text2);line-height:1.5}" +
+    "#ggFab{position:fixed;left:max(16px,calc(50% - 264px));bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:40;width:58px;height:58px;border:0;padding:0;background:none;-webkit-tap-highlight-color:transparent;cursor:pointer;transition:opacity .2s,transform .2s}#ggFab:active{transform:scale(.92)}" +
+    "#ggFab .gf-b{position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 9%,rgba(255,255,255,0) 24%),radial-gradient(circle at 50% 60%,#fff6d6 0%,#f6d77a 55%,#d4a017 100%);box-shadow:0 6px 18px rgba(160,110,0,.35),inset 0 -3px 6px rgba(150,95,0,.3),inset 0 2px 3px rgba(255,255,255,.7)}" +
+    "#ggFab .gf-g{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:32px;line-height:46px;filter:drop-shadow(0 4px 3px rgba(90,60,0,.35));animation:ggBob 2.6s ease-in-out infinite}@keyframes ggBob{0%,100%{transform:translateY(-3px)}50%{transform:translateY(-8px)}}@media (prefers-reduced-motion:reduce){#ggFab .gf-g{animation:none;transform:translateY(-5px)}}" +
+    "body.sheet-open #ggFab,body.ms-on #ggFab,body.has-msn #ggFab,body.cd-open #ggFab,body.town-open #ggFab,body.guide-on #ggFab{opacity:0;pointer-events:none;transform:scale(.8)}" +
     ".gg-tip{display:flex;gap:10px;align-items:flex-start;background:var(--fill);border-radius:14px;padding:11px 13px;margin-top:8px}.gg-tip>span{font-size:20px;flex:none;line-height:1.2}.gg-tip b{display:block;font-size:14px;margin-bottom:2px}";
     document.head.appendChild(ggcss); } catch (e) {}
   rxLoop("v558", "악마 102명, 저마다 이름과 말버릇", [["😈", "악마가 17명에서 102명이 됐어요. 성격 17가지마다 6명씩, 이름과 말버릇 네 마디가 저마다 달라요", "challenge"], ["🏙️", "티끌 타운 판에 나오는 악마도, 화면을 서성이는 악마도 102명 중에서 나와요", "challenge"], ["🐐", "레어 회장님도 여섯 분이 됐어요. 복리마법 회장, 비상금 회장 등", "challenge"], ["📖", "도감에 악마 명부가 생겼어요. 만난 악마는 이름과 말버릇이 적혀요", "challenge"]]);
   rxLoop("v559", "🐐 꽁돈 상담소 오픈", [["🐐", "적금 만기, 부모님 용돈, 보너스처럼 꽁돈이 생기면 마스터마인드 회장에게 물어봐요", "home"], ["📋", "빚, 워터탱크, 연간 이벤트 몫, 목표, 목적 통장 순서로 얼마씩 둘지 나눠 줘요", "home"], ["⚖️", "여행, 차, 투자 고민엔 결제 3심, 차 허세 지수 같은 원칙으로 답해요", "home"]]);
+  rxLoop("v560", "회장님 버블과 명언 고정", [["🐐", "꽁돈 상담소가 왼쪽 아래 떠 있는 회장님 버블로 옮겼어요. 어느 탭에서든 바로 눌러요", "home"], ["📌", "기록의 힘 명언 오른쪽 위 핀을 누르면 그 명언이 계속 남아요. 다시 누르면 풀려요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
@@ -5708,6 +5716,11 @@
     if (a === "close") { closeSheet(); return; }
     if (/^nt(fy|copy|save|test|new|rec|drop)$/.test(a)) { ntAction(a, v); return; }
     if (/^gd(off|go|ok)$/.test(a)) { gdAction(a); return; }
+    if (a === "qtpin") {
+      if (qtPinIdx() >= 0) { LS.set("pp-qt-pin", ""); toast("📌 고정을 풀었어요. 홈에 올 때마다 새 명언이 나와요"); }
+      else { var qq = QT[(QT_IDX % QT.length + QT.length) % QT.length]; LS.set("pp-qt-pin", qq[0]); toast("📌 이 명언을 고정했어요. 다시 누르면 풀려요"); }
+      qtRefresh(); return;
+    }
     if (a === "qtflip") {
       QT_FLIP = !QT_FLIP; b.classList.remove("press", "go-on", "go-off"); void b.offsetWidth;
       b.classList.toggle("on", QT_FLIP); b.classList.add(QT_FLIP ? "go-on" : "go-off"); b.setAttribute("aria-label", QT_FLIP ? "명언 보기" : "뒤집어서 나의 저축 목표 보기");
@@ -5948,6 +5961,7 @@
     ".px-svedit{width:28px;height:28px;padding:0!important;top:12px!important;right:13px!important;border-radius:50%!important;display:flex;align-items:center;justify-content:center;font-size:14px!important;line-height:1!important}.px-svedit.px-svupd{right:auto!important;left:13px;font-size:17px!important;font-weight:600!important}",
     ".px-glfix{display:block;margin-top:8px;border:0;border-radius:10px;padding:8px 12px;font:700 13px/1.2 inherit;background:var(--accent-soft);color:var(--accent-ink);cursor:pointer}",
     "@media (prefers-reduced-motion: reduce){.px-flip .px-flipin{animation:none!important;transition:none}.px-plq.silver .sv1{animation:none!important;opacity:0}}",
+    ".qt-pin{position:absolute;top:2px;right:2px;z-index:2;width:44px;height:44px;border:0;background:none;font-size:17px;line-height:44px;padding:0;opacity:.32;filter:grayscale(1);transform:rotate(30deg);transition:opacity .2s,filter .2s,transform .25s cubic-bezier(.3,1.6,.5,1);-webkit-tap-highlight-color:transparent;cursor:pointer}.qt-pin.on{opacity:1;filter:none;transform:rotate(0deg) translateY(-1px)}" +
     ".px-plq-in{position:relative;z-index:1;border-radius:7px;padding:17px 22px 15px;text-align:center;color:#3d2905;font-family:'AppleMyungjo','Nanum Myeongjo','Noto Serif KR','Batang',serif;background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,rgba(70,45,5,.035) 1px 2px,transparent 2px 3px),linear-gradient(178deg,#e9d08f 0%,#d8b66b 40%,#e6ca86 62%,#c9a456 100%);box-shadow:inset 0 0 0 1px rgba(78,51,8,.62),inset 0 0 0 3px rgba(255,242,204,.42),inset 0 0 0 4px rgba(78,51,8,.32),inset 0 4px 9px rgba(62,40,4,.26),inset 0 -2px 5px rgba(255,246,214,.38)}",
     ".px-plq-in small{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;letter-spacing:5px;font-weight:800;opacity:.85;margin-bottom:12px;text-shadow:0 1px 0 rgba(255,244,206,.65)}",
     ".px-plq-in small::before,.px-plq-in small::after{content:'';width:34px;height:1px;background:linear-gradient(90deg,transparent,rgba(61,41,5,.6))}.px-plq-in small::after{transform:scaleX(-1)}",
