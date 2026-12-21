@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v568"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v569"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -3849,7 +3849,7 @@
     sh.innerHTML = '<div class="grab"></div><div class="title" style="font-size:20px">📖 티끌 도감</div>' +
       '<p class="sub" style="margin:0 0 8px">파산시킨 악마 <b>' + kt + "</b>, 무찌른 서성이 악마 <b>" + wt + "</b>, 가져 본 땅 <b>" + got + "/" + props.length + "</b></p>" +
       '<div class="dxg">' + dv + "</div>" + (function () { var mn = X.mn || {}, got = CAST_ALL.filter(function (c) { return mn[c.n]; }).length;
-        return '<b style="display:block;margin:12px 0 4px;font-size:14px">😈 악마 명부 ' + got + " / " + CAST_ALL.length + '</b><p class="sub" style="margin:0 0 6px;font-size:11.5px">만난 악마는 이름과 말버릇이 적혀요</p>' +
+        return '<b style="display:block;margin:12px 0 4px;font-size:14px">😈 악마 명부 ' + CAST_ALL.length + "명 중 " + got + "명" + '</b><p class="sub" style="margin:0 0 6px;font-size:11.5px">만난 악마는 이름과 말버릇이 적혀요</p>' +
           Object.keys(CAST).map(function (b) { return '<div class="dxh">' + esc((DEVIL_TAG[b] || "🐐 돈관리계의 GOAT")) + '</div><div class="dxg dxc">' + CAST[b].map(function (c) { var m = mn[c[0]]; return '<div class="dx' + (m ? "" : " no") + '"><i>' + (m ? c[1] : "❓") + "</i><b>" + (m ? esc(c[0]) : "???") + "</b><small>" + (m ? "“" + esc(c[2][0]) + "”" : "") + "</small></div>"; }).join("") + "</div>"; }).join(""); })() +
       '<b style="display:block;margin:10px 0 4px;font-size:14px">🗺️ 땅 도감 ' + got + "/" + props.length + " " + Object.keys(GROUPS).filter(function (g) { var a = props.filter(function (i) { return TILES[i].g === g; }); return a.length && a.every(function (i) { return X.lands[i]; }); }).map(function (g) { return '<small style="font-size:11px;color:' + GROUPS[g].c + '">✅' + GROUPS[g].name + "</small>"; }).join(" ") + "</b><div class=\"dxl\">" + props.map(function (i) { return "<span class=\"" + (X.lands[i] ? "on" : "") + "\" style=\"--gc:" + ((GROUPS[TILES[i].g] || {}).c || "#999") + "\">" + (X.lands[i] ? TILES[i].n : "?") + "</span>"; }).join("") + "</div>" +
       "<p class=\"sub\" style=\"font-size:11.5px;margin-top:8px\">💀 = 파산시킨 횟수, 🚶 = 화면을 서성이다 무찌른 횟수</p>" +

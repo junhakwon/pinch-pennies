@@ -4092,7 +4092,7 @@ function habitCard() {
   var today = o.done[TODAY] || {}, di = habitDay(TODAY), sel = HABITS.filter(function (x) { return o.sel.indexOf(x.id) >= 0; });
   var nd = sel.filter(function (x) { return today[x.id]; }).length;
   h += '<div class="title">오늘의 습관<button class="pill" data-toggle="habitedit">습관 바꾸기</button></div>' +
-    '<div class="hbig">' + (nd === sel.length ? "오늘 다 했어요. 좀 멋있는데요 😎" : sel.length - nd + "개 남았어요") + "<small>" + nd + " / " + sel.length + '</small></div><div class="hbar"><i style="width:' + (nd / sel.length * 100).toFixed(0) + '%"></i></div>';
+    '<div class="hbig">' + (nd === sel.length ? "오늘 다 했어요. 좀 멋있는데요 😎" : sel.length - nd + "개 남았어요") + "<small>" + sel.length + "개 중 " + nd + "개 완료" + '</small></div><div class="hbar"><i style="width:' + (nd / sel.length * 100).toFixed(0) + '%"></i></div>';
   h += sel.map(function (x) {
     var on = !!today[x.id], wn = habitWeek(o, x.id);
     return '<button class="htask' + (on ? " on" : "") + '" data-act="hdone" data-h="' + x.id + '" aria-pressed="' + on + '"><i class="ck">' + (on ? "✓" : "") + '</i><span class="t"><b>' + x.t[di % x.t.length] + "</b><small>" + x.e + " " + x.n + (wn ? ", 이번 주 " + wn + "/7" : "") + "</small></span></button>";
@@ -4118,7 +4118,7 @@ function viewChallenge() {
   var s = stats(), ch = challenge(ENTRIES, TODAY, SET.exclude), h = header("무지출 챌린지", true);
   // 오늘의 무지출 팁: 챌린지 맨 위
   var tp = TIPS[TIP_I];
-  h += '<div class="card tipcard"><div class="title">오늘의 무지출 팁<small>#' + (TIP_I + 1) + " / " + TIPS.length + "</small></div>" +
+  h += '<div class="card tipcard"><div class="title">오늘의 무지출 팁<small>' + TIPS.length + "개 중 " + (TIP_I + 1) + "번째</small></div>" +
     '<div class="tipbig"><div class="e">' + tp[0] + '</div><div><div class="t">' + esc(tp[1]) + '</div><div class="s">' + esc(tp[2]) + "</div></div></div>" +
     '<button class="more" data-act="tipnext">🔀 다른 팁 보기</button></div>';
   var msg;
@@ -4181,8 +4181,8 @@ function viewChallenge() {
   var got = ch.badges.filter(function (x) { return x.got; });
   var notYet = ch.badges.filter(function (x) { return !x.got; }).sort(function (a, z) { return z.v / z.t - a.v / a.t; });
   var nb = notYet[0];
-  h += '<div class="card"><div class="title">배지 진열장<small>' + got.length + " / " + ch.badges.length + "</small></div>";
-  if (nb) h += '<div class="nextb"><div class="e">' + nb.icon + '</div><div class="main"><div class="n">다음 배지, ' + esc(nb.name) + '</div><div class="m">' + esc(nb.desc) + ", <b>" + nb.v + " / " + nb.t + "</b></div>" +
+  h += '<div class="card"><div class="title">배지 진열장<small>' + ch.badges.length + "개 중 " + got.length + "개</small></div>";
+  if (nb) h += '<div class="nextb"><div class="e">' + nb.icon + '</div><div class="main"><div class="n">다음 배지, ' + esc(nb.name) + '</div><div class="m">' + esc(nb.desc) + ", <b>" + nb.t + " 중 " + nb.v + "</b></div>" +
     '<div class="progress" style="margin:8px 0 0;height:8px"><i style="width:' + (nb.v / nb.t * 100).toFixed(1) + '%"></i></div></div></div>';
   var shelf = OPEN.badges ? got.concat(notYet) : got.concat(notYet).slice(0, 8);
   h += '<div class="badges">' + shelf.map(function (x) {
@@ -6511,7 +6511,7 @@ document.addEventListener("click", function (ev) {
   var bdg = ev.target.closest("[data-badge]");
   if (bdg) {
     var bx = challenge(ENTRIES, TODAY, SET.exclude).badges.filter(function (x) { return x.id === bdg.getAttribute("data-badge"); })[0];
-    if (bx) toast(bx.icon + " " + bx.name + ", " + bx.desc + (bx.got ? ", 획득 ✓" : ", " + bx.v + " / " + bx.t));
+    if (bx) toast(bx.icon + " " + bx.name + ", " + bx.desc + (bx.got ? ", 획득 ✓" : ", " + bx.t + " 중 " + bx.v));
     return;
   }
   var row = ev.target.closest(".it[data-id]");
