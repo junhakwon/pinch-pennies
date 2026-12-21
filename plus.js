@@ -5623,7 +5623,7 @@
   function ggResult() {
     var P = ggLoad(), X = P.a, Q = GG_Q.filter(function (x) { return x[0] === P.src; })[0] || GG_Q[6], W = GG_W.filter(function (x) { return x[0] === P.want; })[0] || GG_W[0];
     var rows = ggPlan(X, P.debt || 0, +P.joy || 0, P.src), tips = ggTips(P, X, rows), mx = Math.max.apply(null, rows.map(function (r) { return r.a; }).concat([1]));
-    var savA = saveOn() ? rows.filter(function (r) { return r.sav; }).reduce(function (a, r) { return a + r.a; }, 0) : 0; GG_LAST = { sav: savA, src: Q[2] };
+    var savA = saveOn() ? rows.filter(function (r) { return r.sav; }).reduce(function (a, r) { return a + r.a; }, 0) : 0; GG_LAST = { sav: savA, src: Q[2], lines: ggLines(Q, rows) };
     sheet('<div class="gg-q">' + esc((function (t) { var i = t.lastIndexOf(". "); return i < 0 ? t + W[3] : t.slice(0, i + 1) + W[3] + t.slice(i + 1); })(Q[3](wonS(X) + "원"))) + "</div>" +
       '<div class="gg-a"><span>🐐</span><div><b>마스터마인드 회장</b><p>' + Q[4] + "</p></div></div>" +
       '<div class="gg-h">이렇게 나눠 봐</div>' +
@@ -5634,12 +5634,65 @@
       '<button class="px-ghost" data-px="ggback">✏️ 다시 물어보기</button>' + closeBtn());
   }
   function ggPick(cls, v, b, key) { var P = ggRead(); P[key] = v; lsSet("pp-ggong", P); document.querySelectorAll(cls + " button").forEach(function (x) { x.classList.toggle("on", x === b); }); }
+  // v563: 🎭 회장님 등장 연출. 커튼이 닫히고 "회장님 모시는 중", 1.9초 뒤 촤라락 열리며 한 문장씩 (최대 5문장), 다음을 누르면 전체 처방전
+  var GG_SAY = ["복리는 일찍 시작한 쪽 편이야", "꽁돈은 계획이 생기는 순간 진짜 돈이 돼", "빚부터, 바닥부터, 그다음이 꿈이야", "다 쓰지도, 다 묶지도 말 것", "쓰고 남은 돈은 절대 안 모여. 먼저 떼는 거야"];
+  var GG_WAIT = ["식사 마치는 중", "남은 커피 마시는 중", "통화 끊는 중", "넥타이 고쳐 매는 중", "금고 잠그는 중", "주판 꺼내는 중", "수염 빗는 중", "안경 닦는 중", "회의 마무리하는 중"];
+  function ggTxt(h) { var d = document.createElement("textarea"); d.innerHTML = h; return d.value; }
+  function ggLines(Q, rows) {
+    var op = Q[4].replace(/([.!?])\s+/g, "$1\u0001").split("\u0001"), L = op.slice(0, 2), N = ["첫째", "둘째"], k = 0;
+    rows.filter(function (r) { return r.k !== "joy"; }).slice(0, 2).forEach(function (r) { L.push(N[k++] + ", " + ggTxt(r.t) + " " + wonS(r.a) + "원."); });
+    var jy = rows.filter(function (r) { return r.k === "joy"; })[0]; if (L.length < 4 && jy) L.push("그리고 " + wonS(jy.a) + "원은 마음 편히 써.");
+    if (L.length < 5) L.push("“" + GG_SAY[Math.floor(Math.random() * GG_SAY.length)] + "”");
+    return L.slice(0, 5);
+  }
+  var GG_TM = [];
+  function ggClear() { GG_TM.forEach(function (t) { clearTimeout(t); clearInterval(t); }); GG_TM = []; }
+  function ggShow(lines) {
+    ggClear(); var old = document.getElementById("ggStage"); if (old) old.remove();
+    var red = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var w = GG_WAIT.slice().sort(function () { return Math.random() - .5; }).slice(0, 3);
+    var o = document.createElement("div"); o.id = "ggStage";
+    o.innerHTML = '<div class="gs-room"><div class="gs-spot"></div><div class="gs-who"><span>🐐</span><b>마스터마인드 회장</b></div><div class="gs-lines"></div><button class="gs-next" type="button">다음 ›</button></div>' +
+      '<div class="gs-cur l"></div><div class="gs-cur r"></div><div class="gs-val"></div>' +
+      '<div class="gs-wait"><b>회장님 모시는 중</b><small>(' + w[0] + ')</small></div>';
+    document.body.appendChild(o); document.body.classList.add("gg-stage");
+    var sm = o.querySelector(".gs-wait small"), box = o.querySelector(".gs-lines"), nx = o.querySelector(".gs-next"), done = false, li = 0;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { o.classList.add("shut"); }); });
+    GG_TM.push(setTimeout(function () { sm.textContent = "(" + w[1] + ")"; }, 650), setTimeout(function () { sm.textContent = "(" + w[2] + ")"; }, 1300));
+    var finish = function () { if (done) return; done = true; ggClear(); box.innerHTML = lines.map(function (t) { return '<p class="in">' + esc(t) + "</p>"; }).join(""); nx.classList.add("on"); };
+    var say = function () {
+      if (done) return; if (li >= lines.length) { done = true; nx.classList.add("on"); return; }
+      var t = lines[li++], p = document.createElement("p"); box.appendChild(p); void p.offsetWidth; p.classList.add("in");
+      if (red) { p.textContent = t; GG_TM.push(setTimeout(say, 500)); return; }
+      var c = 0, iv = setInterval(function () { c += 1; p.textContent = t.slice(0, c); if (c >= t.length) { clearInterval(iv); GG_TM.push(setTimeout(say, 520)); } }, 34); GG_TM.push(iv);
+    };
+    GG_TM.push(setTimeout(function () { o.classList.add("open"); GG_TM.push(setTimeout(say, red ? 100 : 750)); }, 1900));
+    o.addEventListener("click", function (e) {
+      if (e.target.closest(".gs-next")) { ggClear(); o.classList.add("bye"); document.body.classList.remove("gg-stage"); setTimeout(function () { o.remove(); }, 320); return; }
+      if (o.classList.contains("open")) finish();
+    });
+  }
+  try { var gscss = document.createElement("style"); gscss.textContent =
+    "#ggStage{position:fixed;inset:0;z-index:9400;overflow:hidden;transition:opacity .3s}#ggStage.bye{opacity:0}" +
+    ".gs-room{position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 22%,#3a2a12 0%,#17110a 60%,#0b0806 100%);display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 56px) 30px calc(env(safe-area-inset-bottom,0px) + 28px);color:#f6ead0;opacity:0;transition:opacity .01s .56s}#ggStage.shut .gs-room{opacity:1}" +
+    ".gs-spot{position:absolute;left:50%;top:-10%;width:150%;height:75%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,226,150,.22),rgba(255,226,150,0));pointer-events:none}" +
+    ".gs-who{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transform:translateY(14px) scale(.92);transition:opacity .5s .35s,transform .6s .35s cubic-bezier(.3,1.5,.5,1)}#ggStage.open .gs-who{opacity:1;transform:none}" +
+    ".gs-who span{font-size:58px;width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#fff3c4,#e8b93c 60%,#b8860b);box-shadow:0 0 0 4px rgba(255,214,120,.25),0 14px 40px rgba(232,185,60,.35)}.gs-who b{font-size:15px;letter-spacing:1px;color:#f3c867}" +
+    ".gs-lines{position:relative;width:100%;max-width:460px;margin-top:22px;flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px}" +
+    ".gs-lines p{margin:0;background:rgba(255,245,220,.09);border:1px solid rgba(255,220,150,.16);border-radius:4px 18px 18px 18px;padding:11px 15px;font-size:16px;line-height:1.55;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .35s;min-height:1.55em;word-break:keep-all}.gs-lines p.in{opacity:1;transform:none}" +
+    ".gs-next{position:relative;width:100%;max-width:460px;min-height:54px;border:0;border-radius:16px;background:#f3c867;color:#2a1c05;font:inherit;font-size:17px;font-weight:800;margin-top:14px;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .3s,transform .35s}.gs-next.on{opacity:1;transform:none;pointer-events:auto}" +
+    ".gs-cur{position:absolute;top:0;bottom:0;width:51%;z-index:2;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,0) 18%,rgba(0,0,0,0) 80%,rgba(0,0,0,.45)),repeating-linear-gradient(90deg,#5e0a16 0,#a3182b 9px,#c42a3d 14px,#8d1324 22px,#5e0a16 30px);box-shadow:0 0 30px rgba(0,0,0,.6);transition:transform .55s cubic-bezier(.55,0,.25,1)}" +
+    ".gs-cur.l{left:0;transform:translateX(-101%)}.gs-cur.r{right:0;transform:translateX(101%)}#ggStage.shut .gs-cur{transform:none}#ggStage.open .gs-cur{transition:transform .75s cubic-bezier(.7,0,.2,1)}#ggStage.open .gs-cur.l{transform:translateX(-93%)}#ggStage.open .gs-cur.r{transform:translateX(93%)}" +
+    ".gs-val{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 34px);z-index:3;background:repeating-linear-gradient(90deg,#7a0f1d 0,#b3192c 14px,#7a0f1d 28px);border-bottom:4px solid #d4a017;box-shadow:0 6px 14px rgba(0,0,0,.45)}.gs-val::after{content:\"\";position:absolute;left:0;right:0;bottom:-11px;height:8px;background:radial-gradient(circle at 7px 0,#d4a017 3px,transparent 3.5px) 0 0/14px 8px repeat-x}" +
+    ".gs-wait{position:absolute;left:0;right:0;top:44%;z-index:4;text-align:center;color:#f8e2a8;opacity:0;transition:opacity .3s .25s;text-shadow:0 2px 8px rgba(0,0,0,.6)}#ggStage.shut .gs-wait{opacity:1}#ggStage.open .gs-wait{opacity:0;transition-delay:0s}.gs-wait b{display:block;font-size:22px;letter-spacing:2px}.gs-wait small{display:block;margin-top:8px;font-size:14.5px;opacity:.85}" +
+    "body.gg-stage #ggFab{opacity:0;pointer-events:none}@media (prefers-reduced-motion:reduce){.gs-cur,.gs-who,.gs-lines p{transition-duration:.01s!important}}";
+    document.head.appendChild(gscss); } catch (e) {}
   RXK.ggong = function () { ggForm(); };
   RXK.ggset = function (v) { var a = document.getElementById("ggA"); if (a) a.value = num(+v); };
   RXK.ggsrc = function (v, b) { ggPick(".gg-src", v, b, "src"); };
   RXK.ggwant = function (v, b) { ggPick(".gg-want", v, b, "want"); };
   RXK.ggjoy = function (v, b) { ggPick(".gg-joy", +v, b, "joy"); };
-  RXK.ggrun = function () { var P = ggRead(); if (!(P.a >= 1000)) { toast("얼마 생겼는지 적어 주세요"); var a = document.getElementById("ggA"); if (a) a.focus(); return; } ggResult(); };
+  RXK.ggrun = function () { var P = ggRead(); if (!(P.a >= 1000)) { toast("얼마 생겼는지 적어 주세요"); var a = document.getElementById("ggA"); if (a) a.focus(); return; } ggResult(); if (GG_LAST && GG_LAST.lines) ggShow(GG_LAST.lines); };
   RXK.ggback = function () { ggForm(); };
   RXK.ggsave = function () {
     if (!GG_LAST || !(GG_LAST.sav >= 1000)) return;
@@ -5672,6 +5725,7 @@
   rxLoop("v560", "회장님 버블과 명언 고정", [["🐐", "꽁돈 상담소가 왼쪽 아래 떠 있는 회장님 버블로 옮겼어요. 어느 탭에서든 바로 눌러요", "home"], ["📌", "기록의 힘 명언 오른쪽 위 핀을 누르면 그 명언이 계속 남아요. 다시 누르면 풀려요", "home"]]);
   rxLoop("v561", "회장님 버블 새 옷", [["🐐", "꽁돈 버블이 홈 버튼과 같은 유리 캡슐, 같은 파란색으로 바뀌었어요. 회장님은 염소 아이콘으로", "home"]]);
   rxLoop("v562", "동글동글 회장님", [["🐐", "꽁돈 버블의 염소가 둥근 몸통, 짧은 뿔, 처진 귀의 귀여운 만화풍으로 바뀌었어요", "home"]]);
+  rxLoop("v563", "회장님 등장", [["🎭", "회장님께 물어보면 커튼이 닫히고 회장님을 모셔 와요. 1.9초 뒤 커튼이 열리며 한 문장씩 답해요", "home"], ["👆", "말하는 중에 화면을 누르면 바로 다 보여요. 다음을 누르면 전체 처방전이 나와요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
