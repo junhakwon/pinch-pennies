@@ -4032,7 +4032,7 @@
       if (q) { var ql = q.toLowerCase(), R = L.filter(function (e) { return (e.cat + " " + e.item).toLowerCase().indexOf(ql) >= 0; }); if (R.length >= 2) { var big = R.reduce(function (a, e) { return e.amount > a.amount ? e : a; }), tot = R.reduce(function (a, e) { return a + e.amount; }, 0), s = window.PP_LAST_S, pm = 0; try { var py = xPrevYM(s.y, s.m, 1), pk = py[0] + "-" + pad2(py[1]); pm = nowE().filter(function (e) { return e.key.slice(0, 7) === pk && (e.cat + " " + e.item).toLowerCase().indexOf(ql) >= 0; }).length; } catch (x) {} h = h.replace(/(<div class="card hsum">)/, '<div class="px-hx" style="flex-wrap:wrap"><button>평균<small>' + won(Math.round(tot / R.length / 10) * 10) + "</small></button><button>가장 큰<small>" + won(big.amount) + "</small></button><button>지난달<small>" + pm + "번 → 이번 달 " + R.length + "번</small></button></div>$1"); } }
       /* v549: 이달 큰 지출 TOP 5는 바로 아래 '금액 큰 순' 단추와 겹쳐서 뺌 */
       // ⑧ 지금 목록 복사
-      h = h.replace(/(<div class="presshint">)/, '<button class="px-more" data-px="hxcopy" style="margin:6px 0">📋 지금 보이는 목록 복사</button>$1');
+      h = h.replace(/(<div class="presshint">)/, '<button class="px-more" data-px="hxcopy" style="margin:6px 0">📋 지금 보이는 목록 복사</button>' + (st.mk > 0 && !st.q ? '<button class="px-more" data-px="mkprev" style="margin:0 0 6px">◀ ' + (MK[st.mk - 1] % 12 + 1) + "월 내역 보기</button>" : "") + '$1');
       return h;
     };
   }
@@ -4954,7 +4954,9 @@
   RXS.push(function () { var ym = mrYm(); return '<button class="rowbtn" data-px="mrev">📒 ' + (+ym.slice(5, 7)) + "월 결산" + (ym === TODAY.slice(0, 7) ? " (진행 중)" : "") + "</button>"; });
   (function () { var a = SG.filter(function (g) { return g[0] === "asset"; })[0]; if (a) a[2].unshift("px:mrev"); })();
   ["결산", "리뷰", "돌아보기", "월말", "정산"].forEach(function (k) { SS_AL[k] = (SS_AL[k] || []).concat(["결산"]); });
+  RXK.mkprev = function () { if (st.mk > 0) { st.mk--; st.sel = null; renderApp(); scrollTo(0, 0); toast("📅 " + (MK[st.mk] % 12 + 1) + "월로 왔어요"); } };
   RXA.push(function (s) { if (!s || !s.isCurrent) return ""; var ym = mrYm(); return '<button class="px-more" data-px="mrev" data-v="' + ym + '" style="margin-top:4px">📒 ' + +ym.slice(5) + "월 결산 한 장으로 보기</button>"; });
+  RXA.push(function () { return st.mk > 0 ? '<button class="px-more" data-px="mkprev" style="margin-top:4px">◀ ' + (MK[st.mk - 1] % 12 + 1) + "월 분석 보기</button>" : ""; });
   rxLoop("v485", "📒 지난달 결산", [["📒", "설정 > 지난달 결산: 들어온 돈, 쓴 돈, 저축률을 한 장으로", "mrev"], ["💳", "생활비가 예산 안이었는지, 얼마 남겼는지", "mrev"], ["🍩", "많이 쓴 카테고리 3개와 지난달 대비", "mrev"], ["🌱", "무지출 날 수, 고지서 합계", "mrev"], ["🎯", "다음 달 할 한 가지를 내 숫자에 맞춰 골라 줘요", "mrev"], ["‹", "달을 앞뒤로 넘겨 보기", "mrev"], ["📋", "결산 복사", "mrev"], ["🗒️", "새 달 체크업의 지난달 보기가 결산 한 장으로", "home"], ["📊", "분석 탭 아래에 결산 바로가기", "analysis"], ["🔍", "설정 찾기: 결산, 리뷰, 돌아보기, 월말", "mrev"]]);
   // ═══ 루프 39 (v486): 🔮 미래 대비 점검 (5가지 신호등, 1년 뒤 내 돈, 월급이 끊기면 몇 달)
   function fuBurn() { var v = []; for (var i = 1; i <= 3; i++) { var o = inOut(blYm(-i)); if (o > 0) v.push(o); } return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : nwNeed(); }
@@ -5670,26 +5672,30 @@
       '<div class="px-fl">쓰고 싶은 곳이 있어요?</div><div class="gg-chips gg-want">' + GG_W.map(function (x) { return '<button data-px="ggwant" data-v="' + x[0] + '" class="' + (P.want === x[0] ? "on" : "") + '">' + x[1] + " " + x[2] + "</button>"; }).join("") + "</div>" +
       '<div class="px-fl">이자 비싼 빚이 남았어요? <em>선택</em></div><div class="gg-amt sm"><input id="ggD" inputmode="numeric" autocomplete="off" placeholder="없으면 비워 둬요" value="' + (P.debt ? num(P.debt) : "") + '"><span>원</span></div>' +
       '<p class="gg-note">' + (rv.length ? "🚨 최근 " + esc(rv[rv.length - 1].item || rv[rv.length - 1].cat) + " 기록이 보여요. 아직 남은 돈이 있다면 적어 주세요" : "리볼빙, 현금서비스, 카드론처럼 이자가 붙는 빚의 남은 돈이에요") + "</p>" +
-      '<div class="px-fl">마음 편히 쓸 몫</div><div class="px-seg gg-joy">' + [0, 10, 20].map(function (v) { return '<button data-px="ggjoy" data-v="' + v + '" class="' + (+P.joy === v ? "on" : "") + '">' + (v ? v + '%<small class="gg-jv" data-p="' + v + '"></small>' : "안 쓸래요") + "</button>"; }).join("") + "</div>" + ggHistHTML() +
+      '<div class="px-fl">마음 편히 쓸 몫</div><div class="px-seg gg-joy">' + [0, 10, 20].map(function (v) { return '<button data-px="ggjoy" data-v="' + v + '" class="' + (+P.joy === v ? "on" : "") + '">' + (v ? v + '%<small class="gg-jv" data-p="' + v + '"></small>' : "안 쓸래요") + "</button>"; }).join("") + "</div>" + '<p class="gg-jn" id="ggJn"' + (P.debt > 0 ? "" : " hidden") + ">💳 빚이 남아 있으면 빚부터 채우고, 남는 만큼만 쓸 몫으로 둬요</p>" + ggHistHTML() +
       '<button class="px-primary" data-px="ggrun" style="margin-top:16px">🐐 회장님께 물어보기</button>' +
       '<button class="gg-fx" data-px="ggfx">🎭 커튼 연출 ' + (LS.get("pp-ggfx") === "off" ? "꺼짐" : "켜짐") + "</button>" + closeBtn());
     var a = document.getElementById("ggA"), d = document.getElementById("ggD");
-    [a, d].forEach(function (el) { if (el) el.addEventListener("input", function () { var v = Math.min(9999999999, parseInt(el.value.replace(/[^0-9]/g, ""), 10) || 0); el.value = v ? num(v) : ""; if (el === a) ggLive(); }); if (el) el.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); el.blur(); if (el === a) RXK.ggrun(); } }); }); ggLive();
+    [a, d].forEach(function (el) { if (el) el.addEventListener("input", function () { var v = Math.min(9999999999, parseInt(el.value.replace(/[^0-9]/g, ""), 10) || 0); el.value = v ? num(v) : ""; if (el === a) ggLive(); else { var jn = document.getElementById("ggJn"); if (jn) jn.hidden = !(v > 0); } }); if (el) el.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); el.blur(); if (el === a) RXK.ggrun(); } }); }); ggLive();
   }
   function ggRead() { var P = ggLoad(), a = document.getElementById("ggA"), d = document.getElementById("ggD"); if (a) P.a = parseInt(a.value.replace(/[^0-9]/g, ""), 10) || 0; if (d) P.debt = parseInt(d.value.replace(/[^0-9]/g, ""), 10) || 0; lsSet("pp-ggong", P); return P; }
   var GG_LAST = null;
+  function ggTipsHTML(tips) { return tips.map(function (t) { return '<div class="gg-tip"><span>' + t[0] + "</span><div><b>" + t[1] + "</b><small>" + t[2] + "</small></div></div>"; }).join(""); }
+  RXK.ggtips = function () { var L = GG_LAST, box = document.querySelector("#sheet .gg-tips"); if (!L || !L.rows || !box) return; box.classList.add("swap"); setTimeout(function () { box.innerHTML = ggTipsHTML(ggTips(L.P, L.X, L.rows)); box.classList.remove("swap"); }, 160); ggBuzz(8); };
+  // v572: 사고 싶은 것이 있다면 위시 냉장고로 (바로 사지 않고 숙성)
+  RXK.ggwish = function () { closeSheet(); go("wish"); setTimeout(function () { var b = document.querySelector('#app [data-act="wishadd"]'); if (b) b.click(); }, 380); };
   function ggResult() {
     var P = ggLoad(), X = P.a, Q = GG_Q.filter(function (x) { return x[0] === P.src; })[0] || GG_Q[6], W = GG_W.filter(function (x) { return x[0] === P.want; })[0] || GG_W[0];
     var rows = ggPlan(X, P.debt || 0, +P.joy || 0, P.src), tips = ggTips(P, X, rows), mx = Math.max.apply(null, rows.map(function (r) { return r.a; }).concat([1]));
-    var savA = saveOn() ? rows.filter(function (r) { return r.sav; }).reduce(function (a, r) { return a + r.a; }, 0) : 0; var OP = ggAny(GG_OPEN[P.src] || [Q[4]], "op-" + P.src); GG_LAST = { sav: savA, src: Q[2], lines: ggLines(Q, rows, OP) };
+    var savA = saveOn() ? rows.filter(function (r) { return r.sav; }).reduce(function (a, r) { return a + r.a; }, 0) : 0; var OP = ggAny(GG_OPEN[P.src] || [Q[4]], "op-" + P.src); GG_LAST = { sav: savA, src: Q[2], lines: ggLines(Q, rows, OP), P: P, X: X, rows: rows };
     sheet('<div class="gg-q">' + esc((function (t) { var i = t.lastIndexOf(". "); return i < 0 ? t + W[3] : t.slice(0, i + 1) + W[3] + t.slice(i + 1); })(Q[3](wonS(X) + "원"))) + "</div>" +
       '<div class="gg-a"><span>🐐</span><div><b>마스터마인드 회장</b><p>' + OP + "</p></div></div>" +
       '<div class="gg-h">이렇게 나누어 보시지요</div>' +
       rows.map(function (r, i) { return '<div class="gg-row"><i>' + (i + 1) + '</i><span class="gg-ic">' + r.ic + '</span><div><div class="gg-t"><b>' + r.t + "</b><em>" + won(r.a) + '<span class="gg-pc">' + (X ? Math.max(1, Math.round(r.a / X * 100)) : 0) + "%</span>" + '</em></div><div class="gg-bar"><s style="width:' + Math.max(4, Math.round(r.a / mx * 100)) + '%"></s></div><small>' + r.why + "</small></div></div>"; }).join("") +
-      (tips.length ? '<div class="gg-h">회장님 한마디</div>' + tips.map(function (t) { return '<div class="gg-tip"><span>' + t[0] + "</span><div><b>" + t[1] + "</b><small>" + t[2] + "</small></div></div>"; }).join("") : "") +
+      (tips.length ? '<div class="gg-h gg-hx">회장님 한마디<button class="gg-more" data-px="ggtips">🔄 다른 말씀</button></div><div class="gg-tips">' + ggTipsHTML(tips) + "</div>" : "") +
       '<p class="gg-note">회장님은 계산만 해요. 실제로 옮기는 건 내 통장에서 직접 해요. 답의 뼈대는 김경필 머니 트레이너가 알려 온 돈 관리 원칙이에요</p>' +
       (savA >= 1000 ? '<button class="px-primary" data-px="ggsave">🐷 저축 몫 ' + won(savA) + " 저금 기록하기</button>" : "") +
-      '<button class="px-ghost" data-px="ggcopy">📋 처방전 보내기</button><button class="px-ghost" data-px="ggreplay">🎭 회장님 말씀 다시 듣기</button><button class="px-ghost" data-px="ggback">✏️ 다시 물어보기</button>' + closeBtn());
+      (P.want === "shop" ? '<button class="px-ghost" data-px="ggwish">🧊 사고 싶은 것은 위시 냉장고에 먼저</button>' : "") + '<button class="px-ghost" data-px="ggcopy">📋 처방전 보내기</button><button class="px-ghost" data-px="ggreplay">🎭 회장님 말씀 다시 듣기</button><button class="px-ghost" data-px="ggback">✏️ 다시 물어보기</button>' + closeBtn());
   }
   function ggPick(cls, v, b, key) { var P = ggRead(); P[key] = v; lsSet("pp-ggong", P); document.querySelectorAll(cls + " button").forEach(function (x) { x.classList.toggle("on", x === b); }); }
   // v563: 🎭 회장님 등장 연출. 커튼이 닫히고 "회장님 모시는 중", 1.9초 뒤 촤라락 열리며 한 문장씩 (최대 5문장), 다음을 누르면 전체 처방전
@@ -5755,6 +5761,8 @@
     ".gs-wait{position:absolute;left:0;right:0;top:44%;z-index:4;text-align:center;color:#f8e2a8;opacity:0;transition:opacity .3s .25s;text-shadow:0 2px 8px rgba(0,0,0,.6)}#ggStage.shut .gs-wait{opacity:1}#ggStage.open .gs-wait{opacity:0;transition-delay:0s}.gs-wait b{display:block;font-size:22px;letter-spacing:2px}.gs-wait small{display:block;margin-top:8px;font-size:14.5px;opacity:.85}" +
     ".gs-hint{position:relative;margin-top:10px;font-size:12.5px;color:rgba(246,234,208,.5);transition:opacity .3s;opacity:0}#ggStage.open:not(.done) .gs-hint{opacity:1}#ggStage.done .gs-hint{display:none}" +
     "#ggStage.talk .gs-who span{animation:gsTalk .42s ease-in-out infinite alternate}@keyframes gsTalk{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-4px) rotate(2deg)}}" +
+    "body:has(#ggFab) #app{padding-bottom:calc(176px + env(safe-area-inset-bottom))!important}body:has(#app input:focus,#app textarea:focus,#app select:focus) #ggFab,body:has(#app input:focus) .gf-tip{opacity:0;pointer-events:none;transform:scale(.85)}" +
+    ".gg-hx{display:flex;align-items:center;justify-content:space-between}.gg-more{border:0;background:none;color:var(--accent,#3182f6);font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 2px}.gg-tips{transition:opacity .16s}.gg-tips.swap{opacity:0}.gg-jn{margin:8px 2px 0;font-size:12.5px;color:var(--text3);line-height:1.45}" +
     "body.gg-stage #ggFab{opacity:0;pointer-events:none}body:has(#toast.on) #ggFab,body:has(#toast.on) .gf-tip{opacity:0;pointer-events:none;transform:scale(.85)}" +
     ".gg-fx{display:block;margin:10px auto 0;border:0;background:none;color:var(--text3);font:inherit;font-size:13px;font-weight:600;min-height:40px;padding:0 12px}.gg-hclr{border:0;background:none;color:var(--text3);font:inherit;font-size:12px;font-weight:600;padding:0 0 0 6px;text-decoration:underline}" +
     "@media (prefers-reduced-motion:reduce){.gs-cur,.gs-who,.gs-lines p{transition-duration:.01s!important}}";
@@ -5765,7 +5773,7 @@
   function ggLive() { var a = document.getElementById("ggA"), r = document.getElementById("ggAr"); if (!a) return; var X = parseInt(a.value.replace(/[^0-9]/g, ""), 10) || 0; if (r) r.textContent = X >= 10000 ? wonS(X) + "원" : ""; document.querySelectorAll(".gg-jv").forEach(function (s) { var v = Math.round(X * +s.getAttribute("data-p") / 100 / 1000) * 1000; s.textContent = X >= 10000 && v >= 1000 ? " " + wonS(v) + "원" : ""; }); }
   // v567: 지난 상담 (최근 5번), 누르면 같은 조건으로 회장님을 다시 모셔요
   function ggHist() { var h = ls("pp-gghist", []); return Array.isArray(h) ? h : []; }
-  function ggHistHTML() { var h = ggHist(); if (!h.length) return ""; return '<div class="px-fl">지난 상담 <button class="gg-hclr" data-px="gghclr">지우기</button></div><div class="gg-chips gg-hist">' + h.map(function (x, i) { var q = GG_Q.filter(function (y) { return y[0] === x.src; })[0] || GG_Q[6]; return '<button data-px="gghist" data-v="' + i + '">' + q[1] + " " + (function (d) { var n = Math.round((new Date(TODAY) - new Date(d)) / 864e5); return n === 0 ? "오늘" : n === 1 ? "어제" : n > 1 && n < 7 ? n + "일 전" : esc(String(d || "").slice(5).replace("-", ".")); })(x.d) + " " + wonS(x.a) + "원</button>"; }).join("") + "</div>"; }
+  function ggHistHTML() { var h = ggHist(); if (!h.length) return ""; return '<div class="px-fl">지난 상담 <button class="gg-hclr" data-px="gghclr">지우기</button></div><div class="gg-chips gg-hist">' + h.map(function (x, i) { var q = GG_Q.filter(function (y) { return y[0] === x.src; })[0] || GG_Q[6]; return '<button data-px="gghist" data-v="' + i + '">' + q[1] + " " + (function (d) { var n = Math.round((new Date(TODAY) - new Date(d)) / 864e5); return n === 0 ? "오늘" : n === 1 ? "어제" : n > 1 && n < 7 ? n + "일 전" : esc(String(d || "").slice(5).replace("-", ".")); })(x.d) + " " + wonS(x.a) + "원" + (function (w) { return w && w[0] !== "none" ? " " + w[1] : ""; })(GG_W.filter(function (y) { return y[0] === x.want; })[0]) + "</button>"; }).join("") + "</div>"; }
   RXK.gghist = function (v) { var x = ggHist()[+v]; if (!x) return; var P = ggLoad(); P.a = x.a; P.src = x.src; P.want = x.want || "none"; P.debt = x.debt || 0; P.joy = x.joy != null ? x.joy : P.joy; lsSet("pp-ggong", P); ggResult(); if (GG_LAST && GG_LAST.lines && LS.get("pp-ggfx") !== "off") ggShow(GG_LAST.lines); };
   RXK.gapq = function () { go("home"); setTimeout(function () { try { PXQ.day = 0; keepQuick(); } catch (e) {} var A = document.getElementById("pxAmt"); if (A) { A.scrollIntoView({ block: "center", behavior: "smooth" }); A.focus({ preventScroll: true }); } }, 150); };
   RXK.ggfx = function (v, b) { var off = LS.get("pp-ggfx") !== "off"; LS.set("pp-ggfx", off ? "off" : "on"); if (b) b.textContent = "🎭 커튼 연출 " + (off ? "꺼짐" : "켜짐"); toast(off ? "🎭 이제 회장님 답이 바로 나와요" : "🎭 다시 커튼을 열고 회장님을 모셔요"); };
@@ -5773,7 +5781,7 @@
   // v569: 처방전을 글로 복사 (메모나 가족에게 보내기)
   RXK.ggcopy = function () {
     var sh = document.getElementById("sheet"); if (!sh) return; var q = sh.querySelector(".gg-q"), rw = sh.querySelectorAll(".gg-row"), tp = sh.querySelectorAll(".gg-tip");
-    var t = "🐐 꽁돈 처방전\n" + (q ? q.textContent + "\n\n" : "") + [].map.call(rw, function (r, i) { return (i + 1) + ". " + r.querySelector(".gg-t b").textContent + " " + r.querySelector(".gg-t em").firstChild.textContent; }).join("\n") + (tp.length ? "\n\n회장님 한마디\n" + [].map.call(tp, function (x) { return "• " + x.querySelector("b").textContent + ": " + x.querySelector("small").textContent; }).join("\n") : "") + "\n\nPinch Pennies";
+    var kp = keyParts(TODAY), t = "🐐 꽁돈 처방전, " + kp.m + "월 " + kp.d + "일\n" + (q ? q.textContent + "\n\n" : "") + [].map.call(rw, function (r, i) { return (i + 1) + ". " + r.querySelector(".gg-t b").textContent + " " + r.querySelector(".gg-t em").firstChild.textContent; }).join("\n") + (tp.length ? "\n\n회장님 한마디\n" + [].map.call(tp, function (x) { return "• " + x.querySelector("b").textContent + ": " + x.querySelector("small").textContent; }).join("\n") : "") + "\n\nPinch Pennies";
     var ok = function () { toast("📋 처방전을 복사했어요"); };
     try { if (navigator.share && /iPhone|Android/i.test(navigator.userAgent)) { navigator.share({ text: t }).catch(function () {}); return; } } catch (e) {}
     try { navigator.clipboard.writeText(t).then(ok, function () { toast("복사하지 못했어요"); }); } catch (e) { toast("복사하지 못했어요"); }
@@ -5829,6 +5837,7 @@
   rxLoop("v569", "10가지 더 다듬기", [["🐐", "토스트 알림이 뜨면 회장님 버블이 잠깐 비켜 줘요", "home"], ["📋", "꽁돈 처방전을 글로 보내거나 복사할 수 있어요", "home"], ["🎭", "꽁돈 상담소 아래에서 커튼 연출을 끄면 답이 바로 나와요", "home"], ["🔢", "꽁돈 나눔은 이제 천 원 단위로 깔끔하게, 자투리는 나를 위한 몫에", "home"], ["📺", "구독 카드의 1년 금액을 따로 한 줄로", "analysis"], ["🏅", "배지, 팁, 미니 챌린지 숫자를 100개 중 32개처럼 읽기 쉽게", "challenge"]]);
   rxLoop("v570", "배지 진도 표기", [["🏅", "다음 배지 진도를 13, 목표 14처럼 읽기 쉽게", "challenge"]]);
   rxLoop("v571", "10가지 더 다듬기", [["💳", "갚을 빚이 남으면 회장님이 빚부터, 남은 빚은 다음 월급에서 먼저 갚도록 안내해요", "home"], ["📊", "꽁돈 나눔마다 전체의 몇 %인지 보여요", "home"], ["🎭", "회장님 무대에 몇 번째 말씀인지 점으로 보여요", "home"], ["↩️", "꽁돈 저금 기록을 바로 되돌릴 수 있어요", "home"], ["⌨️", "금액을 적고 키보드에서 바로 회장님께 물어볼 수 있어요", "home"], ["📝", "기록이 며칠 없을 때 빠진 기록 지금 적기 버튼", "home"], ["📅", "기간별 지출의 날짜를 12월 21일~27일처럼", "analysis"]]);
+  rxLoop("v572", "10가지 더 다듬기", [["🐐", "화면 맨 아래 단추를 회장님 버블이 가리지 않게", "home"], ["⌨️", "글자를 입력하는 동안 회장님 버블이 비켜 줘요", "home"], ["🔄", "회장님 한마디를 다른 말씀으로 바꿔 들을 수 있어요", "home"], ["🧊", "사고 싶은 것이 있으면 위시 냉장고로 바로", "home"], ["◀️", "내역과 분석 맨 아래에서 지난달로 바로", "history"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
