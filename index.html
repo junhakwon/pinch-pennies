@@ -4011,7 +4011,7 @@ function viewHome() {
   if (s.isCurrent) {
     var ic, t1, t2;
     if (ch.todayZero) { ic = '<div class="ic good">💚</div>'; t1 = "오늘은 아직 무지출이에요"; t2 = "이대로 마치면 무지출 하루 추가!";
-      var nh = new Date(); if (nh.getHours() >= 18) { var mleft = (24 - nh.getHours()) * 60 - nh.getMinutes(); t1 = "자정까지 " + (mleft >= 60 ? Math.floor(mleft / 60) + "시간 " : "") + (mleft % 60) + "분만 버티면 돼요 🔒"; t2 = "오늘 무지출 거의 다 왔어요. 지금 결제 앱 닫기"; } }
+      var nh = new Date(); /* v579: 밤에는 🌙 오늘 마감 카드가 같은 말을 해서, 여기선 기본 문구만 */ if (false && nh.getHours() >= 18) { var mleft = (24 - nh.getHours()) * 60 - nh.getMinutes(); t1 = "자정까지 " + (mleft >= 60 ? Math.floor(mleft / 60) + "시간 " : "") + (mleft % 60) + "분만 버티면 돼요 🔒"; t2 = "오늘 무지출 거의 다 왔어요. 혹시 쓴 게 있으면 지금 적어 두면 돼요"; } }
     else { ic = '<div class="ic spend">🧾</div>'; t1 = "오늘 " + won(s.todaySpend) + " 썼어요"; t2 = "내일 다시 무지출에 도전해요"; }
     h += '<div class="card"><div class="status">' + ic + '<div><div class="t">' + t1 + '</div><div class="s">' + t2 + "</div></div></div>";
     h += '<div class="week">';
@@ -5715,9 +5715,10 @@ function jHas(w) { var c = String(w || "").charCodeAt(String(w || "").length - 1
 function iGa(w) { return jHas(w) ? "이" : "가"; }
 function eunNeun(w) { return jHas(w) ? "은" : "는"; }
 function eulReul(w) { var c = String(w || "").charCodeAt(String(w || "").length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "을" : "를"; }
-function wishEquiv(p) { return favList().filter(function (e) { return p >= e[2]; }).map(function (e) { return e[0] + "\u00a0" + e[1].replace(/ /g, "\u00a0") + "\u00a0" + num(Math.floor(p / e[2])) + e[3]; }).join(", "); }
+function wishEquiv(p) { if (!hasFavs()) return ""; return favList().filter(function (e) { return p >= e[2]; }).map(function (e) { return e[0] + "\u00a0" + e[1].replace(/ /g, "\u00a0") + "\u00a0" + num(Math.floor(p / e[2])) + e[3]; }).join(", "); }
 function wishEquivSentence(p) {
   var L = wishEquiv(p);
+  if (!L && !hasFavs()) return "";
   if (!L) { var c = favList().slice().sort(function (a, b) { return a[2] - b[2]; })[0]; return "😋 조금만 더 참으면 " + c[0] + " " + c[1] + " 하나 값이 돼요"; }
   return "😋 참아서 지킨 돈이면 " + L + eulReul(L) + " 사 먹을 수 있어요";
 }
@@ -6042,7 +6043,7 @@ function openWish(id) {
     row("다시 원한 횟수", s.pings + "번") + row("숙성 정도", s.stage[0] + " " + (s.done ? s.stage[1] : Math.round(s.p * 100) + "%")) +
     '<div class="rc-bar' + (s.ok ? " ok" : "") + '"><i style="width:' + (s.p * 100).toFixed(1) + '%"></i></div>' +
     '<div class="rc-hr"></div><div class="rc-lab">이 돈이면</div>' +
-    favList().filter(function (e) { return P >= e[2]; }).map(function (e) { return row(e[0] + " " + esc(e[1]) + " <small>@" + num(e[2]) + "</small>", num(Math.floor(P / e[2])) + e[3]); }).join("") +
+    (hasFavs() ? favList() : []).filter(function (e) { return P >= e[2]; }).map(function (e) { return row(e[0] + " " + esc(e[1]) + " <small>@" + num(e[2]) + "</small>", num(Math.floor(P / e[2])) + e[3]); }).join("") +
     (dd ? row("🍚 생활비", dd + "일치") : "") + (pct ? row("생활비 한도 대비", pct + "%", pct >= 100 ? "hot" : "") : "") +
     '<div class="rc-hr"></div><div class="rc-lab">사고 싶은 이유' + (s.ok ? ", 아직 그대로면 체크" : "") + '</div><ol class="wreasons' + (s.ok ? " chk" : "") + '">' +
     (w.reasons || []).map(function (r, i) { return "<li" + (s.ok ? ' data-rc="' + i + '"' : "") + ">" + esc(r) + "</li>"; }).join("") + "</ol>" +
@@ -6196,7 +6197,7 @@ function openWishForm(id) {
   }
   function grade() {
     var p = priceNow(), g = wishTier(p), avail = wishAvail();
-    $("wgp").innerHTML = p ? '<span class="gtag ' + g.k + '">' + g.e + " " + g.t + ", " + g.wl + " 고민</span> " + (wishEquiv(p) ? wishEquiv(p) + " 값" : "") + (avail > 0 ? ", 생활비 한도의 " + Math.round(p / avail * 100) + "%" : "") : "";
+    $("wgp").innerHTML = p ? '<span class="gtag ' + g.k + '">' + g.e + " " + g.t + ", " + g.wl + " 고민</span> " + (wishEquiv(p) ? wishEquiv(p) + " 값" : "") + (avail > 0 ? (wishEquiv(p) ? ", " : "") + "생활비 한도의 " + Math.round(p / avail * 100) + "%" : "") : "";
     readyLine();
   }
   function readyLine() {

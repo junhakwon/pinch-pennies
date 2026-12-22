@@ -726,11 +726,11 @@
   }
   function convHTML(s) {
     if (!projOk(s)) return "";
-    var A = catSum(monthList(s.y, s.m).filter(function (e) { return !(xVar(e) >= 100000); })), ks = Object.keys(A).sort(function (a, b) { return A[b] - A[a]; }).slice(0, 3); if (!ks.length) return "";
+    var A = catSum(monthList(s.y, s.m).filter(function (e) { return !(xVar(e) >= 100000) && !CUT_NEED.test(e.cat || "") && !/^(선물|부모님|가족|건강)/.test(e.cat || "") && !/출근|퇴근|통근|선물|축의|조의|집들이/.test(e.item || ""); })), ks = Object.keys(A).sort(function (a, b) { return A[b] - A[a]; }).slice(0, 3); if (!ks.length) return "";
     var frac = s.isCurrent ? Math.max(0.1, s.elapsed / s.days) : 1, wl = WISH.filter(function (w) { return !wishState(w).done && w.price > 0; }).sort(function (a, b) { return a.price - b.price; });
     return '<div class="card"><div class="title">🔍 이거 아꼈으면 <small>' + (s.isCurrent ? "이번 달" : s.m + "월") + ' 속도 그대로 1년이면</small></div>' + ks.map(function (c) {
-      var mo = A[c] / frac, yr = Math.round(mo * 12), half = Math.round(yr / 2), eq = EQUIV[Math.floor(yr / 1000) % EQUIV.length];
-      var tag = wl.length ? (function () { var w = wl.filter(function (x) { return x.price <= half; }).pop() || wl[0]; return "반만 줄여도 <b>" + esc(w.name) + "</b> " + (half / w.price).toFixed(1) + "개"; })() : "반만 줄여도 " + eq[0] + " " + eq[1] + " " + num(Math.floor(half / eq[2])) + eq[3];
+      var mo = A[c] / frac, yr = Math.round(mo * 12), half = Math.round(yr / 2), eq = favList()[Math.floor(yr / 1000) % favList().length];
+      var tag = wl.length ? (function () { var w = wl.filter(function (x) { return x.price <= half; }).pop() || wl[0]; return "반만 줄여도 <b>" + esc(w.name) + "</b> " + (half / w.price).toFixed(1) + "개"; })() : hasFavs() ? "반만 줄여도 " + eq[0] + " " + eq[1] + " " + num(Math.floor(half / eq[2])) + eq[3] : "반만 줄여도 1년 <b>" + wonS(half) + "원</b>";
       return '<div class="px-row"><span>' + icon(c) + " " + esc(c) + "<small>월 " + wonS(mo) + "원 → 1년 " + wonS(yr) + "원</small></span><em>" + tag + "</em></div>";
     }).join("") + "</div>";
   }
@@ -1115,7 +1115,7 @@
       '<div class="px-efrow"><div class="px-eftw"><b class="px-efcap"></b><div class="px-eftank"><div class="px-efw" style="height:' + pct.toFixed(1) + '%"><div class="wvb w2"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 2.8 37.5 2.8 50 6 S 87.5 9.2 100 6 S 137.5 2.8 150 6 S 187.5 9.2 200 6 V 12 H 0 Z"/></svg></div><div class="wvb w1"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 3.6 37.5 3.6 50 6 S 87.5 8.4 100 6 S 137.5 3.6 150 6 S 187.5 8.4 200 6 V 12 H 0 Z"/></svg></div></div>' +
       [1, 2, 3, 4, 5, 6].slice(0, (E.months || 3) - 1).map(function (k) { return '<em style="bottom:' + (k / (E.months || 3) * 100) + '%">' + k + "개월</em>"; }).join("") + '<u class="px-efband" style="top:30%"></u><u class="px-efband" style="top:68%"></u></div><i class="px-efbase"></i><s class="px-eftap"><i class="vk"></i><i class="sp"></i></s><i class="px-efleg l"></i><i class="px-efleg r"></i><i class="px-efbrace"></i><i class="px-efshadow"></i></div>' +
       '<div class="px-efinfo"><b>' + won(B) + '</b><button class="px-link px-efman" data-px="efset" data-v="man">✏️ 지금 금액 직접 적기</button><small>' + efFromTxt() + '<span style="white-space:nowrap">목표 ' + won(T) + ", " + Math.floor(pct) + "%</span></small>" +
-      (full ? '<p>가득 찼어요! 🎉 급할 땐 <b>카드론이나 현금서비스 대신</b> 여기서 꺼내 써요. 이제부터 넘친 물은 🎯 목표로 흘러가요.</p>' : '<p>' + (next ? "다음 눈금, <b>" + next + "</b><br>" : "") + "급할 때 빚 대신 꺼내 쓰는 돈이에요." + (T > B ? (function () { var mo = Math.max(50000, Math.round(T / 12 / 10000) * 10000); return "<br>🗓️ 매달 " + wonS(mo) + "원씩이면 약 " + Math.ceil((T - B) / mo) + "달 뒤 가득 차요"; })() : "") + "</p>") + "</div></div>" +
+      (full ? '<p>가득 찼어요! 🎉 급할 땐 <b>카드론이나 현금서비스 대신</b> 여기서 꺼내 써요. 이제부터 넘친 물은 🎯 목표로 흘러가요.</p>' : '<p>' + (next ? "다음 눈금, <b>" + next + "</b><br>" : "") + "급할 때 빚 대신 꺼내 쓰는 돈이에요." + (function () { var G = null; try { G = JSON.parse(LS.get("pp-goal") || "null"); } catch (e) {} return G && G.amount && /비상|비상금|비상 자금/.test(G.what || "") ? "<br>📌 저축 목표 '" + esc(G.what) + "'과는 따로 세요. 같은 돈이라면 ✏️ 지금 금액 직접 적기로 맞춰 두세요" : ""; })() + (T > B ? (function () { var mo = Math.max(50000, Math.round(T / 12 / 10000) * 10000); return "<br>🗓️ 매달 " + wonS(mo) + "원씩이면 약 " + Math.ceil((T - B) / mo) + "달 뒤 가득 차요"; })() : "") + "</p>") + "</div></div>" +
       efFlowHTML() + "</div>";
   }
   function efFlowHTML() {
@@ -1966,10 +1966,11 @@
   // ⑥ 📆 다음 달 예산 추천 (지난 3달 평균)
   function budRec() {
     var t = xT(), xs = [], i;
-    for (i = 1; i <= 3; i++) { var ym = xPrevYM(t.y, t.m, i), s = xMS(ym[0], ym[1]); if (s && s.count >= 10) xs.push(s.variable + Math.max(0, s.fixedSpend || 0)); }
+    for (i = 1; i <= 3; i++) { var ym = xPrevYM(t.y, t.m, i), s = xMS(ym[0], ym[1]); if (s && s.count >= 10) xs.push({ v: Math.max(0, s.variable), f: Math.max(0, s.fixedSpend || 0) }); }
     if (xs.length < 2) return null;
-    var avg = xs.reduce(function (a, b) { return a + b; }, 0) / xs.length;
-    return { avg: avg, n: xs.length, rec: Math.round(avg * 0.95 / 10000) * 10000, safe: Math.round(avg / 10000) * 10000 };
+    /* v579: 지난달 고정비가 비어 있어도(이체로 적은 월세 등) 이번 달 고정비를 그대로 더해요. 고정비는 아낄 대상이 아니라서 5%는 생활비에서만 */
+    var cur = xMS(t.y, t.m), fx = Math.max(cur && cur.fixedSpend || 0, xs.reduce(function (a, b) { return a + b.f; }, 0) / xs.length), av = xs.reduce(function (a, b) { return a + b.v; }, 0) / xs.length, avg = av + fx;
+    return { avg: avg, n: xs.length, rec: Math.round((av * 0.95 + fx) / 10000) * 10000, safe: Math.round(avg / 10000) * 10000 };
   }
   function budRecHTML(s) {
     var R = budRec(); if (!R) return "";
@@ -2845,7 +2846,7 @@
   // ── 🫴 길버트의 법칙: 예산을 넘을 것 같으면 꾸짖는 대신 해결책 카드 3장 중 하나 고르기
   function fixLoad() { var F = ls("pp-fix", null); return F && F.ym === TODAY.slice(0, 7) ? F : null; }
   function fixCalc(s) {
-    var v = Math.max(0, s.variable), pace = v / s.elapsed, proj = Math.round(v + pace * (s.days - s.elapsed)), left = s.avail - v, R = Math.max(1, s.remainDays || 1);
+    var v = Math.max(0, s.variable), pace = v / s.elapsed, proj = Math.round(typeof projVar === "function" ? projVar(v, s) : v + pace * (s.days - s.elapsed)), left = s.avail - v, R = Math.max(1, s.remainDays || 1);
     var from = addDays(TODAY, -14), C = {}; nowE().forEach(function (e) { if (e.key >= from && e.key <= TODAY && xVar(e) > 0 && !CUT_NEED.test(e.cat || "")) C[e.cat] = (C[e.cat] || 0) + xVar(e); });
     var top = Object.keys(C).sort(function (a, b) { return C[b] - C[a]; })[0];
     return { v: v, pace: pace, proj: proj, over: proj - s.avail, left: left, R: R, per: Math.max(0, Math.floor(left / R / 100) * 100), cut: top, cutW: top ? Math.round(C[top] / 2) : 0 };
@@ -2855,7 +2856,7 @@
     if (!s || !s.isCurrent || !s.budget || s.elapsed < 3 || BOOT.demo) return "";
     var X = fixCalc(s), F = fixLoad();
     if (F && F.at && addDays(F.at, 6) < TODAY) F = null;
-    if (!F && X.over <= 0) return "";
+    if (!F && (X.over <= 0 || s.left <= 0)) return "";
     if (F) {
       var body = "", end = addDays(F.at, 6), ep = keyParts(end);
       if (F.pick === "day") { var tS = fixSpent(TODAY, TODAY), ok = tS <= F.per; body = '<div class="px-xbig' + (ok ? "" : " bad") + '">오늘 ' + won(tS) + '<small style="font-size:.55em;font-weight:600;color:var(--text3)"> 하루 한도 ' + won(F.per) + '</small></div><div class="px-xsub">' + (ok ? "한도 안이에요. 남은 " + won(F.per - tS) + "까지 써도 돼요" : "오늘은 넘었어요. 내일 다시 한도부터 시작해요") + "</div>"; }
@@ -2866,7 +2867,7 @@
     }
     var cards = [["day", "📏", "하루 한도 지키기", X.left > 0 ? "남은 " + X.R + "일, 하루 " + wonS(X.per) + "원까지" : "남은 " + X.R + "일은 꼭 필요한 것만"]];
     if (X.cut && X.cutW >= 5000) cards.push(["cut", "✂️", X.cut + " 일주일 쉬기", "약 " + wonS(X.cutW) + "원 아껴요"]);
-    cards.push(["zero", "🌱", "이번 주 무지출 하루", "하루 쉬면 약 " + wonS(X.pace) + "원"]);
+    cards.push(["zero", "🌱", "이번 주 무지출 하루", "하루 쉬면 약 " + wonS(Math.round(X.pace / 100) * 100) + "원"]);
     return '<div class="card px-x"><div class="title">🫴 이렇게 하면 돼요 <small>하나만 골라요</small></div><div class="px-xsub">이 속도면 월말에 생활비가 <b>' + wonS(X.over) + "원</b> 넘어요. 꾸중 대신 해결책을 골라요. 결과는 내 손에 있어요</div>" +
       '<div class="px-fixc">' + cards.map(function (c) { return '<button data-px="fixpick" data-v="' + c[0] + '"><i>' + c[1] + "</i><b>" + esc(c[2]) + "</b><small>" + c[3] + "</small></button>"; }).join("") + "</div></div>";
   };
@@ -5643,7 +5644,7 @@
     ["food", "🍽️", "식비 6:2:2", function () { return "식비는 월급의 20~30% 안에서 다스리시지요. 그 안을 장보기 60, 외식 20, 배달 20으로 나누시면 새는 곳이 보입니다."; }, ""],
     ["small", "☕", "작은 고정 소비", function () { return "점심은 구내식당을, 식후 커피는 사내 머신이나 저가 브랜드를 활용하시지요. 매일의 작은 지출이 한 달이면 큰돈입니다."; }, ""],
     ["lux", "🧺", "사치재는 20% 안에서", function () { return "지출을 꼭 필요한 것, 있으면 좋은 것, 사치재로 나누어 보시지요. 20대라면 사치재는 20% 안에서 다스리셔야 종잣돈이 모입니다."; }, "bonus"],
-    ["week", "📒", "일주일에 한 번 점검", function () { return "자동 기록에만 기대지 마시고 일주일에 한 번 손수 내역과 결제 건수를 살피십시오. 예산을 넘었는지 그때 바로 보입니다."; }, ""],
+    ["week", "📒", "일주일에 한 번 점검", function () { return "적어 두기만 하지 마시고 일주일에 한 번 손수 내역과 결제 건수를 살피십시오. 예산을 넘었는지 그때 바로 보입니다."; }, ""],
     ["check", "💳", "체크카드 한 장", function () { return "생활비 통장에는 체크카드 한 장만 연결하시지요. 신용카드 할부가 끼어들 틈을 주지 않는 것이 비결입니다."; }, ""],
     ["hub", "🏧", "급여통장은 들어오는 문", function () { return "급여통장에는 카드도 현금 인출도 연결하지 마십시오. 들어온 날 각 통장으로 나누어 보내는 문 역할이면 충분합니다."; }, ""],
     ["tiny", "🧱", "자잘한 적금 경계", function () { return "5만 원, 10만 원짜리 목적 없는 적금은 만기 날 여행비가 되기 쉽습니다. 하나로 합쳐 덩치를 키우시지요."; }, "matur"],
@@ -5900,6 +5901,7 @@
   rxLoop("v576", "티끌 타운과 진도 표기", [["🏙️", "티끌 타운 게임 중에는 회장님 버블이 숨어요", "challenge"], ["📜", "티끌 타운 규칙 문장을 빗금 없이", "challenge"], ["🔢", "업적, 뉴스 도감, 예산, 체크리스트 숫자를 35개 중 3개처럼", "challenge"]]);
   rxLoop("v577", "회장님 무대와 손맛 다듬기", [["🎭", "커튼이 닫혀 있을 때 누르면 회장님을 바로 모셔요", "home"], ["💵", "꽁돈 금액 칩이 돈 종류에 맞게 (용돈은 5만원부터, 만기는 100만원부터)", "home"], ["🎯", "처방전에서 목적 저축통장 목표를 바로 세우기", "home"], ["📋", "명언 판을 길게 누르면 문장 복사", "home"], ["↩️", "새로운 발견 숨기기도 되돌리기", "analysis"]]);
   rxLoop("v578", "🧪 베타 5명 피드백 반영", [["🪶", "예산을 하루 몫보다 조금 넘었으면 큰 판 대신 한 줄로", "home"], ["🏠", "고정비가 예산의 70%를 넘으면 예산부터 보자고 알려요", "analysis"], ["💐", "선물, 집들이도 집중도와 비중에서 빼요", "analysis"], ["🐐", "회장님 한마디는 돈 종류, 금액, 나이에 맞는 말만", "home"], ["🧊", "위시 숙성 기간은 3일에서 3개월로", "wish"], ["🔕", "오늘 몫을 넘었다는 말은 하루 한 번만", "home"]]);
+  rxLoop("v579", "🧪 베타 5명 2차 피드백 반영", [["📆", "다음 달 예산 추천에 이번 달 고정비를 꼭 넣어요", "analysis"], ["♟️", "넘은 달엔 둘 수 있는 수 한 곳만, 숫자도 분석과 같게", "home"], ["🛟", "저축 목표가 비상금이면 워터탱크와 따로 센다고 알려요", "home"], ["🔍", "이거 아꼈으면에서 선물, 경조사, 출퇴근 비용은 빼요", "analysis"], ["🌙", "밤 무지출 카드에서 결제 앱 닫기 문구를 뺐어요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
