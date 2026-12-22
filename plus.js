@@ -1766,7 +1766,7 @@
     var sh = sheet('<div class="title" style="font-size:20px">🎯 나의 저축 목표</div>' + glLockNote() + '<p class="px-sub">SMART 방법으로 세우면 지킬 확률이 훨씬 높아요. 다 세우면 금색 명판 뒷면에 새겨져요.</p>' +
       '<div class="px-sm"><b>S</b><div><span>구체적으로, Specific</span><label>무엇을 위해 모으나요?</label></div></div><input class="px-in" id="glWhat" maxlength="24" autocomplete="off" placeholder="예: 제주도 여행, 비상금" value="' + esc(g.what || "") + '">' +
       '<div class="px-glchips">' + chips.map(function (c) { return '<button data-px="glchip" data-v="' + esc(c) + '">' + esc(c) + "</button>"; }).join("") + "</div>" +
-      '<div class="px-sm"><b>M</b><div><span>측정 가능하게, Measurable</span><label>얼마를 모을까요?</label></div></div><div class="px-qrow"><input id="glAmt" inputmode="numeric" autocomplete="off" placeholder="목표 금액" value="' + (g.amount ? num(g.amount) : "") + '"><span class="px-won">원</span></div>' +
+      '<div class="px-sm"><b>M</b><div><span>측정 가능하게, Measurable</span><label>얼마를 모을까요?</label></div></div><div class="px-qrow"><input id="glAmt" inputmode="numeric" autocomplete="off" placeholder="목표 금액" value="' + (g.amount ? num(g.amount) : "") + '"><span class="px-won">원</span></div><div class="px-seg2">' + [1000000, 3000000, 5000000, 10000000].map(function (a) { return rxBtn("glav", a, short(a) + "원"); }).join("") + "</div>" +
       '<div class="px-fl" style="margin-top:8px">이미 모아 둔 돈 (선택)</div><div class="px-qrow"><input id="glStart" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (g.start ? num(g.start) : "") + '"><span class="px-won">원</span></div>' +
       '<div class="px-sm"><b>A</b><div><span>달성 가능하게, Achievable</span><label>한 달에 얼마나 모을 수 있나요?</label></div></div><div class="px-qrow"><input id="glMon" inputmode="numeric" autocomplete="off" placeholder="매달 저축할 금액" value="' + (g.monthly ? num(g.monthly) : "") + '"><span class="px-won">원</span></div>' +
       '<div class="px-sm"><b>R</b><div><span>나에게 의미 있게, Relevant</span><label>왜 이 돈을 모으나요?</label></div></div><input class="px-in" id="glWhy" maxlength="40" autocomplete="off" placeholder="예: 급할 때 빚지지 않으려고" value="' + esc(g.why || "") + '">' +
@@ -2445,20 +2445,24 @@
   // ── 6라운드 ①: ✈️ 여행 모드 (기간 예산 따로 보기)
   function trLoad() { return ls("pp-trip", null); }
   function trSpent(T) { return nowE().filter(function (e) { return e.key >= T.from && e.key <= T.to; }).reduce(function (a, e) { return a + xVar(e); }, 0); }
+  function trLenTxt(a, b) { if (!/^\d{4}-\d\d-\d\d$/.test(a || "") || !/^\d{4}-\d\d-\d\d$/.test(b || "")) return ""; if (b < a) return "⚠️ 돌아오는 날이 출발보다 빨라요"; var n = trDays(a, b); return n === 1 ? "🧳 당일치기" : "🧳 " + (n - 1) + "박 " + n + "일"; }
+  RXK.trbv = function (v) { var B = document.getElementById("trB"); if (B) B.value = num(+v); };
+  document.addEventListener("change", function (e) { var id = e.target && e.target.id; if (id !== "trF" && id !== "trT") return; var F = document.getElementById("trF"), T2 = document.getElementById("trT"), L = document.getElementById("trLen"); if (!F || !T2) return; if (id === "trF" && F.value && T2.value && T2.value < F.value) T2.value = F.value; if (L) L.textContent = trLenTxt(F.value, T2.value); }, true);
   function trDays(a, b) { var n = 0, k = a; while (k <= b && n < 400) { n++; k = addDays(k, 1); } return n; }
   function trSheet() {
     var T = trLoad() || { name: "", from: TODAY, to: addDays(TODAY, 2), bud: 0 };
     sheet('<div class="title" style="font-size:20px">✈️ 여행 모드</div><p class="px-sub">여행 기간에 쓴 돈만 따로 모아서 여행 예산이랑 비교해 줘요. 기록은 평소처럼 하면 돼요</p>' +
       '<div class="px-fl">어디 가요?</div><input id="trN" class="px-in" maxlength="16" autocomplete="off" placeholder="예: 제주도, 부산" value="' + esc(T.name || "") + '">' +
-      '<div class="px-fl">출발</div><input type="date" id="trF" class="px-in" value="' + T.from + '"><div class="px-fl">돌아오는 날</div><input type="date" id="trT" class="px-in" value="' + T.to + '">' +
-      '<div class="px-fl">여행 예산 (숙소, 교통 미리 낸 건 빼고)</div><div class="px-qrow"><input id="trB" inputmode="numeric" data-cb="1" autocomplete="off" placeholder="얼마까지 쓸까요?" value="' + (T.bud ? num(T.bud) : "") + '"><span class="px-won">원</span></div>' +
+      '<div class="px-fl">출발</div><input type="date" id="trF" class="px-in" value="' + T.from + '"><div class="px-fl">돌아오는 날</div><input type="date" id="trT" class="px-in" value="' + T.to + '"><div class="px-xsub" id="trLen" aria-live="polite">' + trLenTxt(T.from, T.to) + "</div>" +
+      '<div class="px-fl">여행 예산 (숙소, 교통 미리 낸 건 빼고)</div><div class="px-qrow"><input id="trB" inputmode="numeric" data-cb="1" autocomplete="off" placeholder="얼마까지 쓸까요?" value="' + (T.bud ? num(T.bud) : "") + '"><span class="px-won">원</span></div><div class="px-seg2">' + [300000, 500000, 1000000, 2000000].map(function (a) { return rxBtn("trbv", a, short(a) + "원"); }).join("") + "</div>" +
       '<button class="px-primary" data-px="trsave">' + (trLoad() ? "저장" : "여행 모드 켜기") + "</button>" + (trLoad() ? '<button class="px-ghost" data-px="trdel" style="color:var(--bad, #f04452)">여행 모드 끄기</button>' : "") + closeBtn());
   }
   RXS.push(function () { var T = trLoad(); return '<button class="rowbtn" data-px="trip">✈️ 여행 모드' + (T ? " (" + esc(T.name || "켜짐") + ")" : "") + "</button>"; });
   RXK.trip = trSheet;
   RXK.trsave = function () {
     var g = function (id) { return (document.getElementById(id) || {}).value || ""; }, f = g("trF"), t = g("trT"), b = parseWon(g("trB"));
-    if (!/^\d{4}-\d\d-\d\d$/.test(f) || !/^\d{4}-\d\d-\d\d$/.test(t) || t < f) { toast("✈️ 날짜를 확인해 주세요"); return; }
+    if (!/^\d{4}-\d\d-\d\d$/.test(f) || !/^\d{4}-\d\d-\d\d$/.test(t)) { toast("✈️ 출발과 돌아오는 날을 골라 주세요"); return; }
+    if (t < f) { toast("✈️ 돌아오는 날이 출발보다 빨라요"); return; }
     if (trDays(f, t) > 60) { toast("✈️ 여행은 60일까지만 잡을 수 있어요"); return; }
     lsSet("pp-trip", { name: g("trN").trim().slice(0, 16) || "여행", from: f, to: t, bud: b || 0 }); closeSheet(); renderApp(); toast("✈️ 여행 모드를 켰어요. 즐겁게, 그래도 꼬집게!");
   };
@@ -4501,7 +4505,7 @@
     var M = mtCur(); if (M) { mtSheet(); return; }
     var H = mtHist(), avg = H.length ? Math.round(H.slice(-6).reduce(function (a, h) { return a + h.t; }, 0) / Math.min(6, H.length) / 1000) * 1000 : 0;
     sheet('<div class="title" style="font-size:20px">🛒 마트 모드</div><p class="px-sub">담을 때마다 적으면 계산대 가기 전에 합계를 알아요. 끝나면 장부에 한 줄로 적어 줘요</p>' +
-      '<div class="px-fl">오늘 장보기 예산</div><input class="px-in" id="mtB" inputmode="numeric" placeholder="예: 50,000" value="' + (avg ? num(avg) : "") + '"><div class="px-seg2">' + [30000, 50000, 100000].map(function (a) { return rxBtn("mtbv", a, short(a)); }).join("") + rxBtn("mtbv", 0, "안 정해요") + "</div>" + (avg ? '<div class="px-xsub">최근 장보기 평균 ' + won(avg) + "이라 미리 넣어 뒀어요</div>" : "") +
+      '<div class="px-fl">오늘 장보기 예산</div><input class="px-in" id="mtB" inputmode="numeric" placeholder="예: 50,000" value="' + (avg ? num(avg) : "") + '"><div class="px-seg2">' + [30000, 50000, 100000].map(function (a) { return rxBtn("mtbv", a, short(a) + "원"); }).join("") + rxBtn("mtbv", 0, "안 정해요") + "</div>" + (avg ? '<div class="px-xsub">최근 장보기 평균 ' + won(avg) + "이라 미리 넣어 뒀어요</div>" : "") +
       '<div class="px-fl">살 것 목록 (쉼표로)</div><input class="px-in" id="mtP" placeholder="예: 우유, 계란, 두부, 휴지"><div class="px-xsub">목록에 없던 걸 담으면 살짝 표시해 줘요. 충동 구매 줄이기에 최고예요</div>' +
       '<button class="px-primary" data-px="mtgo" style="margin-top:14px">장보기 시작</button>' + closeBtn());
     var B = document.getElementById("mtB"); B.addEventListener("input", function () { var n = parseWon(B.value); B.value = n ? num(n) : ""; });
@@ -5650,6 +5654,10 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.id === "mtB") { e.preventDefault(); var g = document.querySelector('#sheet [data-px="mtgo"]'); if (g) g.click(); } }, true);
   try { var v583 = document.createElement("style"); v583.textContent = ".px-fvi{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--fill);color:var(--text3);font-size:12px;font-weight:700;font-style:normal}" +
     ".fixrow .xbtn{position:relative}.fixrow .xbtn::after{content:\"\";position:absolute;inset:-7px}.gg-chips button{min-height:38px}"; document.head.appendChild(v583); } catch (e) {}
+  RXK.glav = function (v) { var A = document.getElementById("glAmt"); if (A) { A.value = String(+v); A.dispatchEvent(new Event("input", { bubbles: true })); } };
+  // v585: 내역 고치기 금액 칸은 누르면 전체 선택 (지우지 않고 바로 새 금액)
+  document.addEventListener("focusin", function (e) { if (e.target && e.target.id === "edAmt") setTimeout(function () { try { e.target.select(); } catch (er) {} }, 0); }, true);
+  try { var v585 = document.createElement("style"); v585.textContent = "#sheet .fixrow:has(>.fxday)::after{content:\"\";order:3;flex-basis:100%;height:0}.edrow #edDate{flex:0 0 auto;width:150px;padding:10px 8px}.px-wsum small{white-space:nowrap}body.sheet-open .frpuff{display:none}"; document.head.appendChild(v585); } catch (e) {}
   // v573: 누르기 쉬운 크기 (작은 단추 넓히기)
   try { var v573 = document.createElement("style"); v573.textContent =
     ".eyebtn{position:relative}.eyebtn::after{content:\"\";position:absolute;inset:-7px}" +
@@ -6002,6 +6010,7 @@
   rxLoop("v582", "📩 결제 알림은 바로 기록", [["📩", "결제 알림을 붙여 넣으면 5초 기다림과 질문 없이 바로 기록해요", "home"], ["🏷️", "배달앱은 배달, 이마트24, CU는 편의점, 축의는 경조사로 알아서 골라요", "home"], ["✂️", "가게 이름 끝의 승인, 일시불은 빼고 읽어요", "home"], ["📦", "카테고리를 못 읽어도 기타로 적을 수 있어요", "home"]]);
   rxLoop("v583", "입력과 날짜 다듬기", [["🍽️", "먹거리 빈칸에 1에서 5 번호", "home"], ["💱", "환율 저장하면 바로 값을 알려 줘요", "home"], ["🛟", "워터탱크 남은 기간을 1년 2개월처럼", "home"], ["📅", "최근 내역의 지난 날짜를 12월 13일처럼", "home"], ["⌨️", "마트 예산과 빚 칸에서 키보드 완료로 바로 시작", "home"]]);
   rxLoop("v584", "비교 문장과 작은 화면 다듬기", [["📊", "더 쓰고 덜 쓴 비교를 +, − 대신 말로", "analysis"], ["🏅", "다음 배지 진행을 지금 13, 목표 14처럼", "challenge"], ["🛟", "워터탱크 목표를 150만원 중 0% 채움으로", "home"], ["🧾", "내역 요약의 건수를 오른쪽 위로", "history"]]);
+  rxLoop("v585", "좁은 화면과 금액 버튼 다듬기", [["🧳", "여행 모드에 2박 3일 표시와 예산 버튼", "home"], ["🎯", "저축 목표 금액 버튼 (100만원부터 1000만원)", "home"], ["📅", "고정비 나가는 날이 작은 화면에서도 보여요", "home"], ["✏️", "내역 고치기 날짜가 잘리지 않아요", "history"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
