@@ -50,7 +50,7 @@
   function quickInstHTML() {
     var cc = PXQ.card ? cardOf(PXQ.card, CARDS) : null; if (!appMode() || !cc || cc.type !== "신용") return "";
     var o = '<option value="1">일시불</option>'; if (cc.inst) for (var n = 2; n <= 12; n++) o += '<option value="' + n + '"' + (PXQ.inst === n ? " selected" : "") + ">" + n + "개월 할부 (무이자)</option>";
-    return '<div class="px-inst"><select id="pxInst" aria-label="결제 방식">' + o + "</select><small>" + (cc.dueDay ? (function () { try { var bk = billDate(PXQ.dk || (PXQ.day ? addDays(TODAY, -1) : TODAY), cc.dueDay, 0, billGap()), bp = keyParts(bk); return "💳 " + bp.m + "/" + bp.d + " 결제일에 나가요, 지출은 산 날 반영"; } catch (e) { return "💳 매달 " + cc.dueDay + "일 결제, 지출은 오늘 반영돼요"; } })() : "지출은 오늘 반영돼요") + "</small></div>";
+    return '<div class="px-inst"><select id="pxInst" aria-label="결제 방식">' + o + "</select><small>" + (cc.dueDay ? (function () { try { var bk = billDate(PXQ.dk || (PXQ.day ? addDays(TODAY, -1) : TODAY), cc.dueDay, 0, billGap()), bp = keyParts(bk); return "💳 " + bp.m + "월 " + bp.d + "일" + " 결제일에 나가요, 지출은 산 날 반영"; } catch (e) { return "💳 매달 " + cc.dueDay + "일 결제, 지출은 오늘 반영돼요"; } })() : "지출은 오늘 반영돼요") + "</small></div>";
   }
   function recentCards() {
     var seen = {}, out = [];
@@ -690,13 +690,13 @@
   function retroWeek() { var d = dow(TODAY), h = new Date().getHours(); return d === 0 && h >= 18 ? mondayOf(TODAY) : addDays(mondayOf(TODAY), -7); }
   function retroBody(mon) {
     var W = weekStats(mon), P = weekStats(addDays(mon, -7)), diff = W.tot - P.tot, a = keyParts(W.mon), b = keyParts(W.end);
-    return '<div class="px-retro"><small>' + a.m + "/" + a.d + " ~ " + b.m + "/" + b.d + '</small><div class="px-rbig">' + won(W.tot) + '</div><div class="px-rsub">' + (P.tot ? "지난주보다 <b class=\"" + (diff > 0 ? "up" : "down") + "\">" + wonS(Math.abs(diff)) + "원 " + (diff > 0 ? "더" : "덜") + "</b> 썼어요" : "생활비 합계") + ", 🌱 무지출 <b>" + W.zero + "일</b></div>" +
+    return '<div class="px-retro"><small>' + a.m + "월 " + a.d + "일" + " ~ " + b.m + "월 " + b.d + "일" + '</small><div class="px-rbig">' + won(W.tot) + '</div><div class="px-rsub">' + (P.tot ? "지난주보다 <b class=\"" + (diff > 0 ? "up" : "down") + "\">" + wonS(Math.abs(diff)) + "원 " + (diff > 0 ? "더" : "덜") + "</b> 썼어요" : "생활비 합계") + ", 🌱 무지출 <b>" + W.zero + "일</b></div>" +
       (W.top.length ? '<div class="px-rtop">' + W.top.map(function (t, i) { return "<div><span>" + ["🥇", "🥈", "🥉"][i] + " " + icon(t[0]) + " " + esc(t[0]) + "</span><b>" + wonS(t[1]) + "원</b></div>"; }).join("") + "</div>" : "") +
       '<div class="px-rq">' + (W.zero >= 4 ? "🏆 무지출 " + W.zero + "일! 이번 주는 진짜 잘했어요" : diff < 0 ? "👏 지난주보다 아꼈어요. 이 흐름 그대로!" : W.top[0] ? "💡 다음 주엔 " + W.top[0][0] + " 한 번만 줄여 봐요" : "📝 기록이 적어요. 다음 주엔 꼼꼼히!") + "</div></div>";
   }
   function retroText(mon) {
     var W = weekStats(mon), a = keyParts(W.mon), b = keyParts(W.end);
-    return "🧠 Pinch Pennies 주간 회고 (" + a.m + "/" + a.d + "~" + b.m + "/" + b.d + ")\n생활비 " + won(W.tot) + ", 무지출 " + W.zero + "일" + (W.top.length ? "\nTOP " + W.top.map(function (t) { return t[0] + " " + wonS(t[1]) + "원"; }).join(", ") : "");
+    return "🧠 Pinch Pennies 주간 회고 (" + a.m + "월 " + a.d + "일" + "~" + b.m + "월 " + b.d + "일" + ")\n생활비 " + won(W.tot) + ", 무지출 " + W.zero + "일" + (W.top.length ? "\nTOP " + W.top.map(function (t) { return t[0] + " " + wonS(t[1]) + "원"; }).join(", ") : "");
   }
   function retroHTML() {
     var d = dow(TODAY), h = new Date().getHours(); if (!((d === 0 && h >= 18) || d === 1)) return "";
@@ -999,7 +999,7 @@
   function pdNext() { var n = pdNextC(); return n ? n.key : TODAY; }
   function pdDays(a, b) { var A = keyParts(a), B = keyParts(b); return Math.round((new Date(B.y, B.m - 1, B.d) - new Date(A.y, A.m - 1, A.d)) / 864e5); }
   function pdDue() { var P = pdLoad(); if (!P.day) return false; var c = pdCycle(); return !!c && c.ym >= ymOf(TODAY) && !(P.done || {})[c.ym]; }
-  function pdShiftTxt(c) { if (!c || c.key === c.raw) return ""; var p = keyParts(c.key); return " (원래 " + (+c.raw.slice(8)) + "일이 휴일이라 " + p.m + "/" + p.d + " " + DOW[new Date(p.y, p.m - 1, p.d).getDay()] + "요일에 미리 들어와요)"; }
+  function pdShiftTxt(c) { if (!c || c.key === c.raw) return ""; var p = keyParts(c.key); return " (원래 " + (+c.raw.slice(8)) + "일이 휴일이라 " + p.m + "월 " + p.d + "일" + " " + DOW[new Date(p.y, p.m - 1, p.d).getDay()] + "요일에 미리 들어와요)"; }
   var PDE = [["sav", "🛟", "저축", "먼저 떼어 두는 돈"], ["fix", "📌", "고정비", "월세, 통신, 구독"], ["live", "🍚", "생활비", "한 달 동안 쓰는 돈"], ["free", "🎈", "자유", "죄책감 없이 써도 되는 돈"]];
   // ✉️ 진짜 봉투: 뒷판, 편지(금액), 앞주머니, 뚜껑, 밀랍 봉인
   function pdvHTML(e, amt, cls, tag, lbl) {
@@ -1023,12 +1023,12 @@
       '<div class="field"><label>월급날</label><select class="tin" id="pdDay">' + Array.apply(null, Array(31)).map(function (_, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === d ? " selected" : "") + ">매달 " + (i + 1) + "일" + (i === 30 ? " (없으면 말일)" : "") + "</option>"; }).join("") + "</select></div>" +
       '<div class="px-pdprev" id="pdPrev" aria-live="polite"></div>' +
       '<label class="px-pdchk"><input type="checkbox" id="pdShift"' + (P.shift === false ? "" : " checked") + '><span>월급날이 주말이나 공휴일이면 <b>그 전 영업일</b>에 들어와요 (대부분의 한국 회사)</span></label>' +
-      '<div class="field"><label>월 실수령액 <small>세금 떼고 통장에 들어오는 돈</small></label><input class="tin" id="pdInc" inputmode="numeric" placeholder="예) 2,800,000" value="' + (inc ? num(inc) : "") + '"></div>' +
+      '<div class="field"><label>월 실수령액 <small>세금 떼고 통장에 들어오는 돈</small></label><input class="tin" id="pdInc" inputmode="numeric" placeholder="예: 2,800,000" value="' + (inc ? num(inc) : "") + '"></div>' +
       '<button class="px-primary" data-px="pdsave">저장</button>' + closeBtn());
     // 📅 v510: 고르는 즉시 다음 월급날이 실제로 언제인지 (휴일이면 당겨진 날짜까지)
     var sd = document.getElementById("pdDay"), sc = document.getElementById("pdShift"), si = document.getElementById("pdInc");
     function prev() { var box = document.getElementById("pdPrev"); if (!box || !sd) return; PD_TMP = Object.assign({}, pdLoad(), { day: +sd.value || 25, shift: sc && sc.checked ? undefined : false }); var n; try { n = pdNextC(); } finally { PD_TMP = null; } if (!n) { box.innerHTML = ""; return; }
-      var p = keyParts(n.key), dd = pdDays(TODAY, n.key); box.innerHTML = "📅 다음 월급날 <b>" + p.m + "/" + p.d + " " + DOW[new Date(p.y, p.m - 1, p.d).getDay()] + "</b>, " + (dd === 0 ? "오늘" : dd + "일 뒤") + (n.key !== n.raw ? "<small>" + +n.raw.slice(8) + "일이 쉬는 날이라 앞당겨져요</small>" : ""); }
+      var p = keyParts(n.key), dd = pdDays(TODAY, n.key); box.innerHTML = "📅 다음 월급날 <b>" + p.m + "월 " + p.d + "일" + " " + DOW[new Date(p.y, p.m - 1, p.d).getDay()] + "요일</b>, " + (dd === 0 ? "오늘" : dd + "일 뒤") + (n.key !== n.raw ? "<small>" + +n.raw.slice(8) + "일이 쉬는 날이라 앞당겨져요</small>" : ""); }
     if (sd) sd.onchange = prev; if (sc) sc.onchange = prev; prev();
     if (si) si.oninput = function () { var v = Number(String(si.value).replace(/[^0-9]/g, "")) || 0; si.value = v ? num(Math.min(v, 999999999)) : ""; };
     var el = document.getElementById("pdInc"); el.addEventListener("input", function () { var n = String(el.value).replace(/[^0-9]/g, "").slice(0, 10); el.value = n ? Number(n).toLocaleString("ko-KR") : ""; });
@@ -1165,7 +1165,7 @@
   function txSetSheet() {
     var g = txGross();
     sheet('<div class="title" style="font-size:20px">💼 올해 연봉(총급여)</div><p class="px-sub">세전 연봉이에요. 비과세(식대 등)는 빼고 적으면 더 정확해요.' + (txLoad().gross ? "" : g ? " 지금은 실수령으로 대략 추정한 값이에요." : "") + '</p>' +
-      '<div class="field"><input class="tin" id="txG" inputmode="numeric" placeholder="예) 36,000,000" value="' + (g ? num(g) : "") + '"></div><button class="px-primary" data-px="txsave">저장</button>' + closeBtn());
+      '<div class="field"><input class="tin" id="txG" inputmode="numeric" placeholder="예: 36,000,000" value="' + (g ? num(g) : "") + '"></div><button class="px-primary" data-px="txsave">저장</button>' + closeBtn());
     var el = document.getElementById("txG"); el.addEventListener("input", function () { var n = String(el.value).replace(/[^0-9]/g, "").slice(0, 11); el.value = n ? Number(n).toLocaleString("ko-KR") : ""; });
   }
   // 👍👎 일요일 TOP3 심사: 이번 주 큰 지출 3개를 ‘잘 썼다 / 아까웠다’로, 꼬집이가 기억해요
@@ -2855,10 +2855,10 @@
     if (F) {
       var body = "", end = addDays(F.at, 6), ep = keyParts(end);
       if (F.pick === "day") { var tS = fixSpent(TODAY, TODAY), ok = tS <= F.per; body = '<div class="px-xbig' + (ok ? "" : " bad") + '">오늘 ' + won(tS) + " / " + won(F.per) + '</div><div class="px-xsub">' + (ok ? "한도 안이에요. 남은 " + won(F.per - tS) + "까지 써도 돼요" : "오늘은 넘었어요. 내일 다시 한도부터 시작해요") + "</div>"; }
-      if (F.pick === "cut") { var cS = Math.max(0, fixSpent(F.at, TODAY, F.cat) - (F.base || 0)); body = '<div class="px-xbig' + (cS ? " bad" : "") + '">' + esc(F.cat) + " 쉬는 중 " + (dayDiffX(F.at, TODAY) + 1) + '일째</div><div class="px-xsub">' + (cS ? "그새 " + won(cS) + " 썼어요. 괜찮아요, " + ep.m + "/" + ep.d + "까지 다시 쉬어 봐요" : "아직 0원이에요 👍 " + ep.m + "/" + ep.d + "까지 버티면 약 " + won(F.save) + " 아껴요") + "</div>"; }
+      if (F.pick === "cut") { var cS = Math.max(0, fixSpent(F.at, TODAY, F.cat) - (F.base || 0)); body = '<div class="px-xbig' + (cS ? " bad" : "") + '">' + esc(F.cat) + " 쉬는 중 " + (dayDiffX(F.at, TODAY) + 1) + '일째</div><div class="px-xsub">' + (cS ? "그새 " + won(cS) + " 썼어요. 괜찮아요, " + ep.m + "월 " + ep.d + "일" + "까지 다시 쉬어 봐요" : "아직 0원이에요 👍 " + ep.m + "월 " + ep.d + "일" + "까지 버티면 약 " + won(F.save) + " 아껴요") + "</div>"; }
       if (F.pick === "zero") { var Z = ls("pp-zplan", {}) || {}, zk = Object.keys(Z).filter(function (k) { return k >= F.at && k <= end; }).sort()[0], zp = zk ? keyParts(zk) : null;
         body = zk ? '<div class="px-xbig">' + zp.m + "/" + zp.d + " " + DOW[dow(zk)] + '요일은 무지출</div><div class="px-xsub">' + (zk < TODAY ? (fixSpent(zk, zk) ? "아쉽게 깨졌어요. 이번 주에 하루 더 잡아 볼까요?" : "약속 지켰어요! 🎉 약 " + won(F.save) + " 아꼈어요") : "그날은 꼬집이가 지켜볼게요 👀") + "</div>" : '<div class="px-xsub">무지출 날을 아직 못 골랐어요. 🌱 무지출 데이 예약에서 하루 골라요</div>'; }
-      return '<div class="card px-x"><div class="title">🫴 내가 고른 해결책 <small>' + ep.m + "/" + ep.d + "까지</small></div>" + body + '<button class="px-more" data-px="fixre" style="margin-top:10px">다른 해결책으로 바꾸기</button></div>';
+      return '<div class="card px-x"><div class="title">🫴 내가 고른 해결책 <small>' + ep.m + "월 " + ep.d + "일" + "까지</small></div>" + body + '<button class="px-more" data-px="fixre" style="margin-top:10px">다른 해결책으로 바꾸기</button></div>';
     }
     var cards = [["day", "📏", "하루 한도 지키기", X.left > 0 ? "남은 " + X.R + "일, 하루 " + wonS(X.per) + "원까지" : "남은 " + X.R + "일은 꼭 필요한 것만"]];
     if (X.cut && X.cutW >= 5000) cards.push(["cut", "✂️", X.cut + " 일주일 쉬기", "약 " + wonS(X.cutW) + "원 아껴요"]);
@@ -2876,7 +2876,7 @@
     if (v === "zero") {
       F.save = Math.round(X.pace / 100) * 100; var Z = ls("pp-zplan", {}) || {}, k = addDays(TODAY, 1), i;
       for (i = 1; i <= 6; i++) { var kk = addDays(TODAY, i); if (Z[kk]) { k = null; break; } }
-      if (k) { Z[k] = 1; lsSet("pp-zplan", Z); var p = keyParts(k); toast("🌱 내일(" + p.m + "/" + p.d + ")을 무지출 날로 잡았어요. 바꾸려면 무지출 데이 예약에서 골라요"); } else toast("🌱 이번 주 무지출 약속이 이미 있어요. 그날 지켜 봐요");
+      if (k) { Z[k] = 1; lsSet("pp-zplan", Z); var p = keyParts(k); toast("🌱 내일(" + p.m + "월 " + p.d + "일" + ")을 무지출 날로 잡았어요. 바꾸려면 무지출 데이 예약에서 골라요"); } else toast("🌱 이번 주 무지출 약속이 이미 있어요. 그날 지켜 봐요");
     }
     lsSet("pp-fix", F); renderApp();
   };
@@ -3908,7 +3908,12 @@
     return _qa13(force);
   };
   RXS.push(function () { var R = fxRates(); return '<button class="rowbtn" data-px="fxrate">💱 환율: $1 ' + num(R.USD) + "원, ¥100 " + num(R.JPY) + "원, €1 " + num(R.EUR) + "원</button>"; });
-  RXK.fxrate = function () { var R = fxRates(); sheet('<div class="title" style="font-size:20px">💱 해외 결제 환율</div><p class="px-sub">빠른 기록에서 ‘원’ 글자를 누르면 $ ¥ € 로 적을 수 있어요. 카드사 환율과 조금 다를 수 있으니 여행 전에 한 번 맞춰 두세요</p>' + [["USD", "$1"], ["JPY", "¥100"], ["EUR", "€1"]].map(function (x) { return '<div class="px-fl">' + x[1] + " = ? 원</div><input class=\"px-in\" id=\"fx" + x[0] + '" inputmode="numeric" value="' + R[x[0]] + '">'; }).join("") + '<button class="px-primary" data-px="fxsave" style="margin-top:12px">저장</button>' + closeBtn()); };
+  RXK.fxrate = function () { var R = fxRates(); sheet('<div class="title" style="font-size:20px">💱 해외 결제 환율</div><p class="px-sub">빠른 기록에서 ‘원’ 글자를 누르면 $ ¥ € 로 적을 수 있어요. 카드사 환율과 조금 다를 수 있으니 여행 전에 한 번 맞춰 두세요</p>' + [["USD", "🇺🇸 1달러는 몇 원?", 100, "100달러"], ["JPY", "🇯🇵 100엔은 몇 원?", 100, "1만 엔"], ["EUR", "🇪🇺 1유로는 몇 원?", 100, "100유로"]].map(function (x) { return '<div class="px-fl">' + x[1] + '</div><div class="fx-row"><input class="px-in fx-in" id="fx' + x[0] + '" inputmode="numeric" data-n="' + x[2] + '" data-l="' + x[3] + '" value="' + num(R[x[0]]) + '"><span>원</span></div><p class="fx-pv" id="fxp' + x[0] + '"></p>'; }).join("") + '<button class="px-primary" data-px="fxsave" style="margin-top:12px">저장</button>' + closeBtn()); };
+  // v574: 환율 칸에 쉼표, 바로 아래 예시 계산
+  document.addEventListener("input", function (e) { var el = e.target; if (!el || !el.classList || !el.classList.contains("fx-in")) return; fxPv(el); }, true);
+  function fxPv(el) { var v = parseInt(String(el.value).replace(/[^0-9]/g, ""), 10) || 0; if (document.activeElement === el) el.value = v ? num(v) : ""; var p = document.getElementById("fxp" + el.id.slice(2)); if (p) p.textContent = v ? el.getAttribute("data-l") + "면 약 " + won(v * +el.getAttribute("data-n")) : ""; }
+  var _fx574 = RXK.fxrate; RXK.fxrate = function () { _fx574(); document.querySelectorAll("#sheet .fx-in").forEach(fxPv); };
+  try { var fxc = document.createElement("style"); fxc.textContent = ".fx-row{display:flex;align-items:center;gap:8px}.fx-row .px-in{flex:1;text-align:right;font-weight:700}.fx-row span{color:var(--text2);font-weight:600}.fx-pv{margin:4px 2px 0;font-size:12.5px;color:var(--text3);min-height:17px}#app .chmsg{display:flex;flex-direction:column;align-items:center;gap:1px}"; document.head.appendChild(fxc); } catch (e) {}
   RXK.fxsave = function () { var R = {}; ["USD", "JPY", "EUR"].forEach(function (k) { var n = parseWon((document.getElementById("fx" + k) || {}).value); if (n > 0) R[k] = n; }); lsSet("pp-fxr", R); closeSheet(); renderApp(); toast("💱 환율을 저장했어요"); };
   try { new MutationObserver(function () { try { if (st.tab === "home") { curPaint(); if (!document.getElementById("pxSug")) sgPaint(); } } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   setTimeout(function () { try { curPaint(); sgPaint(); } catch (e) {} }, 0);
@@ -4940,9 +4945,9 @@
       (fxPaid ? row("📌", "고정비", won(fxPaid), fxL.length + "개" + (cur && fxPaid < (s.fixedSpend || 0) ? ", 남은 " + wonS((s.fixedSpend || 0) - fxPaid) + "원 예정" : "")) : "") +
       (svPaid ? row("🐷", "저축 이체", won(svPaid), svL.map(function (f) { return esc(f.name); }).slice(0, 3).join(", ") + ", 쓴 돈이 아니라 모은 돈") : "") +
       (B ? row("🧾", "고지서", won(blTot(B)), "관리비, 전기, 가스, 수도") : "") +
-      (nA != null ? row("🏦", "순자산", won(nA), nB != null ? "지난달보다 " + nwSgn(nA - nB) : "") : "") +
+      (nA != null ? row("🏦", "순자산", won(nA), nB != null ? (nA === nB ? "지난달과 같아요" : "지난달보다 " + wonS(Math.abs(nA - nB)) + (nA > nB ? "원 늘었어요" : "원 줄었어요")) : "") : "") +
       row("🌱", "무지출 날", s.noSpend + "일", "") +
-      (cats.length ? '<div class="px-fl" style="margin-top:14px">많이 쓴 카테고리</div>' + cats.map(function (c) { var d = pc[c.name] != null ? c.amount - pc[c.name] : null; return row(icon(c.name), esc(c.name), wonS(c.amount) + "원", d == null ? "" : d === 0 ? "지난달과 같아요" : "지난달보다 " + nwSgn(d)); }).join("") : "") +
+      (cats.length ? '<div class="px-fl" style="margin-top:14px">많이 쓴 카테고리</div>' + cats.map(function (c) { var d = pc[c.name] != null ? c.amount - pc[c.name] : null; return row(icon(c.name), esc(c.name), wonS(c.amount) + "원", d == null ? "" : d === 0 ? "지난달과 같아요" : "지난달보다 " + wonS(Math.abs(d)) + (d > 0 ? "원 더" : "원 덜")); }).join("") : "") +
       '<div class="px-fl" style="margin-top:14px">' + (cur ? "남은 날 할 일" : "다음 달 한 가지") + "</div>" + acts.slice(0, 2).map(function (a) { return '<div class="px-xsub" style="margin-top:6px;color:var(--text)">' + a[0] + " " + a[1] + "</div>"; }).join("") +
       '<button class="px-link" data-px="mrcopy" data-v="' + ym + '" style="margin-top:12px">📋 결산 복사</button>' + closeBtn());
   };
@@ -5266,7 +5271,7 @@
     var dead = { off: 0 }, ym = curYM();
     sheet('<div class="title" style="font-size:20px">🔎 자세히 찾기</div><input class="px-in" id="ffQ" type="search" placeholder="내용이나 카테고리" aria-label="내용이나 카테고리" value="' + esc(q) + '">' +
       '<div class="px-fl">기간</div><div class="px-ffc">' + ffChips("ffper", [["month", ym.m + "월"], ["m3", "최근 3달"]].concat(hasP ? [["pay", "이번 월급부터"]] : [], [["year", "올해"], ["all", "전체"], ["own", "직접"]]), [FF.per]) + "</div>" +
-      (FF.per === "own" ? '<div class="px-ffd"><input class="px-in" type="date" id="ffF" aria-label="시작 날짜" value="' + esc(FF.from) + '"><span>~</span><input class="px-in" type="date" id="ffT" aria-label="끝 날짜" value="' + esc(FF.to) + '"></div>' : FF.per === "pay" ? '<div class="px-sub" style="margin:6px 2px 0">' + ffRange().map(function (k) { var p = keyParts(k); return p.m + "/" + p.d; }).join(" ~ ") + ", 주말과 공휴일을 피한 실제 월급날 기준이에요</div>" : "") +
+      (FF.per === "own" ? '<div class="px-ffd"><input class="px-in" type="date" id="ffF" aria-label="시작 날짜" value="' + esc(FF.from) + '"><span>~</span><input class="px-in" type="date" id="ffT" aria-label="끝 날짜" value="' + esc(FF.to) + '"></div>' : FF.per === "pay" ? '<div class="px-sub" style="margin:6px 2px 0">' + ffRange().map(function (k) { var p = keyParts(k); return p.m + "월 " + p.d + "일"; }).join("~") + ", 주말과 공휴일을 피한 실제 월급날 기준이에요</div>" : "") +
       '<div class="px-fl">금액</div><div class="px-ffd"><input class="px-in" id="ffMn" inputmode="numeric" placeholder="최소" aria-label="최소 금액" value="' + (FF.min ? num(FF.min) : "") + '"><span>~</span><input class="px-in" id="ffMx" inputmode="numeric" placeholder="최대" aria-label="최대 금액" value="' + (FF.max ? num(FF.max) : "") + '"></div>' +
       '<div class="px-fl">카테고리</div><div class="px-ffc scr">' + ffChips("ffcat", K.map(function (k) { return [k, icon(k) + " " + esc(k)]; }), FF.cats) + "</div>" +
       '<div class="px-fl">결제 수단</div><div class="px-ffc scr">' + ffChips("ffcard", CARDS.map(function (c) { return [c.key, esc(c.label)]; }), FF.cards) + "</div>" +
@@ -5853,6 +5858,7 @@
   rxLoop("v571", "10가지 더 다듬기", [["💳", "갚을 빚이 남으면 회장님이 빚부터, 남은 빚은 다음 월급에서 먼저 갚도록 안내해요", "home"], ["📊", "꽁돈 나눔마다 전체의 몇 %인지 보여요", "home"], ["🎭", "회장님 무대에 몇 번째 말씀인지 점으로 보여요", "home"], ["↩️", "꽁돈 저금 기록을 바로 되돌릴 수 있어요", "home"], ["⌨️", "금액을 적고 키보드에서 바로 회장님께 물어볼 수 있어요", "home"], ["📝", "기록이 며칠 없을 때 빠진 기록 지금 적기 버튼", "home"], ["📅", "기간별 지출의 날짜를 12월 21일~27일처럼", "analysis"]]);
   rxLoop("v572", "10가지 더 다듬기", [["🐐", "화면 맨 아래 단추를 회장님 버블이 가리지 않게", "home"], ["⌨️", "글자를 입력하는 동안 회장님 버블이 비켜 줘요", "home"], ["🔄", "회장님 한마디를 다른 말씀으로 바꿔 들을 수 있어요", "home"], ["🧊", "사고 싶은 것이 있으면 위시 냉장고로 바로", "home"], ["◀️", "내역과 분석 맨 아래에서 지난달로 바로", "history"]]);
   rxLoop("v573", "누르기 쉽고 읽기 쉽게", [["🐐", "회장님 버블이 입력칸을 가리면 옆으로 살짝 비켜요", "home"], ["👆", "작던 단추들을 누르기 쉬운 크기로", "home"], ["✏️", "빗금 표기를 쉼표와 말로 풀어 쓰기", "analysis"]]);
+  rxLoop("v574", "날짜와 비교를 말로", [["💱", "환율 화면이 1달러는 몇 원? 처럼 묻고, 예시 금액을 바로 계산해요", "set"], ["📅", "12/25 같은 날짜를 문장 속에서는 12월 25일로", "home"], ["📒", "결산의 -2.3만원을 2.3만원 덜처럼", "analysis"], ["🎯", "챌린지 목표 달성 문구 줄 맞춤", "challenge"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
