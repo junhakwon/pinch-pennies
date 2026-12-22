@@ -3899,7 +3899,7 @@ function viewHome() {
       if (mvR > 0 && mvHalf > 0) mvO.push(["b", "하루 " + wonS(mvHalf) + "원만 쓰기 (평소 하루 몫의 절반)", "월말 약 -" + wonS(mvX + mvHalf * mvR) + "원, 숨 쉴 틈은 남겨요"]);
       if (s.avail > 0) mvO.push(["c", "다음 달 예산에서 " + wonS(mvX) + "원 먼저 빼 두기", "다음 달 하루 몫 " + wonS(mvNorm) + "원 → " + wonS(mvPull) + "원 (예산이 이번 달과 같다면)"]);
       else mvO.push(["f", "고정비부터 다시 보기", "고정비 " + wonS(s.fixedSpend || 0) + "원이 예산 " + wonS(s.budget) + ((s.fixedSpend || 0) >= s.budget ? "원보다 커요" : "원을 거의 다 써요") + ". 예산이나 고정비를 같이 살펴봐요", "settings"]);
-      if (s.avail > 0 && mvX <= Math.max(mvNorm, 5000)) h += '<div class="perday"><span>예산을 조금 넘었어요, ' + won(mvX) + '<small>하루 몫 ' + won(mvNorm) + '보다 작은 돈이에요. 남은 ' + mvR + '일 중 하루만 조금 덜 쓰면 메워져요</small>' + (s.fixedSpend >= s.budget * 0.7 ? '<small>고정비가 예산의 ' + Math.round(s.fixedSpend / s.budget * 100) + '%라 하루 몫이 작아요. 예산이 실제와 맞는지 한번 봐요</small>' : '') + '</span></div>';
+      if (s.avail > 0 && mvX <= Math.max(mvNorm, 5000)) h += '<div class="perday"><span>예산을 조금 넘었어요, ' + won(mvX) + '<small>남은 ' + mvR + '일 중 하루만 조금 덜 쓰면 메워져요' + (s.fixedSpend >= s.budget * 0.7 ? '. 고정비가 ' + Math.round(s.fixedSpend / s.budget * 100) + '%라 예산을 한번 봐요' : '') + '</small>' + '</span></div>';
       else h += '<div class="perday mvhead"><span>지금 판세는 불리해요, ' + won(mvX) + ' 넘었어요<small>그래도 아직 둘 수 있는 수가 ' + mvO.length + '가지 있어요. 고르는 건 당신이에요</small></span><b aria-hidden="true">♟️</b></div>' +
         '<div class="mvlist">' + mvO.map(function (o) { return '<button class="mvopt' + (mvOn === o[0] ? " on" : "") + '" data-act="' + (o[3] || "move") + '" data-v="' + o[0] + '" aria-pressed="' + (mvOn === o[0]) + '"><b>' + o[1] + "</b><small>" + o[2] + "</small></button>"; }).join("") + "</div>";
     }

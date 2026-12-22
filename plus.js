@@ -118,7 +118,7 @@
   function pqNext() {
     if (!PQ || !PQ.length) { pqDone(); return; }
     var r = PQ.shift(); PQI++;
-    PAY = { amt: r.amt, k: r.k, shop: r.shop, card: r.card, inst: r.inst || 0, cat: guessCat("", r.shop), dup: shotDup(r) }; if (PAY.cat === "기타") PAY.cat = "";
+    PAY = { amt: r.amt, k: r.k, shop: r.shop, card: r.card, inst: r.inst || 0, cat: payCat(r.shop), dup: shotDup(r) }; if (PAY.cat === "기타") PAY.cat = "";
     paySheet();
   }
   function pqDone() {
@@ -141,11 +141,21 @@
     var shop = "", tm = t.match(/\d{1,2}:\d{2}\s*([^\n]+)/);
     if (tm) shop = tm[1];
     if (!shop) { var em = t.match(/([^\n|:\u00B7]{1,30}?)\s*에서\s*[\d,]+\s*원/); if (em) shop = em[1]; }
+    if (!shop) { var am = t.match(/\d[\d,]*\s*원\s+(?:(?:일시불|승인|결제|사용)\s+)*([^\n\d][^\n]*?)(?=\s+\d{1,2}[\/.]\d|\s*$|\n)/); if (am && !/^(일시불|승인|결제|사용|할부)/.test(am[1])) shop = am[1]; }
     if (!shop) { var cand = lines.filter(function (x) { return !/원|승인|결제|누적|잔액|님|\d{1,2}[\/:]\d|\d{1,2}월\s*\d{1,2}일|카드|일시불|할부/.test(x) && x.length <= 24; }); shop = cand[cand.length - 1] || ""; }
-    shop = shop.replace(/(누적|잔액|잔여)[\s\S]*$/, "").replace(/[\d,]+\s*원/g, "").replace(/^(승인|결제|사용)\s*/, "").replace(/^\s*(\(주\)|㈜|주식회사)\s*/, "").replace(/\s{2,}/g, " ").replace(/^[\s|,:;\u00B7\-\/>]+|[\s|,:;\-\/]+$/g, "").trim().slice(0, 24);
+    shop = shop.replace(/(누적|잔액|잔여)[\s\S]*$/, "").replace(/[\d,]+\s*원/g, "").replace(/^((승인|결제|사용|일시불|체크|신용)\s*)+/, "").replace(/(\s+(승인|결제|사용|일시불|완료|\d{1,2}개월|할부))+\s*$/, "").replace(/^\s*(\(주\)|㈜|주식회사)\s*/, "").replace(/\s{2,}/g, " ").replace(/^[\s|,:;\u00B7\-\/>]+|[\s|,:;\-\/]+$/g, "").trim().slice(0, 24);
     var im = t.match(/(\d{1,2})\s*개월/), inst = im && +im[1] >= 2 && +im[1] <= 36 ? +im[1] : 0;   // 💳 v512: 할부 개월 수도 읽어요
     if (card === "NH") card = "농협";
     return { amt: amt, k: k, shop: shop, card: card, cancel: cancel, inst: inst };
+  }
+  /* v582: 가게 이름으로 세부 카테고리까지 골라요 (택시는 내 카테고리에 있을 때만) */
+  function payCat(shop) {
+    var s = String(shop || "");
+    if (/축의|조의|부의|부조|웨딩|예식|결혼식|장례|조문|근조|돌잔치/.test(s)) return "경조사";
+    if (/배달의민족|배민|요기요|쿠팡이츠|땡겨요|위메프오/.test(s)) return "배달";
+    if (/gs25|(?:^|[^a-z])cu(?:[^a-z]|$)|세븐일레븐|7-eleven|이마트24|emart24|미니스톱|편의점/i.test(s)) return "편의점";
+    if (/택시|taxi|카카오t|kakao t|우티|uber|타다/i.test(s) && topCats(40, 12).indexOf("택시") >= 0) return "택시";
+    return guessCat("", s);
   }
   function payIs(t) { t = String(t || ""); return t.length < 600 && /\d[\d,]*\s*원/.test(t) && /(승인|결제|사용|체크|신용|일시불|할부|페이)/.test(t); }
   function hourly() { var inc = SET.profile && SET.profile.income; return inc > 0 ? inc / 209 : 10320; }   // 실수령 ÷ 월 209시간 (없으면 2026 최저시급)
@@ -155,11 +165,12 @@
     if (!r && /(USD|JPY|EUR|CNY|GBP|\$\s?\d|€|￥|해외)/i.test(String(t || ""))) { toast("🌏 해외 결제 알림이에요. 원화로 청구된 금액을 카드 앱에서 보고 직접 적어 주세요"); return; }
     if (!r) { toast("결제 금액을 못 찾았어요. ‘12,500원’ 같은 금액이 있는 알림을 붙여 넣어 주세요"); return; }
     if (r.cancel) { toast("↩️ 취소 알림이에요. 이미 적은 기록이 있다면 내역에서 지워 주세요"); return; }
-    pqStop(); PAY = { amt: r.amt, k: r.k, shop: r.shop, card: r.card, inst: r.inst || 0, cat: guessCat("", r.shop) };
+    pqStop(); PAY = { amt: r.amt, k: r.k, shop: r.shop, card: r.card, inst: r.inst || 0, cat: payCat(r.shop) };
     if (PAY.cat === "기타") PAY.cat = "";
     paySheet();
   }
-  function payPause() {
+  function payPause() { return ""; }
+  function payPauseOld() {
     var a = PAY.amt, out = [];
     var hw = hourly(), mine = SET.profile && SET.profile.income > 0;
     out.push("⏱️ " + (mine ? "내 시급" : "최저시급") + "으로 <b>" + hm(a / hw * 60) + "</b> 일한 돈" + (mine ? "" : ' <small>(내 정보에 실수령을 넣으면 내 시급으로 봐요)</small>'));
@@ -177,25 +188,23 @@
   function paySheet() {
     var inQ = !!PQ;
     var sh = sheet((inQ ? '<div class="px-pqbar"><span>📷 알림 ' + PQN + '건 중</span><b>' + PQI + "번째</b>" + '<i><s style="width:' + (PQI / PQN * 100).toFixed(1) + '%"></s></i></div>' : "") +
-      '<div class="title" style="font-size:20px">⏸️ ' + (inQ ? PQI + "번째 기록 전에 5초만" : "기록 전에 5초만") + '</div><p class="px-sub">결제 알림에서 읽었어요. 틀린 곳은 고쳐 주세요</p>' +
+      '<div class="title" style="font-size:20px">📩 ' + (inQ ? PQI + "번째 알림을 읽었어요" : "알림을 읽었어요") + '</div><p class="px-sub">틀린 곳만 고치고 바로 기록해요</p>' +
       (PAY.dup ? '<div class="px-pqdup">⚠️ 같은 날 같은 금액이 이미 기록돼 있어요. 같은 결제라면 건너뛰어 주세요</div>' : "") +
       '<div class="px-qrow"><input id="payAmt" inputmode="numeric" autocomplete="off" value="' + num(PAY.amt) + '"><span class="px-won">원</span></div>' +
-      '<div class="px-pause" id="payPause">' + payPause() + '<p>이 돈, 다시 봐도 괜찮은 지출이었나요?</p></div>' +
       '<input id="payShop" class="px-in" maxlength="40" autocomplete="off" placeholder="어디서 썼어요?" value="' + esc(PAY.shop) + '">' +
       '<div class="px-fl">날짜 <em>' + planDay(PAY.k) + "</em>" + (PAY.card ? ', 💳 ' + esc(PAY.card) : "") + (PAY.inst ? ", " + PAY.inst + "개월 할부" : "") + '</div>' + (PAY.inst && appMode() ? '<div class="px-hint" style="margin:-2px 2px 8px">무이자 할부로 잡아요. 이자가 붙으면 기록한 뒤 내역에서 바꿔 주세요</div>' : "") +
-      '<div class="px-fl">카테고리' + (PAY.cat ? "" : ' <em>골라 주세요</em>') + '</div><div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PAY.cat, function (k) { return 'data-px="paycat" data-v="' + esc(k) + '"'; }, PAY.cat ? catGroupOf(PAY.cat, topCats(40, 12)) : -1) + "</div>" +
-      '<button class="px-primary" data-px="paysave" id="paySave" disabled>잠깐 돌아보는 중… 5</button>' +
+      (!PAY.shop || !PAY.cat ? '<div class="px-hint" style="margin:0 2px 8px">알림에서 ' + (!PAY.shop && !PAY.cat ? "가게 이름과 카테고리를" : !PAY.shop ? "가게 이름을" : "카테고리를") + ' 못 읽었어요. 비워 두면 ' + (PAY.cat ? "그대로" : "📦 기타로") + ' 적어요</div>' : "") + '<div class="px-fl">카테고리</div><div class="px-cgw">' + catGroupsHTML(topCats(40, 12), PAY.cat, function (k) { return 'data-px="paycat" data-v="' + esc(k) + '"'; }, PAY.cat ? catGroupOf(PAY.cat, topCats(40, 12)) : -1) + "</div>" +
+      '<button class="px-primary" data-px="paysave" id="paySave">기록하기</button>' +
       (inQ ? '<button class="px-ghost" data-px="payskip">이 건 건너뛰기' + (PQ.length ? "" : ", 끝내기") + '</button><button class="px-ghost" data-px="paystop">그만하기</button>' : closeBtn()));
     if (!sh) return;
-    var ai = document.getElementById("payAmt"); ai.addEventListener("input", function () { var v = parseWon(ai.value); ai.value = v ? num(v) : ""; if (v) { PAY.amt = v; document.getElementById("payPause").firstChild && (document.getElementById("payPause").innerHTML = payPause() + "<p>이 돈, 다시 봐도 괜찮은 지출이었나요?</p>"); } });
-    var n = 5, b = document.getElementById("paySave"); clearInterval(PAY_T);
-    PAY_T = setInterval(function () { n--; if (!document.getElementById("paySave")) { clearInterval(PAY_T); return; } if (n <= 0) { clearInterval(PAY_T); b.disabled = false; b.textContent = "확인했어요. 기록하기"; } else b.textContent = "잠깐 돌아보는 중… " + n; }, 1000);
+    var ai = document.getElementById("payAmt"); ai.addEventListener("input", function () { var v = parseWon(ai.value); ai.value = v ? num(v) : ""; if (v) PAY.amt = v; });
+    clearInterval(PAY_T);
   }
   function paySave() {
     var amt = parseWon((document.getElementById("payAmt") || {}).value), shop = ((document.getElementById("payShop") || {}).value || "").trim();
     if (!(amt > 0)) { toast("금액을 적어 주세요"); return; }
     if (amt > 100000000) { toast("금액이 너무 커요. 0을 더 누르지 않았는지 봐 주세요"); return; }
-    if (!PAY.cat) { toast("카테고리를 골라 주세요"); return; }
+    if (!PAY.cat) PAY.cat = "기타";
     var cd = PAY.card ? (cardOf(PAY.card, CARDS).label || PAY.card) : "";
     var match = (typeof CARDS !== "undefined" ? CARDS : []).filter(function (c) { return PAY.card && (c.label.indexOf(PAY.card) >= 0 || (c.aliases || []).some(function (x) { return x.indexOf(PAY.card) >= 0; })); })[0];
     if (match) cd = match.label;
@@ -204,7 +213,7 @@
     ntPaid(); catWarnCheck(PAY.cat);
     if (PQ) { PQD.push({ amt: amt, cat: PAY.cat }); if (PQ.length) { renderApp(); toast("✍️ " + PQI + "번째, " + PAY.cat + " " + won(amt) + " 기록했어요. 다음 건이에요"); pqNext(); } else pqDone(); return; }
     closeSheet(); renderApp();
-    toast("✍️ " + PAY.cat + " " + won(amt) + " 기록했어요. 한 번 더 본 것만으로도 충분해요 👏"); if (window.pinchSay) pinchSay("spend", { amt: amt, cat: PAY.cat, delay: 1400 });
+    toast("✍️ " + PAY.cat + " " + won(amt) + " 기록했어요"); if (typeof afterAngel === "function" && angelWill(PAY.k, amt, PAY.cat, shop)) afterAngel(PAY.k, amt, PAY.cat, shop); else if (window.pinchSay) pinchSay("spend", { amt: amt, cat: PAY.cat, delay: 1400 });
   }
   function payPrompt() {
     var go = function (t) { if (payIs(t) || payParse(t)) payOpen(t); else payPaste(t); };
@@ -410,7 +419,7 @@
     if (P.length && !(isRcpt && P.length < 2)) {
       var live = P.filter(function (r) { return !r.cancel; });
       if (!live.length) { toast("↩️ 취소 알림만 있어요. 이미 적은 기록이 있다면 내역에서 지워 주세요"); return true; }
-      if (live.length === 1 && P.length === 1) { pqStop(); var r1 = live[0]; PAY = { amt: r1.amt, k: r1.k, shop: r1.shop, card: r1.card, cat: guessCat("", r1.shop) }; if (PAY.cat === "기타") PAY.cat = ""; paySheet(); return true; }
+      if (live.length === 1 && P.length === 1) { pqStop(); var r1 = live[0]; PAY = { amt: r1.amt, k: r1.k, shop: r1.shop, card: r1.card, cat: payCat(r1.shop) }; if (PAY.cat === "기타") PAY.cat = ""; paySheet(); return true; }
       if (live.length < P.length) toast("↩️ 취소 알림 " + (P.length - live.length) + "건은 빼고 " + live.length + "건을 차례로 볼게요");
       pqStart(live); return true;
     }
@@ -5983,6 +5992,7 @@
   try { var c580 = document.createElement("style"); c580.textContent = ".gg-seg{margin:6px 0 14px}.gg-seg button{min-height:44px;font-weight:700}.gg-agy{margin:12px 0 4px;padding:14px 16px;border-radius:16px;background:var(--fill)}.gg-agy small{display:block;font-size:13px;color:var(--text2);font-weight:700}.gg-agy b{display:block;font-size:26px;margin:2px 0;letter-spacing:-.5px}.gg-agy span{display:block;font-size:13px;color:var(--text2);line-height:1.5}.gg-agec{margin-top:2px}"; document.head.appendChild(c580); } catch (e) {}
   rxLoop("v580", "🎂 꽁돈 상담소에 나이대별 저축 목표", [["🌱", "30대: 첫 1억까지 저축 바닥선과 걸리는 시간", "home"], ["🌳", "40대: 생활 수준 묶기와 노후 생활비 거꾸로 계산", "home"], ["🍂", "50대: 노후 한 달 생활비를 버틸 원금과 원금 지키기", "home"]]);
   rxLoop("v581", "🧪 베타 5명 3차 피드백 반영", [["🌱", "나이대별 저축 목표에 20대 칸: 비상금, 첫 1천만원부터", "home"], ["📅", "처음 쓴 달이 짧으면 알뜰한 달과 평균에서 빼요", "home"], ["🔎", "한두 번 산 물건은 1년 환산을 안 해요. 못 찾으면 카테고리를 알려 줘요", "history"], ["🧭", "내년 생활비 제안은 고정비를 뺀 생활비 몫과 나란히", "home"]]);
+  rxLoop("v582", "📩 결제 알림은 바로 기록", [["📩", "결제 알림을 붙여 넣으면 5초 기다림과 질문 없이 바로 기록해요", "home"], ["🏷️", "배달앱은 배달, 이마트24, CU는 편의점, 축의는 경조사로 알아서 골라요", "home"], ["✂️", "가게 이름 끝의 승인, 일시불은 빼고 읽어요", "home"], ["📦", "카테고리를 못 읽어도 기타로 적을 수 있어요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
@@ -6121,7 +6131,7 @@
     if (a === "paynew") { payPrompt(); return; }
     if (a === "fxr") { fxrAnswer(id, v); return; }
     if (a === "payread") { var pt = (document.getElementById("payTxt") || {}).value || ""; if (!pt.trim()) { toast("알림 내용을 붙여 넣어 주세요"); return; } payOpen(pt); return; }
-    if (a === "paycat") { if (PAY) PAY.cat = v; document.querySelectorAll('[data-px="paycat"]').forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); var pp = document.getElementById("payPause"); if (pp) pp.innerHTML = payPause() + "<p>이 돈, 다시 봐도 괜찮은 지출이었나요?</p>"; return; }
+    if (a === "paycat") { if (PAY) PAY.cat = v; document.querySelectorAll('[data-px="paycat"]').forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); return; }
     if (a === "paysave") { paySave(); return; }
     if (a === "payskip") { clearInterval(PAY_T); if (PQ && PQ.length) pqNext(); else pqDone(); return; }
     if (a === "paystop") { clearInterval(PAY_T); PQ = []; pqDone(); return; }
