@@ -2487,7 +2487,6 @@
     if (s && s.isCurrent && s.budget > 0) rows.push(s.left <= 0 ? ["💰 이번 달 남은 생활비", "이미 다 썼어요"] : ["💰 남은 생활비 " + wonS(s.left) + "원", P > s.left ? won(P - s.left) + " 모자라요" : "그중 " + Math.max(1, Math.round(P / s.left * 100)) + "%"]);
     if (s && s.perDay > 0) rows.push(["📅 하루 예산으로는", (P / s.perDay).toFixed(1) + "일치"]);
     if (U > 0) rows.push(["🔁 " + U + "번 쓰면 한 번에", won(Math.round(P / U / 10) * 10)]);
-    rows.push(["☕ 커피로 치면", Math.round(P / 4500) + "잔"]);
     rows.push(["🌱 안 사고 1년 모으면", "약 " + won(Math.round(P * (1 + 0.035 * 0.846) / 100) * 100) + " (연 3.5%, 이자 세금 15.4% 뗀 값)"]);
     var score = (inc && P > inc * 0.1 ? 2 : 0) + (U > 0 && P / U > 10000 ? 1 : 0) + (U > 0 && U < 5 ? 1 : 0) + (s && s.perDay > 0 && P > s.perDay * 5 ? 1 : 0) + (s && s.isCurrent && s.budget > 0 && P > Math.max(0, s.left) ? 1 : 0);
     /* 🔭 세 갈래 길: 지금 사기 / 한 달 뒤 / 안 사기를 나란히. 고르지 않고 비춰만 줘요 */
@@ -2759,7 +2758,7 @@
   RXK.newf = newSheet;
   RXK.newgo = function (v) { closeSheet(); if (v === "set") { setTimeout(function () { var b = document.querySelector('[data-act="settings"]'); if (b) b.click(); }, 250); return; } go(v); window.scrollTo(0, 0); };
   rxAddSec("newf", "🆕 새 기능 안내", "dup", true);
-  RXH.newf = function (s) { if (!s || !s.isCurrent || LS.get("pp-new519") === "1" || BOOT.demo) return ""; var rn = NEWL.reduce(function (a, g) { var v = +((g[0].match(/\(v(\d+)\)/) || [])[1] || 0); return a + (v >= 519 ? g[1].length : 0); }, 0); return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 ' + (rn ? "이번 업데이트로 " + rn + "가지가 좋아졌어요" : "새 기능 둘러보기") + " ›</button>"; };
+  RXH.newf = function (s) { return ""; if (!s || !s.isCurrent || LS.get("pp-new519") === "1" || BOOT.demo) return ""; var rn = NEWL.reduce(function (a, g) { var v = +((g[0].match(/\(v(\d+)\)/) || [])[1] || 0); return a + (v >= 519 ? g[1].length : 0); }, 0); return '<button class="px-more" data-px="newf" style="margin-bottom:10px">🆕 ' + (rn ? "이번 업데이트로 " + rn + "가지가 좋아졌어요" : "새 기능 둘러보기") + " ›</button>"; };
   RXU.newf = function (parts) { return !!parts.newf; };
   // ── 🍽️ 좋아하는 먹거리 (가입할 때 최대 5개 + 가격) → 아낀 돈 환산 기준
   var FV_SUG = [["☕", "아메리카노", 4500, "잔"], ["🧋", "버블티", 5500, "잔"], ["🍗", "치킨", 23000, "마리"], ["🍕", "피자", 25000, "판"], ["🍜", "짜장면", 7000, "그릇"], ["🌶️", "떡볶이", 5000, "인분"], ["🍣", "초밥", 15000, "세트"], ["🍔", "햄버거 세트", 9000, "세트"], ["🍰", "케이크 조각", 6500, "조각"], ["🥐", "빵", 4000, "개"], ["🍺", "맥주", 5000, "잔"], ["🍦", "아이스크림", 3000, "개"]];
@@ -2964,7 +2963,8 @@
   // ⑦ 기록하자마자 오늘 남은 돈
   window.ppxLeftTxt = function (k) {
     var s = window.PP_LAST_S; if (k !== TODAY || !s || !s.budget || !s.isCurrent || privOn()) return "";
-    return s.todayLeft >= 0 ? ", 오늘 " + won(s.todayLeft) + " 남았어요" : ", 오늘 몫보다 " + won(-s.todayLeft) + " 더 썼어요";
+    if (s.todayLeft >= 0) return ", 오늘 " + won(s.todayLeft) + " 남았어요";
+    if (LS.get("pp-overtxt") === TODAY) return ""; LS.set("pp-overtxt", TODAY); return ", 오늘 몫보다 " + won(-s.todayLeft) + " 더 썼어요";
   };
   // ⑧ 금액 칸을 누르면 키보드에 가리지 않게 카드를 위로
   document.addEventListener("focusin", function (ev) { if (!ev.target || ev.target.id !== "pxAmt") return; setTimeout(function () { var c = ev.target.closest(".px-quick"); if (!c) return; var r = c.getBoundingClientRect(); if (r.top > 140 || r.top < 0) window.scrollTo({ top: window.scrollY + r.top - 70, behavior: "smooth" }); }, 280); });
@@ -4792,7 +4792,7 @@
   RXH.flowup = function (s) {
     if (!s || !s.isCurrent || BOOT.demo || !alCfg().fix) return ""; var L = fwList(3).filter(function (x) { return x.t !== "an" && x.a >= 30000; }); if (!L.length) return "";
     var t = L.reduce(function (a, x) { return a + x.a; }, 0);
-    return '<div class="card px-x"><div class="title">💸 ' + (fwDays(L[0].k) === 0 ? "오늘" : fwDays(L[0].k) === 1 ? "내일" : fwDays(L[0].k) + "일 뒤") + " " + short(t) + '원이 빠져나가요</div><div class="px-xsub">' + L.slice(0, 3).map(function (x) { return x.ic + " " + esc(x.n) + " " + wonS(x.a) + "원"; }).join(", ") + ". 통장에 잔고가 있는지 확인해요</div>" + '<div class="px-xbtns">' + rxBtn("flow", null, "45일치 보기") + "</div></div>";
+    return '<div class="card px-x"><div class="title">💸 ' + (fwDays(L[0].k) === 0 ? "오늘" : fwDays(L[0].k) === 1 ? "내일" : fwDays(L[0].k) + "일 뒤") + " " + short(t) + '원이 빠져나가요</div><div class="px-xsub">' + L.slice(0, 3).map(function (x) { return x.ic + " " + esc(x.n) + " " + wonS(x.a) + "원"; }).join(", ") + ". 통장에 잔고가 있는지 확인해요</div>" + '<div class="px-xbtns">' + rxBtn("flow", null, "빠져나갈 돈 모두 보기") + "</div></div>";
   };
   // ⑨ 분석: 다가오는 카드값 미리보기 (가장 가까운 결제 달)
   RXA.push(function (s) {
@@ -5592,7 +5592,7 @@
     if (debt > 0) { var dA = take("debt", "💳", "이자 비싼 빚 먼저 갚기", debt, "리볼빙, 현금서비스, 카드론은 이자가 연 15%를 훌쩍 넘습니다. 갚는 순간 그 이자만큼 확실히 버시는 셈입니다"); if (dA && debt - dA >= 1000) rows[rows.length - 1].why += ". 남은 빚 " + won(debt - dA) + "은 다음 월급에서 가장 먼저 갚으시지요"; if (dA && joy < jw) rows[rows.length - 1].why += joy ? ". 마음 편히 쓸 몫은 빚을 갚고 남은 만큼만 두었습니다" : ". 마음 편히 쓸 몫은 빚을 다 갚으신 다음부터 챙기시지요"; }
     var iou = 0; try { iou = iouLoad().filter(function (x) { return !x.done && x.dir === "in"; }).reduce(function (a, x) { return a + (+x.amt || 0); }, 0); } catch (e) {}
     if (iou) take("iou", "🤝", "빌린 돈 갚기", iou, "돈도 사람도 잃지 않도록, 받은 마음부터 돌려드리시지요");
-    if (s.isCurrent && s.budget && s.left < 0) take("over", "🩹", "이번 달 넘은 예산 메우기", -s.left, "넘은 만큼 메워 두시면 다음 달을 빚 없이 시작하실 수 있습니다");
+    if (s.isCurrent && s.budget && s.left < 0) take("over", "🩹", "이번 달 넘은 예산 메우기", -s.left, "넘은 만큼 메워 두시면 다음 달을 넘은 돈 없이 새로 시작하실 수 있습니다");
     var on = saveOn(), F = { T: 0, ef: 0 }, base = 0; try { F = saveFlow(); base = efBase(); } catch (e) {}
     var ef1 = on && F.ef < base ? take("ef1", "🛟", "워터탱크 1개월치까지", base - F.ef, "급할 때 적금을 깨거나 빚을 내지 않도록, 한 달 생활비는 바로 꺼낼 수 있어야 합니다") : 0;
     var soon = [], sum = 0; try { fwList(60).forEach(function (x) { if (x.t === "an") { soon.push(x.n); sum += x.a; } }); } catch (e) {}
@@ -5694,7 +5694,11 @@
     if (has("soon")) skip.annual = 1; if (has("debt")) skip.debt = 1;
     var G = null; try { G = goalLoad(); } catch (e) {} if (G && G.amount) skip.onegoal = 1;
     var last = ls("pp-ggtipl", []); if (!Array.isArray(last)) last = [];
-    var C = { I: I, R: R }, pool = GG_TIPS.filter(function (t) { return !skip[t[0]] && last.indexOf(t[0]) < 0 && (t[4] !== "car" || P.want === "car"); });
+    var age = 0; try { age = SET.profile && SET.profile.by ? +TODAY.slice(0, 4) - SET.profile.by : 0; } catch (e) {}
+    if (age && age < 40) ["health", "life", "slow", "old15", "pension", "second"].forEach(function (k) { skip[k] = 1; });
+    if ((P.a || 0) < 3000000) skip.first1 = skip.rate1 = 1;
+    var C = { I: I, R: R }, pool = GG_TIPS.filter(function (t) { return !skip[t[0]] && last.indexOf(t[0]) < 0 && (t[4] !== "car" || P.want === "car") && (["matur", "bonus", "refund", "sell"].indexOf(t[4]) < 0 || t[4] === P.src); });
+    if (pool.length < 3 - out.length) pool = GG_TIPS.filter(function (t) { return !skip[t[0]] && (t[4] !== "car" || P.want === "car") && (["matur", "bonus", "refund", "sell"].indexOf(t[4]) < 0 || t[4] === P.src); });
     pool.forEach(function (t) { t.sc = Math.random() + (t[4] === P.src ? 0.7 : 0); }); pool.sort(function (a, b) { return b.sc - a.sc; });
     var shown = []; pool.slice(0, Math.max(0, 3 - out.length)).forEach(function (t) { shown.push(t[0]); out.push([t[1], t[2], t[3](C)]); });
     lsSet("pp-ggtipl", shown.concat(last).slice(0, 9));
@@ -5895,6 +5899,7 @@
   rxLoop("v575", "앱다운 확인창과 비켜 주는 버블", [["🗑️", "지우기 전 확인이 앱 안의 깔끔한 창으로", "home"], ["🐐", "아래로 내리는 동안 회장님 버블이 비켜 줘요", "home"], ["👆", "회장님 버블을 길게 누르면 지난 상담 결과로 바로", "home"], ["🕒", "최근 내역 날짜를 오늘, 어제, 3일 전처럼", "home"]]);
   rxLoop("v576", "티끌 타운과 진도 표기", [["🏙️", "티끌 타운 게임 중에는 회장님 버블이 숨어요", "challenge"], ["📜", "티끌 타운 규칙 문장을 빗금 없이", "challenge"], ["🔢", "업적, 뉴스 도감, 예산, 체크리스트 숫자를 35개 중 3개처럼", "challenge"]]);
   rxLoop("v577", "회장님 무대와 손맛 다듬기", [["🎭", "커튼이 닫혀 있을 때 누르면 회장님을 바로 모셔요", "home"], ["💵", "꽁돈 금액 칩이 돈 종류에 맞게 (용돈은 5만원부터, 만기는 100만원부터)", "home"], ["🎯", "처방전에서 목적 저축통장 목표를 바로 세우기", "home"], ["📋", "명언 판을 길게 누르면 문장 복사", "home"], ["↩️", "새로운 발견 숨기기도 되돌리기", "analysis"]]);
+  rxLoop("v578", "🧪 베타 5명 피드백 반영", [["🪶", "예산을 하루 몫보다 조금 넘었으면 큰 판 대신 한 줄로", "home"], ["🏠", "고정비가 예산의 70%를 넘으면 예산부터 보자고 알려요", "analysis"], ["💐", "선물, 집들이도 집중도와 비중에서 빼요", "analysis"], ["🐐", "회장님 한마디는 돈 종류, 금액, 나이에 맞는 말만", "home"], ["🧊", "위시 숙성 기간은 3일에서 3개월로", "wish"], ["🔕", "오늘 몫을 넘었다는 말은 하루 한 번만", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

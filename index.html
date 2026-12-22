@@ -3899,7 +3899,8 @@ function viewHome() {
       if (mvR > 0 && mvHalf > 0) mvO.push(["b", "하루 " + wonS(mvHalf) + "원만 쓰기 (평소 하루 몫의 절반)", "월말 약 -" + wonS(mvX + mvHalf * mvR) + "원, 숨 쉴 틈은 남겨요"]);
       if (s.avail > 0) mvO.push(["c", "다음 달 예산에서 " + wonS(mvX) + "원 먼저 빼 두기", "다음 달 하루 몫 " + wonS(mvNorm) + "원 → " + wonS(mvPull) + "원 (예산이 이번 달과 같다면)"]);
       else mvO.push(["f", "고정비부터 다시 보기", "고정비 " + wonS(s.fixedSpend || 0) + "원이 예산 " + wonS(s.budget) + ((s.fixedSpend || 0) >= s.budget ? "원보다 커요" : "원을 거의 다 써요") + ". 예산이나 고정비를 같이 살펴봐요", "settings"]);
-      h += '<div class="perday mvhead"><span>지금 판세는 불리해요, ' + won(mvX) + ' 넘었어요<small>그래도 아직 둘 수 있는 수가 ' + mvO.length + '가지 있어요. 고르는 건 당신이에요</small></span><b aria-hidden="true">♟️</b></div>' +
+      if (s.avail > 0 && mvX <= Math.max(mvNorm, 5000)) h += '<div class="perday"><span>예산을 조금 넘었어요, ' + won(mvX) + '<small>하루 몫 ' + won(mvNorm) + '보다 작은 돈이에요. 남은 ' + mvR + '일 중 하루만 조금 덜 쓰면 메워져요</small>' + (s.fixedSpend >= s.budget * 0.7 ? '<small>고정비가 예산의 ' + Math.round(s.fixedSpend / s.budget * 100) + '%라 하루 몫이 작아요. 예산이 실제와 맞는지 한번 봐요</small>' : '') + '</span></div>';
+      else h += '<div class="perday mvhead"><span>지금 판세는 불리해요, ' + won(mvX) + ' 넘었어요<small>그래도 아직 둘 수 있는 수가 ' + mvO.length + '가지 있어요. 고르는 건 당신이에요</small></span><b aria-hidden="true">♟️</b></div>' +
         '<div class="mvlist">' + mvO.map(function (o) { return '<button class="mvopt' + (mvOn === o[0] ? " on" : "") + '" data-act="' + (o[3] || "move") + '" data-v="' + o[0] + '" aria-pressed="' + (mvOn === o[0]) + '"><b>' + o[1] + "</b><small>" + o[2] + "</small></button>"; }).join("") + "</div>";
     }
     else if (s.isCurrent) {
@@ -3907,7 +3908,7 @@ function viewHome() {
       var tmr = s.remainDays > 1 ? Math.floor(Math.max(0, s.left) / (s.remainDays - 1) / 100) * 100 : 0;
       // 🗓️ v514: 이번 달 남은 계획 소비가 있으면 그것까지 뺀 하루 몫도 같이
       var plM = typeof window.ppxPlanMonth === "function" ? window.ppxPlanMonth() : 0, plPd = plM > 0 && s.remainDays > 0 ? Math.floor(Math.max(0, s.left + (s.todayVar || 0) - plM) / s.remainDays / 100) * 100 : -1;
-      if (!s.todayVar) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>' + keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일</small>" + (s.remainDays <= 3 && s.perDay > s.avail / s.days * 2 ? "<small>다 안 써도 돼요. 남기면 워터탱크나 다음 달로</small>" : "") + (plPd >= 0 ? "<small>🗓️ 계획 소비 " + wonS(plM) + "원까지 빼면 <b>" + won(plPd) + "</b></small>" : "") + "</span><b>" + won(s.perDay) + "</b></div>";
+      if (!s.todayVar) h += '<div class="perday"><span>하루에 쓸 수 있는 돈<small>' + keyParts(TODAY).m + "월 남은 일수 " + s.remainDays + "일</small>" + (s.budget > 0 && s.fixedSpend >= s.budget * 0.7 ? "<small>고정비가 예산의 " + Math.round(s.fixedSpend / s.budget * 100) + "%라 하루 몫이 작아요. 예산이 실제와 맞는지 한번 봐요</small>" : "") + (s.remainDays <= 3 && s.perDay > s.avail / s.days * 2 ? "<small>다 안 써도 돼요. 남기면 워터탱크나 다음 달로</small>" : "") + (plPd >= 0 ? "<small>🗓️ 계획 소비 " + wonS(plM) + "원까지 빼면 <b>" + won(plPd) + "</b></small>" : "") + "</span><b>" + won(s.perDay) + "</b></div>";
       else h += '<div class="perday' + (s.todayLeft <= 0 ? " tover tzero" : "") + '"><span>오늘 쓸 수 있는 돈' +
         (s.todayLeft >= 0 ? "<small>하루 몫 " + won(s.perDay) + " 중 " + won(s.todayVar) + " 썼어요</small>" : '<small class="tbad">하루 몫 ' + won(s.perDay) + "보다 " + won(-s.todayLeft) + " 더 썼어요</small>") +
         (s.todayLeft <= 0 && s.remainDays > 1 ? "<small>내일부터는 하루 <b>" + won(tmr) + "</b>씩 (남은 " + (s.remainDays - 1) + "일)</small>" : "") +
@@ -4700,9 +4701,10 @@ function viewAnalysis() {
     var proj = Math.round(projVar(vtot, s) / 1000) * 1000, lim = s.avail > 0 ? s.avail : 0;
     ins.push(["예측", "📈", "이 속도면 월말 생활비는 <b>" + wonS(proj) + "원</b>" + (lim && s.left < 0 ? ". 이미 넘은 달이지만, 홈에 ♟️ 둘 수 있는 수가 있어요. 남은 날을 어떻게 쓸지 거기서 골라요" : lim ? (proj > lim ? ", 한도보다 <b class=\"bad\">" + wonS(proj - lim) + "원</b> 넘어요" : ", 한도보다 <b class=\"good\">" + wonS(lim - proj) + "원</b> 남아요") : "")]);
   }
+  if (s.isCurrent && s.budget > 0 && s.fixedSpend >= s.budget * 0.7) ins.unshift(["고정비", "🏠", "고정비 <b>" + wonS(s.fixedSpend) + "원</b>이 예산의 <b>" + Math.round(s.fixedSpend / s.budget * 100) + "%</b>예요. 그래서 생활비가 하루 " + won(Math.floor(Math.max(0, s.avail) / s.days / 100) * 100) + "뿐이에요. 덜 쓰는 것보다 예산이 실제 수입과 맞는지, 줄일 고정비가 있는지 먼저 봐요"]);
   // ② 집중도: 큰 지출 3건이 차지하는 비중
   /* 의료, 가족 돌봄 지출은 줄일 대상이 아니라서 큰 지출 목록에서 빼요. 같은 이름은 "무신사 2건"으로 묶어요 */
-  var vbig = vsorted.filter(function (e) { return !/^(의료|병원|약국|건강|부모님|가족|경조사)/.test(e.cat || "") && !/약국|병원|진료|치료|축의|조의|부의금|부조|돌잔치|결혼식|장례/.test(e.item || ""); });
+  var vbig = vsorted.filter(function (e) { return !/^(의료|병원|약국|건강|부모님|가족|경조사|선물)/.test(e.cat || "") && !/약국|병원|진료|치료|축의|조의|부의금|부조|돌잔치|결혼식|장례|집들이|생일 선물|선물/.test(e.item || ""); });
   if (vbig.length >= 4) {
     var t3 = vbig.slice(0, 3).reduce(function (a, e) { return a + e.amount; }, 0), t3p = Math.round(t3 / Math.max(1, vtot) * 100), t3n = [];
     vbig.slice(0, 3).forEach(function (e) { var n = dispName(e), f = t3n.filter(function (x) { return x[0] === n; })[0]; if (f) f[1]++; else t3n.push([n, 1]); });
@@ -4726,7 +4728,8 @@ function viewAnalysis() {
     if (up && up[1] > 5000) ins.push(["비교", "🔺", "지난달 이맘때보다 <b>" + esc(up[0]) + "</b>" + iGa(up[0]) + " " + wonS(up[1]) + "원 늘었어요" + (dn && dn[1] < -5000 ? ", <b>" + esc(dn[0]) + "</b>" + eunNeun(dn[0]) + " " + wonS(-dn[1]) + "원 줄었어요" : "")]);
   }
   // ⑥ 가장 많이 쓴 곳
-  if (vcats.length) { var tc = vcats[0]; ins.push(["비중@" + tc.name, ICONS[tc.name] || "📌", "<b>" + esc(tc.name) + "</b>" + iGa(tc.name) + " 생활비의 <b>" + Math.round(tc.amount / Math.max(1, vtot) * 100) + "%</b>, " + won(tc.amount)]); }
+  var vcatsX = vcats.filter(function (c) { return !/^(의료|병원|약국|건강|부모님|가족|경조사|선물)/.test(c.name); });
+  if (vcatsX.length) { var tc = vcatsX[0]; ins.push(["비중@" + tc.name, ICONS[tc.name] || "📌", "<b>" + esc(tc.name) + "</b>" + iGa(tc.name) + " 생활비의 <b>" + Math.round(tc.amount / Math.max(1, vtot) * 100) + "%</b>, " + won(tc.amount)]); }
   if (s.tracked >= 3 && s.isCurrent) { var zg = Math.max(1, SET.goal || 10), zNeed = zg - s.noSpend, zLeft = s.days - s.elapsed, zRate = s.noSpend / Math.max(1, s.elapsed), zTxt = SET.goal ? ", 목표 " + SET.goal + "일" : "";
     /* v542: 챌린지 탭과 같은 기준, 지금 속도로 빡빡하면 이번 달에 닿을 만한 작은 목표로 */
     if (zNeed > 0 && zLeft > 0 && zLeft < zNeed) zTxt = ". 목표 " + zg + "일은 다음 달에 다시, 이번 달은 하루라도 0원이면 충분해요";
@@ -5630,12 +5633,12 @@ window.addEventListener("scroll", hideTip, { passive: true });
 // 목록은 이 기기(localStorage "pp-wish")에만 저장돼요. 사진은 물건 이름으로 위키백과/위키미디어 공용에서 찾아와요 (이름만 보내요).
 // 규칙: 비쌀수록 오래 고민해요. 고민 기간이 지나도 갖고 싶으면 사도 돼요. 물건은 그동안 "익어 가요" 🌱 → 🌿 → 🍏 → 🍎
 var WISH_TIERS = [
-  { max: 3000, e: "🍬", t: "소소한 지름", k: "ok", d: 7, wl: "1주", msg: "아이스 아메리카노 한 잔 값이에요. 일주일 뒤에도 생각나면 가볍게 사요." },
-  { max: 7000, e: "🙂", t: "가벼운 지름", k: "ok", d: 14, wl: "2주", msg: "3천 원이 넘어요. 2주만 지켜봐요. 생각보다 금방 잊히는 물건이 많아요." },
-  { max: 15000, e: "⚠️", t: "주의", k: "warn", m: 1, wl: "1개월", msg: "7천 원이 넘어요. 한 달 동안 더 싼 대안이나 중고도 찾아봐요." },
-  { max: 30000, e: "🚨", t: "매우 주의", k: "hot", m: 3, wl: "3개월", msg: "1만 5천 원이 넘는 큰 소비예요. 3개월 뒤 이유 3가지를 다시 읽어 봐요." },
-  { max: 70000, e: "⏳", t: "큰 결심", k: "hot", m: 6, wl: "6개월", msg: "3만 원이 넘어요. 반년 동안 계속 원하면 그건 진짜 필요한 거예요." },
-  { max: Infinity, e: "🏔️", t: "인생 결정", k: "hot", m: 12, wl: "1년", msg: "7만 원이 넘는 인생급 소비예요. 사계절을 지나 보고 정해요." }
+  { max: 10000, e: "🍬", t: "소소한 지름", k: "ok", d: 3, wl: "3일", msg: "1만 원이 안 돼요. 사흘 뒤에도 생각나면 가볍게 사요." },
+  { max: 30000, e: "🙂", t: "가벼운 지름", k: "ok", d: 7, wl: "1주", msg: "일주일만 지켜봐요. 생각보다 금방 잊히는 물건이 많아요." },
+  { max: 100000, e: "⚠️", t: "주의", k: "warn", d: 14, wl: "2주", msg: "3만 원이 넘어요. 2주 동안 더 싼 대안이나 중고도 찾아봐요." },
+  { max: 300000, e: "🚨", t: "큰 소비", k: "hot", m: 1, wl: "1개월", msg: "10만 원이 넘어요. 한 달 뒤 이유 3가지를 다시 읽어 봐요." },
+  { max: 1000000, e: "⏳", t: "큰 결심", k: "hot", m: 2, wl: "2개월", msg: "30만 원이 넘어요. 두 달 동안 계속 원하면 그건 진짜 필요한 거예요." },
+  { max: Infinity, e: "🏔️", t: "인생 결정", k: "hot", m: 3, wl: "3개월", msg: "100만 원이 넘어요. 한 계절을 지나 보고 정해요." }
 ];
 // 이 돈이면: 아이스 아메리카노 2,000원, 차돌짬뽕 8,500원, 짜장면 5,000원
 var EQUIV = [["🧊", "아이스 아메리카노", 2000, "잔"], ["🍜", "차돌짬뽕", 8500, "그릇"], ["🥢", "짜장면", 5000, "그릇"]];
@@ -5914,7 +5917,7 @@ function wishTierCard() {
   var cnt = {};
   WISH.forEach(function (w) { if (!wishState(w).done) { var t = wishTier(w.price).t; cnt[t] = (cnt[t] || 0) + 1; } });
   var lo = 0;
-  if (!OPEN.tiers) return '<div class="card fold">' + foldHead("tiers", "고민 기간표", WISH_TIERS.map(function (t) { return t.e; }).join(""), "1주에서 1년") + "</div>";
+  if (!OPEN.tiers) return '<div class="card fold">' + foldHead("tiers", "고민 기간표", WISH_TIERS.map(function (t) { return t.e; }).join(""), "3일에서 3개월") + "</div>";
   return '<div class="card fold open">' + foldHead("tiers", "고민 기간표", "", "비쌀수록 오래") + '<div style="margin-top:8px"></div>' +
     WISH_TIERS.map(function (t) {
       var range = t.max === Infinity ? wonS(lo) + "원 이상" : (lo ? short(lo) + "~" : "") + wonS(t.max) + "원 미만";
