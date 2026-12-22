@@ -5902,6 +5902,71 @@
   rxLoop("v577", "회장님 무대와 손맛 다듬기", [["🎭", "커튼이 닫혀 있을 때 누르면 회장님을 바로 모셔요", "home"], ["💵", "꽁돈 금액 칩이 돈 종류에 맞게 (용돈은 5만원부터, 만기는 100만원부터)", "home"], ["🎯", "처방전에서 목적 저축통장 목표를 바로 세우기", "home"], ["📋", "명언 판을 길게 누르면 문장 복사", "home"], ["↩️", "새로운 발견 숨기기도 되돌리기", "analysis"]]);
   rxLoop("v578", "🧪 베타 5명 피드백 반영", [["🪶", "예산을 하루 몫보다 조금 넘었으면 큰 판 대신 한 줄로", "home"], ["🏠", "고정비가 예산의 70%를 넘으면 예산부터 보자고 알려요", "analysis"], ["💐", "선물, 집들이도 집중도와 비중에서 빼요", "analysis"], ["🐐", "회장님 한마디는 돈 종류, 금액, 나이에 맞는 말만", "home"], ["🧊", "위시 숙성 기간은 3일에서 3개월로", "wish"], ["🔕", "오늘 몫을 넘었다는 말은 하루 한 번만", "home"]]);
   rxLoop("v579", "🧪 베타 5명 2차 피드백 반영", [["📆", "다음 달 예산 추천에 이번 달 고정비를 꼭 넣어요", "analysis"], ["♟️", "넘은 달엔 둘 수 있는 수 한 곳만, 숫자도 분석과 같게", "home"], ["🛟", "저축 목표가 비상금이면 워터탱크와 따로 센다고 알려요", "home"], ["🔍", "이거 아꼈으면에서 선물, 경조사, 출퇴근 비용은 빼요", "analysis"], ["🌙", "밤 무지출 카드에서 결제 앱 닫기 문구를 뺐어요", "home"]]);
+  // ═══ v580: 🎂 꽁돈 상담소 두 번째 칸, 나이대별 저축 목표 (30대, 40대, 50대)
+  /* 회장님의 지식: 김경필 머니 트레이너 가이드의 원칙(선저축 후지출, 1억 전에는 저축률, 저축률 38% 바닥선, 해마다 월 10만원 올리기,
+     5년 안에 1억은 월 약 150만원, 생활 수준 동결, 통장 4개, 노후 한 달 최소 생활비 거꾸로 계산, 원금 지키기, 남과 비교 금지)을
+     나이대에 맞춰 내 실수령과 내 장부 숫자로 계산해요. 가이드에 나이대별 숫자는 없어서, 숫자는 모두 내 기록에서 나와요 */
+  function agAge() { try { var by = SET.profile && +SET.profile.by; return by ? +TODAY.slice(0, 4) - by : 0; } catch (e) { return 0; } }
+  function agLiving() {
+    var t = xT(), vs = [], i; for (i = 1; i <= 3; i++) { var ym = xPrevYM(t.y, t.m, i), s = xMS(ym[0], ym[1]); if (s && s.count >= 10) vs.push(Math.max(0, s.variable)); }
+    var cur = xMS(t.y, t.m), fx = Math.max(0, cur && cur.fixedSpend || 0);
+    /* 기록을 자주 빼먹으면 생활비가 작게 잡혀요. 예산보다 작으면 예산을 한 달 생활비로 봐요 */
+    var avg = vs.length ? vs.reduce(function (a, b) { return a + b; }, 0) / vs.length + fx : 0;
+    return Math.round(Math.max(avg, SET.budget > 0 ? SET.budget : 0) / 10000) * 10000;
+  }
+  function agR(v) { return wonS(Math.round(v / 10000) * 10000) + "원"; }
+  function agYears(m0) { if (!(m0 > 0)) return ""; var sum = 0, mo = 0, s = m0; while (sum < 1e8 && mo < 600) { sum += s; mo++; if (mo % 12 === 0) s += 100000; } return mo >= 600 ? "" : (Math.floor(mo / 12) ? Math.floor(mo / 12) + "년 " : "") + (mo % 12 ? (mo % 12) + "개월" : ""); }
+  var AG_OPEN = {
+    30: ["30대는 첫 1억을 만드는 시기입니다. 1억 전까지는 수익률보다 저축률이 자산을 키우지요.", "쓰고 남은 돈을 모으지 마시고, 먼저 떼어 두고 남은 돈으로 사시지요. 그것이 저축 근력입니다."],
+    40: ["40대는 모은 돈을 지키고, 노후를 거꾸로 계산해 보는 시기입니다.", "소득이 가장 높을 때 생활 수준을 묶어 두시면, 오른 만큼이 고스란히 저축이 됩니다."],
+    50: ["50대는 남은 일하는 해 동안 노후 한 달 최소 생활비를 확보하는 시기입니다.", "이제는 크게 버는 것보다 잃지 않는 것이 먼저이지요."]
+  };
+  function agRows(dec, I, X) {
+    var S38 = I > 0 ? Math.round(I * 0.38 / 10000) * 10000 : 0, free = I > 0 && X > 0 ? Math.min(Math.max(0, I - X), Math.round(I * 0.667 / 10000) * 10000) : 0, R = [];
+    if (dec === 30) {
+      R.push(["🧱", "월 저축 바닥선", S38 ? agR(S38) : "월급의 38%", S38 ? "월급의 38%를 월급날 가장 먼저 떼어 두시지요. 이 선을 못 지키면 월급이 두 배가 되어도 못 지킵니다" : "실수령을 알려 주시면 금액으로 말씀드리지요"]);
+      if (S38) R.push(["📈", "해마다 월 10만원씩 올리기", agYears(S38) || "-", "첫해 " + agR(S38) + "에서 해마다 10만원씩 올리면 원금만으로 1억까지 걸리는 시간입니다"]);
+      R.push(["⚡", "5년 안에 1억", "월 약 150만원", "예금, 적금 이자를 합쳐 이 정도가 필요합니다." + (S38 && S38 < 1500000 ? " 바닥선과의 차이 " + agR(1500000 - S38) + "은 새는 돈 줄이기와 보너스, 환급 전부 저축으로 메우시지요" : "")]);
+      R.push(["🏦", "통장 4개", "급여 → 저축 → 생활비 → 비상금", "월급날 급여 통장을 0원으로 비우십시오. 저축 통장이 첫 번째 순서입니다"]);
+    } else if (dec === 40) {
+      R.push(["🧮", "노후 한 달 최소 생활비", X ? agR(X) : "먼저 적어 보기", X ? "지금 한 달 생활에 드는 돈입니다. 노후 최소 생활비를 정할 출발점으로 삼으시지요" : "장부가 쌓이면 지금 한 달 생활비로 계산해 드리지요"]);
+      if (free) R.push(["🔒", "생활 수준 묶기", "월 " + agR(free), "생활비를 지금 " + agR(X) + "에 묶으면 저축할 수 있는 돈입니다. 저축률 " + Math.round(free / I * 100) + "%이지요." + (free >= Math.round(I * 0.667 / 10000) * 10000 ? " 높게 잡아도 월급의 3분의 2까지만 셈했습니다." : "") + " 높게 모으면서도 품위 있게 사는 길입니다"]);
+      else if (S38) R.push(["🧱", "월 저축 바닥선", agR(S38), "월급의 38%는 지키시지요"]);
+      R.push(["💰", "1억의 힘", "연 5%면 한 달 약 42만원", "1천만원의 5%는 한 해 50만원이지만, 1억의 5%는 500만원입니다. 아직 첫 1억 전이라면 그것부터 마무리하시지요"]);
+      R.push(["📉", "투자는 내 현금흐름에 맞게", "남과 비교 금지", "남이 번 소식에 비중을 흔들지 마십시오. 꾸준한 월급과 저축으로 쌓은 여윳돈이 가장 든든한 방패입니다"]);
+    } else {
+      var need = X ? Math.round(X * 12 / 0.05 / 1e6) * 1e6 : 0;
+      R.push(["🧮", "노후 한 달 최소 생활비", X ? agR(X) : "먼저 적어 보기", X ? "지금 한 달 생활에 드는 돈입니다. 이 금액부터 거꾸로 계산하시지요" : "장부가 쌓이면 지금 한 달 생활비로 계산해 드리지요"]);
+      if (need) R.push(["🏛️", "이자로만 버티려면", "원금 약 " + agR(need), "연 5%로 가정하면 이자만으로 한 달 " + agR(X) + "을 받는 원금입니다. 지금 모으는 속도와 복리로 닿을 수 있는지 지금 확인하시지요"]);
+      if (free) R.push(["🔒", "남은 해 동안 저축", "월 " + agR(free), "생활비를 지금에 묶고 남는 돈입니다. 일하는 해가 한 해 늘면 한 해 " + agR(free * 12) + "씩 더 쌓입니다"]);
+      R.push(["🛡️", "원금 지키기", "빚 투자, 유행 자산 피하기", "검증 안 된 단일 종목, 빌린 돈으로 하는 투자, 유행 따라 오른 자산은 멀리하십시오. 할부와 리볼빙도 새로 만들지 마시고요"]);
+      R.push(["🛟", "비상금은 따로", "카드 연결 없는 통장", "병원비, 경조사는 비상금 통장이 받아 냅니다. 만기 적금은 깨지 말고 바로 예금으로 다시 묶으시지요"]);
+    }
+    return R;
+  }
+  function agYear(dec, I, X) { var S38 = I > 0 ? Math.round(I * 0.38 / 10000) * 10000 : 0, free = I > 0 && X > 0 ? Math.min(Math.max(0, I - X), Math.round(I * 0.667 / 10000) * 10000) : 0, m = dec === 30 ? S38 : Math.max(S38, Math.round(free / 10000) * 10000); return m; }
+  function agHTML(dec) {
+    var I = pdInc(), X = agLiving(), m = agYear(dec, I, X), O = AG_OPEN[dec], rows = agRows(dec, I, X), age = agAge();
+    return '<div class="gg-chips gg-agec">' + [30, 40, 50].map(function (d) { return '<button data-px="ggagev" data-v="' + d + '" class="' + (d === dec ? "on" : "") + '">' + (d === 30 ? "🌱" : d === 40 ? "🌳" : "🍂") + " " + d + "대" + (age >= d && age < d + 10 ? " (나)" : "") + "</button>"; }).join("") + "</div>" +
+      '<div class="gg-a"><span>🐐</span><div><b>마스터마인드 회장</b><p>' + O.map(esc).join("<br>") + "</p></div></div>" +
+      (m ? '<div class="gg-agy"><small>' + (+TODAY.slice(0, 4) + (+TODAY.slice(5, 7) >= 12 ? 1 : 0)) + "년 저축 목표</small><b>" + agR(m * 12) + "</b><span>12로 나누면 월 " + agR(m) + ", 월급날 자동이체로 먼저 떼어 두시지요</span></div>" :
+        '<div class="gg-agy"><small>저축 목표</small><b>실수령을 알려 주세요</b><span>설정의 내 정보에 실수령을 적으면 금액으로 말씀드려요</span></div>') +
+      '<div class="gg-h">' + dec + "대의 저축 목표, 이렇게 세워 보시지요</div>" +
+      rows.map(function (r, i) { return '<div class="gg-row"><i>' + (i + 1) + '</i><span class="gg-ic">' + r[0] + '</span><div><div class="gg-t"><b>' + r[1] + "</b><em>" + esc(r[2]) + "</em></div><small>" + r[3] + "</small></div></div>"; }).join("") +
+      '<p class="gg-note">숫자는 내 실수령' + (I ? " " + agR(I) : "") + "과 한 달 생활비" + (X ? " " + agR(X) : "") + "(장부 평균과 예산 중 큰 쪽)으로 계산했어요. 원칙은 김경필 머니 트레이너가 알려 온 돈 관리 원칙(먼저 저축, 1억 전엔 저축률, 저축률 38%, 해마다 10만원 올리기, 생활 수준 묶기, 노후 생활비 거꾸로 계산)이고, 나이대에 맞춰 고른 건 회장님이에요</p>";
+  }
+  function agSeg(on) { return '<div class="px-seg gg-seg"><button data-px="ggseg" data-v="gg" class="' + (on === "gg" ? "on" : "") + '">💰 꽁돈 나누기</button><button data-px="ggseg" data-v="age" class="' + (on === "age" ? "on" : "") + '">🎂 나이대별 저축 목표</button></div>'; }
+  var _ggForm580 = ggForm;
+  ggForm = function () { _ggForm580(); var sh = document.getElementById("sheet"), hero = sh && sh.querySelector(".gg-hero"); if (hero) hero.insertAdjacentHTML("afterend", agSeg("gg")); };
+  function agOpen(dec) {
+    var a = agAge(); dec = dec || +LS.get("pp-ggage") || (a >= 30 && a < 60 ? Math.floor(a / 10) * 10 : 30);
+    sheet('<div class="gg-hero"><span>🐐</span><div><b>꽁돈 상담소</b><small>나이대마다 저축 목표가 달라요. 회장님이 내 숫자로 답해 줘요</small></div></div>' + agSeg("age") + '<div id="ggAgeBox">' + agHTML(dec) + "</div>" + '<button class="px-ghost" data-px="ggagecp">📋 목표 보내기</button>' + closeBtn());
+  }
+  RXK.ggseg = function (v) { if (v === "age") agOpen(); else ggForm(); };
+  RXK.ggagev = function (v) { LS.set("pp-ggage", String(+v)); var b = document.getElementById("ggAgeBox"); if (b) b.innerHTML = agHTML(+v); };
+  RXK.ggagecp = function () { var b = document.getElementById("ggAgeBox"); if (!b) return; var t = "🐐 꽁돈 상담소, 나이대별 저축 목표\n" + b.innerText.replace(/\n{2,}/g, "\n").trim(); try { if (navigator.share) navigator.share({ text: t }).catch(function () {}); else navigator.clipboard.writeText(t).then(function () { toast("📋 복사했어요"); }); } catch (e) {} };
+  try { var c580 = document.createElement("style"); c580.textContent = ".gg-seg{margin:6px 0 14px}.gg-seg button{min-height:44px;font-weight:700}.gg-agy{margin:12px 0 4px;padding:14px 16px;border-radius:16px;background:var(--fill)}.gg-agy small{display:block;font-size:13px;color:var(--text2);font-weight:700}.gg-agy b{display:block;font-size:26px;margin:2px 0;letter-spacing:-.5px}.gg-agy span{display:block;font-size:13px;color:var(--text2);line-height:1.5}.gg-agec{margin-top:2px}"; document.head.appendChild(c580); } catch (e) {}
+  rxLoop("v580", "🎂 꽁돈 상담소에 나이대별 저축 목표", [["🌱", "30대: 첫 1억까지 저축 바닥선과 걸리는 시간", "home"], ["🌳", "40대: 생활 수준 묶기와 노후 생활비 거꾸로 계산", "home"], ["🍂", "50대: 노후 한 달 생활비를 버틸 원금과 원금 지키기", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
