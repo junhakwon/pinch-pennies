@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v576"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v577"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -5146,8 +5146,9 @@
     if (a === "coin") {
       var ci = coinInfo();
       if (!ci.avail) { toast("아아 코인이 없어요. 무지출 목표를 채우면 생겨요"); return; }
-      if (!confirm("아아 코인 1개를 주사위 " + 3 * BOOST + "개로 바꿀까요? 아아 한 잔을 포기하는 거예요 🧊")) return;
-      COINS.used.push(TODAY); saveCoins(); gainExtra(3 * BOOST, "아아 코인 교환"); return;
+      var coinGo = function () { COINS.used.push(TODAY); saveCoins(); gainExtra(3 * BOOST, "아아 코인 교환"); };
+      if (window.ppAsk) ppAsk("아아 코인 1개를 주사위 " + 3 * BOOST + "개로 바꿀까요?\n아아 한 잔을 포기하는 거예요 🧊", "바꾸기", coinGo, false); else if (confirm("아아 코인 1개를 주사위 " + 3 * BOOST + "개로 바꿀까요?")) coinGo();
+      return;
     }
     if (/^rs\d$/.test(a)) { var r = RESIST[+a.slice(2)]; resist(r[2], r[1]); return; }
     if (a === "rsx") {

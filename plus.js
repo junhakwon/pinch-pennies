@@ -1683,6 +1683,11 @@
   // v560: 📌 마음에 드는 명언 고정 (pp-qt-pin 에 문장을 저장, 고정 중엔 새 명언으로 안 넘어가요)
   function qtPinIdx() { var p = LS.get("pp-qt-pin"); if (!p) return -1; for (var i = 0; i < QT.length; i++) if (QT[i][0] === p) return i; return -1; }
   (function () { var i = qtPinIdx(); if (i >= 0) QT_IDX = i; })();
+  // v577: 명언 판을 길게 누르면 문장을 복사해요 (짧게 누르면 지금처럼 뒤집기)
+  (function () { var tm = 0, fired = false;
+    document.addEventListener("pointerdown", function (e) { var f = e.target.closest && e.target.closest(".px-flip"); if (!f || e.target.closest(".qt-pin")) return; fired = false; clearTimeout(tm); tm = setTimeout(function () { if (QT_FLIP) return; var q = QT.filter(function (x) { return x[0] === QT_CUR; })[0]; if (!q) return; fired = true; var t = "“" + q[0] + "”" + (q[1] ? " " + q[1] : ""); try { navigator.clipboard.writeText(t).then(function () { toast("📋 명언을 복사했어요"); }); } catch (er) {} try { navigator.vibrate && navigator.vibrate(12); } catch (er) {} }, 600); }, true);
+    ["pointerup", "pointercancel", "pointermove"].forEach(function (k) { document.addEventListener(k, function (e) { if (k === "pointermove" && !(Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0) > 6)) return; clearTimeout(tm); }, true); });
+    document.addEventListener("click", function (e) { if (fired && e.target.closest && e.target.closest(".px-flip")) { fired = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true); })();
   function qtAdvance() { var pi = qtPinIdx(); if (pi >= 0) { QT_IDX = pi; QT_FLIP = false; return; } var n = QT.length; if (n > 1) QT_IDX = (QT_IDX + 1 + Math.floor(Math.random() * (n - 1))) % n; QT_FLIP = false; }
   function qtRefresh() { var el = document.querySelector(".px-flip"); if (!el) return; el.outerHTML = quoteHTML(); qtWrap(); var f = document.querySelector(".px-flip .px-plq.gold"); if (f) f.classList.add("shine"); }
   // 다른 탭에서 홈으로 돌아오면 새 명언
@@ -3551,7 +3556,7 @@
       F.filter(function (f) { return f !== hero; }).map(function (f) { return '<div class="px-fr"><span>' + f[1] + "</span><span>" + f[2] + '</span><button data-px="fdhide" data-v="' + f[0] + '" aria-label="이 발견 숨기기">숨기기</button></div>'; }).join("") +
       (Object.keys(H).length ? '<div class="px-fr"><span></span><span><button data-px="fdshow" style="color:var(--accent-ink);padding:0">숨긴 발견 ' + Object.keys(H).length + "개 다시 보기</button></span></div>" : "") + "</div>";
   });
-  RXK.fdhide = function (v) { var H = ls("pp-fdhide", {}) || {}; H[v] = 1; lsSet("pp-fdhide", H); renderApp(); toast("🙈 숨겼어요. 맨 아래에서 다시 볼 수 있어요"); };
+  RXK.fdhide = function (v) { var H = ls("pp-fdhide", {}) || {}; H[v] = 1; lsSet("pp-fdhide", H); renderApp(); toastAction("🙈 숨겼어요. 맨 아래에서 다시 볼 수 있어요", "되돌리기", function () { var H2 = ls("pp-fdhide", {}) || {}; delete H2[v]; lsSet("pp-fdhide", H2); renderApp(); }, 4500); };
   RXK.fdshow = function () { lsSet("pp-fdhide", {}); renderApp(); };
   JUMPS.splice(1, 0, ["💡 발견", "새로운 발견"]);
   rxLoop("v443", "루프 7 분석의 새 발견", [["📈", "이번 주 갑자기 늘어난 카테고리", "analysis"], ["📆", "요일마다 버릇 (금요일엔 배달 같은)", "analysis"], ["🎢", "무지출 다음 날 반동 소비", "analysis"], ["🧾", "하루 평균 결제 횟수", "analysis"], ["🪜", "3달 연속 늘어난 카테고리", "analysis"], ["📌", "고정비 1년 합계", "analysis"], ["🆕", "최근 한 달 새로 생긴 지출", "analysis"], ["🔁", "자주 사는 것의 평균 간격", "analysis"], ["💸", "월급 전 1주와 후 1주", "analysis"], ["🗓️", "올해 지금까지, 작년 이맘때와", "analysis"], ["🏷️", "한 번에 쓰는 돈이 오른 카테고리", "analysis"], ["💡", "발견을 한 카드에 모아 보기", "analysis"], ["⭐", "매일 바뀌는 오늘의 발견 한 줄", "analysis"], ["🙈", "필요 없는 발견은 숨기기", "analysis"], ["🧭", "바로가기에 발견 추가", "analysis"]]);
@@ -5604,13 +5609,13 @@
   window.ppAsk = function (msg, yes, fn, danger) {
     var o = document.createElement("div"); o.className = "pp-ask"; o.setAttribute("role", "alertdialog"); o.setAttribute("aria-modal", "true");
     o.innerHTML = '<div class="pp-ab"><p>' + esc(msg).replace(/\n/g, "<br>") + '</p><div class="pp-ar"><button class="pp-an">취소</button><button class="pp-ay' + (danger === false ? "" : " d") + '">' + esc(yes || "지우기") + "</button></div></div>";
-    var bye = function () { o.classList.remove("on"); document.removeEventListener("keydown", key); setTimeout(function () { o.remove(); }, 200); }, key = function (e) { if (e.key === "Escape") bye(); };
+    var bye = function () { o.classList.remove("on"); document.removeEventListener("keydown", key, true); setTimeout(function () { o.remove(); }, 200); }, key = function (e) { if (e.key === "Escape") { e.stopImmediatePropagation(); e.preventDefault(); bye(); } };
     o.addEventListener("click", function (e) { if (e.target === o || e.target.closest(".pp-an")) bye(); else if (e.target.closest(".pp-ay")) { bye(); try { fn(); } catch (er) {} } });
-    document.addEventListener("keydown", key); document.body.appendChild(o); requestAnimationFrame(function () { o.classList.add("on"); var y = o.querySelector(".pp-an"); if (y) y.focus({ preventScroll: true }); });
+    document.addEventListener("keydown", key, true); document.body.appendChild(o); requestAnimationFrame(function () { o.classList.add("on"); var y = o.querySelector(".pp-an"); if (y) y.focus({ preventScroll: true }); });
   };
   try { var ak = document.createElement("style"); ak.textContent = ".pp-ask{position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .2s}.pp-ask.on{opacity:1}" +
     ".pp-ab{width:100%;max-width:340px;background:var(--card);color:var(--text);border-radius:22px;padding:22px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.3);transform:scale(.94);transition:transform .25s cubic-bezier(.3,1.3,.5,1)}.pp-ask.on .pp-ab{transform:none}" +
-    ".pp-ab p{margin:0 0 18px;font-size:16px;font-weight:600;line-height:1.5;text-align:center;word-break:keep-all}.pp-ar{display:flex;gap:8px}.pp-ar button{flex:1;min-height:48px;border:0;border-radius:14px;font:inherit;font-size:15.5px;font-weight:700;background:var(--fill);color:var(--text)}.pp-ar .pp-ay{background:var(--accent,#3182f6);color:#fff}.pp-ar .pp-ay.d{background:#e5484d}.pp-ar button:focus:not(:focus-visible){outline:none}"; document.head.appendChild(ak); } catch (e) {}
+    ".pp-ab p{margin:0 0 18px;font-size:16px;font-weight:600;line-height:1.5;text-align:center;word-break:keep-all}.pp-ar{display:flex;gap:8px}.pp-ar button{flex:1;min-height:48px;border:0;border-radius:14px;font:inherit;font-size:15.5px;font-weight:700;background:var(--fill);color:var(--text)}.pp-ar .pp-ay{background:var(--accent,#3182f6);color:#fff}.pp-ar .pp-ay.d{background:#e5484d}.pp-ar button:focus:not(:focus-visible),.gs-next:focus:not(:focus-visible){outline:none}"; document.head.appendChild(ak); } catch (e) {}
   // v573: 회장님 버블이 입력칸 위에 겹치면 왼쪽으로 살짝 비켜서 반만 보이기 (누르면 그대로 열려요)
   (function () { var tk = 0, chk = function () { tk = 0; var f = document.getElementById("ggFab"); if (!f) return; var r = f.getBoundingClientRect(), hit = false; if (!r.width) return;
       document.querySelectorAll("#app input:not([type=hidden]),#app textarea,#app select").forEach(function (el) { if (hit) return; var q = el.getBoundingClientRect(); if (q.width && q.bottom > r.top - 4 && q.top < r.bottom + 4 && q.right > r.left - 4 && q.left < r.right + 4) hit = true; });
@@ -5695,12 +5700,18 @@
     lsSet("pp-ggtipl", shown.concat(last).slice(0, 9));
     return out.slice(0, 3);
   }
+  // v577: 금액 칩은 돈의 종류에 맞게 (용돈은 작게, 만기는 크게), 지금 금액과 같은 칩은 켜진 모양
+  var GG_AMC = { matur: [1000000, 3000000, 5000000, 10000000, 20000000], parent: [50000, 100000, 300000, 500000, 1000000], bonus: [500000, 1000000, 3000000, 5000000, 10000000], refund: [100000, 300000, 500000, 1000000, 2000000], sell: [30000, 50000, 100000, 300000, 500000], luck: [10000, 50000, 100000, 500000, 1000000] };
+  function ggChips(P) { return (GG_AMC[P.src] || [100000, 300000, 500000, 1000000, 3000000]).map(function (v) { return '<button data-px="ggset" data-v="' + v + '"' + (P.a === v ? ' class="on"' : "") + ">" + wonS(v) + "원</button>"; }).join(""); }
+  var GG_PH = { matur: "예: 3,000,000", parent: "예: 100,000", bonus: "예: 1,000,000", refund: "예: 300,000", sell: "예: 50,000", luck: "예: 50,000" };
+  function ggChipsPaint() { var P = ggRead(), c = document.querySelector("#sheet .gg-amc"), a = document.getElementById("ggA"); if (c) c.innerHTML = ggChips(P); if (a) a.placeholder = GG_PH[P.src] || "0"; }
+  document.addEventListener("input", function (e) { if (e.target && e.target.id === "ggA") { var c = document.querySelector("#sheet .gg-amc"), v = parseInt(String(e.target.value).replace(/[^0-9]/g, ""), 10) || 0; if (c) [].forEach.call(c.children, function (b) { b.classList.toggle("on", +b.getAttribute("data-v") === v); }); } }, true);
   function ggForm() {
     var P = ggLoad(), rv = ggRevol();
     sheet('<div class="gg-hero"><span>🐐</span><div><b>꽁돈 상담소</b><small>마스터마인드 회장이 내 기록을 보고 답해 줘요</small></div></div>' +
       '<div class="px-fl">무슨 돈이 생겼어요?</div><div class="gg-chips gg-src">' + GG_Q.map(function (x) { return '<button data-px="ggsrc" data-v="' + x[0] + '" class="' + (P.src === x[0] ? "on" : "") + '">' + x[1] + " " + x[2] + "</button>"; }).join("") + "</div>" +
-      '<div class="px-fl">얼마예요?</div><div class="gg-amt"><input id="ggA" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="0" value="' + (P.a ? num(P.a) : "") + '"><span>원</span></div><div class="gg-read" id="ggAr"></div>' +
-      '<div class="gg-chips">' + [100000, 300000, 500000, 1000000, 3000000].map(function (v) { return '<button data-px="ggset" data-v="' + v + '">' + wonS(v) + "원</button>"; }).join("") + "</div>" +
+      '<div class="px-fl">얼마예요?</div><div class="gg-amt"><input id="ggA" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="' + (GG_PH[P.src] || "0") + '" value="' + (P.a ? num(P.a) : "") + '"><span>원</span></div><div class="gg-read" id="ggAr"></div>' +
+      '<div class="gg-chips gg-amc">' + ggChips(P) + "</div>" +
       '<div class="px-fl">쓰고 싶은 곳이 있어요?</div><div class="gg-chips gg-want">' + GG_W.map(function (x) { return '<button data-px="ggwant" data-v="' + x[0] + '" class="' + (P.want === x[0] ? "on" : "") + '">' + x[1] + " " + x[2] + "</button>"; }).join("") + "</div>" +
       '<div class="px-fl">이자 비싼 빚이 남았어요? <em>선택</em></div><div class="gg-amt sm"><input id="ggD" inputmode="numeric" autocomplete="off" placeholder="없으면 비워 둬요" value="' + (P.debt ? num(P.debt) : "") + '"><span>원</span></div>' +
       '<p class="gg-note">' + (rv.length ? "🚨 최근 " + esc(rv[rv.length - 1].item || rv[rv.length - 1].cat) + " 기록이 보여요. 아직 남은 돈이 있다면 적어 주세요" : "리볼빙, 현금서비스, 카드론처럼 이자가 붙는 빚의 남은 돈이에요") + "</p>" +
@@ -5727,7 +5738,7 @@
       (tips.length ? '<div class="gg-h gg-hx">회장님 한마디<button class="gg-more" data-px="ggtips">🔄 다른 말씀</button></div><div class="gg-tips">' + ggTipsHTML(tips) + "</div>" : "") +
       '<p class="gg-note">회장님은 계산만 해요. 실제로 옮기는 건 내 통장에서 직접 해요. 답의 뼈대는 김경필 머니 트레이너가 알려 온 돈 관리 원칙이에요</p>' +
       (savA >= 1000 ? '<button class="px-primary" data-px="ggsave">🐷 저축 몫 ' + won(savA) + " 저금 기록하기</button>" : "") +
-      (P.want === "shop" ? '<button class="px-ghost" data-px="ggwish">🧊 사고 싶은 것은 위시 냉장고에 먼저</button>' : "") + '<button class="px-ghost" data-px="ggcopy">📋 처방전 보내기</button><button class="px-ghost" data-px="ggreplay">🎭 회장님 말씀 다시 듣기</button><button class="px-ghost" data-px="ggback">✏️ 다시 물어보기</button>' + closeBtn());
+      (rows.some(function (r) { return r.k === "long"; }) && !(function () { try { var G = goalLoad(); return G && G.amount; } catch (e) { return false; } })() ? '<button class="px-ghost" data-px="goalset">🎯 목적 저축통장의 목표 세우기</button>' : "") + (P.want === "shop" ? '<button class="px-ghost" data-px="ggwish">🧊 사고 싶은 것은 위시 냉장고에 먼저</button>' : "") + '<button class="px-ghost" data-px="ggcopy">📋 처방전 보내기</button><button class="px-ghost" data-px="ggreplay">🎭 회장님 말씀 다시 듣기</button><button class="px-ghost" data-px="ggback">✏️ 다시 물어보기</button>' + closeBtn());
   }
   function ggPick(cls, v, b, key) { var P = ggRead(); P[key] = v; lsSet("pp-ggong", P); document.querySelectorAll(cls + " button").forEach(function (x) { x.classList.toggle("on", x === b); }); }
   // v563: 🎭 회장님 등장 연출. 커튼이 닫히고 "회장님 모시는 중", 1.9초 뒤 촤라락 열리며 한 문장씩 (최대 5문장), 다음을 누르면 전체 처방전
@@ -5754,30 +5765,32 @@
     var o = document.createElement("div"); o.id = "ggStage"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "마스터마인드 회장의 답");
     o.innerHTML = '<div class="gs-room"><div class="gs-spot"></div><div class="gs-who"><span>🐐</span><b>마스터마인드 회장</b></div><div class="gs-lines" aria-live="polite"></div><div class="gs-dots" aria-hidden="true">' + lines.map(function () { return "<i></i>"; }).join("") + '</div><div class="gs-hint">화면을 누르면 바로 모두 보여요</div><button class="gs-next" type="button">다음 ›</button></div>' +
       '<div class="gs-cur l"></div><div class="gs-cur r"></div><div class="gs-val"></div>' +
-      '<div class="gs-wait"><b>회장님 모시는 중</b><small>(' + w[0] + ')</small></div>';
+      '<div class="gs-wait"><b>회장님 모시는 중</b><small>(' + w[0] + ')</small><em class="gs-tap">누르시면 바로 모셔요</em></div>';
     document.body.appendChild(o); document.body.classList.add("gg-stage");
     var sm = o.querySelector(".gs-wait small"), box = o.querySelector(".gs-lines"), nx = o.querySelector(".gs-next"), done = false, li = 0;
     requestAnimationFrame(function () { requestAnimationFrame(function () { o.classList.add("shut"); }); });
     GG_TM.push(setTimeout(function () { sm.textContent = "(" + w[1] + ")"; }, 650), setTimeout(function () { sm.textContent = "(" + w[2] + ")"; }, 1300));
-    var finish = function () { if (done) return; done = true; ggClear(); o.classList.remove("talk"); o.classList.add("done"); [].forEach.call(o.querySelectorAll(".gs-dots i"), function (x) { x.className = "on"; }); box.innerHTML = lines.map(function (t) { return '<p class="in">' + esc(t) + "</p>"; }).join(""); nx.classList.add("on"); };
+    var finish = function () { if (done) return; done = true; ggClear(); o.classList.remove("talk"); o.classList.add("done"); [].forEach.call(o.querySelectorAll(".gs-dots i"), function (x) { x.className = "on"; }); box.innerHTML = lines.map(function (t) { return '<p class="in">' + esc(t) + "</p>"; }).join(""); nx.classList.add("on"); try { nx.focus({ preventScroll: true }); } catch (e) {} };
     var say = function () {
-      if (done) return; if (li >= lines.length) { done = true; o.classList.remove("talk"); o.classList.add("done"); nx.classList.add("on"); return; } o.classList.add("talk");
+      if (done) return; if (li >= lines.length) { done = true; o.classList.remove("talk"); o.classList.add("done"); nx.classList.add("on"); try { nx.focus({ preventScroll: true }); } catch (e) {} return; } o.classList.add("talk");
       var dt = o.querySelectorAll(".gs-dots i")[li]; if (dt) dt.className = "on";
       var t = lines[li++], p = document.createElement("p"); box.appendChild(p); void p.offsetWidth; p.classList.add("in");
       if (red) { p.textContent = t; GG_TM.push(setTimeout(say, 500)); return; }
       var c = 0, iv = setInterval(function () { c += 1; p.textContent = t.slice(0, c); box.scrollTop = box.scrollHeight; if (c >= t.length) { clearInterval(iv); GG_TM.push(setTimeout(say, 520)); } }, 34); GG_TM.push(iv);
     };
-    GG_TM.push(setTimeout(function () { o.classList.add("open"); ggBuzz(18); GG_TM.push(setTimeout(say, red ? 100 : 750)); }, quick ? 700 : 1900));
+    var opened = false, openNow = function () { if (opened) return; opened = true; o.classList.add("open"); ggBuzz(18); GG_TM.push(setTimeout(say, red ? 100 : 750)); };
+    GG_TM.push(setTimeout(openNow, quick || red ? 700 : 1900));
     var key = function (e) { if (e.key === "Escape") { finish(); nx.click(); } }, vis = function () { if (document.hidden && o.classList.contains("open")) finish(); };
     document.addEventListener("keydown", key); document.addEventListener("visibilitychange", vis);
     nx.addEventListener("click", function () { document.removeEventListener("keydown", key); document.removeEventListener("visibilitychange", vis); });
     o.addEventListener("click", function (e) {
       if (e.target.closest(".gs-next")) { ggClear(); o.classList.add("bye"); document.body.classList.remove("gg-stage"); setTimeout(function () { o.remove(); }, 320); return; }
-      if (o.classList.contains("open")) finish();
+      if (o.classList.contains("open")) finish(); else if (o.classList.contains("shut") && !opened) { GG_TM.forEach(function (t) { clearTimeout(t); clearInterval(t); }); GG_TM = []; openNow(); }
     });
   }
   try { var gscss = document.createElement("style"); gscss.textContent =
     "#ggStage{position:fixed;inset:0;z-index:9400;overflow:hidden;transition:opacity .3s}#ggStage.bye{opacity:0}" +
+    ".gs-tap{display:block;margin-top:14px;font-style:normal;font-size:12.5px;color:rgba(255,228,180,.82);opacity:0;animation:gsTap .4s .9s forwards}@keyframes gsTap{to{opacity:1}}" +
     ".gs-dots{display:flex;gap:7px;justify-content:center;margin-top:14px;opacity:0;transition:opacity .3s}#ggStage.open .gs-dots{opacity:1}.gs-dots i{width:7px;height:7px;border-radius:50%;background:rgba(246,234,208,.22);transition:background .3s,transform .3s}.gs-dots i.on{background:#e8c25a;transform:scale(1.15)}" +
     ".gg-pc{display:block;font-size:11.5px;font-weight:600;color:var(--text3);text-align:right;margin-top:1px}" +
     ".gs-room{position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 22%,#3a2a12 0%,#17110a 60%,#0b0806 100%);display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 56px) 30px calc(env(safe-area-inset-bottom,0px) + 28px);color:#f6ead0;opacity:0;transition:opacity .01s .56s}#ggStage.shut .gs-room{opacity:1}" +
@@ -5801,7 +5814,7 @@
     "@media (prefers-reduced-motion:reduce){.gs-cur,.gs-who,.gs-lines p{transition-duration:.01s!important}}";
     document.head.appendChild(gscss); } catch (e) {}
   RXK.ggong = function () { ggForm(); };
-  RXK.ggset = function (v) { var a = document.getElementById("ggA"); if (a) a.value = num(+v); ggLive(); };
+  RXK.ggset = function (v) { var a = document.getElementById("ggA"); if (a) a.value = num(+v); ggLive(); ggChipsPaint(); };
   // v567: 금액을 한글로 읽어 주고, 마음 편히 쓸 몫도 금액으로 보여요
   function ggLive() { var a = document.getElementById("ggA"), r = document.getElementById("ggAr"); if (!a) return; var X = parseInt(a.value.replace(/[^0-9]/g, ""), 10) || 0; if (r) r.textContent = X >= 10000 ? wonS(X) + "원" : ""; document.querySelectorAll(".gg-jv").forEach(function (s) { var v = Math.round(X * +s.getAttribute("data-p") / 100 / 1000) * 1000; s.textContent = X >= 10000 && v >= 1000 ? " " + wonS(v) + "원" : ""; }); }
   // v567: 지난 상담 (최근 5번), 누르면 같은 조건으로 회장님을 다시 모셔요
@@ -5826,7 +5839,7 @@
     try { navigator.clipboard.writeText(t).then(ok, function () { toast("복사하지 못했어요"); }); } catch (e) { toast("복사하지 못했어요"); }
   };
   RXK.ggreplay = function () { if (GG_LAST && GG_LAST.lines) ggShow(GG_LAST.lines, true); };
-  RXK.ggsrc = function (v, b) { ggPick(".gg-src", v, b, "src"); };
+  RXK.ggsrc = function (v, b) { ggPick(".gg-src", v, b, "src"); ggChipsPaint(); };
   RXK.ggwant = function (v, b) { ggPick(".gg-want", v, b, "want"); };
   RXK.ggjoy = function (v, b) { ggPick(".gg-joy", +v, b, "joy"); };
   RXK.ggrun = function () { var P = ggRead(); if (!(P.a >= 1000)) { toast(P.a > 0 ? "천 원부터 셈해 드릴 수 있어요" : "얼마 생겼는지 적어 주세요"); var a = document.getElementById("ggA"); if (a) a.focus(); return; }
@@ -5840,7 +5853,7 @@
   };
   try { LEDGER_SRC.ggong = "🐐 꽁돈 저금"; } catch (e) {}
   // v560: 홈 카드 대신 왼쪽 아래 떠 있는 회장님 버블 (모든 탭에서 그대로)
-  (function () { try { if (document.getElementById("ggFab")) return; var b = document.createElement("button"); b.id = "ggFab"; b.setAttribute("data-px", "ggong"); b.setAttribute("aria-label", "꽁돈 상담소 열기"); b.innerHTML = '<span class="gf-b"></span><span class="gf-g"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M6.4 6.4C6.6 4.3 8.6 3.4 10.2 4.6" stroke-width="1.7"/><path d="M8 10.6l2.2 2.4" stroke-width="3.6"/><path d="M10.6 16.4v3.6M13 16.8v3.2M16.4 16.8v3.2M18.6 16.4v3.6" stroke-width="2.1"/><path d="M20.2 11.6c.6-.5 1-1.2 1.1-2" stroke-width="1.6"/></g><ellipse cx="14.6" cy="13.6" rx="6.4" ry="4.4"/><path fill-rule="evenodd" d="M6.6 5.6a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7zM5.4 8.5a.75 .75 0 1 0 1.5 0a.75 .75 0 1 0-1.5 0z"/><ellipse cx="3.9" cy="10.4" rx="2.2" ry="1.75"/><ellipse cx="9.6" cy="8.3" rx="2" ry=".95" transform="rotate(28 9.6 8.3)"/><path d="M3.6 11.6c.1 1.6.6 2.6 1.2 3c.5-.7.8-1.8.7-3z"/></svg><b>꽁돈</b></span>'; document.body.appendChild(b); } catch (e) {} })();
+  (function () { try { if (document.getElementById("ggFab")) return; var b = document.createElement("button"); b.id = "ggFab"; b.setAttribute("data-px", "ggong"); b.setAttribute("aria-label", "꽁돈 상담소 열기, 길게 누르면 지난 상담"); b.title = "꽁돈 상담소 (길게 누르면 지난 상담)"; b.innerHTML = '<span class="gf-b"></span><span class="gf-g"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M6.4 6.4C6.6 4.3 8.6 3.4 10.2 4.6" stroke-width="1.7"/><path d="M8 10.6l2.2 2.4" stroke-width="3.6"/><path d="M10.6 16.4v3.6M13 16.8v3.2M16.4 16.8v3.2M18.6 16.4v3.6" stroke-width="2.1"/><path d="M20.2 11.6c.6-.5 1-1.2 1.1-2" stroke-width="1.6"/></g><ellipse cx="14.6" cy="13.6" rx="6.4" ry="4.4"/><path fill-rule="evenodd" d="M6.6 5.6a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7zM5.4 8.5a.75 .75 0 1 0 1.5 0a.75 .75 0 1 0-1.5 0z"/><ellipse cx="3.9" cy="10.4" rx="2.2" ry="1.75"/><ellipse cx="9.6" cy="8.3" rx="2" ry=".95" transform="rotate(28 9.6 8.3)"/><path d="M3.6 11.6c.1 1.6.6 2.6 1.2 3c.5-.7.8-1.8.7-3z"/></svg><b>꽁돈</b></span>'; document.body.appendChild(b); } catch (e) {} })();
   RXS.push(function () { return '<button class="rowbtn" data-px="ggong">🐐 꽁돈 상담소</button>'; });
   // v567: 처음 한 번만 회장님 버블 옆에 말풍선 인사
   setTimeout(function () { try { if (LS.get("pp-ggtip") || BOOT.demo) return; var f = document.getElementById("ggFab"); if (!f || f.classList.contains("dodge") || document.body.classList.contains("sheet-open") || document.body.classList.contains("town-open")) return; LS.set("pp-ggtip", "1"); var t = document.createElement("div"); t.className = "gf-tip"; t.textContent = "꽁돈이 생기면 저를 불러 주시지요"; document.body.appendChild(t); var bye = function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 300); }; t.addEventListener("click", bye); f.addEventListener("click", bye, { once: true }); setTimeout(bye, 6500); } catch (e) {} }, 2500);
@@ -5881,6 +5894,7 @@
   rxLoop("v574", "날짜와 비교를 말로", [["💱", "환율 화면이 1달러는 몇 원? 처럼 묻고, 예시 금액을 바로 계산해요", "set"], ["📅", "12/25 같은 날짜를 문장 속에서는 12월 25일로", "home"], ["📒", "결산의 -2.3만원을 2.3만원 덜처럼", "analysis"], ["🎯", "챌린지 목표 달성 문구 줄 맞춤", "challenge"]]);
   rxLoop("v575", "앱다운 확인창과 비켜 주는 버블", [["🗑️", "지우기 전 확인이 앱 안의 깔끔한 창으로", "home"], ["🐐", "아래로 내리는 동안 회장님 버블이 비켜 줘요", "home"], ["👆", "회장님 버블을 길게 누르면 지난 상담 결과로 바로", "home"], ["🕒", "최근 내역 날짜를 오늘, 어제, 3일 전처럼", "home"]]);
   rxLoop("v576", "티끌 타운과 진도 표기", [["🏙️", "티끌 타운 게임 중에는 회장님 버블이 숨어요", "challenge"], ["📜", "티끌 타운 규칙 문장을 빗금 없이", "challenge"], ["🔢", "업적, 뉴스 도감, 예산, 체크리스트 숫자를 35개 중 3개처럼", "challenge"]]);
+  rxLoop("v577", "회장님 무대와 손맛 다듬기", [["🎭", "커튼이 닫혀 있을 때 누르면 회장님을 바로 모셔요", "home"], ["💵", "꽁돈 금액 칩이 돈 종류에 맞게 (용돈은 5만원부터, 만기는 100만원부터)", "home"], ["🎯", "처방전에서 목적 저축통장 목표를 바로 세우기", "home"], ["📋", "명언 판을 길게 누르면 문장 복사", "home"], ["↩️", "새로운 발견 숨기기도 되돌리기", "analysis"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
