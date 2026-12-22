@@ -3221,7 +3221,7 @@ function entryRow(e, showDate) {
   var c = cardOf(e.card, CARDS), gray = !!(e.pend || e.info || e.excl), bn = billNote(e);
   return '<div class="it' + (gray ? " pend" : "") + '" data-id="' + e.id + '" role="button" tabindex="0"><div class="av" aria-hidden="true">' + eIcon(e) + '</div><div class="main"><div class="n">' + esc(dispName(e)) + "</div>" +
     '<div class="m"><span class="mt">' + [cleanName(e.item) ? esc(e.cat) : "", e.fx >= 0 && !/고정/.test(e.cat) ? '<b class="fxt">고정비</b>' : "", esc(c.label) + (c.type === "신용" ? ' <em class="cr">신용</em>' : "")].filter(Boolean).join(", ") + "</span></div>" + (bn ? '<div class="bn">' + esc(bn) + "</div>" : "") + "</div>" +
-    '<div class="a' + (e.fx >= 0 && !e.varAmt && !gray ? " fxa" : "") + '">-' + num(gray ? e.amtOrig : e.amount) + "원" + (showDate ? "<small> " + (function () { var n = Math.round((new Date(TODAY) - new Date(e.key)) / 864e5); return n === 0 ? "오늘" : n === 1 ? "어제" : n > 1 && n < 7 ? n + "일 전" : e.m + "/" + e.d; })() + "</small>" : "") + "</div></div>";
+    '<div class="a' + (e.fx >= 0 && !e.varAmt && !gray ? " fxa" : "") + '">-' + num(gray ? e.amtOrig : e.amount) + "원" + (showDate ? "<small> " + (function () { var n = Math.round((new Date(TODAY) - new Date(e.key)) / 864e5); return n === 0 ? "오늘" : n === 1 ? "어제" : n > 1 && n < 7 ? n + "일 전" : e.m + "월 " + e.d + "일"; })() + "</small>" : "") + "</div></div>";
 }
 
 function calendar(s, interactive) {
@@ -4926,7 +4926,7 @@ function drawCum(s) {
     var xh = document.getElementById("xh"), xd = document.getElementById("xd");
     xh.setAttribute("x1", X(d)); xh.setAttribute("x2", X(d)); xh.setAttribute("opacity", 1);
     if (v != null) { xd.setAttribute("cx", X(d)); xd.setAttribute("cy", Y(v)); xd.setAttribute("opacity", 1); } else xd.setAttribute("opacity", 0);
-    var txt = s.m + "/" + d + "까지 " + (v == null ? "아직이에요" : wonS(v) + "원 썼어요" + (FXA && FXA[d - 1] ? " (고정비 " + short(FXA[d - 1]) + ")" : "")) + (PP ? ", 지난달 이맘때 " + wonS(PP.at(d)) + "원" : "");
+    var txt = s.m + "월 " + d + "일까지 " + (v == null ? "아직이에요" : wonS(v) + "원 썼어요" + (FXA && FXA[d - 1] ? " (고정비 " + short(FXA[d - 1]) + ")" : "")) + (PP ? ", 지난달 이맘때 " + wonS(PP.at(d)) + "원" : "");
     showTipAt(txt, ev.clientX, r.top + Y(v == null ? 0 : v) * r.height / H);
   }
   hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);

@@ -1124,7 +1124,7 @@
       '<div class="px-efrow"><div class="px-eftw"><b class="px-efcap"></b><div class="px-eftank"><div class="px-efw" style="height:' + pct.toFixed(1) + '%"><div class="wvb w2"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 2.8 37.5 2.8 50 6 S 87.5 9.2 100 6 S 137.5 2.8 150 6 S 187.5 9.2 200 6 V 12 H 0 Z"/></svg></div><div class="wvb w1"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 3.6 37.5 3.6 50 6 S 87.5 8.4 100 6 S 137.5 3.6 150 6 S 187.5 8.4 200 6 V 12 H 0 Z"/></svg></div></div>' +
       [1, 2, 3, 4, 5, 6].slice(0, (E.months || 3) - 1).map(function (k) { return '<em style="bottom:' + (k / (E.months || 3) * 100) + '%">' + k + "개월</em>"; }).join("") + '<u class="px-efband" style="top:30%"></u><u class="px-efband" style="top:68%"></u></div><i class="px-efbase"></i><s class="px-eftap"><i class="vk"></i><i class="sp"></i></s><i class="px-efleg l"></i><i class="px-efleg r"></i><i class="px-efbrace"></i><i class="px-efshadow"></i></div>' +
       '<div class="px-efinfo"><b>' + won(B) + '</b><button class="px-link px-efman" data-px="efset" data-v="man">✏️ 지금 금액 직접 적기</button><small>' + efFromTxt() + '<span style="white-space:nowrap">목표 ' + won(T) + ", " + Math.floor(pct) + "%</span></small>" +
-      (full ? '<p>가득 찼어요! 🎉 급할 땐 <b>카드론이나 현금서비스 대신</b> 여기서 꺼내 써요. 이제부터 넘친 물은 🎯 목표로 흘러가요.</p>' : '<p>' + (next ? "다음 눈금, <b>" + next + "</b><br>" : "") + "급할 때 빚 대신 꺼내 쓰는 돈이에요." + (function () { var G = null; try { G = JSON.parse(LS.get("pp-goal") || "null"); } catch (e) {} return G && G.amount && /비상|비상금|비상 자금/.test(G.what || "") ? "<br>📌 저축 목표 '" + esc(G.what) + "'과는 따로 세요. 같은 돈이라면 ✏️ 지금 금액 직접 적기로 맞춰 두세요" : ""; })() + (T > B ? (function () { var mo = Math.max(50000, Math.round(T / 12 / 10000) * 10000); return "<br>🗓️ 매달 " + wonS(mo) + "원씩이면 약 " + Math.ceil((T - B) / mo) + "달 뒤 가득 차요"; })() : "") + "</p>") + "</div></div>" +
+      (full ? '<p>가득 찼어요! 🎉 급할 땐 <b>카드론이나 현금서비스 대신</b> 여기서 꺼내 써요. 이제부터 넘친 물은 🎯 목표로 흘러가요.</p>' : '<p>' + (next ? "다음 눈금, <b>" + next + "</b><br>" : "") + "급할 때 빚 대신 꺼내 쓰는 돈이에요." + (function () { var G = null; try { G = JSON.parse(LS.get("pp-goal") || "null"); } catch (e) {} return G && G.amount && /비상|비상금|비상 자금/.test(G.what || "") ? "<br>📌 저축 목표 '" + esc(G.what) + "'과는 따로 세요. 같은 돈이라면 ✏️ 지금 금액 직접 적기로 맞춰 두세요" : ""; })() + (T > B ? (function () { var mo = Math.max(50000, Math.round(T / 12 / 10000) * 10000); return "<br>🗓️ 매달 " + wonS(mo) + "원씩이면 약 " + (function (n) { return n < 12 ? n + "달" : n % 12 ? Math.floor(n / 12) + "년 " + n % 12 + "개월" : n / 12 + "년"; })(Math.ceil((T - B) / mo)) + " 뒤 가득 차요"; })() : "") + "</p>") + "</div></div>" +
       efFlowHTML() + "</div>";
   }
   function efFlowHTML() {
@@ -2786,7 +2786,7 @@
   var FVD = null;
   function fvRows() {
     return FVD.map(function (x, i) {
-      return '<div class="px-fv"><span class="px-fve">' + (x.n ? x.e : "") + '</span><input class="px-in px-fvn" data-fi="' + i + '" maxlength="12" autocomplete="off" placeholder="' + (i + 1) + '번째 먹거리" value="' + esc(x.n || "") + '">' +
+      return '<div class="px-fv"><span class="px-fve">' + (x.n ? x.e : '<i class="px-fvi">' + (i + 1) + "</i>") + '</span><input class="px-in px-fvn" data-fi="' + i + '" maxlength="12" autocomplete="off" placeholder="' + (i + 1) + '번째 먹거리" value="' + esc(x.n || "") + '">' +
         '<span class="px-fvp"><input class="px-in" data-fp="' + i + '" inputmode="numeric" data-cb="1" autocomplete="off" placeholder="가격" value="' + (x.p ? num(x.p) : "") + '"><i>원</i></span></div>';
     }).join("");
   }
@@ -3937,7 +3937,7 @@
   function fxPv(el) { var v = parseInt(String(el.value).replace(/[^0-9]/g, ""), 10) || 0; if (document.activeElement === el) el.value = v ? num(v) : ""; var p = document.getElementById("fxp" + el.id.slice(2)); if (p) p.textContent = v ? el.getAttribute("data-l") + "면 약 " + won(v * +el.getAttribute("data-n")) : ""; }
   var _fx574 = RXK.fxrate; RXK.fxrate = function () { _fx574(); document.querySelectorAll("#sheet .fx-in").forEach(fxPv); };
   try { var fxc = document.createElement("style"); fxc.textContent = ".fx-row{display:flex;align-items:center;gap:8px}.fx-row .px-in{flex:1;text-align:right;font-weight:700}.fx-row span{color:var(--text2);font-weight:600}.fx-pv{margin:4px 2px 0;font-size:12.5px;color:var(--text3);min-height:17px}#app .chmsg{display:flex;flex-direction:column;align-items:center;gap:1px}"; document.head.appendChild(fxc); } catch (e) {}
-  RXK.fxsave = function () { var R = {}; ["USD", "JPY", "EUR"].forEach(function (k) { var n = parseWon((document.getElementById("fx" + k) || {}).value); if (n > 0) R[k] = n; }); lsSet("pp-fxr", R); closeSheet(); renderApp(); toast("💱 환율을 저장했어요"); };
+  RXK.fxsave = function () { var R = {}; ["USD", "JPY", "EUR"].forEach(function (k) { var n = parseWon((document.getElementById("fx" + k) || {}).value); if (n > 0) R[k] = n; }); lsSet("pp-fxr", R); closeSheet(); renderApp(); toast("💱 저장했어요" + (R.USD ? ", 1달러 " + won(R.USD) : "") + (R.JPY ? ", 100엔 " + won(R.JPY) : "")); };
   try { new MutationObserver(function () { try { if (st.tab === "home") { curPaint(); if (!document.getElementById("pxSug")) sgPaint(); } } catch (e) {} }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   setTimeout(function () { try { curPaint(); sgPaint(); } catch (e) {} }, 0);
   rxLoop("v449", "루프 13 더 빨리 적기", [["⚡", "내용을 적으면 예전에 적은 내용 제안", "home"], ["🏷️", "제안을 누르면 카테고리 자동", "home"], ["💰", "제안을 누르면 평소 금액도 자동", "home"], ["🧠", "아는 내용이면 카테고리를 알아서 골라요", "home"], ["🔁", "외화로 적고 나면 다시 원화로", "home"], ["💱", "원 글자를 누르면 $ ¥ € 로", "home"], ["🌏", "외화로 적으면 원화로 바꿔 기록", "home"], ["🧾", "원래 외화 금액도 내용에 같이", "home"], ["⚙️", "환율 직접 맞추기", "set"], ["👀", "외화 입력 중 원화 미리 보기", "home"], ["🥇", "많이 쓴 내용부터 제안", "home"], ["💡", "제안 칩 끄기", "set"]]);
@@ -5643,6 +5643,13 @@
     var ask = function () { var y = window.scrollY; if (Math.abs(y - lastY) > 6) { down = y > lastY && y > 120; lastY = y; } clearTimeout(rest); rest = setTimeout(function () { down = false; chk(); }, 1400); if (!tk) tk = setTimeout(chk, 90); };
     window.addEventListener("scroll", ask, { passive: true }); window.addEventListener("resize", ask); setInterval(function () { if (!document.hidden) chk(); }, 1200); setTimeout(chk, 600);
     try { var dc = document.createElement("style"); dc.textContent = "#ggFab{transition:transform .32s cubic-bezier(.3,.7,.3,1),opacity .25s}#ggFab.dodge{transform:translateX(calc(-100% + 18px));opacity:.6}.gf-tip.dodge{opacity:0;pointer-events:none}"; document.head.appendChild(dc); } catch (e) {} })();
+  // v583: 이름표 없는 입력칸에 바로 위 제목을 이름으로 (화면 읽기, 아이폰 키보드 위 이전 다음 이동)
+  (function () { var nm = function () { var sh = document.getElementById("sheet"); if (!sh) return; sh.querySelectorAll("input:not([type=hidden]):not([aria-label]),select:not([aria-label]),textarea:not([aria-label])").forEach(function (el) { if (el.id && sh.querySelector('label[for="' + el.id + '"]')) return; if (el.closest("label")) return; var t = "", n = el; for (var k = 0; k < 4 && n && !t; k++) { var pr = n.previousElementSibling; while (pr && !t) { if (/px-fl|label|field/.test(pr.className || "") || pr.tagName === "LABEL") t = (pr.textContent || "").trim(); pr = pr.previousElementSibling; } n = n.parentElement; if (n && n.id === "sheet") break; } if (!t) t = el.placeholder || ""; if (t) el.setAttribute("aria-label", t.replace(/\s+/g, " ").slice(0, 40)); }); };
+    try { new MutationObserver(function () { setTimeout(nm, 0); }).observe(document.getElementById("sheet") || document.body, { childList: true }); } catch (e) {} })();
+  // v583: 마트 예산 칸에서 키보드 완료를 누르면 바로 장보기 시작
+  document.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.id === "mtB") { e.preventDefault(); var g = document.querySelector('#sheet [data-px="mtgo"]'); if (g) g.click(); } }, true);
+  try { var v583 = document.createElement("style"); v583.textContent = ".px-fvi{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--fill);color:var(--text3);font-size:12px;font-weight:700;font-style:normal}" +
+    ".fixrow .xbtn{position:relative}.fixrow .xbtn::after{content:\"\";position:absolute;inset:-7px}.gg-chips button{min-height:38px}"; document.head.appendChild(v583); } catch (e) {}
   // v573: 누르기 쉬운 크기 (작은 단추 넓히기)
   try { var v573 = document.createElement("style"); v573.textContent =
     ".eyebtn{position:relative}.eyebtn::after{content:\"\";position:absolute;inset:-7px}" +
@@ -5741,7 +5748,7 @@
       '<button class="px-primary" data-px="ggrun" style="margin-top:16px">🐐 회장님께 물어보기</button>' +
       '<button class="gg-fx" data-px="ggfx">🎭 커튼 연출 ' + (LS.get("pp-ggfx") === "off" ? "꺼짐" : "켜짐") + "</button>" + closeBtn());
     var a = document.getElementById("ggA"), d = document.getElementById("ggD");
-    [a, d].forEach(function (el) { if (el) el.addEventListener("input", function () { var v = Math.min(9999999999, parseInt(el.value.replace(/[^0-9]/g, ""), 10) || 0); el.value = v ? num(v) : ""; if (el === a) ggLive(); else { var jn = document.getElementById("ggJn"); if (jn) jn.hidden = !(v > 0); } }); if (el) el.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); el.blur(); if (el === a) RXK.ggrun(); } }); }); ggLive();
+    [a, d].forEach(function (el) { if (el) el.addEventListener("input", function () { var v = Math.min(9999999999, parseInt(el.value.replace(/[^0-9]/g, ""), 10) || 0); el.value = v ? num(v) : ""; if (el === a) ggLive(); else { var jn = document.getElementById("ggJn"); if (jn) jn.hidden = !(v > 0); } }); if (el) el.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); el.blur(); RXK.ggrun(); } }); }); ggLive();
   }
   function ggRead() { var P = ggLoad(), a = document.getElementById("ggA"), d = document.getElementById("ggD"); if (a) P.a = parseInt(a.value.replace(/[^0-9]/g, ""), 10) || 0; if (d) P.debt = parseInt(d.value.replace(/[^0-9]/g, ""), 10) || 0; lsSet("pp-ggong", P); return P; }
   var GG_LAST = null;
@@ -5993,6 +6000,7 @@
   rxLoop("v580", "🎂 꽁돈 상담소에 나이대별 저축 목표", [["🌱", "30대: 첫 1억까지 저축 바닥선과 걸리는 시간", "home"], ["🌳", "40대: 생활 수준 묶기와 노후 생활비 거꾸로 계산", "home"], ["🍂", "50대: 노후 한 달 생활비를 버틸 원금과 원금 지키기", "home"]]);
   rxLoop("v581", "🧪 베타 5명 3차 피드백 반영", [["🌱", "나이대별 저축 목표에 20대 칸: 비상금, 첫 1천만원부터", "home"], ["📅", "처음 쓴 달이 짧으면 알뜰한 달과 평균에서 빼요", "home"], ["🔎", "한두 번 산 물건은 1년 환산을 안 해요. 못 찾으면 카테고리를 알려 줘요", "history"], ["🧭", "내년 생활비 제안은 고정비를 뺀 생활비 몫과 나란히", "home"]]);
   rxLoop("v582", "📩 결제 알림은 바로 기록", [["📩", "결제 알림을 붙여 넣으면 5초 기다림과 질문 없이 바로 기록해요", "home"], ["🏷️", "배달앱은 배달, 이마트24, CU는 편의점, 축의는 경조사로 알아서 골라요", "home"], ["✂️", "가게 이름 끝의 승인, 일시불은 빼고 읽어요", "home"], ["📦", "카테고리를 못 읽어도 기타로 적을 수 있어요", "home"]]);
+  rxLoop("v583", "입력과 날짜 다듬기", [["🍽️", "먹거리 빈칸에 1에서 5 번호", "home"], ["💱", "환율 저장하면 바로 값을 알려 줘요", "home"], ["🛟", "워터탱크 남은 기간을 1년 2개월처럼", "home"], ["📅", "최근 내역의 지난 날짜를 12월 13일처럼", "home"], ["⌨️", "마트 예산과 빚 칸에서 키보드 완료로 바로 시작", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
