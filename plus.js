@@ -665,7 +665,7 @@
       cols.push("<div>" + col.join("") + "</div>"); k = addDays(k, 7);
     }
     return '<div class="card px-heat"><div class="px-h"><b>🌱 1년 무지출 잔디</b><small>최근 1년 무지출 <b>' + zero + "일</b></small></div>" +
-      '<div class="px-hw"><div class="px-hg">' + cols.join("") + '</div></div><div class="px-hl"><i class="z"></i>무지출 <i class="sg"></i>2천↓ <span>적게</span><i class="s1"></i><i class="s2"></i><i class="s3"></i>많이 씀</div></div>';
+      '<div class="px-hw"><div class="px-hg">' + cols.join("") + '</div></div><div class="px-hl"><i class="z"></i>무지출 <i class="sg"></i>2천 원 이하 <span>적게</span><i class="s1"></i><i class="s2"></i><i class="s3"></i>많이 씀</div></div>';
   }
 
   // ───────── 8. 위시 저축 목표 ─────────
@@ -1970,7 +1970,7 @@
     var R = budRec(); if (!R) return "";
     var t = xT(), nym = xPrevYM(t.y, t.m, -1), nm = nym[1], nk = nym[0] + "-" + ("0" + nm).slice(-2), set0 = (SET.budgetMonths || {})[nk] || 0;
     return '<div class="card px-x"><div class="title">📆 ' + nm + "월 예산 추천 <small>지난 " + R.n + "달 평균</small></div>" +
-      '<div class="px-xrow"><span>지난 ' + R.n + "달 평균 (생활비+고정비)</span><b>약 " + won(Math.round(R.avg / 1000) * 1000) + "</b></div>" +
+      '<div class="px-xrow"><span>지난 ' + R.n + "달 평균 (생활비와 고정비)</span><b>약 " + won(Math.round(R.avg / 1000) * 1000) + "</b></div>" +
       '<div class="px-xrow"><span>그대로 가기</span><b>' + won(R.safe) + "</b></div>" +
       '<div class="px-xrow"><span>꼬집이 추천 (5% 아끼기)<small>한 번에 크게 줄이면 금방 포기해요. 조금씩 줄여요</small></span><b style="color:var(--accent-ink)">' + won(R.rec) + "</b></div>" +
       (s && s.budget ? '<div class="px-xsub" style="margin-top:4px">지금 예산은 ' + won(s.budget) + (s.budget < R.avg * 0.8 ? "이에요. 평균보다 많이 낮아서 버티기 힘들 수 있어요" : s.budget > R.avg * 1.3 ? "이에요. 평균보다 " + wonS(Math.round((s.budget - R.avg) / 10000) * 10000) + "원 넉넉해요. 남는 만큼은 월초에 저축으로 먼저 옮겨 두면 좋아요" : "이에요") + "</div>" : "") +
@@ -2517,7 +2517,7 @@
     S.forEach(function (e) { var k = e.item || e.cat; (G[k] = G[k] || { n: 0, a: 0 }); G[k].n++; G[k].a += xVar(e); });
     var top = Object.keys(G).sort(function (a, b) { return G[b].a - G[a].a; }).slice(0, 3);
     return '<div class="card px-x"><div class="title">💧 새는 돈 <small>최근 30일, 만 원 이하 (밥, 교통 빼고)</small></div>' +
-      '<div class="px-xbig">' + won(st) + '</div><div class="px-xsub">' + S.length + "번, 하루 " + (S.length / 30).toFixed(1) + "번 꼴이에요. 전체 생활비의 " + Math.round(st / Math.max(1, tot) * 100) + "%</div>" +
+      '<div class="px-xbig">' + won(st) + '</div><div class="px-xsub">' + S.length + "번, " + (S.length >= 26 ? "하루 " + Math.round(S.length / 30) + "번" : "일주일에 약 " + Math.max(1, Math.round(S.length / 30 * 7)) + "번") + " 꼴이에요. 전체 생활비의 " + Math.round(st / Math.max(1, tot) * 100) + "%</div>" +
       top.map(function (k) { return '<div class="px-xrow"><span>' + esc(k) + "<small>" + G[k].n + "번, 1년이면 " + won(Math.round(G[k].a * 365 / 30 / 1000) * 1000) + "</small></span><b>" + won(G[k].a) + "</b></div>"; }).join("") +
       '<div class="px-xsub" style="margin-top:6px">🐶 한 번은 작아도 모이면 커요. 1년이면 ' + won(Math.round(st * 365 / 30 / 10000) * 10000) + "이에요. 일주일에 두 번만 참아도 1년에 " + won(Math.round(st / S.length * 104 / 10000) * 10000) + " 아껴요</div></div>";
   });
@@ -2566,7 +2566,7 @@
     if (inc) sav = Math.max(sav, inc - need - want);   // 쓰고 남은 돈도 저축으로 봐요
     var R = [["🏠 꼭 필요한 돈", need, 50, "고정비, 밥, 교통, 생활 필수"], ["🎈 하고 싶은 것", want, 30, "카페, 쇼핑, 배달, 취미"], ["🌱 저축, 투자", sav, 20, inc ? "적금 + 쓰고 남은 돈" : "적금, 저축"]];
     var pc = R.map(function (r) { return Math.round(r[1] / base * 100); }), msg = pc[1] > 35 ? "하고 싶은 것 비중이 높아요. " + Math.round((pc[1] - 30) * base / 100 / 10000) + "만 원만 저축으로 옮기면 딱 맞아요" : pc[2] >= 20 ? "저축 20%를 넘겼어요. 정말 잘하고 있어요 👏" : pc[0] > 55 ? "필수 지출이 커요. 고정비 심사부터 해 봐요" : "균형이 괜찮아요. 저축 비중만 조금 더 올려 봐요";
-    return '<div class="card px-x"><div class="title">⚖️ 50/30/20 진단 <small>' + ym[1] + "월, " + (inc ? "실수령액 기준" : "쓴 돈 기준") + "</small></div>" +
+    return '<div class="card px-x"><div class="title">⚖️ 50:30:20 진단 <small>' + ym[1] + "월, " + (inc ? "실수령액 기준" : "쓴 돈 기준") + "</small></div>" +
       '<div class="px-xsub" style="margin-bottom:4px">월급을 <b style="filter:none">꼭 필요한 돈 50%, 하고 싶은 것 30%, 저축 20%</b>로 나누는 간단한 예산 규칙이에요. 막대 위 세로선이 목표예요</div>' +
       R.map(function (r, i) { var over = i < 2 ? pc[i] > r[2] + 5 : pc[i] < r[2]; return '<div class="px-xrow"><span>' + r[0] + "<small>" + r[3] + ", 목표 " + r[2] + '%</small></span><b class="' + (over ? "px-up" : "px-dn") + '">' + pc[i] + "%</b></div>" +
         '<div style="height:8px;border-radius:4px;background:var(--fill);position:relative;overflow:hidden;margin:-2px 0 6px"><i style="position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, pc[i]) + '%;background:' + (over ? "var(--bad,#f04452)" : "var(--accent)") + ';border-radius:4px"></i><i style="position:absolute;top:0;bottom:0;left:' + r[2] + '%;width:2px;background:var(--text2)"></i></div>'; }).join("") +
@@ -3685,7 +3685,7 @@
   rxAddSec("sat", "🤔 그때 산 것, 지금은?", "budget", true);
   RXH.sat = function (s) {
     if (!s || !s.isCurrent) return ""; var e = satNext(); if (!e) return "";
-    return '<div class="card px-x"><div class="title">🤔 그때 산 것, 지금은?</div><div class="px-xsub" style="color:var(--text)">' + keyParts(e.key).m + "/" + keyParts(e.key).d + " <b>" + esc(dispName(e)) + "</b> " + won(e.amount) + '. 며칠 지나 다시 보면 진짜 마음이 보여요</div><div class="px-sat">' + rxBtn("sat", e.key + "|" + e.raw + "|1", "😊 만족해요") + rxBtn("sat", e.key + "|" + e.raw + "|0", "😐 그냥요") + rxBtn("sat", e.key + "|" + e.raw + "|-1", "😣 후회해요") + "</div></div>";
+    return '<div class="card px-x"><div class="title">🤔 그때 산 것, 지금은?</div><div class="px-xsub" style="color:var(--text)">' + keyParts(e.key).m + "월 " + keyParts(e.key).d + "일에 산 <b>" + esc(dispName(e)) + "</b> " + won(e.amount) + '. 며칠 지나 다시 보면 진짜 마음이 보여요</div><div class="px-sat">' + rxBtn("sat", e.key + "|" + e.raw + "|1", "😊 만족해요") + rxBtn("sat", e.key + "|" + e.raw + "|0", "😐 그냥요") + rxBtn("sat", e.key + "|" + e.raw + "|-1", "😣 후회해요") + "</div></div>";
   };
   RXK.sat = function (v) { var i = v.lastIndexOf("|"), S = satLoad(); S[v.slice(0, i)] = +v.slice(i + 1); lsSet("pp-sat", S); renderApp(); toast({ "1": "😊 잘 산 거예요. 이런 지출은 아까워하지 않아도 돼요", "0": "😐 그런 것도 있죠. 다음엔 냉장고에 며칠 넣어 봐요", "-1": "😣 솔직해서 멋져요. 이 느낌이 다음 지름을 막아 줄 거예요" }[v.slice(i + 1)]); };
   RXA.push(function (s) {
@@ -3808,7 +3808,7 @@
   function trRestore(x) { if (trCount(x.k, x.raw) > x.left) return false; bookCommit(bookInsert(NOTE_RAW || BOOK_HEAD, x.k, x.raw)); return true; }
   RXK.trres = function (v) { var at = +v.split("|")[0], x = trshLoad().filter(function (y) { return y.at === at; })[0]; if (x && trRestore(x)) { renderApp(); toast("↩️ " + x.n + " 되살렸어요"); } else toast("이미 장부에 있어요"); if (trLive().length) RXK.trash(); else closeSheet(); };
   RXK.trall = function () { var n = 0; trLive().forEach(function (x) { if (trRestore(x)) n++; }); renderApp(); closeSheet(); toast("↩️ " + n + "개 되살렸어요"); };
-  RXK.trempty = function () { if (!confirm("지운 기록을 영영 지울까요? 되살릴 수 없어요")) return; lsSet("pp-trash", []); closeSheet(); renderApp(); toast("🧹 휴지통을 비웠어요"); };
+  RXK.trempty = function () { ppAsk("지운 기록을 영영 지울까요?\n되살릴 수 없어요", "비우기", function () { lsSet("pp-trash", []); closeSheet(); renderApp(); toast("🧹 휴지통을 비웠어요"); }); };
   // ④⑤⑥⑬ 하루 한 번 장부 스냅샷 (백업, 복원과 따로 보관해서 복원을 되돌릴 수도 있어요)
   function snLoad() { try { return JSON.parse(localStorage.getItem("ppx-snap") || "[]") || []; } catch (e) { return []; } }
   function snSave(S) { try { localStorage.setItem("ppx-snap", JSON.stringify(S.slice(0, 3))); return true; } catch (e) { return false; } }
@@ -3823,7 +3823,7 @@
     var S = snLoad(), n = ENTRIES.length; if (!S.length) { toast("아직 스냅샷이 없어요. 내일부터 하루 한 번 자동으로 찍어요"); return; }
     sheet('<div class="title" style="font-size:20px">📸 장부 자동 스냅샷</div><p class="px-sub">하루 한 번 장부를 몰래 찍어 둬요(최근 3개). 뭔가 사라졌다면 그날로 돌아갈 수 있어요. 지금은 기록 ' + n + "개</p>" + S.map(function (x, i) { var p = keyParts(x.d), df = n - x.n; return '<div class="px-yrow"><span>📸</span><div style="flex:1">' + p.m + "/" + p.d + (x.l ? " " + esc(x.l) : "") + " <b>" + x.n + "개</b><br><small>지금과 " + (df === 0 ? "같아요" : (df > 0 ? "+" : "") + df + "개 차이") + "</small></div>" + rxBtn("snres", i, "이때로", "px-mini") + "</div>"; }).join("") + closeBtn());
   };
-  RXK.snres = function (v) { var S = snLoad(), x = S[+v]; if (!x || !confirm(keyParts(x.d).m + "/" + keyParts(x.d).d + " 장부(" + x.n + "개)로 돌아갈까요?\n지금 장부도 스냅샷으로 남겨 둬요")) return; var t = x.t; snTake("되돌리기 전"); bookCommit(t); renderApp(); closeSheet(); toast("⏪ 그날 장부로 돌아갔어요. 마음이 바뀌면 스냅샷에서 다시 바꿀 수 있어요"); };
+  RXK.snres = function (v) { var S = snLoad(), x = S[+v]; if (!x) return; ppAsk(keyParts(x.d).m + "월 " + keyParts(x.d).d + "일 장부(" + x.n + "개)로 돌아갈까요?\n지금 장부도 스냅샷으로 남겨 둬요", "돌아가기", function () { var t = x.t; snTake("되돌리기 전"); bookCommit(t); renderApp(); closeSheet(); toast("⏪ 그날 장부로 돌아갔어요. 마음이 바뀌면 스냅샷에서 다시 바꿀 수 있어요"); }, false); };
   // ⑪ 백업 복원 직전에도 스냅샷
   if (typeof backupApply === "function") { var _ba = backupApply; backupApply = function (o) { try { snTake("복원 전"); } catch (e) {} return _ba.apply(this, arguments); }; }
   // ⑦⑧ 열 때, 5분 넘게 나갔다 오면 금액 가리기
@@ -4136,7 +4136,7 @@
   });
   RXK.mchgo = function (v) { var d = mchDef(v); sheet('<div class="title" style="font-size:20px">🧩 ' + d[1] + '</div><p class="px-sub">며칠 동안 해 볼까요? 오늘부터 시작해요</p><div class="px-xbtns">' + rxBtn("mchst", v + "|7", "7일", "pri") + rxBtn("mchst", v + "|14", "14일") + "</div>" + closeBtn()); };
   RXK.mchst = function (v) { var p = v.split("|"); lsSet("pp-mch", { id: p[0], s: TODAY, len: +p[1] }); closeSheet(); renderApp(); toast("🧩 " + mchDef(p[0])[1] + " " + p[1] + "일, 시작! 기록만 하면 제가 매일 채점할게요"); };
-  RXK.mchstop = function () { if (!confirm("미니 챌린지를 그만할까요?")) return; lsSet("pp-mch", null); renderApp(); toast("쉬어 가도 괜찮아요. 준비되면 다시 골라요"); };
+  RXK.mchstop = function () { ppAsk("미니 챌린지를 그만할까요?", "그만하기", function () { lsSet("pp-mch", null); renderApp(); toast("쉬어 가도 괜찮아요. 준비되면 다시 골라요"); }); };
   // ⑫ 도전장: 링크로 보내면 친구 앱의 챌린지에 바로 떠요 (v525)
   function mchLink(M) { return location.origin + location.pathname + "#mch=" + M.id + "." + M.len; }
   RXK.mchshare = function () { var M = mchCur(); if (!M) return; var u = mchLink(M), t = "📣 도전장! 나 " + M.len + "일 동안 " + mchDef(M.id)[1].replace(/^\S+\s+/, "") + " 도전 중이야. 같이 할래? 링크를 누르면 네 챌린지에 바로 들어가 👇";
@@ -4219,7 +4219,7 @@
     var L = gLoad(); L.push({ id: "g" + Date.now().toString(36), p: p.slice(0, 16), t: ty, io: io, a: a, d: d, m: g("gM").slice(0, 30) }); gSave(L); renderApp(); RXK.gift();
     toast(io === "in" ? "💌 받은 마음을 적어 뒀어요. 나중에 꼭 돌려줘요" : d > TODAY ? "🗓️ 적어 뒀어요. 사흘 전에 알려 줄게요" : "💸 적어 뒀어요" + (d <= TODAY && Date.now() - (window.__GFROMREC || 0) > 120000 ? ". 생활비 장부에도 적었는지 확인해요" : ""));   /* v542: 방금 장부에 적고 넘어온 거면 확인하라고 하지 않아요 */
   };
-  RXK.gdel = function (v) { if (!confirm("이 기록을 지울까요?")) return; gSave(gLoad().filter(function (g) { return g.id !== v; })); RXK.gift(); };
+  RXK.gdel = function (v) { ppAsk("이 기록을 지울까요?", "지우기", function () { gSave(gLoad().filter(function (g) { return g.id !== v; })); RXK.gift(); }); };
   RXK.gcopy = function () { var t = gLoad().sort(function (a, b) { return a.d < b.d ? 1 : -1; }).map(function (g) { return g.d + " " + g.p + " " + gTy(g.t).slice(2).trim() + " " + (g.io === "in" ? "받음 +" : "냄 -") + num(g.a) + (g.m ? " (" + g.m + ")" : ""); }).join("\n"); try { navigator.clipboard.writeText("💌 경조사 장부\n" + t).then(function () { toast("📋 복사했어요. 메모에 붙여 두면 든든해요"); }); } catch (e) {} };
   // ④ 나의 경조사비 기준
   RXK.gstd = function () { var S = ls("pp-giftstd", null) || GSTD.map(function (x) { return x[1]; }); sheet('<div class="title" style="font-size:20px">📏 나의 경조사비 기준</div><p class="px-sub">관계마다 기준을 정해 두면 매번 고민하지 않아요. 무리하지 않는 게 최고의 예의예요</p>' + GSTD.map(function (x, i) { return '<div class="px-fl">' + x[0] + '</div><input class="px-in" id="gs' + i + '" inputmode="numeric" value="' + num(S[i] || x[1]) + '">'; }).join("") + '<button class="px-primary" data-px="gstdsave" style="margin-top:14px">저장</button>' + closeBtn()); };
@@ -4388,7 +4388,7 @@
     w.st = p[1]; w.sd = TODAY; wlSave(L); renderApp(); RXK.wal();
     toast(p[1] === "used" ? "✅ 버리지 않고 챙겼어요" + (w.a ? " (+" + won(w.a) + ")" : "") : p[1] === "cancel" ? "✂️ 잘 끊었어요! " + (w.a ? "1년에 " + won(w.a * 12) + " 지켰어요" : "자동 결제를 막았어요") : "🫠 괜찮아요. 다음엔 먼저 알려 줄게요");
   };
-  RXK.waldel = function (v) { if (!confirm("지갑에서 지울까요?")) return; wlSave(wlLoad().filter(function (w) { return w.id !== v; })); renderApp(); RXK.wal(); };
+  RXK.waldel = function (v) { ppAsk("지갑에서 지울까요?", "지우기", function () { wlSave(wlLoad().filter(function (w) { return w.id !== v; })); renderApp(); RXK.wal(); }); };
   RXK.walcopy = function () { var t = wlLive().map(function (w) { return wlDdTxt(w) + " " + wlK(w.k).slice(2).trim() + " " + w.n + (w.a ? " " + num(w.a) + "원" : "") + (w.m ? " (" + w.m + ")" : "") + " ~" + w.d; }).join("\n"); try { navigator.clipboard.writeText("🎟️ 만료 지갑\n" + (t || "남은 것 없음")).then(function () { toast("📋 복사했어요"); }); } catch (e) {} };
   RXS.push(function () { var n = wlLive().length; return '<button class="rowbtn" data-px="wal">🎟️ 만료 지갑 (기프티콘, 무료 체험)' + (n ? " " + n + "개" : "") + "</button>"; });
   // ⑦ 홈 알림: 기프티콘 7, 3, 1일 전과 당일 / 무료 체험 사흘 전부터
@@ -4445,7 +4445,7 @@
   RXK.sellsold = function (v) { var x = slLoad().filter(function (s) { return s.id === v; })[0]; if (!x) return; sheet('<div class="title" style="font-size:20px">💰 얼마에 팔았어요?</div><p class="px-sub">' + esc(x.n) + (x.p ? ", 올린 가격 " + won(x.p) : "") + '</p><input class="px-in" id="slS" inputmode="numeric" value="' + (x.p ? num(x.p) : "") + '"><button class="px-primary" data-px="sellsdone" data-v="' + x.id + '" style="margin-top:14px">팔았어요</button>' + rxBtn("sell", null, "돌아가기", "px-ghost")); var S = document.getElementById("slS"); S.addEventListener("input", function () { var n = parseWon(S.value); S.value = n ? num(n) : ""; }); };
   RXK.sellsdone = function (v) { var sp = parseWon((document.getElementById("slS") || {}).value) || 0; if (!(sp > 0)) { toast("받은 금액을 적어 주세요"); return; } var L = slLoad(), x = L.filter(function (s) { return s.id === v; })[0]; if (!x) return; x.st = "sold"; x.sp = sp; x.sd = TODAY; slSave(L); renderApp(); RXK.sell(); var ty = slYear(TODAY.slice(0, 4)).reduce(function (a, s) { return a + (s.sp || 0); }, 0), G = slGoal(); toast(G && ty >= G && ty - sp < G ? "🎉 올해 목표 " + won(G) + " 달성!" : "💰 +" + won(sp) + "! 집이 넓어지고 돈이 생겼어요"); };
   RXK.sellfree = function (v) { var L = slLoad(), x = L.filter(function (s) { return s.id === v; })[0]; if (!x) return; x.st = "free"; x.sp = 0; x.sd = TODAY; slSave(L); renderApp(); RXK.sell(); toast("🤲 나눔도 멋진 비움이에요"); };
-  RXK.selldel = function (v) { if (!confirm("목록에서 지울까요?")) return; slSave(slLoad().filter(function (s) { return s.id !== v; })); renderApp(); RXK.sell(); };
+  RXK.selldel = function (v) { ppAsk("목록에서 지울까요?", "지우기", function () { slSave(slLoad().filter(function (s) { return s.id !== v; })); renderApp(); RXK.sell(); }); };
   // ⑬ 판매 글 초안 복사
   RXK.selltxt = function (v) { var x = slLoad().filter(function (s) { return s.id === v; })[0]; if (!x) return; var t = "[판매] " + x.n + "\n가격: " + (x.p ? num(x.p) + "원" : "가격 제안 받아요") + "\n상태: 깨끗하게 썼어요 (사진 참고)\n거래: 직거래, 택배 모두 가능해요\n궁금한 점 편하게 물어봐 주세요!"; try { navigator.clipboard.writeText(t).then(function () { toast("📋 판매 글 초안을 복사했어요. 상태만 고쳐서 올려요"); }); } catch (e) {} };
   RXK.sellhunt = function (v) { var h = ls("pp-sellhunt", {}) || {}; if (h[v]) delete h[v]; else h[v] = 1; lsSet("pp-sellhunt", h); var sh = document.getElementById("sheet"), st = sh ? sh.scrollTop : 0; RXK.sell(); if (h[v]) setTimeout(function () { toastAction("🔦 찾았어요! 팔 물건으로 적을까요?", "적기", function () { RXK.selladd(); }, 6000); }, 100); if (sh) sh.scrollTop = st; };
@@ -4528,7 +4528,7 @@
     var H = mtHist(); H.push({ d: TODAY, t: t, b: M.b, out: M.it.filter(function (x) { return x.x; }).reduce(function (a, x) { return a + x.p * x.q; }, 0), ns: names.slice(0, 30) }); lsSet("pp-marth", H.slice(-60)); localStorage.removeItem("pp-mart"); mtWake(0); closeSheet(); renderApp();
     toast(M.b && t <= M.b ? "🧾 " + won(t) + " 적었어요. 예산 안에서 끝냈어요! " + won(M.b - t) + " 남았어요" : "🧾 " + won(t) + " 장보기로 적었어요");
   };
-  RXK.mtquit = function () { if (!confirm("장바구니를 비우고 그만둘까요?")) return; localStorage.removeItem("pp-mart"); mtWake(0); closeSheet(); renderApp(); };
+  RXK.mtquit = function () { ppAsk("장바구니를 비우고 그만둘까요?", "그만두기", function () { localStorage.removeItem("pp-mart"); mtWake(0); closeSheet(); renderApp(); }); };
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && mtCur() && document.querySelector("#sheet .px-mtot")) mtWake(1); });
   // ⑨ 홈: 장보기 중이면 이어 하기, 빠른 기록 근처에 마트 모드 단추
   rxAddSec("martnow", "🛒 마트 모드", "budget", true);
@@ -5600,11 +5600,24 @@
     if (joy) rows.push({ k: "joy", ic: "🎁", t: "나를 위한 몫", a: joy, why: "이 안에서는 마음 편히 쓰십시오. 전부 묶어 두면 오래 가지 못합니다" });
     return rows;
   }
+  // v575: 브라우저 기본 확인창 대신 앱 안 확인창 (지우기 같은 되돌리기 어려운 일)
+  window.ppAsk = function (msg, yes, fn, danger) {
+    var o = document.createElement("div"); o.className = "pp-ask"; o.setAttribute("role", "alertdialog"); o.setAttribute("aria-modal", "true");
+    o.innerHTML = '<div class="pp-ab"><p>' + esc(msg).replace(/\n/g, "<br>") + '</p><div class="pp-ar"><button class="pp-an">취소</button><button class="pp-ay' + (danger === false ? "" : " d") + '">' + esc(yes || "지우기") + "</button></div></div>";
+    var bye = function () { o.classList.remove("on"); document.removeEventListener("keydown", key); setTimeout(function () { o.remove(); }, 200); }, key = function (e) { if (e.key === "Escape") bye(); };
+    o.addEventListener("click", function (e) { if (e.target === o || e.target.closest(".pp-an")) bye(); else if (e.target.closest(".pp-ay")) { bye(); try { fn(); } catch (er) {} } });
+    document.addEventListener("keydown", key); document.body.appendChild(o); requestAnimationFrame(function () { o.classList.add("on"); var y = o.querySelector(".pp-an"); if (y) y.focus({ preventScroll: true }); });
+  };
+  try { var ak = document.createElement("style"); ak.textContent = ".pp-ask{position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .2s}.pp-ask.on{opacity:1}" +
+    ".pp-ab{width:100%;max-width:340px;background:var(--card);color:var(--text);border-radius:22px;padding:22px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.3);transform:scale(.94);transition:transform .25s cubic-bezier(.3,1.3,.5,1)}.pp-ask.on .pp-ab{transform:none}" +
+    ".pp-ab p{margin:0 0 18px;font-size:16px;font-weight:600;line-height:1.5;text-align:center;word-break:keep-all}.pp-ar{display:flex;gap:8px}.pp-ar button{flex:1;min-height:48px;border:0;border-radius:14px;font:inherit;font-size:15.5px;font-weight:700;background:var(--fill);color:var(--text)}.pp-ar .pp-ay{background:var(--accent,#3182f6);color:#fff}.pp-ar .pp-ay.d{background:#e5484d}.pp-ar button:focus:not(:focus-visible){outline:none}"; document.head.appendChild(ak); } catch (e) {}
   // v573: 회장님 버블이 입력칸 위에 겹치면 왼쪽으로 살짝 비켜서 반만 보이기 (누르면 그대로 열려요)
   (function () { var tk = 0, chk = function () { tk = 0; var f = document.getElementById("ggFab"); if (!f) return; var r = f.getBoundingClientRect(), hit = false; if (!r.width) return;
       document.querySelectorAll("#app input:not([type=hidden]),#app textarea,#app select").forEach(function (el) { if (hit) return; var q = el.getBoundingClientRect(); if (q.width && q.bottom > r.top - 4 && q.top < r.bottom + 4 && q.right > r.left - 4 && q.left < r.right + 4) hit = true; });
-      f.classList.toggle("dodge", hit); var t = document.querySelector(".gf-tip"); if (t) t.classList.toggle("dodge", hit); };
-    var ask = function () { if (!tk) tk = setTimeout(chk, 90); };
+      f.classList.toggle("dodge", hit || down); var t = document.querySelector(".gf-tip"); if (t) t.classList.toggle("dodge", hit || down); };
+    // v575: 아래로 내리는 동안은 비켜 있다가, 위로 올리거나 멈추면 돌아와요
+    var lastY = window.scrollY, down = false, rest = 0;
+    var ask = function () { var y = window.scrollY; if (Math.abs(y - lastY) > 6) { down = y > lastY && y > 120; lastY = y; } clearTimeout(rest); rest = setTimeout(function () { down = false; chk(); }, 1400); if (!tk) tk = setTimeout(chk, 90); };
     window.addEventListener("scroll", ask, { passive: true }); window.addEventListener("resize", ask); setInterval(function () { if (!document.hidden) chk(); }, 1200); setTimeout(chk, 600);
     try { var dc = document.createElement("style"); dc.textContent = "#ggFab{transition:transform .32s cubic-bezier(.3,.7,.3,1),opacity .25s}#ggFab.dodge{transform:translateX(calc(-100% + 18px));opacity:.6}.gf-tip.dodge{opacity:0;pointer-events:none}"; document.head.appendChild(dc); } catch (e) {} })();
   // v573: 누르기 쉬운 크기 (작은 단추 넓히기)
@@ -5793,6 +5806,12 @@
   // v567: 지난 상담 (최근 5번), 누르면 같은 조건으로 회장님을 다시 모셔요
   function ggHist() { var h = ls("pp-gghist", []); return Array.isArray(h) ? h : []; }
   function ggHistHTML() { var h = ggHist(); if (!h.length) return ""; return '<div class="px-fl">지난 상담 <button class="gg-hclr" data-px="gghclr">지우기</button></div><div class="gg-chips gg-hist">' + h.map(function (x, i) { var q = GG_Q.filter(function (y) { return y[0] === x.src; })[0] || GG_Q[6]; return '<button data-px="gghist" data-v="' + i + '">' + q[1] + " " + (function (d) { var n = Math.round((new Date(TODAY) - new Date(d)) / 864e5); return n === 0 ? "오늘" : n === 1 ? "어제" : n > 1 && n < 7 ? n + "일 전" : esc(String(d || "").slice(5).replace("-", ".")); })(x.d) + " " + wonS(x.a) + "원" + (function (w) { return w && w[0] !== "none" ? " " + w[1] : ""; })(GG_W.filter(function (y) { return y[0] === x.want; })[0]) + "</button>"; }).join("") + "</div>"; }
+  // v575: 회장님 버블을 길게 누르면 지난 상담 결과로 바로
+  setTimeout(function () { var f = document.getElementById("ggFab"); if (!f || f._lp) return; f._lp = 1; var tm = 0, fired = false;
+    f.addEventListener("pointerdown", function () { fired = false; clearTimeout(tm); tm = setTimeout(function () { if (!ggHist().length) return; fired = true; ggBuzz(20); RXK.gghist(0); }, 550); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (k) { f.addEventListener(k, function () { clearTimeout(tm); }); });
+    f.addEventListener("click", function (e) { if (fired) { fired = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    f.addEventListener("contextmenu", function (e) { e.preventDefault(); }); }, 900);
   RXK.gghist = function (v) { var x = ggHist()[+v]; if (!x) return; var P = ggLoad(); P.a = x.a; P.src = x.src; P.want = x.want || "none"; P.debt = x.debt || 0; P.joy = x.joy != null ? x.joy : P.joy; lsSet("pp-ggong", P); ggResult(); if (GG_LAST && GG_LAST.lines && LS.get("pp-ggfx") !== "off") ggShow(GG_LAST.lines); };
   RXK.gapq = function () { go("home"); setTimeout(function () { try { PXQ.day = 0; keepQuick(); } catch (e) {} var A = document.getElementById("pxAmt"); if (A) { A.scrollIntoView({ block: "center", behavior: "smooth" }); A.focus({ preventScroll: true }); } }, 150); };
   RXK.ggfx = function (v, b) { var off = LS.get("pp-ggfx") !== "off"; LS.set("pp-ggfx", off ? "off" : "on"); if (b) b.textContent = "🎭 커튼 연출 " + (off ? "꺼짐" : "켜짐"); toast(off ? "🎭 이제 회장님 답이 바로 나와요" : "🎭 다시 커튼을 열고 회장님을 모셔요"); };
@@ -5859,6 +5878,7 @@
   rxLoop("v572", "10가지 더 다듬기", [["🐐", "화면 맨 아래 단추를 회장님 버블이 가리지 않게", "home"], ["⌨️", "글자를 입력하는 동안 회장님 버블이 비켜 줘요", "home"], ["🔄", "회장님 한마디를 다른 말씀으로 바꿔 들을 수 있어요", "home"], ["🧊", "사고 싶은 것이 있으면 위시 냉장고로 바로", "home"], ["◀️", "내역과 분석 맨 아래에서 지난달로 바로", "history"]]);
   rxLoop("v573", "누르기 쉽고 읽기 쉽게", [["🐐", "회장님 버블이 입력칸을 가리면 옆으로 살짝 비켜요", "home"], ["👆", "작던 단추들을 누르기 쉬운 크기로", "home"], ["✏️", "빗금 표기를 쉼표와 말로 풀어 쓰기", "analysis"]]);
   rxLoop("v574", "날짜와 비교를 말로", [["💱", "환율 화면이 1달러는 몇 원? 처럼 묻고, 예시 금액을 바로 계산해요", "set"], ["📅", "12/25 같은 날짜를 문장 속에서는 12월 25일로", "home"], ["📒", "결산의 -2.3만원을 2.3만원 덜처럼", "analysis"], ["🎯", "챌린지 목표 달성 문구 줄 맞춤", "challenge"]]);
+  rxLoop("v575", "앱다운 확인창과 비켜 주는 버블", [["🗑️", "지우기 전 확인이 앱 안의 깔끔한 창으로", "home"], ["🐐", "아래로 내리는 동안 회장님 버블이 비켜 줘요", "home"], ["👆", "회장님 버블을 길게 누르면 지난 상담 결과로 바로", "home"], ["🕒", "최근 내역 날짜를 오늘, 어제, 3일 전처럼", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
@@ -6005,13 +6025,13 @@
     if (a === "pledit") { planSheet(id); return; }
     if (a === "plcat") { if (PLD) PLD.cat = v; document.querySelectorAll('[data-px="plcat"]').forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-v") === v); }); return; }
     if (a === "plsave") { planCommit(); return; }
-    if (a === "pldel") { if (!PLD || !confirm("이 계획을 지울까요?")) return; planSave(planLoad().filter(function (y) { return y.id !== PLD.id; })); closeSheet(); renderApp(); toast("🗑 계획을 지웠어요"); return; }
+    if (a === "pldel") { if (!PLD) return; var pd = PLD; ppAsk("이 계획을 지울까요?", "지우기", function () { planSave(planLoad().filter(function (y) { return y.id !== pd.id; })); closeSheet(); renderApp(); toast("🗑 계획을 지웠어요"); }); return; }
     if (a === "qmore") { PXQ.more = PXQ.more ? 0 : 1; keepQuick(); return; }
     if (a === "qcopy") { quickCopy(); return; }
     if (a === "export") { openExport(); return; }
     if (a === "qlist") { quickListSheet(); return; }
     if (a === "qdel") { quickDel(id); return; }
-    if (a === "qclear") { if (!confirm("메모에 없는 기록 " + quickLoad().length + "건을 모두 지울까요?")) return; quickSave([]); rebuildNote(); closeSheet(); renderApp(); toast("🗑 모두 지웠어요"); return; }
+    if (a === "qclear") { ppAsk("메모에 없는 기록 " + quickLoad().length + "건을 모두 지울까요?", "모두 지우기", function () { quickSave([]); rebuildNote(); closeSheet(); renderApp(); toast("🗑 모두 지웠어요"); }); return; }
     if (a === "qsend") { scSend(quickLoad()); return; }
     if (a === "scset") { scSheet(); return; }
     if (a === "scsave") { var nm = ((document.getElementById("pxScN") || {}).value || "").trim() || "Pinch Pennies 기록", on = (document.getElementById("pxScOn") || {}).checked; lsSet("pp-qsc", { on: on ? 1 : 0, name: nm }); closeSheet(); renderApp(); toast(on ? "🔗 이제 기록하면 메모에도 자동으로 적어요" : "메모 자동 저장을 껐어요"); return; }

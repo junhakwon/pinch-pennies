@@ -3221,7 +3221,7 @@ function entryRow(e, showDate) {
   var c = cardOf(e.card, CARDS), gray = !!(e.pend || e.info || e.excl), bn = billNote(e);
   return '<div class="it' + (gray ? " pend" : "") + '" data-id="' + e.id + '" role="button" tabindex="0"><div class="av" aria-hidden="true">' + eIcon(e) + '</div><div class="main"><div class="n">' + esc(dispName(e)) + "</div>" +
     '<div class="m"><span class="mt">' + [cleanName(e.item) ? esc(e.cat) : "", e.fx >= 0 && !/고정/.test(e.cat) ? '<b class="fxt">고정비</b>' : "", esc(c.label) + (c.type === "신용" ? ' <em class="cr">신용</em>' : "")].filter(Boolean).join(", ") + "</span></div>" + (bn ? '<div class="bn">' + esc(bn) + "</div>" : "") + "</div>" +
-    '<div class="a' + (e.fx >= 0 && !e.varAmt && !gray ? " fxa" : "") + '">-' + num(gray ? e.amtOrig : e.amount) + "원" + (showDate ? "<small> " + e.m + "/" + e.d + "</small>" : "") + "</div></div>";
+    '<div class="a' + (e.fx >= 0 && !e.varAmt && !gray ? " fxa" : "") + '">-' + num(gray ? e.amtOrig : e.amount) + "원" + (showDate ? "<small> " + (function () { var n = Math.round((new Date(TODAY) - new Date(e.key)) / 864e5); return n === 0 ? "오늘" : n === 1 ? "어제" : n > 1 && n < 7 ? n + "일 전" : e.m + "/" + e.d; })() + "</small>" : "") + "</div></div>";
 }
 
 function calendar(s, interactive) {
@@ -4742,7 +4742,7 @@ function viewAnalysis() {
     (prevPace(s) || s.fixedPlan ? '<div class="legend"><span><i class="sw" style="background:var(--s1);height:3px;width:14px;border-radius:2px"></i>누적 지출</span>' + (s.fixedPlan ? '<span><i class="sw" style="background:var(--fixed);opacity:.6;width:12px;height:10px;border-radius:3px"></i>고정비</span>' : "") +
     (prevPace(s) ? '<span><i class="sw" style="height:0;width:14px;border-top:2px dashed var(--text3);border-radius:0"></i>지난달(' + prevPace(s).m + "월) 속도</span>" : "") + "</div>" : "") +
     (s.fixed.some(function (fx) { return !fx.day && !fx.last; }) ? '<div class="hint" style="margin-top:8px">날짜를 안 정한 고정비는 1일에 깔고 시작해요. 설정에서 나가는 날을 고르면 그날 올라가요</div>' : "") + "</div>";
-  if (s.total > 0 || s.tracked >= 3) h += '<div class="card"><div class="title">일별 지출<small>✓ = 무지출</small></div><div id="daily"></div></div>';
+  if (s.total > 0 || s.tracked >= 3) h += '<div class="card"><div class="title">일별 지출<small>✓ 무지출</small></div><div id="daily"></div></div>';
 
   h += '<div class="card"><div class="title">카테고리<small>' + (s.prevKnown ? "▲▼ 지난달 같은 기간 대비" : "탭하면 내역 보기") + "</small></div>";
   if (!s.categories.length) h += '<div class="empty" style="padding:12px">지출이 없어요 ✨</div>';
@@ -5914,7 +5914,7 @@ function wishTierCard() {
   var cnt = {};
   WISH.forEach(function (w) { if (!wishState(w).done) { var t = wishTier(w.price).t; cnt[t] = (cnt[t] || 0) + 1; } });
   var lo = 0;
-  if (!OPEN.tiers) return '<div class="card fold">' + foldHead("tiers", "고민 기간표", WISH_TIERS.map(function (t) { return t.e; }).join(""), "1주 ~ 1년") + "</div>";
+  if (!OPEN.tiers) return '<div class="card fold">' + foldHead("tiers", "고민 기간표", WISH_TIERS.map(function (t) { return t.e; }).join(""), "1주에서 1년") + "</div>";
   return '<div class="card fold open">' + foldHead("tiers", "고민 기간표", "", "비쌀수록 오래") + '<div style="margin-top:8px"></div>' +
     WISH_TIERS.map(function (t) {
       var range = t.max === Infinity ? wonS(lo) + "원 이상" : (lo ? short(lo) + "~" : "") + wonS(t.max) + "원 미만";
