@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v575"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v576"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -3853,7 +3853,7 @@
           Object.keys(CAST).map(function (b) { return '<div class="dxh">' + esc((DEVIL_TAG[b] || "🐐 돈관리계의 GOAT")) + '</div><div class="dxg dxc">' + CAST[b].map(function (c) { var m = mn[c[0]]; return '<div class="dx' + (m ? "" : " no") + '"><i>' + (m ? c[1] : "❓") + "</i><b>" + (m ? esc(c[0]) : "???") + "</b><small>" + (m ? "“" + esc(c[2][0]) + "”" : "") + "</small></div>"; }).join("") + "</div>"; }).join(""); })() +
       '<b style="display:block;margin:10px 0 4px;font-size:14px">🗺️ 땅 도감 ' + got + "/" + props.length + " " + Object.keys(GROUPS).filter(function (g) { var a = props.filter(function (i) { return TILES[i].g === g; }); return a.length && a.every(function (i) { return X.lands[i]; }); }).map(function (g) { return '<small style="font-size:11px;color:' + GROUPS[g].c + '">✅' + GROUPS[g].name + "</small>"; }).join(" ") + "</b><div class=\"dxl\">" + props.map(function (i) { return "<span class=\"" + (X.lands[i] ? "on" : "") + "\" style=\"--gc:" + ((GROUPS[TILES[i].g] || {}).c || "#999") + "\">" + (X.lands[i] ? TILES[i].n : "?") + "</span>"; }).join("") + "</div>" +
       "<p class=\"sub\" style=\"font-size:11.5px;margin-top:8px\">💀 = 파산시킨 횟수, 🚶 = 화면을 서성이다 무찌른 횟수</p>" +
-      '<button class="dexbtn" data-town="dex" style="margin-top:10px">📰 뉴스 도감, ' + Object.keys(dexGet()).length + " / " + (DISASTERS.length + BOOMS.length) + '</button>' +
+      '<button class="dexbtn" data-town="dex" style="margin-top:10px">📰 뉴스 도감, ' + (DISASTERS.length + BOOMS.length) + "개 중 " + Object.keys(dexGet()).length + "개" + '</button>' +
       '<button class="ghost" data-town="moreclose" style="width:100%;margin-top:10px">닫기</button>';
     document.body.classList.add("sheet-open");
   }
@@ -4200,10 +4200,10 @@
   function dexHTML() {
     var d = dexGet(), all = DISASTERS.concat(BOOMS), n = all.filter(function (x) { return d[x.id]; }).length;
     function row(x) { var on = d[x.id]; return '<div class="dex' + (on ? " on " + x.kind : "") + '"><span>' + (on ? x.e : "❓") + "</span><div><b>" + (on ? esc(x.t) : "???") + "</b><small>" + (on ? esc(x.region) + ", " + on : (x.kind === "good" ? "아직 못 본 호재" : "아직 못 본 사건") + ", 📍 " + esc(x.region)) + "</small></div></div>"; }
-    return '<div class="grab"></div><div class="title" style="font-size:20px">📰 뉴스 도감 <small style="font-size:14px;color:var(--text2)">' + n + " / " + all.length + "</small></div>" + (BOOT.demo ? '<p class="sub demonote">예시 데이터로 둘러보는 중이라 도감은 이 화면을 닫기 전까지만 남아요</p>' : "") +
+    return '<div class="grab"></div><div class="title" style="font-size:20px">📰 뉴스 도감 <small style="font-size:14px;color:var(--text2)">' + all.length + "개 중 " + n + "개</small></div>" + (BOOT.demo ? '<p class="sub demonote">예시 데이터로 둘러보는 중이라 도감은 이 화면을 닫기 전까지만 남아요</p>' : "") +
       '<div class="dexbar"><i style="width:' + Math.round(n / all.length * 100) + '%"></i></div>' +
-      '<div class="dex-h">🚨 천재지변, ' + DISASTERS.filter(function (x) { return d[x.id]; }).length + " / " + DISASTERS.length + "</div>" + DISASTERS.map(row).join("") +
-      '<div class="dex-h">📈 호재, ' + BOOMS.filter(function (x) { return d[x.id]; }).length + " / " + BOOMS.length + "</div>" + BOOMS.map(row).join("") +
+      '<div class="dex-h">🚨 천재지변, ' + DISASTERS.length + "개 중 " + DISASTERS.filter(function (x) { return d[x.id]; }).length + "개</div>" + DISASTERS.map(row).join("") +
+      '<div class="dex-h">📈 호재, ' + BOOMS.length + "개 중 " + BOOMS.filter(function (x) { return d[x.id]; }).length + "개</div>" + BOOMS.map(row).join("") +
       '<button class="ghost" data-town="moreclose" style="width:100%;margin-top:12px">닫기</button>';
   }
   function shelfHTML() {
@@ -4211,10 +4211,10 @@
     if (r.fastest) recs.push("⚡ 최단 승리 " + r.fastest + "번");
     if (r.bestRent) recs.push("💰 최고 이용료 " + wonS(r.bestRent) + "원");
     if (r.rentIn) recs.push("🪙 받은 이용료 " + wonS(r.rentIn) + "원");
-    return '<div class="tw-shelf"><div class="pf-h">🏅 업적 <small>' + got + " / " + ACH.length + (recs.length ? ", " + recs.join(", ") : "") + '</small></div><div class="sh-grid">' +
+    return '<div class="tw-shelf"><div class="pf-h">🏅 업적 <small>' + ACH.length + "개 중 " + got + "개" + (recs.length ? ", " + recs.join(", ") : "") + '</small></div><div class="sh-grid">' +
       ACH.map(function (x) {
         return '<div class="sh' + (a[x[0]] ? " on" : "") + '" data-tip="' + esc(x[2] + ", " + x[3] + (a[x[0]] ? ", 달성 " + a[x[0]] : "")) + '"><span>' + x[1] + "</span><small>" + x[2] + "</small></div>";
-      }).join("") + '</div><button class="dexbtn" data-town="dex">📰 뉴스 도감, ' + Object.keys(dexGet()).length + " / " + (DISASTERS.length + BOOMS.length) + " 모음</button>" + '<button class="dexbtn hallb" data-town="hall">🏛️ 명예의 전당, ' + hallGet().length + "판 기록</button></div>";
+      }).join("") + '</div><button class="dexbtn" data-town="dex">📰 뉴스 도감, ' + (DISASTERS.length + BOOMS.length) + "개 중 " + Object.keys(dexGet()).length + "개 모음</button>" + '<button class="dexbtn hallb" data-town="hall">🏛️ 명예의 전당, ' + hallGet().length + "판 기록</button></div>";
   }
   // 🎯 보드 가운데 내용이 넘쳐도 굴리기 버튼은 항상 보이게 살짝 스크롤해요
   function keepRollVisible() {
@@ -4380,11 +4380,11 @@
   }
   function helpHTML() {
     return '<div class="grab"></div><div class="title" style="font-size:20px">티끌 타운 규칙</div><ol class="steps">' +
-      "<li><b>나 🐷 + 악마 AI 2~3명</b>이 동네를 돌아요. 판마다 3인전/4인전을 골라요.</li>" +
+      "<li><b>나 🐷 + 악마 AI 2~3명</b>이 동네를 돌아요. 판마다 3인전이나 4인전을 골라요.</li>" +
       "<li>빈 땅에 서면 <b>땅을 살 수 있어요.</b> 다른 사람 땅에 서면 이용료를 내요.</li>" +
       "<li><b>같은 색 지역을 모두 사면</b> 🏨 버튼으로 <b>호텔</b>을 지을 수 있어요. 건설비는 <b>땅값의 2배</b>로 만만치 않아요.</li>" +
       "<li>이용료: 땅 = 땅값의 15% (같은 색 독점이면 1.2배), <b>🏨 호텔 = 땅값의 1.2배</b> (" + TILES[29].n + " 호텔은 " + won(Math.round(TILES[29].p * HOTEL_RENT)) + "!)</li>" +
-      "<li><b>🧠 악마 실력</b> 내가 이길수록 0%에서 100%까지 올라가요. 돈은 똑같고, 땅/호텔/경매/연합 판단만 날카로워져요</li>" +
+      "<li><b>🧠 악마 실력</b> 내가 이길수록 0%에서 100%까지 올라가요. 돈은 똑같고, 땅, 호텔, 경매, 연합 판단만 날카로워져요</li>" +
       "<li><b>🧾 유지비</b> 호텔 한 채마다 라운드마다 " + won(MAINT_FEE) + " (빈 땅은 0원), 악마도 똑같이 내요</li>" +
       "<li><b>🐷 내 자금</b>은 시작 25만(모두 같은 돈, 지난 판 승자만 +3만) + <b>실제로 아낀 돈</b>(위시에서 놓아준 물건, 카드 미션). <b>악마 자금</b>은 시작 20만 + <b>내가 실제로 쓴 생활비의 10%</b>를 나눠 가져요.</li>" +
       "<li><b>🏨 호텔</b>은 동네마다 모양이 달라요: 캡슐, 한옥 스테이, 부티크, 레지던스, 비즈니스, 스터디, 루프탑, 펜트하우스</li>" +
@@ -4394,12 +4394,12 @@
       "<li><b>🎲 주사위</b>: 개수 제한 없이 언제든 굴려요. 한 번 굴리면 악마들도 한 번씩 움직여요. 더블이면 보너스 1만 원!</li>" +
       "<li>😈 악마는 판마다 성격 8가지 중에서 뽑히고 이름도 새로 지어져요(리볼빙신, 마통백작, 커피흡혈귀님…). 🛍️ 충동구매형은 웬만하면 사고, 💳 빚부터 쓰는 형은 돈이 없어도 사고, 🛵 티끌 새는 형은 핫플을 노리고 침착해요. 💎 허세형은 비싼 땅만 사고 호텔부터 짓고, 📈 FOMO형은 호재에 올인하고 피해 나면 던져요. 🎰 욜로형은 반은 그냥 지르고, 📺 구독 중독형은 매 턴 구독료가 새고, 🧾 가성비 착각형은 싼 땅만 줍줍해요.</li>" +
       "<li>🐐 <b>레어 악마 회장님들</b> (마스터마인드 회장 외 5명): 가끔(약 8%) 돈관리계의 GOAT가 나타나요. 매 턴 복리 이자를 받고, 빚을 지지 않고, 독점이 보이면 과감하게 사요. 파산시키면 업적 🐐 GOAT 격파! 한 번 우승하면 유유히 모습을 감추고, 다음 10판은 5% 확률로만 다시 나타나요.</li>" +
-      "<li>🧠 <b>판매 심리</b>: 피해 지역/현금 바닥이면 팔고 싶어하고, 호재/독점/대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
+      "<li>🧠 <b>판매 심리</b>: 피해 지역, 현금 바닥이면 팔고 싶어하고, 호재, 독점, 대장이면 안 팔려 해요. 심리에 따라 호가가 땅값의 0.6~2.4배로 바뀌고, 😰 급매나 🤑 웃돈 매입을 먼저 제안하러 오기도 해요.</li>" +
       "<li>⚡ <b>선매수</b>: 내가 살 돈이 있는데 패스하면 실력 있는 악마가 경매 전에 정가로 먼저 사 갈 수 있어요. 반대로 악마가 안 산 땅은 내가 <b>✊✌️🖐️ 가위바위보</b>로 도전해서, 이기면 경매 전에 정가로 먼저 사요 (비기면 다시, 세 번 비기거나 지면 경매로). 살 돈이 모자라서 못 산 땅은 선매수 없이 바로 경매로 가요</li>" +
       "<li>🔨 <b>경매 (비공개 봉투 입찰)</b>: 빈 땅에 서서 안 사면 경매가 열려요. 봉투를 내려면 참가비 3,000원(돌려받지 못하고 🐷 티끌 저금통으로)을 내요. 모두 봉투에 금액을 한 번만 적어 내고, 남이 얼마를 냈는지는 끝까지 몰라요. 마감 뒤 봉투를 작은 금액부터 한 장씩 열고, 가장 높게 쓴 사람이 자기 금액을 내고 가져가요. 내 땅도 🔨 버튼으로 경매에 붙일 수 있어요.</li>" +
       "<li>🦈 <b>샤크캐피탈</b>: 돈이 모자라면 턱시도 상어가 큰돈을 빌려줘요. 매 턴 이자 10%, 8턴 뒤 원금 상환. <b>한 판에 딱 한 번</b>만 빌릴 수 있어서 돌려막기는 안 돼요. 만기에 못 갚으면 <b>내 땅과 호텔을 전부</b> 반값에 강제 매각하고 연체료 30%까지 떼어 가요. 그래도 모자라면 파산!</li>" +
       "<li>🌗 <b>실제 시간</b>: 밤(19시~5시)엔 호텔에 불이 켜지고 호텔 이용료가 10% 야간 할증돼요. 이용료가 5만 원 넘게 오가면 화면이 쾅! 하루 한 번 악마가 내 진짜 지출을 보고 놀려요.</li>" +
-      "<li>🏦 <b>저당 대출</b>: 내 땅을 담보로 악마에게 취득가의 50%를 빌릴 수 있어요(🏦 저당). 돈이 궁한 악마도 땅을 맡기고 나에게 빌리러 와요. 저당 잡힌 땅엔 누가 서도 이용료가 없고, 호텔/거래/경매도 안 돼요. 빌린 쪽이 파산하면 빌려준 쪽이 인수 수수료(취득가의 25%)를 내고 땅을 가져가요. 돈이 없으면 ⏳ 인수 대기로 두고 나중에 가져가도 돼요.</li>" +
+      "<li>🏦 <b>저당 대출</b>: 내 땅을 담보로 악마에게 취득가의 50%를 빌릴 수 있어요(🏦 저당). 돈이 궁한 악마도 땅을 맡기고 나에게 빌리러 와요. 저당 잡힌 땅엔 누가 서도 이용료가 없고, 호텔, 거래, 경매도 안 돼요. 빌린 쪽이 파산하면 빌려준 쪽이 인수 수수료(취득가의 25%)를 내고 땅을 가져가요. 돈이 없으면 ⏳ 인수 대기로 두고 나중에 가져가도 돼요.</li>" +
       "<li>🚀 <b>커리어 카드</b>: 행운 카드로 더 큰 회사에 이직하면 월급 +150%, 연봉 협상 +30%, 성과급(월급 2번치)도 나와요.</li>" +
       "<li>📮 <b>재산세</b>: 10번 굴릴 때마다 모두 가진 땅값(시세 반영)의 2%를 세금으로 내요. 놀고 있는 땅이 많으면 부담돼요.</li>" +
       "<li>🏦 <b>정기예금</b>: 적금 은행 칸에 서면 현금의 20%나 40%를 6라운드 묶어 두고 12% 이자를 받을 수 있어요. 묶인 돈은 급해도 못 꺼내요.</li>" +
@@ -4412,9 +4412,9 @@
       "<li>🌟 <b>황금 주사위</b>: 아주 가끔(4%) 주사위가 황금으로 빛나요. 그 라운드 동안 내가 받는 이용료가 1.5배!</li>" +
       "<li>🎒 <b>아이템</b>: 행운 카드로 🛡️ 이용료 면제권(2만 원 넘는 이용료를 자동으로 한 번 면제), 🚀 순간이동권(원하는 칸으로), 💵 월급 가불권을 얻어 최대 3개까지 보관해요.</li>" +
       "<li>😇 <b>역전 장치</b>: 순자산이 1등 악마의 45% 아래로 밀리면 한 판에 한 번 엔젤 투자자가 지분 투자를 제안해요(빚이 아니라 8라운드 동안 받는 이용료 30%를 나눠요). 2연패 이상이면 다음 판 처음 5라운드 동안 내는 이용료가 25% 할인돼요.</li>" +
-      "<li>📊 <b>공시지가</b>: 8번 굴릴 때마다 동네별 시세가 −12%~+15% 움직여요(호재/재난 동네는 더 크게). 빈 땅 값과 이용료에 반영되고, 칸 이름 옆 ▲▼로 보여요.</li>" +
+      "<li>📊 <b>공시지가</b>: 8번 굴릴 때마다 동네별 시세가 −12%~+15% 움직여요(호재, 재난 동네는 더 크게). 빈 땅 값과 이용료에 반영되고, 칸 이름 옆 ▲▼로 보여요.</li>" +
       "<li>🃏 <b>판 규칙 카드</b>: 판을 시작할 때 엎어 둔 카드 3장 중 1장을 골라요. 월급 두 배, 건설 붐, 화끈한 판(이용료 1.5배), 땅 바겐세일, 더블 잭팟, 번개 호텔 등 그 판 내내 적용돼요.</li>" +
-      "<li>🧩 <b>간단 모드</b>(기본): 땅 사기 → 이용료 → 호텔과 청약(3라운드마다)/경매/행운 카드/천재지변만 남기고, 공시지가/재산세/정기예금/엔젤/미션/아이템/저당 요청/맞교환 신청/호텔 유지비는 꺼요. 악마 성격도 처음부터 보여요. 화면 맨 아래 버튼으로 끄면 모든 규칙이 켜져요.</li>" +
+      "<li>🧩 <b>간단 모드</b>(기본): 땅 사기 → 이용료 → 호텔과 청약(3라운드마다), 경매, 행운 카드, 천재지변만 남기고, 공시지가, 재산세, 정기예금, 엔젤, 미션, 아이템, 저당 요청, 맞교환 신청, 호텔 유지비는 꺼요. 악마 성격도 처음부터 보여요. 화면 맨 아래 버튼으로 끄면 모든 규칙이 켜져요.</li>" +
       "<li>🪜 <b>난이도 단계</b>: 🌱 새싹 → 🐣 견습 → 🔨 숙련 → ⚔️ 고수 → 👑 달인 → 🐉 전설. 이기면 오르고 지면 조금 내려가요(점수 = 승 − 패×0.5). 단계가 오르면 악마가 영리해지고(땅은 모두 맨손으로 시작해요), 달인부터는 악마 땅 이용료 +10%, 전설에선 🐐 마스터마인드가 꼭 나와요. 악마들은 회장님께 몰아드리는 게 행동 강령이라, 회장님 동네의 마지막 한 칸은 땅값 30%에 회장님께 바쳐요.</li>" +
       "<li>🕵️ <b>성격 단서</b>: 악마가 성격다운 행동(허세형이 비싼 땅만 산다든지)을 세 번쯤 하면 \'○○형 같아요\' 추측이 떠요. 확실히 알려면 두더지에게!</li>" +
       "<li>🐹 <b>두더지 흥신소</b>: 악마의 성격은 처음엔 몰라요(❓). 🐹 두더지 버튼이나 악마 프로필에서 물어보면 두더지가 500~5,000원 청구서를 내밀어요. 지불하면 사인하고 성격을 알려 줘요. 🐐 마스터마인드는 원래 티가 나요.</li>" +
@@ -4426,8 +4426,8 @@
       "<li>🤝 <b>땅 거래</b>: 호텔이 없는 악마의 땅은 웃돈(1.5/2/3배)을 주고 사들일 수 있어요. 같은 색을 완성시키는 땅은 악마가 1.6배 더 불러요. 😈 할부귀신은 싸게, 👺 배달마왕은 아끼는 지역을 비싸게 팔아요.</li>" +
       "<li>👿 <b>악마 연합</b>: 악마 하나가 파산하면 남은 악마들이 가장 부자인 악마를 👑 대장으로 뽑아 몰아줘요. 부하는 돈의 15%와 대장 지역의 땅을 바치고, 악마끼리는 이용료가 공짜예요. 대장을 먼저 노려요!</li>" +
       "<li>📈 <b>호재 특보</b>: 메가시티 발표, 기업 주가 폭등, 촬영지 열풍, 플래그십 오픈, 국제 행사, 새 지하철, 학원가 확장! 2~5라운드 동안 빈 땅 시세 +40%, 이용료 1.5배, 땅 주인은 매 라운드 개발 수익(땅값 5%, 호텔 12%)을 받아요.</li>" +
-      "<li>🚨 <b>천재지변 속보</b>: 판이 길어질수록 홍수/화재/태풍/싱크홀/정전/지진/폭염이 터져요. 피해 지역은 2~5라운드 동안 빈 땅 시세 −30%, 땅 주인은 매 라운드 복구비(땅값 8%, 호텔 20%)를 내고, 악마 주인은 땅을 싸게 내놔요. 복구 중인 땅에 걸리면 이용료가 굴린 수 × 5% 할인돼요.</li>" +
-      "<li>📈 <b>물가 상승</b>: 주사위를 굴릴 때마다 이용료/청구서가 4%씩 올라요. 숨만 쉬어도 돈 나가는 세상! 그래서 판이 꼭 끝나요.</li>" +
+      "<li>🚨 <b>천재지변 속보</b>: 판이 길어질수록 홍수, 화재, 태풍, 싱크홀, 정전, 지진, 폭염이 터져요. 피해 지역은 2~5라운드 동안 빈 땅 시세 −30%, 땅 주인은 매 라운드 복구비(땅값 8%, 호텔 20%)를 내고, 악마 주인은 땅을 싸게 내놔요. 복구 중인 땅에 걸리면 이용료가 굴린 수 × 5% 할인돼요.</li>" +
+      "<li>📈 <b>물가 상승</b>: 주사위를 굴릴 때마다 이용료, 청구서가 4%씩 올라요. 숨만 쉬어도 돈 나가는 세상! 그래서 판이 꼭 끝나요.</li>" +
       "<li>📰 오늘의 동네 소식이 날마다 규칙 하나를 바꿔요. 🍀 행운 카드, 🧾 카드값 청구서, 🌙 새벽 쇼핑, 🛒 감옥, 🏦 적금 은행, 💵 월급날(+2만)</li>" +
       "<li>판 길이는 🗓️ 보통(하루 이틀)과 ⚡ 빠른 판(한나절, 이용료 1.5배, 시작은 똑같이 20만) 중에 골라요. 위의 ⏩ 버튼으로 악마 차례를 빨리 감을 수 있어요.</li>" +
       "<li>돈이 모자라면 건물 → 땅 순서로 반값에 팔려요. <b>악마를 모두 파산시키면 승리!</b> 이길 때마다 악마들이 한 단계 강해져요.</li></ol>" +
@@ -4444,7 +4444,7 @@
   var FEE_GOAL = 30000, FEE_BONUS = 50;
   function feeJar(tot) {
     var n = Math.floor(tot / FEE_GOAL), inG = tot - n * FEE_GOAL;
-    return '<div class="feejar"><div class="fj-h"><span>🐷 게임비 저금통, ' + won(tot) + (n ? ", 🏅 " + n + "번 채움" : "") + "</span><b>" + won(inG) + " / " + won(FEE_GOAL) + '</b></div><div class="fj-bar"><i style="width:' + Math.round(inG / FEE_GOAL * 100) + '%"></i></div><small>' + won(FEE_GOAL) + "을 채울 때마다 보너스 🎲 " + FEE_BONUS + "개</small></div>";
+    return '<div class="feejar"><div class="fj-h"><span>🐷 게임비 저금통, ' + won(tot) + (n ? ", 🏅 " + n + "번 채움" : "") + "</span><b>" + won(inG) + ", 목표 " + won(FEE_GOAL) + '</b></div><div class="fj-bar"><i style="width:' + Math.round(inG / FEE_GOAL * 100) + '%"></i></div><small>' + won(FEE_GOAL) + "을 채울 때마다 보너스 🎲 " + FEE_BONUS + "개</small></div>";
   }
   function feeHTML(big) {
     var tot = feeTotal();
@@ -4473,7 +4473,7 @@
   function moreHTML() {
     var rs = rollStats(), att = G.att === TODAY, rc = (G.resist || {})[TODAY] || 0, ci = coinInfo(), cg = chargeTick();
     var h = '<div class="grab"></div><div class="title" style="font-size:20px">🎲 주사위 더 받기</div>' + (typeof saveOn === "function" && !saveOn() ? '<div class="feebox"><div class="fee-e">🐷</div><div><b>입장 저축 쉬는 중</b><small>저축 기능이 꺼져 있어요. 설정 → 저축 기능 관리에서 다시 켤 수 있어요</small></div></div>' : feeHTML()) +
-      '<div class="mr"><span class="me2">🔋</span><div><b>자동 충전 ' + cg.n + " / " + CHARGE_MAX + "</b><small>1시간마다 " + CHARGE_PER + "개씩 차요" + (cg.n < CHARGE_MAX ? ", 다음 충전까지 " + chargeLeftMin() + "분" : ", 가득 찼어요") + "</small></div></div>" +
+      '<div class="mr"><span class="me2">🔋</span><div><b>자동 충전 ' + cg.n + "개, 최대 " + CHARGE_MAX + "개</b><small>1시간마다 " + CHARGE_PER + "개씩 차요" + (cg.n < CHARGE_MAX ? ", 다음 충전까지 " + chargeLeftMin() + "분" : ", 가득 찼어요") + "</small></div></div>" +
       '<div class="mr"><span class="me2">📅</span><div><b>오늘 출석</b><small>하루 한 번 티끌 타운에 들어오면 🎲' + BOOST + '</small></div><button class="mb" data-town="att"' + (att ? " disabled" : "") + ">" + (att ? "받았어요" : "받기") + "</button></div>" +
       '<div class="mr"><span class="me2">🪙</span><div><b>아아 코인 교환</b><small>코인 1개 → 🎲' + 3 * BOOST + ', 지금 코인 ' + (ci.avail || 0) + "개</small></div><button class=\"mb\" data-town=\"coin\"" + (ci.avail ? "" : " disabled") + ">교환</button></div>" +
       '<div class="mr col"><div class="mrh"><span class="me2">🙅</span><div><b>참기 버튼</b><small>사고 싶었던 걸 참았다면 🎲' + BOOST + ' + 그 금액만큼 게임 자금, 오늘 ' + rc + " / 3</small></div></div>" +

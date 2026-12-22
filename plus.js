@@ -176,7 +176,7 @@
   }
   function paySheet() {
     var inQ = !!PQ;
-    var sh = sheet((inQ ? '<div class="px-pqbar"><span>📷 알림 ' + PQN + '건 중</span><b>' + PQI + " / " + PQN + '</b><i><s style="width:' + (PQI / PQN * 100).toFixed(1) + '%"></s></i></div>' : "") +
+    var sh = sheet((inQ ? '<div class="px-pqbar"><span>📷 알림 ' + PQN + '건 중</span><b>' + PQI + "번째</b>" + '<i><s style="width:' + (PQI / PQN * 100).toFixed(1) + '%"></s></i></div>' : "") +
       '<div class="title" style="font-size:20px">⏸️ ' + (inQ ? PQI + "번째 기록 전에 5초만" : "기록 전에 5초만") + '</div><p class="px-sub">결제 알림에서 읽었어요. 틀린 곳은 고쳐 주세요</p>' +
       (PAY.dup ? '<div class="px-pqdup">⚠️ 같은 날 같은 금액이 이미 기록돼 있어요. 같은 결제라면 건너뛰어 주세요</div>' : "") +
       '<div class="px-qrow"><input id="payAmt" inputmode="numeric" autocomplete="off" value="' + num(PAY.amt) + '"><span class="px-won">원</span></div>' +
@@ -536,14 +536,14 @@
     var M = monthCat();
     return '<div class="card px-cb"><div class="px-h"><b>🚦 카테고리 예산</b><button class="px-link" data-px="cbedit">편집</button></div>' + ks.map(function (k) {
       var u = M[k] || 0, p = u / B[k], cls = p >= 1 ? "over" : p >= 0.8 ? "warn" : "";
-      return '<div class="px-cbr ' + cls + '"><div><span>' + icon(k) + " " + esc(k) + "</span><b>" + short(u) + " / " + wonS(B[k]) + "원" + (p >= 1 ? ", 초과!" : p >= 0.8 ? ", " + Math.round(p * 100) + "%" : "") + '</b></div><i><s style="width:' + Math.min(100, p * 100) + '%"></s></i></div>';
+      return '<div class="px-cbr ' + cls + '"><div><span>' + icon(k) + " " + esc(k) + "</span><b>" + short(u) + ", 예산 " + wonS(B[k]) + "원" + (p >= 1 ? ", 초과!" : p >= 0.8 ? ", " + Math.round(p * 100) + "%" : "") + '</b></div><i><s style="width:' + Math.min(100, p * 100) + '%"></s></i></div>';
     }).join("") + "</div>";
   }
   function catWarnCheck(cat) {
     var B = catBud(); if (!B[cat]) return; var u = monthCat()[cat] || 0, p = u / B[cat], W = ls("pp-catbud-warn", {}), ym = ymOf(TODAY), lv = p >= 1 ? 2 : p >= 0.8 ? 1 : 0;
     if (!lv || (W[cat] && W[cat].ym === ym && W[cat].lv >= lv)) return;
     W[cat] = { ym: ym, lv: lv }; lsSet("pp-catbud-warn", W);
-    setTimeout(function () { toast(lv === 2 ? "🚨 " + cat + " 예산을 넘었어요 (" + short(u) + " / " + wonS(B[cat]) + "원)" : "⚠️ " + cat + " 예산의 " + Math.round(p * 100) + "%를 썼어요"); }, 1200);
+    setTimeout(function () { toast(lv === 2 ? "🚨 " + cat + " 예산을 넘었어요 (예산 " + wonS(B[cat]) + "원에 " + short(u) + " 썼어요)" : "⚠️ " + cat + " 예산의 " + Math.round(p * 100) + "%를 썼어요"); }, 1200);
   }
   function catBudSheet() {
     var B = catBud(), cats = topCats(10, 3); Object.keys(B).forEach(function (k) { if (cats.indexOf(k) < 0) cats.push(k); });
@@ -1184,7 +1184,7 @@
     var R = SVR; if (!R) return;
     if (R.i >= R.list.length) return svDone();
     var e = R.list[R.i], p = keyParts(e.k);
-    sheet('<div class="title" style="font-size:20px">👍👎 이번 주 TOP 3 심사</div><p class="px-sub">' + (R.i + 1) + " / " + R.list.length + ", 카드를 좌우로 밀거나 버튼을 눌러요</p>" +
+    sheet('<div class="title" style="font-size:20px">👍👎 이번 주 TOP 3 심사</div><p class="px-sub">' + R.list.length + "개 중 " + (R.i + 1) + "번째, 카드를 좌우로 밀거나 버튼을 눌러요</p>" +
       '<div class="px-svstage"><div class="px-svcard" id="svCard"><span class="px-svrank">' + ["🥇", "🥈", "🥉"][R.i] + "</span><i>" + icon(e.cat) + "</i><b>" + won(e.amt) + "</b><small>" + esc(e.cat) + (e.item ? ", " + esc(e.item) : "") + "</small><em>" + p.m + "/" + p.d + " (" + DOW[dow(e.k)] + ")</em><u class=\"l\">😣 아까웠다</u><u class=\"r\">👍 잘 썼다</u></div></div>" +
       '<div class="px-svbtn"><button data-px="svv" data-v="bad">😣 아까웠다</button><button data-px="svv" data-v="good">👍 잘 썼다</button></div>' + closeBtn());
     var c = document.getElementById("svCard"), sx = 0, dx = 0, on = false;
@@ -1487,7 +1487,7 @@
     var key = G.i + "|" + (cheer || "") + "|" + st.tab; if (el.dataset.k === key) return; el.dataset.k = key;
     var needTab = S.tab && st.tab !== S.tab;
     el.className = cheer ? "cheer" : "";
-    el.innerHTML = '<span class="gd-dog">🐶</span><div class="gd-box"><div class="gd-top"><small>' + GD_STEPS.slice(0, G.i + 1).length + " / " + GD_STEPS.length + '</small><button class="gd-x" data-px="gdoff" aria-label="가이드 끄기">✕</button></div>' +
+    el.innerHTML = '<span class="gd-dog">🐶</span><div class="gd-box"><div class="gd-top"><small>' + GD_STEPS.length + "단계 중 " + GD_STEPS.slice(0, G.i + 1).length + "단계" + '</small><button class="gd-x" data-px="gdoff" aria-label="가이드 끄기">✕</button></div>' +
       (cheer ? "<b>" + cheer + "</b>" : "<b>" + S.t + "</b><p>" + (needTab ? "먼저 아래 <em>" + { home: "홈", wish: "위시" }[S.tab] + "</em> 탭으로 가요. " : "") + S.b + "</p>" +
       (S.ok || S.go ? '<div class="gd-btns">' + (S.go ? '<button class="gd-go" data-px="gdgo">' + S.go + "</button>" : "") + (S.ok ? '<button class="' + (S.done ? "gd-skip" : "gd-go") + '" data-px="gdok">' + S.ok + "</button>" : "") + "</div>" : '<div class="gd-btns"><button class="gd-skip" data-px="gdok">이건 건너뛸래요</button></div>')) + "</div>";
   }
@@ -2854,7 +2854,7 @@
     if (!F && X.over <= 0) return "";
     if (F) {
       var body = "", end = addDays(F.at, 6), ep = keyParts(end);
-      if (F.pick === "day") { var tS = fixSpent(TODAY, TODAY), ok = tS <= F.per; body = '<div class="px-xbig' + (ok ? "" : " bad") + '">오늘 ' + won(tS) + " / " + won(F.per) + '</div><div class="px-xsub">' + (ok ? "한도 안이에요. 남은 " + won(F.per - tS) + "까지 써도 돼요" : "오늘은 넘었어요. 내일 다시 한도부터 시작해요") + "</div>"; }
+      if (F.pick === "day") { var tS = fixSpent(TODAY, TODAY), ok = tS <= F.per; body = '<div class="px-xbig' + (ok ? "" : " bad") + '">오늘 ' + won(tS) + '<small style="font-size:.55em;font-weight:600;color:var(--text3)"> 하루 한도 ' + won(F.per) + '</small></div><div class="px-xsub">' + (ok ? "한도 안이에요. 남은 " + won(F.per - tS) + "까지 써도 돼요" : "오늘은 넘었어요. 내일 다시 한도부터 시작해요") + "</div>"; }
       if (F.pick === "cut") { var cS = Math.max(0, fixSpent(F.at, TODAY, F.cat) - (F.base || 0)); body = '<div class="px-xbig' + (cS ? " bad" : "") + '">' + esc(F.cat) + " 쉬는 중 " + (dayDiffX(F.at, TODAY) + 1) + '일째</div><div class="px-xsub">' + (cS ? "그새 " + won(cS) + " 썼어요. 괜찮아요, " + ep.m + "월 " + ep.d + "일" + "까지 다시 쉬어 봐요" : "아직 0원이에요 👍 " + ep.m + "월 " + ep.d + "일" + "까지 버티면 약 " + won(F.save) + " 아껴요") + "</div>"; }
       if (F.pick === "zero") { var Z = ls("pp-zplan", {}) || {}, zk = Object.keys(Z).filter(function (k) { return k >= F.at && k <= end; }).sort()[0], zp = zk ? keyParts(zk) : null;
         body = zk ? '<div class="px-xbig">' + zp.m + "/" + zp.d + " " + DOW[dow(zk)] + '요일은 무지출</div><div class="px-xsub">' + (zk < TODAY ? (fixSpent(zk, zk) ? "아쉽게 깨졌어요. 이번 주에 하루 더 잡아 볼까요?" : "약속 지켰어요! 🎉 약 " + won(F.save) + " 아꼈어요") : "그날은 꼬집이가 지켜볼게요 👀") + "</div>" : '<div class="px-xsub">무지출 날을 아직 못 골랐어요. 🌱 무지출 데이 예약에서 하루 골라요</div>'; }
@@ -3024,7 +3024,7 @@
     return ""; /* v543: 맨 위 요약, 50/30/20 진단과 겹쳐서 뺌 */
     var fx = s.fixed.reduce(function (a, f) { return a + (f.transfer || f.sav ? 0 : f.amount); }, 0), base = s.budget || (fx + s.variable); if (!(fx > 0) || !(base > 0)) return "";
     var p = Math.round(fx / base * 100), lv = p >= 60 ? ["🚨", "고정비가 너무 무거워요", "고정비는 한 번 줄이면 매달 저절로 아껴져요. 통신비 요금제, 안 보는 구독부터 봐요"] : p >= 40 ? ["⚠️", "고정비가 조금 무거워요", "생활비가 빠듯해지기 쉬워요. 구독 하나만 정리해도 숨통이 트여요"] : ["👍", "고정비가 가벼워요", "생활비에 여유가 생기는 구조예요. 이대로 지켜요"];
-    return '<div class="card px-x"><div class="title">' + lv[0] + " 고정비 몫 <small>" + (s.budget ? "예산 기준" : "이번 달 쓴 돈 기준") + '</small></div><div class="px-xbig' + (p >= 60 ? " bad" : "") + '">' + p + "%, " + lv[1] + '</div><div class="px-bar2"><i style="width:' + Math.min(100, p) + '%;background:var(--bad,#f04452);opacity:.75"></i><i style="flex:1;background:var(--accent,#3182f6);opacity:.35"></i></div><div class="px-xsub">고정비 ' + won(fx) + " / " + won(base) + ". " + lv[2] + "</div>" + (p >= 40 ? '<div class="px-xbtns"><button data-px="fxgo">📌 고정비 다시 보기</button></div>' : "") + "</div>";
+    return '<div class="card px-x"><div class="title">' + lv[0] + " 고정비 몫 <small>" + (s.budget ? "예산 기준" : "이번 달 쓴 돈 기준") + '</small></div><div class="px-xbig' + (p >= 60 ? " bad" : "") + '">' + p + "%, " + lv[1] + '</div><div class="px-bar2"><i style="width:' + Math.min(100, p) + '%;background:var(--bad,#f04452);opacity:.75"></i><i style="flex:1;background:var(--accent,#3182f6);opacity:.35"></i></div><div class="px-xsub">고정비 ' + won(fx) + ", 기준 " + won(base) + ". " + lv[2] + "</div>" + (p >= 40 ? '<div class="px-xbtns"><button data-px="fxgo">📌 고정비 다시 보기</button></div>' : "") + "</div>";
   });
   // ⑥ 체크카드, 신용카드 비중 (연말정산 공제율 차이)
   RXA.push(function (s) {
@@ -3186,7 +3186,7 @@
   var FIRST = [["월급 통장 말고 생활비 통장 따로 만들기", "통장 쪼개기 가이드를 참고해요"], ["월급날 다음 날로 적금 자동이체 걸기", "남는 돈이 아니라 먼저 떼는 돈이에요"], ["비상금 목표 정하기", "생활비 3개월치, 비상금 워터탱크에서 시작"], ["체크카드 하나를 주 결제 수단으로", "신용카드는 1장, 할부는 되도록 안 하기"], ["고정비 적어 두기", "월세, 통신비, 구독, 보험을 설정에 등록"], ["부모님, 고마운 분께 작은 선물", "예산을 미리 정하면 마음 편히 써요"], ["다음 달 예산 정하기", "첫 달 지출이 기준이 돼요"]];
   function firstSheet() {
     var D = ls("pp-first", {}) || {}, n = FIRST.filter(function (x, i) { return D[i]; }).length;
-    sheet('<div class="title" style="font-size:20px">🎉 첫 월급 체크리스트</div><p class="px-sub">' + n + " / " + FIRST.length + " 완료. 첫 달에 습관을 잡으면 1년이 편해요</p><div>" + FIRST.map(function (x, i) { return '<label class="px-ck' + (D[i] ? " on" : "") + '"><input type="checkbox" data-fck="' + i + '"' + (D[i] ? " checked" : "") + "><span>" + x[0] + "<small>" + x[1] + "</small></span></label>"; }).join("") + "</div>" + rxBtn("acct", null, "🏦 통장 쪼개기 가이드 보기", "px-ghost") + closeBtn());
+    sheet('<div class="title" style="font-size:20px">🎉 첫 월급 체크리스트</div><p class="px-sub">' + FIRST.length + "개 중 " + n + "개 완료. 첫 달에 습관을 잡으면 1년이 편해요</p><div>" + FIRST.map(function (x, i) { return '<label class="px-ck' + (D[i] ? " on" : "") + '"><input type="checkbox" data-fck="' + i + '"' + (D[i] ? " checked" : "") + "><span>" + x[0] + "<small>" + x[1] + "</small></span></label>"; }).join("") + "</div>" + rxBtn("acct", null, "🏦 통장 쪼개기 가이드 보기", "px-ghost") + closeBtn());
   }
   document.addEventListener("change", function (ev) { var i = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-fck"); if (i == null) return; var D = ls("pp-first", {}) || {}; if (ev.target.checked) D[i] = 1; else delete D[i]; lsSet("pp-first", D); ev.target.parentNode.classList.toggle("on", ev.target.checked); if (Object.keys(D).length === FIRST.length) toast("🎉 첫 월급 체크리스트 완료! 든든한 출발이에요"); });
   RXK.first = firstSheet;
@@ -5793,6 +5793,7 @@
     ".gs-wait{position:absolute;left:0;right:0;top:44%;z-index:4;text-align:center;color:#f8e2a8;opacity:0;transition:opacity .3s .25s;text-shadow:0 2px 8px rgba(0,0,0,.6)}#ggStage.shut .gs-wait{opacity:1}#ggStage.open .gs-wait{opacity:0;transition-delay:0s}.gs-wait b{display:block;font-size:22px;letter-spacing:2px}.gs-wait small{display:block;margin-top:8px;font-size:14.5px;opacity:.85}" +
     ".gs-hint{position:relative;margin-top:10px;font-size:12.5px;color:rgba(246,234,208,.5);transition:opacity .3s;opacity:0}#ggStage.open:not(.done) .gs-hint{opacity:1}#ggStage.done .gs-hint{display:none}" +
     "#ggStage.talk .gs-who span{animation:gsTalk .42s ease-in-out infinite alternate}@keyframes gsTalk{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-4px) rotate(2deg)}}" +
+    "body.town-open #ggFab,body.town-open .gf-tip{display:none!important}" +
     "body:has(#ggFab) #app{padding-bottom:calc(176px + env(safe-area-inset-bottom))!important}body:has(#app input:focus,#app textarea:focus,#app select:focus) #ggFab,body:has(#app input:focus) .gf-tip{opacity:0;pointer-events:none;transform:scale(.85)}" +
     ".gg-hx{display:flex;align-items:center;justify-content:space-between}.gg-more{border:0;background:none;color:var(--accent,#3182f6);font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 2px}.gg-tips{transition:opacity .16s}.gg-tips.swap{opacity:0}.gg-jn{margin:8px 2px 0;font-size:12.5px;color:var(--text3);line-height:1.45}" +
     "body.gg-stage #ggFab{opacity:0;pointer-events:none}body:has(#toast.on) #ggFab,body:has(#toast.on) .gf-tip{opacity:0;pointer-events:none;transform:scale(.85)}" +
@@ -5842,7 +5843,7 @@
   (function () { try { if (document.getElementById("ggFab")) return; var b = document.createElement("button"); b.id = "ggFab"; b.setAttribute("data-px", "ggong"); b.setAttribute("aria-label", "꽁돈 상담소 열기"); b.innerHTML = '<span class="gf-b"></span><span class="gf-g"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M6.4 6.4C6.6 4.3 8.6 3.4 10.2 4.6" stroke-width="1.7"/><path d="M8 10.6l2.2 2.4" stroke-width="3.6"/><path d="M10.6 16.4v3.6M13 16.8v3.2M16.4 16.8v3.2M18.6 16.4v3.6" stroke-width="2.1"/><path d="M20.2 11.6c.6-.5 1-1.2 1.1-2" stroke-width="1.6"/></g><ellipse cx="14.6" cy="13.6" rx="6.4" ry="4.4"/><path fill-rule="evenodd" d="M6.6 5.6a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7zM5.4 8.5a.75 .75 0 1 0 1.5 0a.75 .75 0 1 0-1.5 0z"/><ellipse cx="3.9" cy="10.4" rx="2.2" ry="1.75"/><ellipse cx="9.6" cy="8.3" rx="2" ry=".95" transform="rotate(28 9.6 8.3)"/><path d="M3.6 11.6c.1 1.6.6 2.6 1.2 3c.5-.7.8-1.8.7-3z"/></svg><b>꽁돈</b></span>'; document.body.appendChild(b); } catch (e) {} })();
   RXS.push(function () { return '<button class="rowbtn" data-px="ggong">🐐 꽁돈 상담소</button>'; });
   // v567: 처음 한 번만 회장님 버블 옆에 말풍선 인사
-  setTimeout(function () { try { if (LS.get("pp-ggtip") || BOOT.demo) return; var f = document.getElementById("ggFab"); if (!f || f.classList.contains("dodge") || document.body.classList.contains("sheet-open")) return; LS.set("pp-ggtip", "1"); var t = document.createElement("div"); t.className = "gf-tip"; t.textContent = "꽁돈이 생기면 저를 불러 주시지요"; document.body.appendChild(t); var bye = function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 300); }; t.addEventListener("click", bye); f.addEventListener("click", bye, { once: true }); setTimeout(bye, 6500); } catch (e) {} }, 2500);
+  setTimeout(function () { try { if (LS.get("pp-ggtip") || BOOT.demo) return; var f = document.getElementById("ggFab"); if (!f || f.classList.contains("dodge") || document.body.classList.contains("sheet-open") || document.body.classList.contains("town-open")) return; LS.set("pp-ggtip", "1"); var t = document.createElement("div"); t.className = "gf-tip"; t.textContent = "꽁돈이 생기면 저를 불러 주시지요"; document.body.appendChild(t); var bye = function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 300); }; t.addEventListener("click", bye); f.addEventListener("click", bye, { once: true }); setTimeout(bye, 6500); } catch (e) {} }, 2500);
   try { var ggcss = document.createElement("style"); ggcss.textContent =
     ".gg-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;font:inherit;color:var(--text);cursor:pointer;padding:14px 18px}.gg-card>span{font-size:30px;flex:none}.gg-card div{flex:1;min-width:0}.gg-card b{display:block;font-size:15.5px}.gg-card small{display:block;font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.4}.gg-card>i{font-style:normal;font-size:22px;color:var(--text3)}" +
     ".gg-hero{display:flex;align-items:center;gap:12px;margin:4px 0 10px}.gg-hero>span,.gg-a>span{font-size:34px;line-height:1;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f7e3a1,#d4a017);flex:none}.gg-hero b{display:block;font-size:20px;letter-spacing:-.3px}.gg-hero small{display:block;font-size:13px;color:var(--text2);margin-top:2px;line-height:1.4}" +
@@ -5879,6 +5880,7 @@
   rxLoop("v573", "누르기 쉽고 읽기 쉽게", [["🐐", "회장님 버블이 입력칸을 가리면 옆으로 살짝 비켜요", "home"], ["👆", "작던 단추들을 누르기 쉬운 크기로", "home"], ["✏️", "빗금 표기를 쉼표와 말로 풀어 쓰기", "analysis"]]);
   rxLoop("v574", "날짜와 비교를 말로", [["💱", "환율 화면이 1달러는 몇 원? 처럼 묻고, 예시 금액을 바로 계산해요", "set"], ["📅", "12/25 같은 날짜를 문장 속에서는 12월 25일로", "home"], ["📒", "결산의 -2.3만원을 2.3만원 덜처럼", "analysis"], ["🎯", "챌린지 목표 달성 문구 줄 맞춤", "challenge"]]);
   rxLoop("v575", "앱다운 확인창과 비켜 주는 버블", [["🗑️", "지우기 전 확인이 앱 안의 깔끔한 창으로", "home"], ["🐐", "아래로 내리는 동안 회장님 버블이 비켜 줘요", "home"], ["👆", "회장님 버블을 길게 누르면 지난 상담 결과로 바로", "home"], ["🕒", "최근 내역 날짜를 오늘, 어제, 3일 전처럼", "home"]]);
+  rxLoop("v576", "티끌 타운과 진도 표기", [["🏙️", "티끌 타운 게임 중에는 회장님 버블이 숨어요", "challenge"], ["📜", "티끌 타운 규칙 문장을 빗금 없이", "challenge"], ["🔢", "업적, 뉴스 도감, 예산, 체크리스트 숫자를 35개 중 3개처럼", "challenge"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
