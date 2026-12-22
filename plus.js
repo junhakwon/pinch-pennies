@@ -1123,7 +1123,7 @@
     return '<div class="card px-ef' + (full ? " full" : "") + '"><div class="px-h"><b>🛟 비상금 워터탱크</b><small>생활비 ' + (E.months || 3) + "개월치</small><button class=\"px-link\" data-px=\"efset\">목표 고치기</button></div>" +
       '<div class="px-efrow"><div class="px-eftw"><b class="px-efcap"></b><div class="px-eftank"><div class="px-efw" style="height:' + pct.toFixed(1) + '%"><div class="wvb w2"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 2.8 37.5 2.8 50 6 S 87.5 9.2 100 6 S 137.5 2.8 150 6 S 187.5 9.2 200 6 V 12 H 0 Z"/></svg></div><div class="wvb w1"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 12.5 3.6 37.5 3.6 50 6 S 87.5 8.4 100 6 S 137.5 3.6 150 6 S 187.5 8.4 200 6 V 12 H 0 Z"/></svg></div></div>' +
       [1, 2, 3, 4, 5, 6].slice(0, (E.months || 3) - 1).map(function (k) { return '<em style="bottom:' + (k / (E.months || 3) * 100) + '%">' + k + "개월</em>"; }).join("") + '<u class="px-efband" style="top:30%"></u><u class="px-efband" style="top:68%"></u></div><i class="px-efbase"></i><s class="px-eftap"><i class="vk"></i><i class="sp"></i></s><i class="px-efleg l"></i><i class="px-efleg r"></i><i class="px-efbrace"></i><i class="px-efshadow"></i></div>' +
-      '<div class="px-efinfo"><b>' + won(B) + '</b><button class="px-link px-efman" data-px="efset" data-v="man">✏️ 지금 금액 직접 적기</button><small>' + efFromTxt() + '<span style="white-space:nowrap">목표 ' + won(T) + ", " + Math.floor(pct) + "%</span></small>" +
+      '<div class="px-efinfo"><b>' + won(B) + '</b><button class="px-link px-efman" data-px="efset" data-v="man">✏️ 지금 금액 직접 적기</button><small>' + efFromTxt() + '<span style="white-space:nowrap">목표 ' + wonS(T) + "원 중 " + Math.floor(pct) + "% 채움</span></small>" +
       (full ? '<p>가득 찼어요! 🎉 급할 땐 <b>카드론이나 현금서비스 대신</b> 여기서 꺼내 써요. 이제부터 넘친 물은 🎯 목표로 흘러가요.</p>' : '<p>' + (next ? "다음 눈금, <b>" + next + "</b><br>" : "") + "급할 때 빚 대신 꺼내 쓰는 돈이에요." + (function () { var G = null; try { G = JSON.parse(LS.get("pp-goal") || "null"); } catch (e) {} return G && G.amount && /비상|비상금|비상 자금/.test(G.what || "") ? "<br>📌 저축 목표 '" + esc(G.what) + "'과는 따로 세요. 같은 돈이라면 ✏️ 지금 금액 직접 적기로 맞춰 두세요" : ""; })() + (T > B ? (function () { var mo = Math.max(50000, Math.round(T / 12 / 10000) * 10000); return "<br>🗓️ 매달 " + wonS(mo) + "원씩이면 약 " + (function (n) { return n < 12 ? n + "달" : n % 12 ? Math.floor(n / 12) + "년 " + n % 12 + "개월" : n / 12 + "년"; })(Math.ceil((T - B) / mo)) + " 뒤 가득 차요"; })() : "") + "</p>") + "</div></div>" +
       efFlowHTML() + "</div>";
   }
@@ -1412,7 +1412,7 @@
       '<div class="px-fl">1. ntfy 앱 → <b>＋</b> → 아래 토픽 이름으로 구독</div><div class="px-ntk"><code id="ntTopic">' + esc(N.topic) + '</code><button class="px-mini" data-px="ntcopy" data-v="' + esc(N.topic) + '">복사</button></div>' +
       '<p class="px-hint">' + (N.server === "https://ntfy.sh" ? "서버는 기본(ntfy.sh) 그대로 두면 돼요. " : "서버: " + esc(N.server) + ", ") + '토픽 이름은 비밀번호처럼 다뤄요. 아는 사람은 누구나 알림을 볼 수 있어요.</p>' +
       '<div class="px-fl">2. 받을 알림</div>' + NT_PREF.map(function (p) { return '<label class="px-tg" for="ntp_' + p[0] + '"><span>' + p[1] + "<small>" + p[2] + "</small></span>" + (N.tm[p[0]] != null ? '<select class="nt-tm" data-ntt="' + p[0] + '" aria-label="' + p[1].replace(/^\S+ /, "") + ' 시간">' + (function () { var o = ""; for (var hh = 6; hh <= 23; hh++) o += '<option value="' + hh + '"' + (hh === N.tm[p[0]] ? " selected" : "") + ">" + (hh < 12 ? "오전 " + hh : "오후 " + (hh === 12 ? 12 : hh - 12)) + "시</option>"; return o; })() + "</select>" : "") + '<input type="checkbox" id="ntp_' + p[0] + '" data-ntp="' + p[0] + '"' + (N.prefs[p[0]] ? " checked" : "") + "></label>"; }).join("") +
-      '<label class="px-tg"><span>알림에 금액/이름 보이기<small>끄면 ‘고정비 2건’처럼만 보여요 (잠금화면 보호)</small></span><input type="checkbox" id="ntAmt"' + (N.showAmt ? " checked" : "") + "></label>" +
+      '<label class="px-tg"><span>알림에 금액과 이름 보이기<small>끄면 ‘고정비 2건’처럼만 보여요 (잠금화면 보호)</small></span><input type="checkbox" id="ntAmt"' + (N.showAmt ? " checked" : "") + "></label>" +
       '<details class="px-ntd"><summary>💳 카드 문자 자동으로 받기 (아이폰 단축어)</summary><ol><li>단축어 앱 → <b>자동화</b> → ＋ → <b>메시지</b></li><li>보낸 사람: 카드사 번호, 메시지 포함: <b>승인</b>, <b>즉시 실행</b></li><li>동작 <b>URL 콘텐츠 가져오기</b>: URL에 아래 주소, 방법 <b>POST</b>, 본문 <b>파일</b> → <b>단축어 입력</b>(메시지 내용)</li></ol>' +
       '<div class="px-ntk"><code>' + esc(inUrl) + '</code><button class="px-mini" data-px="ntcopy" data-v="' + esc(inUrl) + '">복사</button></div>' +
       '<p class="px-hint">⚠️ 받는 토픽(-in)은 구독하지 마세요. 문자는 서버에 12시간만 보관돼요. 그 안에 앱을 한 번 열면 홈에 쌓여요. 금액/가게 이름이 ntfy.sh 서버를 거쳐요. 더 안전하게 하려면 토큰을 쓰거나 직접 서버를 운영해요.</p></details>' +
@@ -1782,7 +1782,7 @@
   function goalUpdSheet() {
     var g = goalLoad(); if (!g) { goalSheet(); return; }
     var sv = goalSaved(g), pct = Math.min(100, sv / g.amount * 100);
-    var sh = sheet('<div class="title" style="font-size:20px">💰 ' + esc(g.what) + ' 업데이트</div><p class="px-sub">지금 ' + won(sv) + ", " + Math.floor(pct) + "%, 목표 " + won(g.amount) + "</p>" +
+    var sh = sheet('<div class="title" style="font-size:20px">💰 ' + esc(g.what) + ' 업데이트</div><p class="px-sub">지금 ' + won(sv) + ", 목표 " + won(g.amount) + "의 " + Math.floor(pct) + "%</p>" +
       '<div class="px-pdchips"><button data-px="gumode" data-v="add" class="' + (GU_MODE === "add" ? "on" : "") + '">이번에 모은 돈 더하기</button><button data-px="gumode" data-v="set" class="' + (GU_MODE === "set" ? "on" : "") + '">지금 총액으로 맞추기</button></div>' +
       '<div class="px-fl" style="margin-top:14px">' + (GU_MODE === "add" ? "이번에 모은 돈" : "지금까지 모은 총액") + '</div><div class="px-qrow"><input id="guAmt" inputmode="numeric" autocomplete="off" placeholder="' + (GU_MODE === "add" ? "얼마를 넣었나요?" : num(sv)) + '" value="' + (GU_MODE === "set" ? num(sv) : "") + '"><span class="px-won">원</span></div>' +
       (GU_MODE === "add" ? '<div class="px-glchips">' + [10000, 50000, 100000, 300000, 500000].map(function (v) { return '<button data-px="guadd" data-v="' + v + '">+' + short(v) + "</button>"; }).join("") + "</div>" : "") +
@@ -4091,7 +4091,7 @@
     if (st.tab !== "history" || !hxPlain() || document.getElementById("pxHs")) return; var c = document.querySelector("#app .card.hsum"), s = window.PP_LAST_S; if (!c || !s || !s.isCurrent) return;
     var el = s.elapsed || 0, py = xPrevYM(s.y, s.m, 1), pk = py[0] + "-" + pad2(py[1]) + "-", pv = 0; nowE().forEach(function (e) { if (e.key.slice(0, 8) === pk && +e.key.slice(8) <= el) pv += xVar(e); });
     var cv = hxMonth().reduce(function (a, e) { return a + xVar(e); }, 0), d = cv - pv;
-    (c.firstElementChild || c).insertAdjacentHTML("beforeend", '<div class="hplan" id="pxHs">🌱 무지출 ' + (s.noSpend || 0) + "일" + (pv ? ", 지난달 이맘때보다 " + short(Math.abs(d)) + (d > 0 ? "원 더 썼어요" : "원 덜 썼어요") : "") + "</div>");
+    (c.firstElementChild || c).insertAdjacentHTML("beforeend", '<div class="hplan" id="pxHs">🌱 무지출 ' + (s.noSpend || 0) + "일" + (pv ? ", 지난달 이맘때보다 <span style=\"white-space:nowrap\">" + short(Math.abs(d)) + (d > 0 ? "원 더 썼어요" : "원 덜 썼어요") + "</span>" : "") + "</div>");
   }
   try { new MutationObserver(function () { try { hxDeco(); hxSumLine(); } catch (e) { console.error(e); } }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   rxLoop("v453", "루프 16 내역 탭 더 똑똑하게", [["💰", "이달 큰 지출 TOP 5", "history"], ["🔍", "검색하면 평균과 가장 큰 금액", "history"], ["🏷️", "내역 위 카테고리 칩", "history"], ["#️⃣", "메모 속 #태그 칩", "history"], ["📋", "지금 보이는 목록 복사", "history"], ["🔁", "검색어 지난달과 횟수 비교", "history"], ["🕰️", "지난달 이맘때보다 얼마나", "history"], ["🕘", "최근 검색어", "history"], ["🌱", "이번 달 무지출 날 수", "history"], ["💵", "카테고리 칩마다 이번 달 금액", "history"], ["📅", "이달 가장 많이 쓴 날", "history"]]);
@@ -5461,7 +5461,7 @@
   function pvSum(a, b, all) { var R = { t: 0, f: 0, v: 0, n: 0, c: {} }; nowE().forEach(function (e) { if (e.key < a || e.key > b || e.key > TODAY || !e.amount) return; if (!all && ((PV.cat && e.cat !== PV.cat) || (PV.card && (e.card || "") !== PV.card))) return; var v = e.fx >= 0 ? (e.varAmt || 0) : e.amount; R.t += e.amount; R.v += v; R.f += e.amount - v; R.n++; R.c[e.cat] = (R.c[e.cat] || 0) + e.amount; }); return R; }
   /* 작년 같은 기간, 바로 앞 기간. 아직 안 끝난 기간은 지난 날만큼만 잘라서 견줘요 */
   function pvShift(k, y) { var p = keyParts(k); return dkey(p.y - y, p.m, Math.min(p.d, new Date(p.y - y, p.m, 0).getDate())); }
-  function pvDiff(now, was) { var d = now - was; return Math.abs(d) < Math.max(1000, was * 0.02) ? '<b>비슷해요</b>' : '<b class="' + (d > 0 ? "px-up" : "px-dn") + '">' + (d > 0 ? "+" : "−") + won(Math.abs(d)) + "</b>"; }
+  function pvDiff(now, was) { var d = now - was; return Math.abs(d) < Math.max(1000, was * 0.02) ? '<b>비슷해요</b>' : '<b class="' + (d > 0 ? "px-up" : "px-dn") + '">' + won(Math.abs(d)) + (d > 0 ? " 더" : " 덜") + "</b>"; }
   function pvHTML() {
     if (ENTRIES.length < 3) return "";
     var hasP = !!pdLoad().day; if (PV.m === "p" && !hasP) PV.m = "w";
@@ -6001,6 +6001,7 @@
   rxLoop("v581", "🧪 베타 5명 3차 피드백 반영", [["🌱", "나이대별 저축 목표에 20대 칸: 비상금, 첫 1천만원부터", "home"], ["📅", "처음 쓴 달이 짧으면 알뜰한 달과 평균에서 빼요", "home"], ["🔎", "한두 번 산 물건은 1년 환산을 안 해요. 못 찾으면 카테고리를 알려 줘요", "history"], ["🧭", "내년 생활비 제안은 고정비를 뺀 생활비 몫과 나란히", "home"]]);
   rxLoop("v582", "📩 결제 알림은 바로 기록", [["📩", "결제 알림을 붙여 넣으면 5초 기다림과 질문 없이 바로 기록해요", "home"], ["🏷️", "배달앱은 배달, 이마트24, CU는 편의점, 축의는 경조사로 알아서 골라요", "home"], ["✂️", "가게 이름 끝의 승인, 일시불은 빼고 읽어요", "home"], ["📦", "카테고리를 못 읽어도 기타로 적을 수 있어요", "home"]]);
   rxLoop("v583", "입력과 날짜 다듬기", [["🍽️", "먹거리 빈칸에 1에서 5 번호", "home"], ["💱", "환율 저장하면 바로 값을 알려 줘요", "home"], ["🛟", "워터탱크 남은 기간을 1년 2개월처럼", "home"], ["📅", "최근 내역의 지난 날짜를 12월 13일처럼", "home"], ["⌨️", "마트 예산과 빚 칸에서 키보드 완료로 바로 시작", "home"]]);
+  rxLoop("v584", "비교 문장과 작은 화면 다듬기", [["📊", "더 쓰고 덜 쓴 비교를 +, − 대신 말로", "analysis"], ["🏅", "다음 배지 진행을 지금 13, 목표 14처럼", "challenge"], ["🛟", "워터탱크 목표를 150만원 중 0% 채움으로", "home"], ["🧾", "내역 요약의 건수를 오른쪽 위로", "history"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
