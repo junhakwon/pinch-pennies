@@ -1923,7 +1923,7 @@ function challenge(entries, today, exclude) {
     b("🧊", "꽁꽁 언 지갑", "한 달에 무지출 12일", lv(10, 12), 12),
     b("👑", "무지출 왕", "한 달에 무지출 20일", lv(14, 20), 20),
     b("🐉", "전설의 짠돌이", "한 달에 무지출 25일", lv(30, 25), 25),
-    b("🏖️", "주말 방어전", "토/일 모두 무지출", weekends, 1),
+    b("🏖️", "주말 방어전", "토요일 일요일 모두 무지출", weekends, 1),
     b("🍻", "불금 생존자", "금요일 무지출", fridays, 1),
     b("🌓", "반달", "한 달에 무지출 10일", maxMonth, 10),
     b("🌕", "보름달", "한 달에 무지출 15일", maxMonth, 15),
@@ -1948,8 +1948,8 @@ function challenge(entries, today, exclude) {
     b("🪴", "누적 50일", "무지출 누적 50일", r.zeroDays, 50),
     b("🏔️", "누적 200일", "무지출 누적 200일", r.zeroDays, 200),
     b("🌏", "1년치 무지출", "무지출 누적 365일", r.zeroDays, 365),
-    b("🛡️", "주말 수비대", "토/일 무지출 3번", weekends, 3),
-    b("🏰", "주말 요새", "토/일 무지출 5번", weekends, 5),
+    b("🛡️", "주말 수비대", "주말 무지출 3번", weekends, 3),
+    b("🏰", "주말 요새", "주말 무지출 5번", weekends, 5),
     b("🌙", "불금 탈출 3회", "금요일 무지출 3번", fridays, 3),
     b("🌝", "금요일의 주인", "금요일 무지출 10번", fridays, 10),
     b("☕", "월요병 면역", "월요일 무지출 5번", X.mondays, 5),
@@ -2853,7 +2853,7 @@ function helpAppHTML() {
   return '<div class="grab"></div><div class="title" style="font-size:20px">기록하는 방법</div>' +
     '<div class="sub" style="margin:0 0 6px;line-height:1.6">이 앱이 <b>장부</b>예요. 내역은 이 폰에만 저장돼요.</div>' +
     '<ol class="steps">' +
-    "<li>홈의 <b>⚡ 빠른 기록</b>에 금액/카테고리를 골라 적어요<br><small>앱 아이콘을 길게 누르면 ‘빠른 기록’ 바로가기도 있어요</small></li>" +
+    "<li>홈의 <b>⚡ 빠른 기록</b>에 금액과 카테고리를 골라 적어요<br><small>앱 아이콘을 길게 누르면 ‘빠른 기록’ 바로가기도 있어요</small></li>" +
     "<li>고치거나 지우려면 내역을 눌러요<br><small>금액/날짜/내용/카테고리를 고칠 수 있어요. 길게 누르면 삭제</small></li>" +
     "<li>가끔 위 <b>💾</b> 버튼으로 폰 메모 앱에 백업해 둬요<br><small>폰을 바꾸거나 앱을 지워도 그 메모로 되살릴 수 있어요</small></li>" +
     "</ol>";
@@ -3035,7 +3035,7 @@ var TIPS = [
   ["📮", "이번 달 택배 상자 세어 보기", "생각보다 많으면 그게 바로 신호예요"],
   ["⏱️", "가격을 근무 시간으로 바꾸기", "그 물건, 몇 시간 일해야 살 수 있나요?"],
   ["🧹", "대청소하기", "집에 이미 있는 물건을 다시 발견해요"],
-  ["🎨", "무료 전시/무료 공연 찾기", "재미는 가격과 비례하지 않아요"],
+  ["🎨", "무료 전시나 공연 찾기", "재미는 가격과 비례하지 않아요"],
   ["🍫", "간식은 회사 탕비실에서", "사장님 감사합니다 (꾸벅)"],
   ["🌙", "밤 11시 이후 쇼핑 금지", "새벽 감성 결제는 아침의 내가 후회해요"],
   ["🤝", "친구와 무지출 내기", "지는 사람이 밥 사기… 앗, 이건 지출이네요. 박수로 대신해요"],
@@ -3974,7 +3974,7 @@ function viewHome() {
     if (OPEN.fixed) {
     if (s.budget && (s.fixedPlan - s.savFx) / s.budget >= 0.6) h += '<div class="fxwarn">⚠️ 고정비가 예산의 <b>' + Math.round((s.fixedPlan - s.savFx) / s.budget * 100) + '%</b>예요. 60%를 넘으면 생활비가 늘 빠듯해요' + (function () {
       var big = s.fixed.filter(function (x) { return !x.transfer && x.amount > 0; }).sort(function (a, b) { return b.amount - a.amount; })[0];
-      if (!big) return ", 구독/보험부터 하나씩 점검해 봐요";
+      if (!big) return ", 구독과 보험부터 하나씩 점검해 봐요";
       var np = Math.round((s.fixedSpend - big.amount / 2) / s.budget * 100);
       return "<br>제일 큰 <b>" + esc(big.name) + "</b> " + won(big.amount) + "을 반만 줄여도 " + np + "%, 생활비가 한 달 " + won(big.amount / 2) + " 늘어요";
     })() + '</div>';
@@ -4069,9 +4069,9 @@ function viewHome() {
 }
 /* 좋은 습관 만들기: 추천 5개 중 고르면 매일 할 일 1개씩 */
 var HABITS = [
-  { id: "log", e: "🧾", n: "하루 지출 돌아보기", d: "매일 확인하면 새는 돈이 보여요", t: ["오늘 쓴 돈이 메모에 다 적혔는지 확인하기", "어제 지출 중 안 써도 됐던 것 하나 찾기", "이번 주 가장 큰 지출 하나 떠올려 보기", "남은 예산 보고 저녁 계획 세우기", "안 쓰는 구독/자동결제 하나 찾아보기", "이번 달 외식 횟수 세어 보기", "내일 꼭 써야 할 돈만 미리 적어 두기"] },
-  { id: "cafe", e: "☕", n: "커피/간식 값 줄이기", d: "작은 돈이 한 달이면 제일 커요", t: ["오늘 음료는 집이나 회사에서 해결하기", "텀블러 챙겨서 나가기", "편의점 들르지 않고 지나가기", "간식 대신 물 한 잔 마시기", "이번 주 커피값 합쳐 보기", "커피는 오늘 한 잔만", "카페 대신 10분 산책으로 쉬기"] },
-  { id: "wait", e: "⏳", n: "사기 전에 하루 기다리기", d: "충동구매는 하루만 지나도 식어요", t: ["장바구니에 담고 결제는 내일 하기", "쇼핑 앱 알림 하나 끄기", "사고 싶은 건 위시리스트에 적어 두기", "오늘은 쇼핑 앱 열지 않기", "‘없으면 불편할까?’ 한 번 묻고 사기", "할인 문자/메일 하나 수신 거부하기", "가진 물건으로 대신할 수 있는지 보기"] },
+  { id: "log", e: "🧾", n: "하루 지출 돌아보기", d: "매일 확인하면 새는 돈이 보여요", t: ["오늘 쓴 돈이 메모에 다 적혔는지 확인하기", "어제 지출 중 안 써도 됐던 것 하나 찾기", "이번 주 가장 큰 지출 하나 떠올려 보기", "남은 예산 보고 저녁 계획 세우기", "안 쓰는 구독이나 자동결제 하나 찾아보기", "이번 달 외식 횟수 세어 보기", "내일 꼭 써야 할 돈만 미리 적어 두기"] },
+  { id: "cafe", e: "☕", n: "커피와 간식 값 줄이기", d: "작은 돈이 한 달이면 제일 커요", t: ["오늘 음료는 집이나 회사에서 해결하기", "텀블러 챙겨서 나가기", "편의점 들르지 않고 지나가기", "간식 대신 물 한 잔 마시기", "이번 주 커피값 합쳐 보기", "커피는 오늘 한 잔만", "카페 대신 10분 산책으로 쉬기"] },
+  { id: "wait", e: "⏳", n: "사기 전에 하루 기다리기", d: "충동구매는 하루만 지나도 식어요", t: ["장바구니에 담고 결제는 내일 하기", "쇼핑 앱 알림 하나 끄기", "사고 싶은 건 위시리스트에 적어 두기", "오늘은 쇼핑 앱 열지 않기", "‘없으면 불편할까?’ 한 번 묻고 사기", "할인 문자나 메일 하나 수신 거부하기", "가진 물건으로 대신할 수 있는지 보기"] },
   { id: "check", e: "💳", n: "체크카드로 결제하기", d: "통장 잔액만큼만 쓰게 돼요", t: ["오늘 결제는 체크카드로만 하기", "페이 기본 카드를 체크카드로 바꿔 두기", "신용카드 이번 달 실적 확인하기", "체크카드 잔액 보고 오늘 쓸 돈 정하기", "오늘은 할부 결제 하지 않기", "간편결제에 연결된 카드 확인하기", "신용카드는 두고 나가기"] },
   { id: "save", e: "🐷", n: "매일 조금씩 저금하기", d: "모으는 재미가 붙으면 계속돼요", t: ["오늘 아낀 만큼 저금 통장으로 옮기기", "1,000원이라도 저금하기", "이번 주 저금 목표 정하기", "무지출이면 5,000원 저금하기", "적금 자동이체 날짜 확인하기", "오늘 날짜 × 100원 저금하기", "모은 돈 잔액 한 번 확인하기"] }
 ];
@@ -4208,16 +4208,16 @@ function viewChallenge() {
 // ── 또래 비교: 통계청 KOSTAT 통계플러스 「1인 가구 씀씀이는 성별과 연령별로 어떻게 다를까」(가계동향조사 2022 마이크로데이터)
 // 12대 비목 월평균(천원). 연령별 [그림10], 성별 [그림6]. 2024년 1인가구 소비지출(168.9만, 2022년 155.1만 대비 ×1.089)로 환산.
 var PEER_B = [
-  ["food", "🍽️", "외식/카페/술자리", "음식/숙박"],
-  ["trans", "🚗", "교통/차량", "교통"],
-  ["cult", "🎾", "취미/여가/운동", "오락/문화"],
-  ["groc", "🛒", "장보기/생활용품", "식료품+가정용품"],
-  ["care", "💇", "미용/기타 서비스", "기타상품/서비스"],
-  ["cloth", "👕", "옷/신발", "의류/신발"],
-  ["tele", "📱", "통신/디지털", "통신"],
-  ["health", "💊", "병원/약", "보건"],
-  ["edu", "📚", "배움/강의", "교육"],
-  ["drink", "🍺", "술/담배(가게)", "주류/담배"]
+  ["food", "🍽️", "외식, 카페, 술자리", "음식/숙박"],
+  ["trans", "🚗", "교통, 차량", "교통"],
+  ["cult", "🎾", "취미, 여가, 운동", "오락/문화"],
+  ["groc", "🛒", "장보기, 생활용품", "식료품+가정용품"],
+  ["care", "💇", "미용, 기타 서비스", "기타상품/서비스"],
+  ["cloth", "👕", "옷, 신발", "의류/신발"],
+  ["tele", "📱", "통신, 디지털", "통신"],
+  ["health", "💊", "병원, 약", "보건"],
+  ["edu", "📚", "배움, 강의", "교육"],
+  ["drink", "🍺", "술, 담배(가게)", "주류/담배"]
 ];
 //            food trans cult groc care cloth tele health edu drink house
 var PEER_AGE = {
@@ -4261,9 +4261,9 @@ var PEER_DESC = {
   cult: "운동/강습/취미/여행/공연/책/OTT/게임 같은 여가에 쓴 돈이에요.",
   groc: "마트/편의점에서 산 식재료/음료와 세제/휴지/주방용품 같은 생활용품이에요.",
   care: "미용실/이발/화장품/위생용품/각종 서비스(통계상 '기타상품/서비스')예요.",
-  cloth: "옷/신발/가방 같은 의류 쇼핑이에요.",
-  tele: "휴대폰 요금/인터넷/통신기기예요.",
-  health: "병원/약국/치과/영양제 같은 보건 지출이에요.",
+  cloth: "옷, 신발, 가방 같은 의류 쇼핑이에요.",
+  tele: "휴대폰 요금, 인터넷, 통신기기예요.",
+  health: "병원, 약국, 치과, 영양제 같은 보건 지출이에요.",
   edu: "학원/강의/자격증 같은 배움에 쓴 돈이에요.",
   drink: "가게에서 산 술/담배예요 (술집은 외식에 들어가요)."
 };
@@ -4331,7 +4331,7 @@ function saveCard(s) {
     var rate = Math.round(S.sur / (S.inc - S.nonc) * 100);
     h += '<div class="label">' + S.label + " 한 달 평균</div>" +
       '<div class="pbig">한 달에 <b class="good">' + wonS(S.sur) + "원</b>을 남겨요</div>" +
-      '<div class="sub" style="margin:2px 0 12px">1년이면 약 ' + wonS(S.sur * 12) + "원, 세금/보험 떼고 남은 돈의 " + rate + "%를 모아요</div>" +
+      '<div class="sub" style="margin:2px 0 12px">1년이면 약 ' + wonS(S.sur * 12) + "원, 세금과 보험을 떼고 남은 돈의 " + rate + "%를 모아요</div>" +
       '<div class="sbar3"><i class="c" style="width:' + (S.cons / S.inc * 100).toFixed(1) + '%"></i><i class="n" style="width:' + (S.nonc / S.inc * 100).toFixed(1) + '%"></i><i class="v" style="width:' + (S.sur / S.inc * 100).toFixed(1) + '%"></i></div>' +
       '<div class="sleg"><span><i class="c"></i>소비 ' + short(S.cons) + '</span><span><i class="n"></i>세금/보험/이자 ' + short(S.nonc) + '</span><span><i class="v"></i>남는 돈 ' + short(S.sur) + "</span></div>" +
       '<div class="hint" style="margin-top:6px">월 소득 ' + wonS(S.inc) + "원 기준</div>";
@@ -4375,8 +4375,8 @@ function moneyFacts(p, age) {
     '<div class="hint">국가데이터처 「2024년 임금근로일자리 소득」(2024.12 기준, 세전 월평균 보수), 국세청 2024년 귀속 근로소득 연말정산</div>');
   // 🏦 예금/적금
   var young = age >= 19 && age <= 34;
-  h += mfRow("🏦", "여윳돈이 생기면 어디에 넣을까", "10집 중 9집은 <span class=\"hl\">예금/적금</span>", "주식은 9.6%, 개인연금은 1.7%만 골라요",
-    mfl("예금/적금을 고른 가구", "87.3%") + mfl("주식을 고른 가구", "9.6%") + mfl("여윳돈이 생기면 저축/투자", "56.3%") +
+  h += mfRow("🏦", "여윳돈이 생기면 어디에 넣을까", "10집 중 9집은 <span class=\"hl\">예금, 적금</span>", "주식은 9.6%, 개인연금은 1.7%만 골라요",
+    mfl("예금이나 적금을 고른 가구", "87.3%") + mfl("주식을 고른 가구", "9.6%") + mfl("여윳돈이 생기면 저축이나 투자", "56.3%") +
     '<div class="mfh">청년들이 모으는 이유</div>' + mfl("🏠 집 사려고", "48.4%") + mfl("💰 목돈 마련", "17.2%") + mfl("🧾 생활비 대비", "15.5%") +
     '<div class="mfh">청년 정책 적금</div>' + mfl("청년도약계좌 개설 (~2025.8)", "225만명") + mfl("그중 중간에 깬 사람", "35.8만명 (16%)") + mfl("청년미래적금 신청 (출시 열흘)", "201만명") +
     (young ? '<div class="prec">👀 만 19~34세라 <b>청년미래적금</b> 대상 나이예요. 월 최대 50만원, 3년, 정부가 6~12%를 더 얹어줘요 (소득 조건 확인)</div>' : "") +
@@ -4580,7 +4580,7 @@ function peerCard(s, vlist) {
   var recM = 0, recP = 0, nRec = 0; PEER_B.forEach(function (b) { if (mine[b[0]] > 0) { recM += mine[b[0]]; recP += P.c[b[0]]; nRec++; } });
   var note = [];
   if (nRec && nRec < PEER_B.length) { var rp = Math.round((recM - recP) / Math.max(1, recP) * 100); note.push("기록한 " + nRec + "개 항목만 보면 <b class=\"" + (rp < 0 ? "good" : "bad") + '">' + (rp < 0 ? "−" + (-rp) : "+" + rp) + "%</b>"); }
-  note.push("🏠 또래는 집세/관리비로 월 <b>" + wonS(P.house) + "원</b>을 더 써요 (비교에서 뺐어요)");
+  note.push("🏠 또래는 집세와 관리비로 월 <b>" + wonS(P.house) + "원</b>을 더 써요 (비교에서 뺐어요)");
   h += '<div class="prec">' + note.join("<br>") + "</div>";
   var mx = 1; PEER_B.forEach(function (b) { mx = Math.max(mx, mine[b[0]], P.c[b[0]]); });
   var prow = PEER_B.slice().sort(function (a, z) { return P.c[z[0]] - P.c[a[0]]; }); if (!OPEN.peer) prow = prow.slice(0, 5);
@@ -4599,7 +4599,7 @@ function peerCard(s, vlist) {
   var under = over[over.length - 1];
   if (under[1] < -20000) ins.push(["👍", "<b>" + under[0][2] + "</b> 항목은 또래보다 월 " + wonS(-under[1]) + "원 적게 써요"]);
   var ek = Object.keys(excl);
-  if (exclSum) ins.push(["🧾", esc(ek.slice(0, 3).join("/")) + " " + wonS(exclSum) + "원은 소비가 아닌 저축/이전지출이라 비교에서 뺐어요"]);
+  if (exclSum) ins.push(["🧾", esc(ek.slice(0, 3).join(", ")) + " " + wonS(exclSum) + "원은 소비가 아닌 저축이나 이전지출이라 비교에서 뺐어요"]);
   var tk = Object.keys(etc);
   if (etcSum) ins.push(["📦", esc(tk.slice(0, 3).join("/")) + (tk.length > 3 ? " 외" : "") + " " + wonS(etcSum) + "원은 맞는 통계 항목이 없어 따로 뒀어요"]);
   if (s.isCurrent && s.elapsed < 7) ins.push(["⏳", "아직 " + s.elapsed + "일치 기록이라 환산 오차가 커요"]);
@@ -5020,7 +5020,7 @@ function openSettings() {
       }).join("") + "</div>" : '<div class="hint">신용카드가 없어요. 결제 수단 관리에서 종류를 ‘신용’으로 추가해 주세요</div>') +
       '<div class="hint">카드마다 이번 달 실적 금액을 적어 두면 홈에 남은 금액이 보이고, 채우면 알려드려요 (구매일 기준 금액), 비워 두면 그 카드는 알림이 없어요' + (NOTE_CFG.perf ? ", 지금은 장부의 ‘실적:’ 줄을 따라요" : "") + "</div></div>";
     h += '<div class="field"><label>한 달 무지출 목표</label><div class="stepper"><button data-g="-1" aria-label="줄이기">−</button><b class="num">' + draft.goal + '일</b><button data-g="1" aria-label="늘리기">+</button></div></div>';
-    h += '<div class="field"><label>합계/무지출에서 제외할 카테고리</label><div class="chips" style="flex-wrap:wrap;margin:0;padding:0">' +
+    h += '<div class="field"><label>합계와 무지출에서 뺄 카테고리</label><div class="chips" style="flex-wrap:wrap;margin:0;padding:0">' +
       Object.keys(cats).map(function (c) { return '<button class="chip' + (draft.exclude.indexOf(c) >= 0 ? " on" : "") + '" data-ex="' + esc(c) + '" style="background:' + (draft.exclude.indexOf(c) >= 0 ? "" : "var(--fill)") + '">' + icon(c) + " " + esc(c) + "</button>"; }).join("") +
       '</div><div class="hint">예: 적금 이체나 고정비처럼 소비가 아닌 항목</div></div>';
     h += '<div class="field"><label>저축, 결제</label><div class="list">' +

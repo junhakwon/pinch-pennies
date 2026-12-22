@@ -873,7 +873,7 @@
   }
 
   // ───────── 15. 홈 편집 ─────────
-  var SEC = { dup: "🧹 중복 기록 확인", week: "🗓️ 이번 주", recur: "🔁 매달 나가는 지출", work: "⏱️ 일한 시간으로 보기", quote: "🏅 기록 명언", ntfybox: "📩 카드 문자 (ntfy)", remind: "🔔 기록 알림", payday: "💸 월급날 의식", budget: "💰 예산/쓴 돈", quick: "⚡ 빠른 기록", plan: "🗓️ 계획 소비", efund: "🛟 비상금 워터탱크", ystax: "🚦 연말정산 신호등", fxr: "🔍 고정비 심사", forecast: "📉 월말 예상", retro: "🧠 주간 회고", catbud: "🚦 카테고리 예산", cool: "⏳ 참는 중", wrap: "🏆 월말 결산", upcoming: "🔁 예정 지출", fixed: "📌 고정비", unk: "🏷️ 분류 확인", today: "📅 오늘/최근 7일", cards: "💳 결제수단", cdchip: "🃏 카드 미션", recent: "🧾 최근 내역", habit: "🌱 좋은 습관" };
+  var SEC = { dup: "🧹 중복 기록 확인", week: "🗓️ 이번 주", recur: "🔁 매달 나가는 지출", work: "⏱️ 일한 시간으로 보기", quote: "🏅 기록 명언", ntfybox: "📩 카드 문자 (ntfy)", remind: "🔔 기록 알림", payday: "💸 월급날 의식", budget: "💰 예산과 쓴 돈", quick: "⚡ 빠른 기록", plan: "🗓️ 계획 소비", efund: "🛟 비상금 워터탱크", ystax: "🚦 연말정산 신호등", fxr: "🔍 고정비 심사", forecast: "📉 월말 예상", retro: "🧠 주간 회고", catbud: "🚦 카테고리 예산", cool: "⏳ 참는 중", wrap: "🏆 월말 결산", upcoming: "🔁 예정 지출", fixed: "📌 고정비", unk: "🏷️ 분류 확인", today: "📅 오늘과 최근 7일", cards: "💳 결제수단", cdchip: "🃏 카드 미션", recent: "🧾 최근 내역", habit: "🌱 좋은 습관" };
   var DEF = ["dup", "ntfybox", "remind", "payday", "budget", "week", "quick", "plan", "quote", "recur", "efund", "ystax", "forecast", "retro", "catbud", "cool", "wrap", "ledger", "upcoming", "fixed", "unk", "today", "cards", "cdchip", "recent", "habit"];
   function homePref() { var P = ls("pp-home", null) || {}; var o = (P.order || []).filter(function (k) { return SEC[k] && DEF.indexOf(k) >= 0; }); DEF.forEach(function (k, i) { if (o.indexOf(k) < 0) { var prev = DEF.slice(0, i).reverse().filter(function (x) { return o.indexOf(x) >= 0; })[0]; o.splice(prev ? o.indexOf(prev) + 1 : 0, 0, k); } }); var W = {}; o.forEach(function (k) { W[k] = (P.where || {})[k] || ((P.hide || {})[k] ? "hide" : HOME_CORE.indexOf(k) >= 0 ? "main" : "more"); }); if (!P.m317) { var qi = o.indexOf("plan"); if (qi >= 0) { o.splice(qi, 1); o.splice(o.indexOf(P.order ? "quick" : "recent") + 1, 0, "plan"); } if (P.where) { delete P.where.plan; delete P.where.efund; } }
     if (!P.m363) { var bi = o.indexOf("budget"); if (bi > 0) { o.splice(bi, 1); o.unshift("budget"); } }   // 🧹 v363: 남은 돈 카드를 맨 위로 (한 번만)
@@ -1000,7 +1000,7 @@
   function pdDays(a, b) { var A = keyParts(a), B = keyParts(b); return Math.round((new Date(B.y, B.m - 1, B.d) - new Date(A.y, A.m - 1, A.d)) / 864e5); }
   function pdDue() { var P = pdLoad(); if (!P.day) return false; var c = pdCycle(); return !!c && c.ym >= ymOf(TODAY) && !(P.done || {})[c.ym]; }
   function pdShiftTxt(c) { if (!c || c.key === c.raw) return ""; var p = keyParts(c.key); return " (원래 " + (+c.raw.slice(8)) + "일이 휴일이라 " + p.m + "/" + p.d + " " + DOW[new Date(p.y, p.m - 1, p.d).getDay()] + "요일에 미리 들어와요)"; }
-  var PDE = [["sav", "🛟", "저축", "먼저 떼어 두는 돈"], ["fix", "📌", "고정비", "월세/통신/구독"], ["live", "🍚", "생활비", "한 달 동안 쓰는 돈"], ["free", "🎈", "자유", "죄책감 없이 써도 되는 돈"]];
+  var PDE = [["sav", "🛟", "저축", "먼저 떼어 두는 돈"], ["fix", "📌", "고정비", "월세, 통신, 구독"], ["live", "🍚", "생활비", "한 달 동안 쓰는 돈"], ["free", "🎈", "자유", "죄책감 없이 써도 되는 돈"]];
   // ✉️ 진짜 봉투: 뒷판, 편지(금액), 앞주머니, 뚜껑, 밀랍 봉인
   function pdvHTML(e, amt, cls, tag, lbl) {
     return "<" + tag + ' class="pdv ' + e[0] + (cls || "") + '"' + (tag === "button" ? ' type="button" data-px="pdpeek" aria-label="' + e[2] + ' 봉투 열기"' : "") + '><span class="pdv-env"><i class="pdv-back"></i><span class="pdv-letter"><b>' + amt + '</b></span><i class="pdv-front"></i><i class="pdv-flap"></i><em class="pdv-seal">' + e[1] + '</em></span><span class="pdv-lbl">' + e[2] + (lbl || "") + "</span></" + tag + ">";
@@ -1230,7 +1230,7 @@
   // 알림 버튼/카드 문자는 ‘받는 토픽(-in)’에 쌓였다가 앱을 열 때 가져와요. 기본은 금액/가게 이름을 알림에 안 써요.
   var NT_PREF = [["pinch", "🐶 꼬집이 잔소리", "아침 7시~밤 10시, 30분마다 (하루 31번)"], ["morning", "☀️ 오늘 쓸 돈", "매일 아침, 이 알림은 금액이 보여요"], ["payday", "💸 월급날 아침", "월급 들어오는 날"], ["wish", "🧊 위시 숙성 완료", "숙성 끝난 날, [살래요]/[놓아줄래요]"], ["fixed", "📌 고정비 하루 전", "빠져나가기 전날"],
     ["sunday", "👍 일요일 TOP3 심사", "아직 안 했으면"], ["night", "🌙 저녁 기록 확인", "기록 없는 날, [무지출 맞아] 버튼"], ["devil", "😈 악마 출장", "이틀 동안 앱을 안 열면 (하루 한 번까지)"],
-    ["report", "🛟 비상금/월말 결산", "비상금 눈금 돌파, 말일 저녁 9시"], ["sms", "💳 카드 문자 받기", "단축어로 보낸 문자를 앱에서 검토"]];
+    ["report", "🛟 비상금과 월말 결산", "비상금 눈금 돌파, 말일 저녁 9시"], ["sms", "💳 카드 문자 받기", "단축어로 보낸 문자를 앱에서 검토"]];
   function ntRand(n) { var c = "abcdefghijkmnpqrstuvwxyz23456789", a = new Uint8Array(n), s = ""; (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (x, i) { a[i] = Math.random() * 256; }); a.forEach(function (x) { s += c[x % c.length]; }); return s; }
   function ntLoad() {
     var N = ls("pp-ntfy", null) || {};
@@ -1291,7 +1291,7 @@
       upcoming(nowS).forEach(function (u) { if (u.k > TODAY) (G[u.k] = G[u.k] || []).push([u.n, u.amt]); });
       Object.keys(G).forEach(function (k) { var L = G[k], tot = L.reduce(function (a, x) { return a + (x[1] || 0); }, 0);
         add("fx" + k.replace(/-/g, ""), ntAt(addDays(k, -1), N.tm.fixed), { title: "📌 내일 빠져나가요", tags: ["pushpin"], priority: 3,
-          message: (sa ? L.slice(0, 2).map(function (x) { return x[0] + " " + won(x[1]); }).join(", ") + (L.length > 2 ? " 외 " + (L.length - 2) + "건, 합계 " + won(tot) : "") : "고정비/정기 결제 " + L.length + "건") + "\n통장 잔고 미리 확인해요. 잔고 부족 수수료는 제일 아까운 돈이에요 🐶" });
+          message: (sa ? L.slice(0, 2).map(function (x) { return x[0] + " " + won(x[1]); }).join(", ") + (L.length > 2 ? " 외 " + (L.length - 2) + "건, 합계 " + won(tot) : "") : "고정비와 정기 결제 " + L.length + "건") + "\n통장 잔고 미리 확인해요. 잔고 부족 수수료는 제일 아까운 돈이에요 🐶" });
       });
     }
     if (P.sunday) { var sun = day((7 - dow(TODAY)) % 7), mon = mondayOf(sun); if (!svLoad()[mon]) add("sv" + sun.replace(/-/g, ""), ntAt(sun, N.tm.sunday), { title: "👍 일요일 TOP3 심사", tags: ["scales"], priority: 3, message: "이번 주 큰 지출 3개, 잘 썼는지 아까웠는지 30초만 골라 줘요. 꼬집이가 기억해 둘게요 🐶" }); }
@@ -1407,7 +1407,7 @@
       '<details class="px-ntd"><summary>💳 카드 문자 자동으로 받기 (아이폰 단축어)</summary><ol><li>단축어 앱 → <b>자동화</b> → ＋ → <b>메시지</b></li><li>보낸 사람: 카드사 번호, 메시지 포함: <b>승인</b>, <b>즉시 실행</b></li><li>동작 <b>URL 콘텐츠 가져오기</b>: URL에 아래 주소, 방법 <b>POST</b>, 본문 <b>파일</b> → <b>단축어 입력</b>(메시지 내용)</li></ol>' +
       '<div class="px-ntk"><code>' + esc(inUrl) + '</code><button class="px-mini" data-px="ntcopy" data-v="' + esc(inUrl) + '">복사</button></div>' +
       '<p class="px-hint">⚠️ 받는 토픽(-in)은 구독하지 마세요. 문자는 서버에 12시간만 보관돼요. 그 안에 앱을 한 번 열면 홈에 쌓여요. 금액/가게 이름이 ntfy.sh 서버를 거쳐요. 더 안전하게 하려면 토큰을 쓰거나 직접 서버를 운영해요.</p></details>' +
-      '<details class="px-ntd"><summary>⚙️ 고급 (서버/토큰/토픽)</summary><input id="ntSrv" class="px-in" autocomplete="off" placeholder="https://ntfy.sh" value="' + esc(N.server) + '"><input id="ntTok" class="px-in" type="password" autocomplete="off" placeholder="액세스 토큰 (tk_… 선택)" value="' + esc(N.token || "") + '">' +
+      '<details class="px-ntd"><summary>⚙️ 고급 (서버, 토큰, 토픽)</summary><input id="ntSrv" class="px-in" autocomplete="off" placeholder="https://ntfy.sh" value="' + esc(N.server) + '"><input id="ntTok" class="px-in" type="password" autocomplete="off" placeholder="액세스 토큰 (tk_… 선택)" value="' + esc(N.token || "") + '">' +
       '<button class="px-ghost" data-px="ntnew">🔄 토픽 새로 만들기 (예전 토픽 버리기)</button></details>' +
       '<button class="px-primary" data-px="ntsave">저장하고 예약하기</button><button class="px-ghost" data-px="nttest">📨 테스트 알림 보내기</button>' +
       (N.syncAt ? '<p class="px-hint" style="text-align:center">' + (N.err ? "⚠️ 지난번 예약 중 일부가 실패했어요. 앱을 다시 열면 재시도해요" : "✅ 예약된 알림 " + Object.keys(N.sched).length + "개") + "</p>" : "") + closeBtn());
@@ -5595,6 +5595,20 @@
     if (joy) rows.push({ k: "joy", ic: "🎁", t: "나를 위한 몫", a: joy, why: "이 안에서는 마음 편히 쓰십시오. 전부 묶어 두면 오래 가지 못합니다" });
     return rows;
   }
+  // v573: 회장님 버블이 입력칸 위에 겹치면 왼쪽으로 살짝 비켜서 반만 보이기 (누르면 그대로 열려요)
+  (function () { var tk = 0, chk = function () { tk = 0; var f = document.getElementById("ggFab"); if (!f) return; var r = f.getBoundingClientRect(), hit = false; if (!r.width) return;
+      document.querySelectorAll("#app input:not([type=hidden]),#app textarea,#app select").forEach(function (el) { if (hit) return; var q = el.getBoundingClientRect(); if (q.width && q.bottom > r.top - 4 && q.top < r.bottom + 4 && q.right > r.left - 4 && q.left < r.right + 4) hit = true; });
+      f.classList.toggle("dodge", hit); var t = document.querySelector(".gf-tip"); if (t) t.classList.toggle("dodge", hit); };
+    var ask = function () { if (!tk) tk = setTimeout(chk, 90); };
+    window.addEventListener("scroll", ask, { passive: true }); window.addEventListener("resize", ask); setInterval(function () { if (!document.hidden) chk(); }, 1200); setTimeout(chk, 600);
+    try { var dc = document.createElement("style"); dc.textContent = "#ggFab{transition:transform .32s cubic-bezier(.3,.7,.3,1),opacity .25s}#ggFab.dodge{transform:translateX(calc(-100% + 18px));opacity:.6}.gf-tip.dodge{opacity:0;pointer-events:none}"; document.head.appendChild(dc); } catch (e) {} })();
+  // v573: 누르기 쉬운 크기 (작은 단추 넓히기)
+  try { var v573 = document.createElement("style"); v573.textContent =
+    ".eyebtn{position:relative}.eyebtn::after{content:\"\";position:absolute;inset:-7px}" +
+    ".px-seg button[data-px=qday],.px-seg button[data-px=qdate]{min-height:38px}.hseg button{min-height:38px}" +
+    ".px-gbtn{min-height:40px}.px-xrow button{min-height:40px}.foldhd{min-height:44px}" +
+    "#app button.x,#app .dismiss,#app button[aria-label=\"닫기\"]{min-width:40px;min-height:40px}";
+    document.head.appendChild(v573); } catch (e) {}
   // v568: 회장님 한마디 50가지. 내 상황에 꼭 맞는 말을 먼저, 나머지는 그때그때 다르게 (직전에 본 말은 쉬어 가요)
   var GG_TIPS = [
     ["zero", "💸", "월급날 0원 세팅", function (c) { return "월급이 들어온 날 자동이체로 월급통장을 0원으로 맞추십시오. 쓰고 남은 돈은 좀처럼 모이지 않습니다." + (c.I > 0 ? " 지금 월급이라면 " + c.R(c.I * 0.5) + "을 먼저 떼어 두시지요." : ""); }, ""],
@@ -5804,7 +5818,7 @@
   (function () { try { if (document.getElementById("ggFab")) return; var b = document.createElement("button"); b.id = "ggFab"; b.setAttribute("data-px", "ggong"); b.setAttribute("aria-label", "꽁돈 상담소 열기"); b.innerHTML = '<span class="gf-b"></span><span class="gf-g"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M6.4 6.4C6.6 4.3 8.6 3.4 10.2 4.6" stroke-width="1.7"/><path d="M8 10.6l2.2 2.4" stroke-width="3.6"/><path d="M10.6 16.4v3.6M13 16.8v3.2M16.4 16.8v3.2M18.6 16.4v3.6" stroke-width="2.1"/><path d="M20.2 11.6c.6-.5 1-1.2 1.1-2" stroke-width="1.6"/></g><ellipse cx="14.6" cy="13.6" rx="6.4" ry="4.4"/><path fill-rule="evenodd" d="M6.6 5.6a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7zM5.4 8.5a.75 .75 0 1 0 1.5 0a.75 .75 0 1 0-1.5 0z"/><ellipse cx="3.9" cy="10.4" rx="2.2" ry="1.75"/><ellipse cx="9.6" cy="8.3" rx="2" ry=".95" transform="rotate(28 9.6 8.3)"/><path d="M3.6 11.6c.1 1.6.6 2.6 1.2 3c.5-.7.8-1.8.7-3z"/></svg><b>꽁돈</b></span>'; document.body.appendChild(b); } catch (e) {} })();
   RXS.push(function () { return '<button class="rowbtn" data-px="ggong">🐐 꽁돈 상담소</button>'; });
   // v567: 처음 한 번만 회장님 버블 옆에 말풍선 인사
-  setTimeout(function () { try { if (LS.get("pp-ggtip") || BOOT.demo) return; var f = document.getElementById("ggFab"); if (!f || document.body.classList.contains("sheet-open")) return; LS.set("pp-ggtip", "1"); var t = document.createElement("div"); t.className = "gf-tip"; t.textContent = "꽁돈이 생기면 저를 불러 주시지요"; document.body.appendChild(t); var bye = function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 300); }; t.addEventListener("click", bye); f.addEventListener("click", bye, { once: true }); setTimeout(bye, 6500); } catch (e) {} }, 2500);
+  setTimeout(function () { try { if (LS.get("pp-ggtip") || BOOT.demo) return; var f = document.getElementById("ggFab"); if (!f || f.classList.contains("dodge") || document.body.classList.contains("sheet-open")) return; LS.set("pp-ggtip", "1"); var t = document.createElement("div"); t.className = "gf-tip"; t.textContent = "꽁돈이 생기면 저를 불러 주시지요"; document.body.appendChild(t); var bye = function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 300); }; t.addEventListener("click", bye); f.addEventListener("click", bye, { once: true }); setTimeout(bye, 6500); } catch (e) {} }, 2500);
   try { var ggcss = document.createElement("style"); ggcss.textContent =
     ".gg-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;font:inherit;color:var(--text);cursor:pointer;padding:14px 18px}.gg-card>span{font-size:30px;flex:none}.gg-card div{flex:1;min-width:0}.gg-card b{display:block;font-size:15.5px}.gg-card small{display:block;font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.4}.gg-card>i{font-style:normal;font-size:22px;color:var(--text3)}" +
     ".gg-hero{display:flex;align-items:center;gap:12px;margin:4px 0 10px}.gg-hero>span,.gg-a>span{font-size:34px;line-height:1;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f7e3a1,#d4a017);flex:none}.gg-hero b{display:block;font-size:20px;letter-spacing:-.3px}.gg-hero small{display:block;font-size:13px;color:var(--text2);margin-top:2px;line-height:1.4}" +
@@ -5838,6 +5852,7 @@
   rxLoop("v570", "배지 진도 표기", [["🏅", "다음 배지 진도를 13, 목표 14처럼 읽기 쉽게", "challenge"]]);
   rxLoop("v571", "10가지 더 다듬기", [["💳", "갚을 빚이 남으면 회장님이 빚부터, 남은 빚은 다음 월급에서 먼저 갚도록 안내해요", "home"], ["📊", "꽁돈 나눔마다 전체의 몇 %인지 보여요", "home"], ["🎭", "회장님 무대에 몇 번째 말씀인지 점으로 보여요", "home"], ["↩️", "꽁돈 저금 기록을 바로 되돌릴 수 있어요", "home"], ["⌨️", "금액을 적고 키보드에서 바로 회장님께 물어볼 수 있어요", "home"], ["📝", "기록이 며칠 없을 때 빠진 기록 지금 적기 버튼", "home"], ["📅", "기간별 지출의 날짜를 12월 21일~27일처럼", "analysis"]]);
   rxLoop("v572", "10가지 더 다듬기", [["🐐", "화면 맨 아래 단추를 회장님 버블이 가리지 않게", "home"], ["⌨️", "글자를 입력하는 동안 회장님 버블이 비켜 줘요", "home"], ["🔄", "회장님 한마디를 다른 말씀으로 바꿔 들을 수 있어요", "home"], ["🧊", "사고 싶은 것이 있으면 위시 냉장고로 바로", "home"], ["◀️", "내역과 분석 맨 아래에서 지난달로 바로", "history"]]);
+  rxLoop("v573", "누르기 쉽고 읽기 쉽게", [["🐐", "회장님 버블이 입력칸을 가리면 옆으로 살짝 비켜요", "home"], ["👆", "작던 단추들을 누르기 쉬운 크기로", "home"], ["✏️", "빗금 표기를 쉼표와 말로 풀어 쓰기", "analysis"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
@@ -5874,7 +5889,7 @@
   function pxFold(key, title, right, html) { if (!html) return ""; if (!OPEN[key]) return '<div class="card fold">' + foldHead(key, title, "", right) + "</div>"; return html.replace(/<\/div>\s*$/, '<button class="px-refold" data-toggle="' + key + '" aria-expanded="true">접기</button></div>'); }
   window.ppxAnalysis = function (s) { return (s && s.isCurrent ? pxFold("anyear", "🗓️ " + xT().y + "년 결산", "달마다 쓴 돈", yearHTML()) + budRecHTML(s) : "") + '<button class="px-retrobtn" data-px="retro">🧠 주간 돈 회고 보기</button>' + convHTML(s) + (function () { try { return RX.an(s); } catch (e) { console.error(e); return ""; } })(); };
   window.ppxBackup = backupSheet; window.ppxSettingsRows = function () {
-    return '' + (appMode() ? '<button class="rowbtn" data-px="export">📤 텍스트로 내보내기, 가져오기</button>' : IS_AND ? "" : '<button class="rowbtn" data-px="scset">🔗 빠른 기록 → 메모 자동 저장</button>') + '<button class="rowbtn" data-px="naglv">' + nagLabel() + '</button><button class="rowbtn" data-px="simple">🧘 홈 심플 모드 ' + (LS.get("pp-simple") === "1" ? "(켜짐)" : "(꺼짐)") + '</button><button class="rowbtn" data-px="priv">🙈 금액 가리기 모드 ' + (privOn() ? "(켜짐)" : "(꺼짐)") + '</button><button class="rowbtn" data-px="csv">📊 CSV로 내보내기 (엑셀, 구글 시트)</button><button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="ntfy">📣 폰 알림 (ntfy)</button><button class="rowbtn" data-px="guide">🧭 처음 사용 가이드</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서/숨기기</button><button class="rowbtn" data-px="backup">💾 백업, 복원</button>' + (function () { try { return RX.set(); } catch (e) { return ""; } })();
+    return '' + (appMode() ? '<button class="rowbtn" data-px="export">📤 텍스트로 내보내기, 가져오기</button>' : IS_AND ? "" : '<button class="rowbtn" data-px="scset">🔗 빠른 기록 → 메모 자동 저장</button>') + '<button class="rowbtn" data-px="naglv">' + nagLabel() + '</button><button class="rowbtn" data-px="simple">🧘 홈 심플 모드 ' + (LS.get("pp-simple") === "1" ? "(켜짐)" : "(꺼짐)") + '</button><button class="rowbtn" data-px="priv">🙈 금액 가리기 모드 ' + (privOn() ? "(켜짐)" : "(꺼짐)") + '</button><button class="rowbtn" data-px="csv">📊 CSV로 내보내기 (엑셀, 구글 시트)</button><button class="rowbtn" data-px="cbedit">🚦 카테고리별 예산</button><button class="rowbtn" data-px="remind">🔔 저녁 기록 알림</button><button class="rowbtn" data-px="ntfy">📣 폰 알림 (ntfy)</button><button class="rowbtn" data-px="guide">🧭 처음 사용 가이드</button><button class="rowbtn" data-px="home">🧩 홈 화면 순서와 숨기기</button><button class="rowbtn" data-px="backup">💾 백업, 복원</button>' + (function () { try { return RX.set(); } catch (e) { return ""; } })();
   };
 
   document.addEventListener("click", function (ev) {
