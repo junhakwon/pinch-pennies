@@ -3621,7 +3621,7 @@
     var grow = Object.keys(M[2]).filter(function (c) { return M[0][c] > 0 && M[1][c] > M[0][c] * 1.1 && M[2][c] > M[1][c] * 1.1 && M[2][c] >= 30000; })[0];
     if (grow) F.push(["grow", "🪜", "<b>" + esc(grow) + "</b>가 3달 연속 늘었어요. " + won(M[0][grow]) + " → " + won(M[1][grow]) + " → " + won(M[2][grow])]);
     // ⑥ 고정비 1년이면
-    var fx = (s.fixed || []).reduce(function (a, f) { return a + (f.transfer || f.sav ? 0 : f.amount); }, 0); if (fx > 0) F.push(["fxy", "📌", "고정비는 1년이면 <b>" + won(fx * 12) + "</b>. 1만원만 줄여도 1년에 12만원이에요"]);
+    var fx = (s.fixed || []).reduce(function (a, f) { return a + (f.sav || /적금|저축|청약|투자|연금|ISA/i.test(f.name) ? 0 : f.amount); }, 0); if (fx > 0) F.push(["fxy", "📌", "고정비는 1년이면 <b>" + won(fx * 12) + "</b>. 1만원만 줄여도 1년에 12만원이에요"]);
     // ⑦ 새로 생긴 지출
     var old = {}; inR(addDays(TODAY, -120), addDays(TODAY, -31)).forEach(function (e) { old[String(e.item || e.cat).trim()] = 1; });
     var nw = {}; inR(addDays(TODAY, -30), TODAY).forEach(function (e) { var n = String(e.item || e.cat).trim(); if (!old[n]) nw[n] = (nw[n] || 0) + xVar(e); });
@@ -6112,6 +6112,7 @@
   rxLoop("v592", "🔧 개선 루프 2: 15가지", [["👼", "한 달 예산보다 큰 한 번은 통계에서 빼는 길을 알려 줘요", "home"], ["🔕", "토스트가 줄줄이 뜨지 않게", "home"], ["✂️", "분석 문장 속 긴 이름은 줄여서", "analysis"], ["📅", "말일엔 월말 예측을 쉬어요", "analysis"], ["🧮", "예산 제안은 중간에 시작한 첫 달을 빼고, 실수령 기준은 저축률 목표를 따라요", "set"], ["🏦", "통장 쪼개기의 생활비 통장은 고정비를 뺀 생활비 몫", "set"]]);
   rxLoop("v593", "🔧 개선 루프 3", [["🧊", "위시 넣을 때 목적은 선택, 이유는 하나면 충분", "wish"], ["⏳", "24시간 참는 중에도 바로 냉장고로 옮길 수 있어요", "wish"], ["✈️", "여행 중엔 오늘 남은 돈을 보여 주고, 지난주의 나와 대결에서 빼요", "home"], ["🤔", "왜 썼어요는 카테고리에 맞게, 병원, 경조사, 교통엔 묻지 않아요", "home"]]);
   rxLoop("v594", "🔧 개선 루프 4", [["💾", "마지막 백업 며칠 전이 화면마다 다르던 것을 맞췄어요", "set"], ["💥", "가장 큰 날에 같은 이름이 여러 번이면 묶어서", "analysis"], ["🎯", "무지출 목표가 빡빡할 때 몇 일 더 하면 되는지로", "challenge"]]);
+  rxLoop("v595", "🔧 개선 루프 5", [["🎯", "무지출 남은 날에서 오늘을 두 번 세던 것을 고쳤어요", "challenge"], ["📌", "고정비 1년 합계에 자동이체(월세 등)도 넣어요", "analysis"], ["🍩", "카테고리가 6개면 기타로 묶지 않고 이름 그대로", "analysis"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
