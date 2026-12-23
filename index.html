@@ -2630,6 +2630,7 @@ function applyBilling(entries) {
     var m = e.tag ? M[e.tag] : null, c = cardOf(e.card, CARD_LIST);
     e.amtOrig = e.amount;
     if (m && m.emg) e.emg = m.emg;
+    if (m && m.efo) { e.excl = true; e.efo = true; e.amount = 0; return; }   // v586: 🛟 비상금에서 꺼내 쓴 돈은 생활비 통계에서 빼요
     if (m && m.excl) { e.excl = true; e.amount = 0; return; }
     var got = reimbSum(m, "got"); if (got > 0) { e.reimb = got; e.amount = Math.max(0, e.amount - got); }
     var inst = m && m.inst && m.inst.n >= 2 ? m.inst : null, credit = c.type === "신용" && c.dueDay > 0;
@@ -2647,6 +2648,7 @@ function applyBilling(entries) {
 function mdTxt(k) { var p = keyParts(k); return p.m + "월 " + p.d + "일"; }
 function billNote(e) {
   if (e.synth) { var s = e.synth; return "(" + (s.n > 1 ? s.n + "개월 할부 " + (s.i + 1) + "/" + s.n + (s.kind === "int" ? ", 이자 " + num(s.int) + "원" : "") : "일시불") + ", 구매일 " + mdTxt(s.buy) + ")" + (e.fut ? ", 결제 예정" : ", 결제됨") + ", 지출은 구매일에 반영"; }
+  if (e.efo) return "🛟 비상금에서 나감";
   if (e.excl) return "지출 통계에서 제외";
   if (e.billed) return e.billN > 1 ? "💳 " + e.billN + "개월 할부, 첫 결제 " + mdTxt(e.billFirst) : "💳 " + mdTxt(e.billFirst) + " 결제";
   if (e.reimb) return "🧾 환급 " + num(e.reimb) + "원 받음, 원래 " + num(e.amtOrig) + "원";
@@ -5290,6 +5292,7 @@ function txDetailHTML(e) {
   }
   var got = reimbSum(M, "got"), exp = reimbSum(M, "exp");
   h += '<div class="list txl"><button class="rowbtn" data-tx="reimb">🧾 환급 관리' + (got || exp ? ", 받음 " + won(got) + (exp ? ", 받을 예정 " + won(exp) : "") + ", 내 부담 " + won(Math.max(0, orig - got)) : "") + "</button>" +
+    '<button class="rowbtn" data-tx="efo">🛟 비상금에서 꺼내 쓴 돈, ' + (M.efo ? "켜짐" : "꺼짐") + "</button>" +
     '<button class="rowbtn" data-tx="excl">🚫 지출 통계에서 제외, ' + (M.excl ? "켜짐" : "꺼짐") + "</button></div>";
   return h;
 }
@@ -5307,6 +5310,7 @@ function txDetailClick(ev, e) {
   }
   var b = ev.target.closest("[data-tx]"); if (!b) return false;
   var k = b.getAttribute("data-tx"), tg = tagEntry(e); if (!tg) { toast("장부에서 그 줄을 못 찾았어요"); return true; }
+  if (k === "efo") { var on2 = !(txmLoad()[tg] || {}).efo, amt2 = e.amtOrig != null ? e.amtOrig : e.amount; txmSet(tg, { efo: on2 }); reparse(); txReopen(tg); toast(on2 ? "🛟 비상금으로 쓴 돈이에요. 이번 달 생활비 통계에서 뺐어요" : "생활비 통계에 다시 넣었어요"); if (window.ppEfLink) setTimeout(function () { ppEfLink(tg, amt2, e.item || e.cat, on2); }, 350); return true; }
   if (k === "excl") { var on = !(txmLoad()[tg] || {}).excl; txmSet(tg, { excl: on }); reparse(); txReopen(tg); toast(on ? "🚫 지출 통계에서 뺐어요. 원래 기록은 그대로예요" : "통계에 다시 넣었어요"); return true; }
   if (k === "reimb") { reparse(); openReimb(tg); return true; }
   return false;
