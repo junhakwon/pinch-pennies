@@ -596,6 +596,7 @@
     var s = angelWill(k, amt, cat, item); if (!s) return;
     window.__ANGT = Date.now();   /* 천사가 말할 땐 🫶 위로 토스트는 쉬어요 (토스트 3연속 방지) */
     setTimeout(function () {   /* 기록 토스트(되돌리기) 뒤에 줄 서요 */
+      if (s.budget > 0 && amt >= s.budget) { toastAction("👼 한 달 예산보다 큰 한 번이에요. 이사, 보증금처럼 평소 생활비가 아니면 내역에서 눌러 🚫 통계에서 제외를 켜 두면 하루 몫이 그대로예요", "내역 보기", function () { go("history"); }, 8000); return; }
       if (s.left < 0) {
         toastAction("👼 적어 둔 것만으로도 잘했어요. 이번 달 생활비를 " + won(-s.left) + " 넘었어요. 홈에 둘 수 있는 수가 있어요", "보기", function () {
           go("home"); setTimeout(function () { var m = document.querySelector(".mvlist"); if (m) m.scrollIntoView({ block: "center", behavior: "smooth" }); }, 420);
@@ -2042,7 +2043,7 @@
   // ⑥ 📆 다음 달 예산 추천 (지난 3달 평균)
   function budRec() {
     var t = xT(), xs = [], i;
-    for (i = 1; i <= 3; i++) { var ym = xPrevYM(t.y, t.m, i), s = xMS(ym[0], ym[1]); if (s && s.count >= 10) xs.push({ v: Math.max(0, s.variable), f: Math.max(0, s.fixedSpend || 0) }); }
+    var st0 = startKey(ENTRIES) || ""; for (i = 1; i <= 3; i++) { var ym = xPrevYM(t.y, t.m, i), s = xMS(ym[0], ym[1]); if (st0.slice(0, 7) === ym[0] + "-" + ("0" + ym[1]).slice(-2) && +st0.slice(8) > 7) continue; if (s && s.count >= 10) xs.push({ v: Math.max(0, s.variable), f: Math.max(0, s.fixedSpend || 0) }); }
     if (xs.length < 2) return null;
     /* v579: 지난달 고정비가 비어 있어도(이체로 적은 월세 등) 이번 달 고정비를 그대로 더해요. 고정비는 아낄 대상이 아니라서 5%는 생활비에서만 */
     var cur = xMS(t.y, t.m), fx = Math.max(cur && cur.fixedSpend || 0, xs.reduce(function (a, b) { return a + b.f; }, 0) / xs.length), av = xs.reduce(function (a, b) { return a + b.v; }, 0) / xs.length, avg = av + fx;
@@ -3140,7 +3141,7 @@
   RXS.push(function () { return '<button class="rowbtn" data-px="gguide">💐 축의금, 조의금 얼마가 좋을까</button>'; });
   // ⑧ 통장 쪼개기 가이드
   function splitAcc() {
-    var b = (window.PP_LAST_S && window.PP_LAST_S.budget) || 0;
+    var LS0 = window.PP_LAST_S || {}, b = LS0.budget ? Math.max(0, LS0.avail != null ? LS0.avail : LS0.budget) : 0;   /* v592: 고정비는 월급 통장에서 나가니 생활비 통장엔 생활비 몫만 */
     sheet('<div class="title" style="font-size:20px">🏦 통장 쪼개기</div><p class="px-sub">월급이 한 통장에 섞여 있으면 얼마 썼는지 감이 안 와요. 역할별로 나누면 돈이 저절로 보여요</p>' +
       '<div class="px-gd"><table><tr><td>① 월급 통장<br><small>월급이 들어오고 고정비가 나가요</small></td><td>들어오는 곳</td></tr><tr><td>② 생활비 통장<br><small>체크카드를 연결해 한 달 쓸 돈만</small></td><td>' + (b ? won(b) : "예산만큼") + '</td></tr><tr><td>③ 비상금 통장<br><small>생활비 3개월치까지, 바로 꺼낼 수 있게</small></td><td>파킹통장</td></tr><tr><td>④ 저축, 투자 통장<br><small>월급날 자동이체로 먼저 떼어요</small></td><td>적금, 연금</td></tr></table>' +
       "<p>순서가 핵심이에요. 월급날 ④ 저축부터 자동이체, 그다음 ② 생활비를 옮기고, 남는 건 ③ 비상금으로. 생활비 통장 잔고가 곧 이번 달 남은 돈이 돼요</p></div>" + closeBtn());
@@ -3226,7 +3227,7 @@
   window.ppxLeftTxt = function (k) {
     var t = _lt ? _lt(k) : "", s = window.PP_LAST_S; if (!s || !s.isCurrent || k !== TODAY) return t;
     var today = nowE().filter(function (e) { return e.key === TODAY && xVar(e) > 0; });
-    if (today.length === 1) { var z = zeroRun(); if (z >= 3) setTimeout(function () { toast("🌱 " + z + "일 연속 무지출, 정말 멋졌어요. 끊겨도 괜찮아요, 내일 다시 시작해요"); }, 400); }
+    if (today.length === 1) { var z = zeroRun(); if (z >= 3) setTimeout(function () { if (Date.now() - (window.__ANGT || 0) < 4000) return; toast("🌱 " + z + "일 연속 무지출, 정말 멋졌어요. 끊겨도 괜찮아요, 내일 다시 시작해요"); }, 400); }
     var last = today[today.length - 1]; if (last && s.perDay > 0 && xVar(last) >= s.perDay * 3) t += " (하루 몫 " + Math.round(xVar(last) / s.perDay) + "일치)";
     return t;
   };
@@ -3775,7 +3776,7 @@
     document.head.appendChild(l10css); } catch (e) {}
   // ①~④ 산 지 3일 지난 큰 지출, 지금 생각하면? (만족, 후회 분석)
   function satLoad() { return ls("pp-sat", {}) || {}; }
-  function satNext() { var S = satLoad(), a = addDays(TODAY, -14), b = addDays(TODAY, -3); return nowE().filter(function (e) { return e.key >= a && e.key <= b && xVar(e) >= 30000 && S[e.key + "|" + e.raw] == null && !/고정|월세|관리비|보험|통신/.test(e.cat); }).sort(function (x, y) { return y.amount - x.amount; })[0]; }
+  function satNext() { var S = satLoad(), a = addDays(TODAY, -14), b = addDays(TODAY, -3); return nowE().filter(function (e) { return e.key >= a && e.key <= b && xVar(e) >= 30000 && S[e.key + "|" + e.raw] == null && !/고정|월세|관리비|보험|통신/.test(e.cat) && !CARE_CAT.test(e.cat || "") && !/약국|병원|진료|축의|조의|부의|선물|부모님/.test(e.item || ""); }).sort(function (x, y) { return y.amount - x.amount; })[0]; }
   rxAddSec("sat", "🤔 그때 산 것, 지금은?", "budget", true);
   RXH.sat = function (s) {
     if (!s || !s.isCurrent) return ""; var e = satNext(); if (!e) return "";
@@ -3915,7 +3916,7 @@
   RXS.push(function () { return appMode() && snLoad().length ? '<button class="rowbtn" data-px="snap">📸 장부 자동 스냅샷 ' + snLoad().length + "개</button>" : ""; });
   RXK.snap = function () {
     var S = snLoad(), n = ENTRIES.length; if (!S.length) { toast("아직 스냅샷이 없어요. 내일부터 하루 한 번 자동으로 찍어요"); return; }
-    sheet('<div class="title" style="font-size:20px">📸 장부 자동 스냅샷</div><p class="px-sub">하루 한 번 장부를 몰래 찍어 둬요(최근 3개). 뭔가 사라졌다면 그날로 돌아갈 수 있어요. 지금은 기록 ' + n + "개</p>" + S.map(function (x, i) { var p = keyParts(x.d), df = n - x.n; return '<div class="px-yrow"><span>📸</span><div style="flex:1">' + p.m + "/" + p.d + (x.l ? " " + esc(x.l) : "") + " <b>" + x.n + "개</b><br><small>지금과 " + (df === 0 ? "같아요" : (df > 0 ? "+" : "") + df + "개 차이") + "</small></div>" + rxBtn("snres", i, "이때로", "px-mini") + "</div>"; }).join("") + closeBtn());
+    sheet('<div class="title" style="font-size:20px">📸 장부 자동 스냅샷</div><p class="px-sub">하루 한 번 장부를 알아서 찍어 둬요(최근 3개). 뭔가 사라졌다면 그날로 돌아갈 수 있어요. 지금은 기록 ' + n + "개</p>" + S.map(function (x, i) { var p = keyParts(x.d), df = n - x.n; return '<div class="px-yrow"><span>📸</span><div style="flex:1">' + p.m + "/" + p.d + (x.l ? " " + esc(x.l) : "") + " <b>" + x.n + "개</b><br><small>지금과 " + (df === 0 ? "같아요" : (df > 0 ? "+" : "") + df + "개 차이") + "</small></div>" + rxBtn("snres", i, "이때로", "px-mini") + "</div>"; }).join("") + closeBtn());
   };
   RXK.snres = function (v) { var S = snLoad(), x = S[+v]; if (!x) return; ppAsk(keyParts(x.d).m + "월 " + keyParts(x.d).d + "일 장부(" + x.n + "개)로 돌아갈까요?\n지금 장부도 스냅샷으로 남겨 둬요", "돌아가기", function () { var t = x.t; snTake("되돌리기 전"); bookCommit(t); renderApp(); closeSheet(); toast("⏪ 그날 장부로 돌아갔어요. 마음이 바뀌면 스냅샷에서 다시 바꿀 수 있어요"); }, false); };
   // ⑪ 백업 복원 직전에도 스냅샷
@@ -4655,7 +4656,7 @@
     var bars = []; for (var i = 11; i >= 0; i--) bars.push(blShift(ym, -i)); var mx = Math.max.apply(null, bars.map(function (k) { return blTot(B[k]); }).concat([1]));
     sheet('<div class="title" style="font-size:20px">🧾 고지서 장부</div><p class="px-sub">관리비, 전기, 가스, 수도를 달마다 적어 두면 갑자기 오른 걸 바로 알아요</p>' +
       '<div class="px-xbtns" style="margin-top:0">' + rxBtn("bill", blShift(ym, -1), "‹ " + (+blShift(ym, -1).slice(5)) + "월") + '<button class="pri" data-px="billin" data-v="' + ym + '">✍️ ' + (+ym.slice(5)) + "월 적기</button>" + (ym < blYm(0) ? rxBtn("bill", blShift(ym, 1), (+blShift(ym, 1).slice(5)) + "월 ›") : "") + "</div>" +
-      '<div class="px-wsum" style="margin-top:12px"><div><small>' + (+ym.slice(5)) + "월 고지서</small><b>" + won(t) + "</b></div><div><small>지난달보다</small><b>" + (t && pt ? (t >= pt ? "+" : "-") + num(Math.abs(t - pt)) + "원" : "-") + "</b></div></div>" +
+      '<div class="px-wsum" style="margin-top:12px"><div><small>' + (+ym.slice(5)) + "월 고지서</small><b>" + won(t) + "</b></div><div><small>지난달보다</small><b>" + (t && pt ? (t >= pt ? "+" : "-") + num(Math.abs(t - pt)) + "원" : '<small style="font-size:13px;color:var(--text3)">' + (t ? "지난달 기록 없음" : "적으면 보여요") + "</small>") + "</b></div></div>" +
       (t ? BLK.map(function (k) { var v = cur[k[0]] || 0; if (!v) return ""; var av = blAvg(B, k[0], ym), bs = ly[k[0]] || av, hot = bs && v > bs * 1.3; return '<div class="px-wl"><span>' + k[1] + "</span><div><b>" + k[2] + blDiff(v, prev[k[0]]) + "</b><small>" + (hot ? "⚠️ " + (ly[k[0]] ? "작년 " + (+ym.slice(5)) + "월" : "최근 평균") + " " + won(Math.round(bs)) + "보다 " + Math.round((v / bs - 1) * 100) + "% 많아요" : ly[k[0]] ? "작년 " + (+ym.slice(5)) + "월엔 " + won(ly[k[0]]) : av ? "최근 평균 " + won(Math.round(av)) : "첫 기록이에요") + '</small></div><em style="color:var(--text)">' + won(v) + "</em></div>"; }).join("") : '<div class="px-xsub" style="margin:10px 0">' + (+ym.slice(5)) + "월 고지서를 아직 안 적었어요</div>") +
       '<div class="px-fl" style="margin-top:16px">최근 12달</div><div class="px-bch">' + bars.map(function (k) { var v = blTot(B[k]); return '<div class="' + (k === ym ? "on" : "") + '"><i style="height:' + Math.round(v / mx * 64) + 'px"></i><small>' + +k.slice(5) + "</small></div>"; }).join("") + "</div>" +
       (ysum ? '<div class="px-xsub">' + yr + "년 합계 " + won(ysum) + ", 한 달 평균 약 " + won(Math.round(ysum / yms.length / 1000) * 1000) + (top ? ". 가장 많이 나온 달은 " + +top.slice(5) + "월 (" + won(blTot(B[top])) + ")" : "") + "</div>" : "") +
@@ -4873,7 +4874,7 @@
       (il.t ? '<div class="px-xsub">💳 할부는 다음 결제 때 약 ' + wonS(Math.round(il.mon / 1000) * 1000) + "원, " + +il.last.slice(5, 7) + "월까지 남아 있어요" + (il.last.slice(0, 4) !== TODAY.slice(0, 4) ? " (" + il.last.slice(0, 4) + "년)" : "") + "</div>" : "") +
       (L.length ? '<div style="margin-top:8px">' + rows + "</div>" : '<div class="px-empty" style="padding:18px 0;text-align:center"><div style="font-size:36px">🍃</div><b style="display:block;margin-top:6px">45일 안에 빠져나갈 게 안 보여요</b><small style="color:var(--text2)">신용카드 결제일과 고정비 날짜를 적어 두면 여기 모여요</small></div>') +
       (!P.day ? '<button class="px-link" data-px="pdset" style="margin-top:10px">💸 월급날을 알려 주면 월급날 전까지 합계를 따로 봐요</button>' : "") +
-      '<div class="px-xsub" style="margin-top:10px">신용카드는 설정 > 결제 수단에서 결제일을 적어야 날짜가 잡혀요</div>' + closeBtn());
+      (L.some(function (x) { return x.nodue; }) ? "" : '<div class="px-xsub" style="margin-top:10px">신용카드는 결제일을 정해 두면 그 날짜에 잡혀요</div>') + closeBtn());
   };
   // ⑦ 설정 줄과 검색 별명
   RXS.push(function () { return '<button class="rowbtn" data-px="flow">💸 앞으로 나갈 돈 (카드값, 할부)</button>'; });
@@ -6104,6 +6105,8 @@
   window.ppDuePick = function (lbl) { closeSheet(); setTimeout(function () { RXK.fwdue(lbl); }, 250); };
   rxLoop("v590", "🧪 베타 5명 6차 피드백", [["✏️", "기록을 고칠 때 밥, 장보기, 교통, 병원, 선물엔 줄이자는 말을 안 해요", "history"], ["💳", "기록 고치기에서 결제일 없는 카드는 바로 결제일을 골라요", "history"], ["💸", "워터탱크보다 많이 꺼내려 하면 있는 만큼 꺼낼지 물어요", "home"], ["🔗", "비상금 저축 목표와 워터탱크를 한 번에 맞춰요", "home"], ["🎒", "무지출 팁이 회사원만이 아니라 학생에게도 맞게", "challenge"]]);
   rxLoop("v591", "🔧 개선 루프 1: 15가지", [["🌱", "처음 쓰는 날: 최근 내역, 요약, 배지 진열장, 워터탱크 목표를 처음 사용자에 맞게", "home"], ["📅", "월초 이틀은 지난달과 비교하지 않아요", "home"], ["📆", "월초 일주일은 이번 달 예산을 추천해요", "analysis"], ["🏷️", "가격 변화는 5만원 넘는 물건을 빼요", "analysis"], ["❄️", "위시 냉장고 닫힘은 10분에 한 번만", "wish"]]);
+  window.ppSvGoal = svGoal;
+  rxLoop("v592", "🔧 개선 루프 2: 15가지", [["👼", "한 달 예산보다 큰 한 번은 통계에서 빼는 길을 알려 줘요", "home"], ["🔕", "토스트가 줄줄이 뜨지 않게", "home"], ["✂️", "분석 문장 속 긴 이름은 줄여서", "analysis"], ["📅", "말일엔 월말 예측을 쉬어요", "analysis"], ["🧮", "예산 제안은 중간에 시작한 첫 달을 빼고, 실수령 기준은 저축률 목표를 따라요", "set"], ["🏦", "통장 쪼개기의 생활비 통장은 고정비를 뺀 생활비 몫", "set"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
