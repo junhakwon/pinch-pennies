@@ -276,7 +276,7 @@ textarea#pastebox{width:100%;height:220px;border:0;border-radius:14px;background
 .wav .wring{position:absolute;inset:0}
 .wph{position:absolute;border-radius:50%;overflow:hidden;background:var(--accent-soft);display:grid;place-items:center}
 .wph img{width:100%;height:100%;object-fit:cover;display:block;background:#fff}
-.wnm{display:none;max-width:78%;text-align:center;font-weight:800;line-height:1.15;letter-spacing:-.4px;color:var(--accent);word-break:keep-all;overflow-wrap:anywhere;overflow:hidden;-webkit-box-orient:vertical}.wav.noimg .wnm{display:-webkit-box}
+.wnm{display:none;max-width:78%;text-align:center;font-weight:800;line-height:1.15;letter-spacing:-.4px;color:var(--accent-ink,#1b64da);word-break:keep-all;overflow-wrap:anywhere;overflow:hidden;-webkit-box-orient:vertical}.wav.noimg .wnm{display:-webkit-box}
 .wav.done .wph{filter:grayscale(1);opacity:.55}
 .wgr{position:absolute;right:-3px;top:-3px;font-size:14px;line-height:1;background:var(--card);border-radius:50%;padding:3px;box-shadow:var(--shadow)}
 .wst{position:absolute;right:-3px;bottom:-3px;font-size:14px;line-height:1;background:var(--card);border-radius:50%;padding:3px;box-shadow:var(--shadow)}
@@ -4548,7 +4548,7 @@ function deepCard(s, vlist) {
   var nW = Math.ceil(s.days / 7), wk = []; for (var w = 0; w < nW; w++) wk.push(0);
   L.forEach(function (x) { wk[Math.min(nW - 1, Math.floor((x.e.d - 1) / 7))] += x.a; });
   var mxW = Math.max.apply(null, wk.concat([1])), nowW = cur ? Math.floor((s.elapsed - 1) / 7) : -1;
-  var wkH = '<div class="dp-sec">주차별 생활비</div><div class="dp-wk">' + wk.map(function (v, k) { return '<div class="dp-w' + (k === nowW ? " now" : "") + (cur && k > nowW ? " fut" : "") + '"><b>' + (v ? short(v) : cur && k > nowW ? "&nbsp;" : "0") + '</b><i style="height:' + Math.max(3, Math.round(v / mxW * 64)) + 'px"></i><span>' + (k + 1) + "주</span></div>"; }).join("") + "</div>";
+  var wkH = '<div class="dp-sec">주차별 생활비</div><div class="dp-wk">' + wk.map(function (v, k) { return '<div class="dp-w' + (k === nowW ? " now" : "") + (cur && k > nowW ? " fut" : "") + '"><b>' + (v ? short(v) : cur && k === nowW ? "0원" : cur && k > nowW ? "&nbsp;" : "0") + '</b><i style="height:' + Math.max(3, Math.round(v / mxW * 64)) + 'px"></i><span>' + (k + 1) + "주</span></div>"; }).join("") + "</div>";
   // 🍩 카테고리 띠
   var cat = {}; L.forEach(function (x) { cat[x.e.cat] = (cat[x.e.cat] || 0) + x.a; });
   var cats = Object.keys(cat).map(function (k) { return [k, cat[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), top = cats.slice(0, 5), rest = cats.slice(5).reduce(function (a, c) { return a + c[1]; }, 0);
@@ -5881,7 +5881,7 @@ function viewWish() {
     '<div class="frz-lcd" aria-label="다음 꺼낼 물건"><small>' + (ready.length ? "꺼낼 때" : nextW ? "다음 꺼내는 날" : "숙성 모드") + "</small><b>" + (ready.length ? "🔔 " + ready.length + "개" : nextW ? "D-" + nextL : "-3°C") + "</b></div></div>" +
     '<div class="frz-sub">' + (act.length ? "모두 사면 " + won(sum(act)) : "지금은 냉장고가 비어 있어요") + (nextW ? ", 다음은 <b>" + esc(nextW.name) + "</b>" : "") + (nextW && !ready.length && nextL > 60 && nextW.price > 0 ? '<br>⏳ 기다리는 동안 한 달에 <b>' + wonS(Math.ceil(nextW.price / Math.max(1, nextL / 30) / 1000) * 1000) + "원</b>씩 모으면, 그날 모은 돈으로 바로 살 수 있어요" : "") + "</div>" +
     (ready.length ? '<button class="frz-cta" data-w="' + ready[0].id + '"><span>🔔 숙성 완료된 물건 ' + ready.length + "개, 꺼내서 결정해요</span>" + I.chev + "</button>" : "") +
-    '<div class="frz-mags"><div class="m1"><small>참아서 아낀 돈</small><b>' + won(saved) + '</b></div><div class="m2"><small>산 물건</small><b>' + bought.length + '개</b></div><div class="m3"><small>평균 고민</small><b>' + (doneW.length ? avgWait + "일" : "–") + "</b></div></div>" +
+    '<div class="frz-mags"><div class="m1"><small>참아서 아낀 돈</small><b>' + won(saved) + '</b></div><div class="m2"><small>산 물건</small><b>' + bought.length + '개</b></div><div class="m3"><small>평균 고민</small><b>' + (doneW.length ? avgWait + "일" : '<span style="font-size:13px">아직</span>') + "</b></div></div>" +
     (saved ? '<div class="frz-note">' + wishEquivSentence(saved) + (moved ? "<br>💰 그중 <b>" + won(moved) + "</b>은 워터탱크로 옮겼어요" : "") +
       (BOOT.demo ? "" : '<button class="frz-fav" data-px="favs">' + (hasFavs() ? "✏️ 먹거리 바꾸기" : "🍽️ 내가 좋아하는 먹거리로 계산하기") + "</button>") + "</div>" : "") +
     (function () { var un = gave.filter(function (w) { return !w.saved; }), left = Math.max(0, saved - moved); return un.length && left > 0 && !BOOT.demo ? '<button class="frz-cta save" data-fridge="all"><span>💸 아낀 돈 중 ' + won(left) + "은 아직 통장에 있어요, 워터탱크로 옮기기</span>" + I.chev + "</button>" : ""; })() + "</div>";
@@ -6245,9 +6245,7 @@ function openWishForm(id) {
       var reasons = [0, 1, 2].map(function (i) { return $("wr" + i).value.trim(); }), date = $("wdate").value || TODAY;
       if (!name) { toast("물건 이름을 적어 주세요"); $("wname").focus(); return; }
       if (!price) { toast("가격을 적어 주세요. 고민 기간을 정할 때 써요"); $("wprice").focus(); return; }
-      if (!purpose) { toast("목적을 적어 주세요"); $("wpurp").focus(); return; }
-      var miss = reasons.indexOf("");
-      if (miss >= 0) { toast("이유 3가지를 모두 적어 주세요. 숙성이 완료되면 다시 확인해요"); $("wr" + miss).focus(); return; }
+      if (!reasons.some(function (r) { return r; })) { toast("사고 싶은 이유를 하나만 적어 주세요. 숙성이 끝나면 다시 확인해요"); $("wr0").focus(); return; }   /* v593: 목적은 선택, 이유는 하나면 충분 */
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > TODAY) date = TODAY;
       var rec = { name: name, price: price, purpose: purpose, reasons: reasons, date: date, img: d.img || "", imgs: d.imgs.slice(0, 8), own: !!d.own };
       if (orig) Object.assign(orig, rec);

@@ -648,7 +648,7 @@
     return '<div class="card px-cool"><div class="px-h"><b>⏳ 참는 중 ' + L.length + "개</b>" + (saved ? "<small>지금까지 참아서 안 쓴 돈 " + wonS(saved) + "원</small>" : "") + "</div>" + L.map(function (c) {
       var left = (c.due || c.t + COOL_H * 3600000) - Date.now(), h = Math.floor(left / 3600000), m = Math.floor(left % 3600000 / 60000);
       return '<div class="px-cr"><div><b>' + esc(c.n) + "</b> " + won(c.a) + "<small>" + (left > 0 ? (c.due ? "🌙 아침 9시까지 " : "⏱️ ") + h + "시간 " + m + "분 남음" : c.due ? "☀️ 아침이 밝았어요. 그래도 사고 싶어요?" : "✅ 24시간 지났어요. 아직도 사고 싶어요?") + "</small></div>" +
-        (left > 0 ? '<button class="px-mini" data-px="coolno" data-id="' + c.id + '">안 살래요</button>' : '<div class="px-cbtn"><button class="px-mini good" data-px="coolno" data-id="' + c.id + '">안 살래요 🎉</button><button class="px-mini" data-px="coolwish" data-id="' + c.id + '">위시로</button><button class="px-mini" data-px="coolbuy" data-id="' + c.id + '">샀어요</button></div>') + "</div>";
+        (left > 0 ? '<div class="px-cbtn"><button class="px-mini" data-px="coolno" data-id="' + c.id + '">안 살래요</button><button class="px-mini" data-px="coolwish" data-id="' + c.id + '">🧊 냉장고로</button></div>' : '<div class="px-cbtn"><button class="px-mini good" data-px="coolno" data-id="' + c.id + '">안 살래요 🎉</button><button class="px-mini" data-px="coolwish" data-id="' + c.id + '">위시로</button><button class="px-mini" data-px="coolbuy" data-id="' + c.id + '">샀어요</button></div>') + "</div>";
     }).join("") + "</div>";
   }
   function coolDone(id, how) {
@@ -683,7 +683,7 @@
     var act = WISH.filter(function (w) { return !wishState(w).done && w.price > 0; }).sort(function (a, b) { return a.price - b.price; }); if (!act.length) return "";
     var L = ledgerLoad().entries.filter(function (e) { return e.type === "deposit"; }), tot = ledgerTotal(), m30 = Date.now() - 30 * 86400000;
     var rate = L.filter(function (e) { return e.ts >= m30; }).reduce(function (a, e) { return a + e.amt; }, 0) / 30, pool = tot;
-    return '<div class="card px-wg"><div class="px-h"><b>🎯 워터탱크로 위시 모으기</b><small>모은 돈 ' + wonS(tot) + "원, 최근 30일 하루 " + wonS(rate) + "원씩</small></div>" + act.slice(0, 6).map(function (w) {
+    return '<div class="card px-wg"><div class="px-h"><b>🎯 워터탱크로 위시 모으기</b><small>모은 돈 ' + wonS(tot) + "원" + (rate >= 100 ? ", 최근 30일 하루 " + wonS(rate) + "원씩" : "") + "</small></div>" + act.slice(0, 6).map(function (w) {
       var have = Math.min(w.price, pool); pool -= have; var p = have / w.price, need = w.price - have, days = rate > 0 ? Math.ceil(need / rate) : 0;
       return '<div class="px-cbr' + (p >= 1 ? " done" : "") + '"><div><span>' + esc(w.name) + "</span><b>" + (p >= 1 ? "✅ 모았어요!" : Math.round(p * 100) + "%, " + (days ? "약 " + days + "일 뒤" : "저축을 시작해요")) + '</b></div><i><s style="width:' + Math.round(p * 100) + '%"></s></i></div>';
     }).join("") + '<div class="px-hint">싼 물건부터 차례로 채워요. 🛟 워터탱크(홈)에 기록한 돈 기준</div></div>';
@@ -2546,7 +2546,7 @@
     return '<div class="card px-x"><div class="title">✈️ ' + esc(T.name) + " <small>" + keyParts(T.from).m + "/" + keyParts(T.from).d + "~" + keyParts(T.to).m + "/" + keyParts(T.to).d + ", " + n + "일</small></div>" +
       (before ? '<div class="px-xbig">D-' + (trDays(TODAY, T.from) - 1) + '</div><div class="px-xsub">여행 가서 쓴 돈은 여기에 따로 모아 보여 줄게요' + (T.bud ? ". 예산 " + won(T.bud) + ", 하루 " + won(Math.floor(T.bud / n / 100) * 100) : "") + "</div>" :
         '<div class="px-xbig' + (T.bud && sp > T.bud ? " bad" : "") + '">' + won(sp) + '</div><div class="px-xsub">' + (done ? "여행에서 쓴 돈이에요. 수고했어요! " : "여행에서 지금까지 쓴 돈") + (T.bud ? (sp > T.bud ? ", 예산보다 " + won(sp - T.bud) + " 넘었어요" : ", 예산 " + won(T.bud) + " 중 " + Math.round(sp / T.bud * 100) + "%") : "") + "</div>" +
-        (!done && T.bud ? '<div class="px-xrow" style="margin-top:8px"><span>남은 ' + left + "일, 하루에<small>오늘 쓴 돈 포함</small></span><b>" + won(per) + "</b></div>" : "") +
+        (!done && T.bud ? '<div class="px-xrow" style="margin-top:8px"><span>남은 ' + left + "일, 하루에<small>오늘 쓴 돈 포함</small></span><b>" + won(per) + "</b></div>" + (!before && todaySp > 0 ? '<div class="px-xrow"><span>오늘 남은 돈</span><b' + (per - todaySp < 0 ? ' class="bad"' : "") + ">" + (per - todaySp < 0 ? won(todaySp - per) + " 넘음" : won(per - todaySp)) + "</b></div>" : "") : "") +
         cs.map(function (c) { return '<div class="px-xrow"><span>' + esc(c) + "</span><b>" + won(C[c]) + "</b></div>"; }).join("")) +
       '<div class="px-xbtns"><button data-px="trip">' + (done ? "끝내고 기록 남기기" : "여행 설정") + "</button></div></div>";
   };
@@ -2574,7 +2574,7 @@
     var inc = (SET.profile && +SET.profile.income) || 0, s = window.PP_LAST_S, rows = [];
     try { s = monthStats(ENTRIES, +TODAY.slice(0, 4), +TODAY.slice(5, 7), TODAY, SET, CARDS); } catch (e) {}   // v515: 위시 탭에서 바로 열어도 이번 달 숫자로
     if (inc) rows.push(["⏱️ 일해서 버는 시간", xHours(P, inc / 209)]);
-    if (s && s.isCurrent && s.budget > 0) rows.push(s.left <= 0 ? ["💰 이번 달 남은 생활비", "이미 다 썼어요"] : ["💰 남은 생활비 " + wonS(s.left) + "원", P > s.left ? won(P - s.left) + " 모자라요" : "그중 " + Math.max(1, Math.round(P / s.left * 100)) + "%"]);
+    if (s && s.isCurrent && s.budget > 0) rows.push(s.left <= 0 ? ["💰 이번 달 남은 생활비", "이미 다 썼어요"] : ["💰 남은 생활비 " + wonS(s.left) + "원", P > s.left ? won(P - s.left) + " 모자라요" : "남은 돈의 " + Math.max(1, Math.round(P / s.left * 100)) + "%"]);
     if (s && s.perDay > 0) rows.push(["📅 하루 예산으로는", (P / s.perDay).toFixed(1) + "일치"]);
     if (U > 0) rows.push(["🔁 " + U + "번 쓰면 한 번에", won(Math.round(P / U / 10) * 10)]);
     rows.push(["🌱 안 사고 1년 모으면", "약 " + won(Math.round(P * (1 + 0.035 * 0.846) / 100) * 100) + " (연 3.5%, 이자 세금 15.4% 뗀 값)"]);
@@ -2681,7 +2681,7 @@
       '<input id="iouM" class="px-in" style="margin-top:8px" maxlength="20" autocomplete="off" placeholder="메모 (선택, 예: 점심값)"><button class="px-primary" data-px="iouadd">적어 두기</button>' +
       (done.length ? '<div class="px-fl" style="margin-top:14px">최근 정리한 것</div>' + done.map(function (x) { return '<div class="px-xrow"><span>✅ ' + esc(x.who) + "<small>" + (x.dir === "out" ? "받음" : "갚음") + "</small></span><b>" + won(x.amt) + "</b></div>"; }).join("") : "") + closeBtn());
   }
-  RXS.push(function () { var n = iouLoad().filter(function (x) { return !x.done; }).length; return '<button class="rowbtn" data-px="iou">🤝 빌려준 돈, 빌린 돈' + (n ? " (" + n + "건)" : "") + "</button>"; });
+  RXS.push(function () { var L0 = iouLoad().filter(function (x) { return !x.done; }), n = L0.length, inA = L0.reduce(function (a, x) { return a + (x.dir === "out" ? +x.amt || +x.a || 0 : 0); }, 0); return '<button class="rowbtn" data-px="iou">🤝 빌려준 돈, 빌린 돈' + (n ? " (" + n + "건" + (inA ? ", 받을 돈 " + wonS(inA) + "원" : "") + ")" : "") + "</button>"; });
   RXK.iou = iouSheet;
   RXK.ioudir = function (v, b) { IOU_DIR = v; Array.prototype.forEach.call(b.parentNode.children, function (x) { x.classList.toggle("on", x === b); }); };
   RXK.iouadd = function () {
@@ -2795,7 +2795,7 @@
   rxAddSec("ghost", "👻 지난주의 나와 대결", "week", true);
   // 꼭 필요한 지출(✅ 필요해서, 🎁 선물/모임으로 고른 것, 또는 "대결에서 빼기"를 누른 것)은 비교에서 빼요. 필요한 데 쓴 돈으로 "졌다"고 하지 않게
   function ghSkip() { return ls("pp-ghost-skip", {}) || {}; }
-  function ghOut(e) { var id = e.key + "|" + e.raw, r = whyLoad()[id]; return r === "need" || r === "people" || !!ghSkip()[id]; }
+  function ghOut(e) { var id = e.key + "|" + e.raw, r = whyLoad()[id], T = trLoad(); return r === "need" || r === "people" || !!ghSkip()[id] || !!(T && T.from && e.key >= T.from && e.key <= T.to); }   /* v593: 여행 중 지출은 대결에서 빼요 */
   RXH.ghost = function (s) {
     if (!s || !s.isCurrent) return ""; var mon = mondayOf(TODAY), lmon = addDays(mon, -7), n = 0, k;
     for (k = mon; k <= TODAY; k = addDays(k, 1)) n++;
@@ -2816,7 +2816,7 @@
       '<div class="px-xbig"' + (win || d < 1000 ? "" : ' style="color:var(--text-strong)"') + ">" + head + "</div>" +
       bar("🙋 이번 주의 나", me, win ? "var(--accent)" : "#f2a33a") + bar("👻 지난주의 나", gh, "var(--text3,#999)") +
       '<div class="px-xsub" style="margin-top:8px">' + sub + "</div>" +
-      (outSum ? '<div class="px-xsub" style="margin-top:6px">✅ 꼭 필요했던 지출 ' + won(outSum) + "은 대결에서 뺐어요" + (outL.some(function (e) { return ghSkip()[e.key + "|" + e.raw]; }) ? ' <button class="px-ghx" data-px="ghundo">되돌리기</button>' : "") + "</div>" : "") +
+      (outSum ? '<div class="px-xsub" style="margin-top:6px">✅ ' + (function () { var T = trLoad(); return T && T.from && outL.some(function (e) { return e.key >= T.from && e.key <= T.to; }) ? "여행 중 지출, 꼭 필요했던 지출 " : "꼭 필요했던 지출 "; })() + won(outSum) + "은 대결에서 뺐어요" + (outL.some(function (e) { return ghSkip()[e.key + "|" + e.raw]; }) ? ' <button class="px-ghx" data-px="ghundo">되돌리기</button>' : "") + "</div>" : "") +
       (big && !win ? '<button class="px-more" data-px="ghskip" data-v="' + esc(big.key + "|" + big.raw) + '" style="margin-top:10px">' + esc(big.item || big.cat) + " " + won(xVar(big)) + ", 꼭 필요했던 거면 대결에서 빼기</button>" : "") + "</div>";
   };
   RXK.ghskip = function (v) { var G = ghSkip(); G[v] = 1; var ks = Object.keys(G); if (ks.length > 200) ks.sort().slice(0, ks.length - 200).forEach(function (k) { delete G[k]; }); lsSet("pp-ghost-skip", G); renderApp(); toast("✅ 필요한 데 쓴 돈은 진 게 아니에요. 대결에서 뺐어요"); };
@@ -2894,7 +2894,9 @@
   setTimeout(fvAskTry, 1400);
   try { var fvcss = document.createElement("style"); fvcss.textContent = ".px-fv{display:flex;gap:6px;align-items:center;margin-bottom:6px}.px-fv .px-in{margin:0}.px-fve{flex:0 0 26px;text-align:center;font-size:20px}.px-fvn{flex:1;min-width:0}.px-fvp{flex:0 0 112px;position:relative}.px-fvp .px-in{padding-right:26px;text-align:right;font-variant-numeric:tabular-nums}.px-fvp i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--text2)}"; document.head.appendChild(fvcss); } catch (e) {}
   // ── ✍️ 키들린의 법칙: 지출 이유 태그 (기록하자마자 "왜 썼어요?" 한 번 누르기)
-  var WHY = [["hungry", "😋", "배고파서"], ["bored", "🥱", "심심해서"], ["stress", "😤", "스트레스"], ["need", "✅", "필요해서"], ["people", "🎁", "선물, 모임"]];
+  var WHY = [["hungry", "😋", "배고파서"], ["bored", "🥱", "심심해서"], ["stress", "😤", "스트레스"], ["need", "✅", "필요해서"], ["people", "🎁", "선물, 모임"], ["sale", "🏷️", "세일이라"]];
+  var WHY_CAT = "";
+  var WHY_FOOD = /식사|배달|카페|간식|편의점|술|야식|디저트/;
   function whyLoad() { return ls("pp-why", {}) || {}; }
   function whyOf(e) { return whyLoad()[e.key + "|" + e.raw] || ""; }
   var WHY_T = null, WHY_K = null;
@@ -2904,7 +2906,7 @@
     WHY_K = k + "|" + String(line).trim(); whyHide();
     var b = document.createElement("div"); b.id = "pxWhy"; b.className = "px-why";
     b.innerHTML = '<div class="px-whyh"><b>왜 썼어요?</b><small>' + won(amt) + ', 월말에 이유별로 모아 줘요</small><button data-px="whyx" aria-label="닫기">✕</button></div><div class="px-whyc">' +
-      WHY.map(function (w) { return '<button data-px="whyset" data-v="' + w[0] + '">' + w[1] + "<span>" + w[2] + "</span></button>"; }).join("") + "</div>";
+      WHY.filter(function (w) { var f = WHY_FOOD.test(WHY_CAT); return f ? w[0] !== "sale" : w[0] !== "hungry"; }).map(function (w) { return '<button data-px="whyset" data-v="' + w[0] + '">' + w[1] + "<span>" + w[2] + "</span></button>"; }).join("") + "</div>";
     clearTimeout(whyAsk.t); whyAsk.t = setTimeout(function () { var o = document.getElementById("pxWhy"); if (o && o.parentNode) o.parentNode.removeChild(o); document.body.appendChild(b); }, 350);
     clearTimeout(WHY_T); WHY_T = setTimeout(whyHide, 12000);
   }
@@ -2916,7 +2918,7 @@
     if (st.tab === "analysis") renderApp();
   };
   RXK.whyx = function () { whyHide(); WHY_K = null; };
-  try { var bA0 = window.bookAdd; if (typeof bA0 === "function") window.bookAdd = function (k, cat, item, amt, card, tag) { var ln = bA0.apply(this, arguments); try { if (amt > 0 && !CUT_NEED_FIX.test(cat || "")) whyAsk(k, ln, amt); } catch (e) {} return ln; }; } catch (e) {}
+  try { var bA0 = window.bookAdd; if (typeof bA0 === "function") window.bookAdd = function (k, cat, item, amt, card, tag) { var ln = bA0.apply(this, arguments); try { if (amt > 0 && !CUT_NEED_FIX.test(cat || "") && !/(의료|병원|약국|건강|부모님|가족|경조사|선물|교통|고정비|구독)/.test(cat || "")) WHY_CAT = cat || "", whyAsk(k, ln, amt); } catch (e) {} return ln; }; } catch (e) {}
   var CUT_NEED_FIX = /주거|월세|관리비|공과금|통신|보험|적금|저축|이체|대출/;
   RXA.push(function (s) {
     if (!s || !s.entries) return ""; var W = whyLoad(), by = {}, tot = 0, n = 0;
@@ -6107,6 +6109,7 @@
   rxLoop("v591", "🔧 개선 루프 1: 15가지", [["🌱", "처음 쓰는 날: 최근 내역, 요약, 배지 진열장, 워터탱크 목표를 처음 사용자에 맞게", "home"], ["📅", "월초 이틀은 지난달과 비교하지 않아요", "home"], ["📆", "월초 일주일은 이번 달 예산을 추천해요", "analysis"], ["🏷️", "가격 변화는 5만원 넘는 물건을 빼요", "analysis"], ["❄️", "위시 냉장고 닫힘은 10분에 한 번만", "wish"]]);
   window.ppSvGoal = svGoal;
   rxLoop("v592", "🔧 개선 루프 2: 15가지", [["👼", "한 달 예산보다 큰 한 번은 통계에서 빼는 길을 알려 줘요", "home"], ["🔕", "토스트가 줄줄이 뜨지 않게", "home"], ["✂️", "분석 문장 속 긴 이름은 줄여서", "analysis"], ["📅", "말일엔 월말 예측을 쉬어요", "analysis"], ["🧮", "예산 제안은 중간에 시작한 첫 달을 빼고, 실수령 기준은 저축률 목표를 따라요", "set"], ["🏦", "통장 쪼개기의 생활비 통장은 고정비를 뺀 생활비 몫", "set"]]);
+  rxLoop("v593", "🔧 개선 루프 3", [["🧊", "위시 넣을 때 목적은 선택, 이유는 하나면 충분", "wish"], ["⏳", "24시간 참는 중에도 바로 냉장고로 옮길 수 있어요", "wish"], ["✈️", "여행 중엔 오늘 남은 돈을 보여 주고, 지난주의 나와 대결에서 빼요", "home"], ["🤔", "왜 썼어요는 카테고리에 맞게, 병원, 경조사, 교통엔 묻지 않아요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
