@@ -846,6 +846,7 @@
       (warn ? "⚠️ " : "✅ ") + "마지막 백업 " + (ago === 0 ? "오늘" : ago + "일 전") + " (" + (bd.getMonth() + 1) + "/" + bd.getDate() + ")<small>" + (since ? "그 뒤로 적은 기록 " + num(since) + "건은 아직 백업 전이에요" : "그 뒤로 새로 적은 기록은 없어요") + "</small>") + "</div>";
   }
   function bkAgo(at) { if (!at) return -1; var d = new Date(+at); return Math.max(0, pdDaysX(d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2), TODAY)); }   /* v594: 백업 며칠 전은 어디서나 날짜 기준 */
+  window.ppBkAgo = function (at) { return bkAgo(at); };
   function pdDaysX(a, b) { var A = keyParts(a), B = keyParts(b); return Math.round((new Date(B.y, B.m - 1, B.d) - new Date(A.y, A.m - 1, A.d)) / 864e5); }
   try { var bks = document.createElement("style"); bks.textContent = ".px-bkst{background:var(--fill);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:14.5px;font-weight:700;color:var(--text)}.px-bkst small{display:block;font-size:12.5px;font-weight:500;color:var(--text2);margin-top:3px;line-height:1.45}.px-bkst.warn{background:rgba(245,158,11,.14)}textarea.px-in{font-family:inherit}"; document.head.appendChild(bks); } catch (e) {}
   function backupSheet() {
@@ -1973,7 +1974,7 @@
   setTimeout(privApply, 0);
 
   // ② ⏱️ 일한 시간으로 보기 (월 실수령액 ÷ 209시간)
-  function xHours(v, hr) { var mins = Math.round(v / hr * 60); if (mins >= 600) return "약 " + Math.round(mins / 60) + "시간"; return mins < 60 ? mins + "분" : Math.floor(mins / 60) + "시간" + (mins % 60 ? " " + (mins % 60) + "분" : ""); }
+  function xHours(v, hr) { var mins = Math.round(v / hr * 60); if (mins >= 200 * 60) return "약 " + num(Math.round(mins / 480)) + "일 (하루 8시간)"; if (mins >= 600) return "약 " + Math.round(mins / 60) + "시간"; return mins < 60 ? mins + "분" : Math.floor(mins / 60) + "시간" + (mins % 60 ? " " + (mins % 60) + "분" : ""); }
   function workHTML(s) {
     if (!s || !s.isCurrent) return "";
     var inc = (SET.profile && +SET.profile.income) || 0;
@@ -2587,7 +2588,7 @@
       pathH = '<div class="px-path"><small>🔭 3개월 뒤 세 갈래 길 (어느 쪽이 맞는지는 당신이 알아요)</small>' + [
         ["🛍️ 지금 사기", lf >= P ? "이번 달 남는 생활비 " + wonS(lf - P) + "원" : "이번 달 " + wonS(P - lf) + "원 모자라요"],
         ["📅 한 달 뒤 사기", "이번 달 " + wonS(lf) + "원 그대로, 다음 달 생활비에서 " + wonS(P) + "원"],
-        ["🌱 안 사기", "석 달 뒤에도 " + wonS(P) + "원이 남아요" + (rwd > 0 ? ", 생활비로 약 " + rwd + "일 버틸 수 있는 돈" : "")]
+        ["🌱 안 사기", "석 달 뒤에도 " + wonS(P) + "원이 남아요" + (rwd > 0 ? ", 생활비로 약 " + (rwd >= 365 ? Math.floor(rwd / 365) + "년" + (Math.floor(rwd % 365 / 30) ? " " + Math.floor(rwd % 365 / 30) + "개월" : "") : rwd >= 60 ? Math.floor(rwd / 30) + "개월" : rwd + "일") + " 버틸 수 있는 돈" : "")]
       ].map(function (r) { return '<div class="px-xrow"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") + "</div>";
     }
     var vd = U === 0 ? "몇 번 쓸지 적어 보면 판단이 쉬워져요" : score >= 3 ? "🧊 꼬집이 의견: 냉장고에 넣고 며칠 식혀요" : score >= 1 ? "🤔 꼬집이 의견: 하루만 자고 다시 생각해요" : "👍 꼬집이 의견: 자주 쓸 거라면 괜찮은 소비예요";
@@ -4282,7 +4283,7 @@
   function gSave(L) { lsSet("pp-gift", L); }
   function gTy(t) { return (GTY.filter(function (x) { return x[0] === t; })[0] || GTY[5])[1]; }
   function gPerson(n) { var k = String(n || "").replace(/\s+/g, ""); return gLoad().filter(function (g) { return g.p.replace(/\s+/g, "") === k; }); }
-  function gRow(g, i) { var p = keyParts(g.d); return '<div class="px-yrow"><span>' + gTy(g.t).slice(0, 2) + '</span><div style="flex:1"><b>' + esc(g.p) + "</b>" + (g.io === "in" ? "에게 받음" : "에게 냄") + " <small>" + p.y + "." + p.m + "." + p.d + (g.m ? ", " + esc(g.m) : "") + "</small></div><b style=\"color:" + (g.io === "in" ? "#16a34a" : "var(--text)") + '">' + (g.io === "in" ? "+" : "-") + num(g.a) + '</b><button class="px-mini" data-px="gdel" data-v="' + g.id + '" aria-label="지우기" style="margin-left:6px">✕</button></div>'; }
+  function gRow(g, i) { var p = keyParts(g.d); return '<div class="px-yrow"><span>' + gTy(g.t).slice(0, 2) + '</span><div style="flex:1"><b>' + esc(g.p) + "</b>" + (g.io === "in" ? "에게 받음" : "에게 냄") + " <small>" + p.y + "." + pad2(p.m) + "." + pad2(p.d) + (g.m ? ", " + esc(g.m) : "") + "</small></div><b style=\"color:" + (g.io === "in" ? "#16a34a" : "var(--text)") + '">' + (g.io === "in" ? "+" : "-") + num(g.a) + '</b><button class="px-mini" data-px="gdel" data-v="' + g.id + '" aria-label="지우기" style="margin-left:6px">✕</button></div>'; }
   // ①②③⑬⑭ 장부 시트
   RXK.gift = function (v) {
     var L = gLoad().sort(function (a, b) { return a.d < b.d ? 1 : -1; }), q = (v || "").trim(), V = q ? L.filter(function (g) { return g.p.indexOf(q) >= 0; }) : L, y = TODAY.slice(0, 4);
@@ -5364,7 +5365,7 @@
   function ffPaint() {
     var box = document.getElementById("ffR"); if (!box) return; var L = ffList(), t = L.reduce(function (a, e) { return a + e.amount; }, 0);
     box.innerHTML = '<div class="px-ffs"><div><small aria-live="polite">' + L.length + "건</small><b>" + won(t) + "</b>" + (L.length > 1 ? "<small>한 번에 약 " + won(Math.round(t / L.length / 100) * 100) + "</small>" : "") + "</div>" + (L.length > 1 ? rxBtn("ffsort", "", FF.sort === "amt" ? "금액 큰 순" : "최근 순", "px-mini") : "") + "</div>" +
-      (L.length ? '<div class="px-ffl">' + L.slice(0, 100).map(function (e) { return '<button data-px="ffgo" data-v="' + e.id + '"><span aria-hidden="true">' + eIcon(e) + "</span><div><b>" + esc(dispName(e)) + "</b><small>" + e.y + "." + e.m + "." + e.d + ", " + esc(e.cat) + (e.card ? ", " + esc(cardOf(e.card, CARDS).label) : "") + "</small></div><em>" + won(e.amount) + "</em></button>"; }).join("") + "</div>" + (L.length > 100 ? '<div class="px-sub">가까운 100건만 보여요. 조건을 좁히면 나머지도 볼 수 있어요</div>' : "") + rxBtn("ffcsv", "", "📊 이 결과만 CSV로 내보내기", "px-ghost") : '<div class="empty"><div class="e">🔍</div>조건에 맞는 내역이 없어요<br><small>기간을 넓히거나 조건을 하나 빼 보세요</small></div>');
+      (L.length ? '<div class="px-ffl">' + L.slice(0, 100).map(function (e) { return '<button data-px="ffgo" data-v="' + e.id + '"><span aria-hidden="true">' + eIcon(e) + "</span><div><b>" + esc(dispName(e)) + "</b><small>" + (e.y !== +TODAY.slice(0, 4) ? e.y + "년 " : "") + e.m + "월 " + e.d + "일, " + esc(e.cat) + (e.card ? ", " + esc(cardOf(e.card, CARDS).label) : "") + "</small></div><em>" + won(e.amount) + "</em></button>"; }).join("") + "</div>" + (L.length > 100 ? '<div class="px-sub">가까운 100건만 보여요. 조건을 좁히면 나머지도 볼 수 있어요</div>' : "") + rxBtn("ffcsv", "", "📊 이 결과만 CSV로 내보내기", "px-ghost") : '<div class="empty"><div class="e">🔍</div>조건에 맞는 내역이 없어요<br><small>기간을 넓히거나 조건을 하나 빼 보세요</small></div>');
   }
   function ffChips(a, L, on) { return L.map(function (x) { var k = x[0], o = on.indexOf(k) >= 0; return '<button data-px="' + a + '" data-v="' + esc(k) + '" class="' + (o ? "on" : "") + '" aria-pressed="' + o + '">' + x[1] + "</button>"; }).join(""); }
   function ffDraw() {
@@ -6113,6 +6114,7 @@
   rxLoop("v593", "🔧 개선 루프 3", [["🧊", "위시 넣을 때 목적은 선택, 이유는 하나면 충분", "wish"], ["⏳", "24시간 참는 중에도 바로 냉장고로 옮길 수 있어요", "wish"], ["✈️", "여행 중엔 오늘 남은 돈을 보여 주고, 지난주의 나와 대결에서 빼요", "home"], ["🤔", "왜 썼어요는 카테고리에 맞게, 병원, 경조사, 교통엔 묻지 않아요", "home"]]);
   rxLoop("v594", "🔧 개선 루프 4", [["💾", "마지막 백업 며칠 전이 화면마다 다르던 것을 맞췄어요", "set"], ["💥", "가장 큰 날에 같은 이름이 여러 번이면 묶어서", "analysis"], ["🎯", "무지출 목표가 빡빡할 때 몇 일 더 하면 되는지로", "challenge"]]);
   rxLoop("v595", "🔧 개선 루프 5", [["🎯", "무지출 남은 날에서 오늘을 두 번 세던 것을 고쳤어요", "challenge"], ["📌", "고정비 1년 합계에 자동이체(월세 등)도 넣어요", "analysis"], ["🍩", "카테고리가 6개면 기타로 묶지 않고 이름 그대로", "analysis"]]);
+  rxLoop("v596", "🔧 개선 루프 6", [["🤔", "살까 말까: 아주 큰 금액은 일한 날, 버틸 기간을 년, 개월로", "wish"], ["🔎", "자세히 찾기 날짜를 읽기 쉽게", "history"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

@@ -6704,7 +6704,7 @@ setTimeout(creditNotice, 1100);
 // 장부 모드 백업 알림: 7일 넘게 백업이 없으면 하루 한 번 토스트로
 function backupNag(tries) {
   if (!appMode() || BOOT.demo || !ENTRIES || !ENTRIES.length || LS.get("pp-backup-nag") === TODAY) return;
-  var ex = Math.max(+LS.get("pp-backup-at") || 0, +LS.get("pp-export-at") || 0), dd = ex ? Math.floor((Date.now() - ex) / 864e5) : -1;
+  var ex = Math.max(+LS.get("pp-backup-at") || 0, +LS.get("pp-export-at") || 0), dd = ex ? (window.ppBkAgo ? window.ppBkAgo(ex) : Math.floor((Date.now() - ex) / 864e5)) : -1;
   if (dd >= 0 && dd < 7) return;
   var busy = document.body.classList.contains("sheet-open") || document.body.classList.contains("cd-open") || document.getElementById("cdov") || document.getElementById("toast").classList.contains("on") || (document.getElementById("town") && document.body.classList.contains("town-open"));
   if (busy) { if ((tries || 0) < 20) setTimeout(function () { backupNag((tries || 0) + 1); }, 3000); return; }
