@@ -4167,7 +4167,7 @@
     if (st.tab !== "history" || !hxPlain() || document.getElementById("pxHs")) return; var c = document.querySelector("#app .card.hsum"), s = window.PP_LAST_S; if (!c || !s || !s.isCurrent) return;
     var el = s.elapsed || 0, py = xPrevYM(s.y, s.m, 1), pk = py[0] + "-" + pad2(py[1]) + "-", pv = 0; nowE().forEach(function (e) { if (e.key.slice(0, 8) === pk && +e.key.slice(8) <= el) pv += xVar(e); });
     var cv = hxMonth().reduce(function (a, e) { return a + xVar(e); }, 0), d = cv - pv;
-    (c.firstElementChild || c).insertAdjacentHTML("beforeend", '<div class="hplan" id="pxHs">🌱 무지출 ' + (s.noSpend || 0) + "일" + (pv && el >= 3 ? ", 지난달 이맘때보다 <span style=\"white-space:nowrap\">" + short(Math.abs(d)) + (d > 0 ? "원 더 썼어요" : "원 덜 썼어요") + "</span>" : "") + "</div>");
+    (c.firstElementChild || c).insertAdjacentHTML("beforeend", '<div class="hplan" id="pxHs">' + (s.noSpend ? "🌱 무지출 " + s.noSpend + "일" + (pv && el >= 3 ? ", " : "") : pv && el >= 3 ? "📊 " : "이번 달 첫 무지출을 기다려요") + (pv && el >= 3 ? "지난달 이맘때보다 <span style=\"white-space:nowrap\">" + short(Math.abs(d)) + (d > 0 ? "원 더 썼어요" : "원 덜 썼어요") + "</span>" : "") + "</div>");
   }
   try { new MutationObserver(function () { try { hxDeco(); hxSumLine(); } catch (e) { console.error(e); } }).observe(document.getElementById("app"), { childList: true }); } catch (e) {}
   rxLoop("v453", "루프 16 내역 탭 더 똑똑하게", [["💰", "이달 큰 지출 TOP 5", "history"], ["🔍", "검색하면 평균과 가장 큰 금액", "history"], ["🏷️", "내역 위 카테고리 칩", "history"], ["#️⃣", "메모 속 #태그 칩", "history"], ["📋", "지금 보이는 목록 복사", "history"], ["🔁", "검색어 지난달과 횟수 비교", "history"], ["🕰️", "지난달 이맘때보다 얼마나", "history"], ["🕘", "최근 검색어", "history"], ["🌱", "이번 달 무지출 날 수", "history"], ["💵", "카테고리 칩마다 이번 달 금액", "history"], ["📅", "이달 가장 많이 쓴 날", "history"]]);
@@ -6116,6 +6116,7 @@
   rxLoop("v595", "🔧 개선 루프 5", [["🎯", "무지출 남은 날에서 오늘을 두 번 세던 것을 고쳤어요", "challenge"], ["📌", "고정비 1년 합계에 자동이체(월세 등)도 넣어요", "analysis"], ["🍩", "카테고리가 6개면 기타로 묶지 않고 이름 그대로", "analysis"]]);
   rxLoop("v596", "🔧 개선 루프 6", [["🤔", "살까 말까: 아주 큰 금액은 일한 날, 버틸 기간을 년, 개월로", "wish"], ["🔎", "자세히 찾기 날짜를 읽기 쉽게", "history"]]);
   rxLoop("v597", "🔧 개선 루프 7", [["♟️", "큰 한 번 때문에 넘었을 땐 고정비 대신 통계에서 빼는 길을", "home"], ["🧊", "위시 입력 칸 안내를 바뀐 규칙에 맞게", "wish"]]);
+  rxLoop("v598", "🔧 개선 루프 8", [["📈", "한 번 크게 쓴 돈은 월말 예상과 주말, 평일 패턴에서 따로 둬요", "analysis"], ["🌱", "무지출이 아직 없는 달엔 내역 위 0일 표시를 빼요", "history"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

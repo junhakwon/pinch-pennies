@@ -3855,10 +3855,12 @@ function wrapCardFull() {
 }
 var WRAP_QUIP = { S: "통장이 당신 이름으로 삼행시 짓는 중 🐷", A: "거의 완벽. 다음 달엔 S 가봅시다", B: "턱걸이 합격. 칭찬은 반만 할게요", C: "남기긴 했네요… 아슬아슬했죠?", F: "이번 달은 숨 고르기. 넘은 만큼은 다음 달에 조금씩 메워 봐요" };
 /* 실수령 대비 이 페이스면 모자라는지 (기록 7일 이상) */
+/* v598: 한 번에 크게 쓴 돈(예산의 30% 이상)은 속도 계산에서 따로 둬요. 한 번을 매일로 늘려 잡지 않게 */
+function oneOffT(s) { var inc0 = SET.profile && SET.profile.income; return s.budget > 0 ? s.budget * 0.3 : inc0 ? inc0 * 0.1 : 300000; }
 function incWarn(s) {
   var inc0 = SET.profile && SET.profile.income, r = { h: "", sav: 0 };
   if (!s.isCurrent || !inc0 || s.tracked < 7) return r;
-  var outM0 = Math.max(0, s.variable) / s.tracked * s.days + s.fixedSpend, sur0 = Math.round(inc0 - outM0);
+  var outM0 = (s.remainDays > 0 ? projVar(Math.max(0, s.variable), s) : Math.max(0, s.variable)) + s.fixedSpend, sur0 = Math.round(inc0 - outM0);
   if (sur0 < 0) r.h = '<div class="hint warn">⚠️ 이 속도면 실수령보다 <b>' + won(-sur0) + "</b> 더 나가요. 예상 " + wonS(outM0) + "원 (고정비 포함, 적금 제외)" + (s.savFx ? ", 적금 " + wonS(s.savFx) + "원도 못 넣어요" : "") + "</div>";
   else if (s.savFx > sur0) { r.sav = 1; r.h = '<div class="hint" style="margin-top:6px">🏦 적금 ' + won(s.savFx) + "은 예산 밖이지만, 이 속도면 그중 " + won(s.savFx - sur0) + "이 실수령에서 모자라요</div>"; }
   return r;
@@ -4724,7 +4726,7 @@ function viewAnalysis() {
   if (lowRec) ins.push(["기록", "📝", "이번 달 " + s.elapsed + "일 중 <b>" + recN + "일</b>에 기록이 있어요. 기록 없는 날은 무지출로 쳐요. 혹시 빠뜨린 날이 있다면 적어 두면 분석이 더 정확해져요"]);
   // ④ 주말 vs 평일 (기록된 날 하루 평균)
   var wkS = 0, wkN = 0, wdS = 0, wdN = 0, vbd = {};
-  vlist.forEach(function (e) { vbd[e.d] = (vbd[e.d] || 0) + e.amount; });
+  var ooT = oneOffT(s); vlist.forEach(function (e) { if (e.amount < ooT) vbd[e.d] = (vbd[e.d] || 0) + e.amount; });
   s.cal.forEach(function (c) { if (c.state !== "zero" && c.state !== "spend") return; var v = vbd[c.d] || 0; if (c.dow === 0 || c.dow === 6) { wkS += v; wkN++; } else { wdS += v; wdN++; } });
   if (wkN && wdN && !lowRec) { var wa = Math.round(wkS / wkN / 100) * 100, da = Math.round(wdS / wdN / 100) * 100; if (wa || da) ins.push(["패턴", "📅", "주말 하루 <b>" + wonS(wa) + "원</b>, 평일 하루 <b>" + wonS(da) + "원</b>" + (da && wa > da * 1.3 ? ", 주말에 " + (wa / da).toFixed(1) + "배 더 써요" : wa && da > wa * 1.3 ? ", 평일에 " + (da / Math.max(1, wa)).toFixed(1) + "배 더 써요" : ", 고르게 써요")]); }
   // ⑤ 지난달 같은 기간 대비 가장 많이 늘어난 카테고리
