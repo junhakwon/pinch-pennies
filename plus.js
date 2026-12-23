@@ -1140,6 +1140,17 @@
       '<div class="px-efio"><button class="px-efadd" data-act="ledgeradd">💧 물 채우기 <small>저금 기록</small></button>' + (efBal() > 0 || (efLoad().out || []).length ? '<button class="px-eflog px-efout" data-px="efout">💸 꺼내 쓰기</button>' : "") +
       (es.length ? '<button class="px-eflog" data-toggle="ledger" aria-expanded="' + !!op + '">' + (op ? "접기" : "들어온 물 " + es.length + "건") + "</button>" : "") + "</div>" + body;
   }
+  // v587: ⌨️ 키보드가 올라오면 시트도 키보드 위로 올리고, 누른 칸이 보이게 (iOS 홈 화면 앱은 키보드가 시트를 덮어요)
+  (function () { var vv = window.visualViewport; if (!vv) return; var T = 0;
+    var fit = function () { var s = document.getElementById("sheet"); if (!s) return; var open = document.body.classList.contains("sheet-open"), kb = window.innerHeight - vv.height - vv.offsetTop;
+      if (open && kb > 80) { s.style.bottom = (kb + 6) + "px"; s.style.maxHeight = Math.max(200, vv.height - 24) + "px"; var a = document.activeElement; if (a && s.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { var r = a.getBoundingClientRect(), sr = s.getBoundingClientRect(); if (r.bottom > sr.bottom - 12 || r.top < sr.top + 12) s.scrollTop += r.top - sr.top - Math.max(60, (sr.height - r.height) / 3); } }
+      else if (s.style.bottom || s.style.maxHeight) { s.style.bottom = ""; s.style.maxHeight = ""; } };
+    var soon = function () { clearTimeout(T); T = setTimeout(fit, 60); };
+    vv.addEventListener("resize", soon); vv.addEventListener("scroll", soon);
+    document.addEventListener("focusin", function (e) { if (e.target && e.target.closest && e.target.closest("#sheet")) { setTimeout(fit, 120); setTimeout(fit, 420); } }, true);
+    document.addEventListener("focusout", function () { setTimeout(fit, 300); }, true);
+    try { new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+  })();
   // v586: 💸 워터탱크에서 꺼내 쓰기 (pp-efund.out = [{id, a, why, d, ts, tag}])
   function mdK(k) { var p = String(k || "").split("-"); return p.length === 3 ? +p[1] + "월 " + +p[2] + "일" : ""; }
   var EF_WHY = [["🏥", "병원비"], ["🚗", "차 수리"], ["🏠", "집 수리"], ["📱", "고장 난 물건"], ["💼", "일 쉬는 동안"], ["👪", "가족 일"], ["✏️", "그 밖의 일"]];
@@ -6056,6 +6067,7 @@
   rxLoop("v584", "비교 문장과 작은 화면 다듬기", [["📊", "더 쓰고 덜 쓴 비교를 +, − 대신 말로", "analysis"], ["🏅", "다음 배지 진행을 지금 13, 목표 14처럼", "challenge"], ["🛟", "워터탱크 목표를 150만원 중 0% 채움으로", "home"], ["🧾", "내역 요약의 건수를 오른쪽 위로", "history"]]);
   rxLoop("v585", "좁은 화면과 금액 버튼 다듬기", [["🧳", "여행 모드에 2박 3일 표시와 예산 버튼", "home"], ["🎯", "저축 목표 금액 버튼 (100만원부터 1000만원)", "home"], ["📅", "고정비 나가는 날이 작은 화면에서도 보여요", "home"], ["✏️", "내역 고치기 날짜가 잘리지 않아요", "history"]]);
   rxLoop("v586", "💸 워터탱크 꺼내 쓰기", [["💸", "워터탱크에서 꺼내 쓰기 (이유와 금액, 되돌리기)", "home"], ["💧", "꺼낸 뒤엔 다시 채울 물이 얼마인지 보여요", "home"], ["🛟", "내역에서 비상금으로 쓴 지출을 표시하면 생활비 통계에서 빠져요", "history"], ["🔗", "표시하면 탱크에서도 뺄지 물어보고, 끄면 다시 넣어요", "history"]]);
+  rxLoop("v587", "키보드가 입력칸을 가리지 않게", [["⌨️", "키보드가 올라오면 시트도 키보드 위로 올라와요", "home"], ["👀", "누른 입력칸이 키보드에 가려지지 않게 맞춰요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
