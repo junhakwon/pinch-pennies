@@ -752,7 +752,7 @@
     var frac = s.isCurrent ? Math.max(0.1, s.elapsed / s.days) : 1, wl = WISH.filter(function (w) { return !wishState(w).done && w.price > 0; }).sort(function (a, b) { return a.price - b.price; });
     return '<div class="card"><div class="title">🔍 이거 아꼈으면 <small>' + (s.isCurrent ? "이번 달" : s.m + "월") + ' 속도 그대로 1년이면</small></div>' + ks.map(function (c) {
       var mo = A[c] / frac, yr = Math.round(mo * 12), half = Math.round(yr / 2), eq = favList()[Math.floor(yr / 1000) % favList().length];
-      var tag = wl.length ? (function () { var w = wl.filter(function (x) { return x.price <= half; }).pop() || wl[0]; return "반만 줄여도 <b>" + esc(w.name) + "</b> " + (half / w.price).toFixed(1) + "개"; })() : hasFavs() ? "반만 줄여도 " + eq[0] + " " + eq[1] + " " + num(Math.floor(half / eq[2])) + eq[3] : "반만 줄여도 1년 <b>" + wonS(half) + "원</b>";
+      var tag = wl.length ? (function () { var w = wl.filter(function (x) { return x.price <= half; }).pop() || wl[0]; return "반만 줄여도 <b>" + esc(w.name) + "</b> " + (half / w.price >= 2 ? Math.floor(half / w.price) : (half / w.price).toFixed(1)) + "개"; })() : hasFavs() ? "반만 줄여도 " + eq[0] + " " + eq[1] + " " + num(Math.floor(half / eq[2])) + eq[3] : "반만 줄여도 1년 <b>" + wonS(half) + "원</b>";
       return '<div class="px-row"><span>' + icon(c) + " " + esc(c) + "<small>월 " + wonS(mo) + "원 → 1년 " + wonS(yr) + "원</small></span><em>" + tag + "</em></div>";
     }).join("") + "</div>";
   }
@@ -845,6 +845,7 @@
     return '<div class="px-bkst' + (warn ? " warn" : "") + '">' + (!at ? "⚠️ 아직 백업한 적이 없어요<small>기록 " + num(n) + "건이 이 폰에만 있어요. 폰을 잃어버리면 같이 사라져요</small>" :
       (warn ? "⚠️ " : "✅ ") + "마지막 백업 " + (ago === 0 ? "오늘" : ago + "일 전") + " (" + (bd.getMonth() + 1) + "/" + bd.getDate() + ")<small>" + (since ? "그 뒤로 적은 기록 " + num(since) + "건은 아직 백업 전이에요" : "그 뒤로 새로 적은 기록은 없어요") + "</small>") + "</div>";
   }
+  function bkAgo(at) { if (!at) return -1; var d = new Date(+at); return Math.max(0, pdDaysX(d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2), TODAY)); }   /* v594: 백업 며칠 전은 어디서나 날짜 기준 */
   function pdDaysX(a, b) { var A = keyParts(a), B = keyParts(b); return Math.round((new Date(B.y, B.m - 1, B.d) - new Date(A.y, A.m - 1, A.d)) / 864e5); }
   try { var bks = document.createElement("style"); bks.textContent = ".px-bkst{background:var(--fill);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:14.5px;font-weight:700;color:var(--text)}.px-bkst small{display:block;font-size:12.5px;font-weight:500;color:var(--text2);margin-top:3px;line-height:1.45}.px-bkst.warn{background:rgba(245,158,11,.14)}textarea.px-in{font-family:inherit}"; document.head.appendChild(bks); } catch (e) {}
   function backupSheet() {
@@ -1972,7 +1973,7 @@
   setTimeout(privApply, 0);
 
   // ② ⏱️ 일한 시간으로 보기 (월 실수령액 ÷ 209시간)
-  function xHours(v, hr) { var mins = Math.round(v / hr * 60); return mins < 60 ? mins + "분" : Math.floor(mins / 60) + "시간" + (mins % 60 ? " " + (mins % 60) + "분" : ""); }
+  function xHours(v, hr) { var mins = Math.round(v / hr * 60); if (mins >= 600) return "약 " + Math.round(mins / 60) + "시간"; return mins < 60 ? mins + "분" : Math.floor(mins / 60) + "시간" + (mins % 60 ? " " + (mins % 60) + "분" : ""); }
   function workHTML(s) {
     if (!s || !s.isCurrent) return "";
     var inc = (SET.profile && +SET.profile.income) || 0;
@@ -3488,7 +3489,7 @@
     var sh = document.getElementById("sheet"); if (!sh || !sh.querySelector(".px-sgl")) return; var seen = ls("pp-newseen", {}) || {};
     NEWK.forEach(function (k) { var b = sh.querySelector('.rowbtn[data-px="' + k + '"]'); if (b && !seen[k] && !b.querySelector(".px-new")) b.insertAdjacentHTML("beforeend", '<i class="px-new">NEW</i>'); });
     sh.querySelectorAll(".rowbtn").forEach(function (b) {
-      if (b.querySelector(".px-bk") || !/백업, 복원/.test(b.textContent)) return; var at = +(LS.get("pp-backup-at") || 0), d = at ? Math.floor((Date.now() - at) / 864e5) : -1;
+      if (b.querySelector(".px-bk") || !/백업, 복원/.test(b.textContent)) return; var at = +(LS.get("pp-backup-at") || 0), d = bkAgo(at);
       b.insertAdjacentHTML("beforeend", '<span class="px-bk' + (d < 0 || d > 14 ? " old" : "") + '">' + (d < 0 ? "아직 안 했어요" : d === 0 ? "오늘 함" : d + "일 전") + "</span>");
     });
   }
@@ -3692,7 +3693,7 @@
     items.push((big ? "⚠️ 500만원 넘는 기록 " + big + "건 (0을 더 누르지 않았는지)" : "✅ 너무 큰 금액 없음"));
     items.push((dup ? "🤔 같은 날, 같은 금액, 같은 내용 " + dup + "건 (진짜 두 번 샀으면 괜찮아요)" : "✅ 겹치는 기록 없음"));
     items.push("💾 이 폰에 쓰는 공간 " + (b < 1e6 ? Math.round(b / 1024) + "KB" : Math.round(b / 1e4) / 100 + "MB") + (b > 4e6 ? " (거의 참)" : ""));
-    items.push(at ? "📝 마지막 백업 " + Math.floor((Date.now() - at) / 864e5) + "일 전" : "📝 아직 백업한 적이 없어요");
+    items.push(at ? "📝 마지막 백업 " + (bkAgo(at) ? bkAgo(at) + "일 전" : "오늘") : "📝 아직 백업한 적이 없어요");
     sheet('<div class="title" style="font-size:20px">🩺 데이터 점검</div><p class="px-sub">기록 ' + L.filter(function (e) { return !e.synth; }).length + "건을 훑어봤어요. 고칠 건 내역에서 눌러서 고쳐요</p><div class=\"px-gd px-chk\"><ul>" + items.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>" + (dup ? rxBtn("dckgo", null, "🧾 내역 보러 가기", "px-ghost") : "") + closeBtn());
   };
   RXK.dckgo = function () { closeSheet(); go("history"); window.scrollTo(0, 0); };
@@ -3864,7 +3865,7 @@
     if (R.place && R.P[R.place] >= 3) h += row("📍", "가장 자주 쓴 곳: <b>" + esc(R.place) + "</b> " + R.P[R.place] + "번");
     if (R.low && R.high && R.low !== R.high) h += row("📅", "가장 알뜰한 달 <b>" + +R.low + "월</b> " + short(R.M[R.low]) + ", 가장 많이 쓴 달 " + +R.high + "월 " + short(R.M[R.high]));
     h += row("🗓️", "돈을 가장 많이 쓰는 요일은 <b>" + R.dow + "요일</b>");
-    if (R.cafe >= 5) h += row("☕", "카페 " + R.cafe + "번, " + won(R.cafeA) + ". 절반만 줄였으면 " + short(Math.round(R.cafeA / 2)) + " 저금이에요");
+    if (R.cafe >= 5) h += row("☕", "카페 " + R.cafe + "번, " + won(R.cafeA) + ". 절반만 줄였으면 " + short(Math.round(R.cafeA / 2)) + "원 저금이에요");
     if (R.gave) h += row("🍃", "위시를 놓아줘서 지킨 돈 <b>" + won(R.gave) + "</b>");
     // ⑬ 새해 한 달 생활비 제안
     if (R.avg) { var sug = Math.max(100000, Math.round(R.avg * 0.95 / 10000) * 10000); h += row("🧭", "내년 한 달 생활비는 <b>" + won(sug) + "</b> 어때요? 올해 평균보다 5% 적게, 무리하지 않는 선이에요" + (s && s.budget ? "<br><small>" + (s.avail > 0 && s.avail < s.budget ? "지금 생활비 몫 " + won(s.avail) + " (예산 " + won(s.budget) + "에서 고정비를 뺀 돈)" : "지금 예산 " + won(s.budget)) + "</small>" : "")); }
@@ -3933,7 +3934,7 @@
   // ⑨⑩⑭ 내 데이터는 어디에? + 폰 바꿀 때 3단계 + 안전 점수
   RXS.push(function () { return '<button class="rowbtn" data-px="dsafe">🔐 내 데이터 안전 점검</button>'; });
   RXK.dsafe = function () {
-    var at = +(LS.get("pp-backup-at") || 0), dd = at ? Math.floor((Date.now() - at) / 864e5) : -1, kb = Math.round(lsSize() / 1024), sc = 40, tips = [];
+    var at = +(LS.get("pp-backup-at") || 0), dd = bkAgo(at), kb = Math.round(lsSize() / 1024), sc = 40, tips = [];
     if (dd >= 0 && dd <= 14) sc += 30; else if (dd >= 0 && dd <= 45) { sc += 15; tips.push("백업한 지 " + dd + "일 됐어요. 한 번 더 해 두면 마음 편해요"); } else tips.push("아직 백업이 없거나 오래됐어요. 폰을 잃어버리면 기록도 같이 사라져요");
     if (snLoad().length) sc += 15; else tips.push("자동 스냅샷은 내일부터 쌓여요");
     if (prvo() !== "0") sc += 15; else tips.push("밖에서 자주 연다면 자동으로 금액 가리기를 켜 봐요");
@@ -4008,7 +4009,7 @@
   RXK.fxrate = function () { var R = fxRates(); sheet('<div class="title" style="font-size:20px">💱 해외 결제 환율</div><p class="px-sub">빠른 기록에서 ‘원’ 글자를 누르면 $ ¥ € 로 적을 수 있어요. 카드사 환율과 조금 다를 수 있으니 여행 전에 한 번 맞춰 두세요</p>' + [["USD", "🇺🇸 1달러는 몇 원?", 100, "100달러"], ["JPY", "🇯🇵 100엔은 몇 원?", 100, "1만 엔"], ["EUR", "🇪🇺 1유로는 몇 원?", 100, "100유로"]].map(function (x) { return '<div class="px-fl">' + x[1] + '</div><div class="fx-row"><input class="px-in fx-in" id="fx' + x[0] + '" inputmode="numeric" data-n="' + x[2] + '" data-l="' + x[3] + '" value="' + num(R[x[0]]) + '"><span>원</span></div><p class="fx-pv" id="fxp' + x[0] + '"></p>'; }).join("") + '<button class="px-primary" data-px="fxsave" style="margin-top:12px">저장</button>' + closeBtn()); };
   // v574: 환율 칸에 쉼표, 바로 아래 예시 계산
   document.addEventListener("input", function (e) { var el = e.target; if (!el || !el.classList || !el.classList.contains("fx-in")) return; fxPv(el); }, true);
-  function fxPv(el) { var v = parseInt(String(el.value).replace(/[^0-9]/g, ""), 10) || 0; if (document.activeElement === el) el.value = v ? num(v) : ""; var p = document.getElementById("fxp" + el.id.slice(2)); if (p) p.textContent = v ? el.getAttribute("data-l") + "면 약 " + won(v * +el.getAttribute("data-n")) : ""; }
+  function fxPv(el) { var v = parseInt(String(el.value).replace(/[^0-9]/g, ""), 10) || 0; if (document.activeElement === el) el.value = v ? num(v) : ""; var p = document.getElementById("fxp" + el.id.slice(2)); if (p) p.textContent = v ? el.getAttribute("data-l") + (/[엔원]$/.test(el.getAttribute("data-l")) ? "이면" : "면") + " 약 " + won(v * +el.getAttribute("data-n")) : ""; }
   var _fx574 = RXK.fxrate; RXK.fxrate = function () { _fx574(); document.querySelectorAll("#sheet .fx-in").forEach(fxPv); };
   try { var fxc = document.createElement("style"); fxc.textContent = ".fx-row{display:flex;align-items:center;gap:8px}.fx-row .px-in{flex:1;text-align:right;font-weight:700}.fx-row span{color:var(--text2);font-weight:600}.fx-pv{margin:4px 2px 0;font-size:12.5px;color:var(--text3);min-height:17px}#app .chmsg{display:flex;flex-direction:column;align-items:center;gap:1px}"; document.head.appendChild(fxc); } catch (e) {}
   RXK.fxsave = function () { var R = {}; ["USD", "JPY", "EUR"].forEach(function (k) { var n = parseWon((document.getElementById("fx" + k) || {}).value); if (n > 0) R[k] = n; }); lsSet("pp-fxr", R); closeSheet(); renderApp(); toast("💱 저장했어요" + (R.USD ? ", 1달러 " + won(R.USD) : "") + (R.JPY ? ", 100엔 " + won(R.JPY) : "")); };
@@ -6110,6 +6111,7 @@
   window.ppSvGoal = svGoal;
   rxLoop("v592", "🔧 개선 루프 2: 15가지", [["👼", "한 달 예산보다 큰 한 번은 통계에서 빼는 길을 알려 줘요", "home"], ["🔕", "토스트가 줄줄이 뜨지 않게", "home"], ["✂️", "분석 문장 속 긴 이름은 줄여서", "analysis"], ["📅", "말일엔 월말 예측을 쉬어요", "analysis"], ["🧮", "예산 제안은 중간에 시작한 첫 달을 빼고, 실수령 기준은 저축률 목표를 따라요", "set"], ["🏦", "통장 쪼개기의 생활비 통장은 고정비를 뺀 생활비 몫", "set"]]);
   rxLoop("v593", "🔧 개선 루프 3", [["🧊", "위시 넣을 때 목적은 선택, 이유는 하나면 충분", "wish"], ["⏳", "24시간 참는 중에도 바로 냉장고로 옮길 수 있어요", "wish"], ["✈️", "여행 중엔 오늘 남은 돈을 보여 주고, 지난주의 나와 대결에서 빼요", "home"], ["🤔", "왜 썼어요는 카테고리에 맞게, 병원, 경조사, 교통엔 묻지 않아요", "home"]]);
+  rxLoop("v594", "🔧 개선 루프 4", [["💾", "마지막 백업 며칠 전이 화면마다 다르던 것을 맞췄어요", "set"], ["💥", "가장 큰 날에 같은 이름이 여러 번이면 묶어서", "analysis"], ["🎯", "무지출 목표가 빡빡할 때 몇 일 더 하면 되는지로", "challenge"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
