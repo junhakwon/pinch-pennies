@@ -4246,7 +4246,10 @@
   setTimeout(function () { try { var M = mchCur(); if (!M) return; var end = addDays(M.s, M.len - 1); if (TODAY <= end) { if (TODAY === end && LS.get("pp-mchlast") !== TODAY) { LS.set("pp-mchlast", TODAY); toast("🏁 미니 챌린지 마지막 날! 오늘만 버티면 완주예요"); } return; }
     var P = []; for (var i = 0; i < M.len; i++) P.push(mchDay(mchDef(M.id), addDays(M.s, i))); var ok = P.filter(Boolean).length, md = ok === M.len ? "🥇" : ok >= M.len - 2 ? "🥈" : "🥉";
     var D = ls("pp-mchdone", []) || []; D.push({ id: M.id, s: M.s, len: M.len, ok: ok, md: md }); lsSet("pp-mchdone", D); lsSet("pp-mch", null);
-    toastAction(md + " " + mchDef(M.id)[1] + " " + M.len + "일 중 " + ok + "일! " + (md === "🥇" ? "완벽해요" : md === "🥈" ? "거의 다 왔어요" : "도전한 것만으로 멋져요"), M.len === 7 && md !== "🥉" ? "14일 도전" : "다시", function () { lsSet("pp-mch", { id: M.id, s: TODAY, len: M.len === 7 && md !== "🥉" ? 14 : M.len }); renderApp(); }, 9000);
+    // v588: 7일 이상 하루도 안 놓치면 티끌 타운 첫 5판 동안 나만 시작 돈 +5만 원 (성공이 확정된 다음 날부터)
+    var win = ok === M.len && M.len >= 7, OBJ = { cafe: "카페를", deliv: "배달을", conv: "편의점을", taxi: "택시를", shop: "쇼핑을", day1: "하루 만 원 살기를" };
+    if (win) lsSet("pp-town-mchb", { left: 5, from: addDays(end, 1), id: M.id, obj: OBJ[M.id] || "그걸", dur: M.len === 7 ? "일주일" : M.len % 7 ? M.len + "일" : M.len / 7 + "주" });
+    toastAction(md + " " + mchDef(M.id)[1] + " " + M.len + "일 중 " + ok + "일! " + (md === "🥇" ? "완벽해요" + (win ? ". 🏙️ 티끌 타운 첫 5판, 내 시작 돈 +5만 원!" : "") : md === "🥈" ? "거의 다 왔어요" : "도전한 것만으로 멋져요"), M.len === 7 && md !== "🥉" ? "14일 도전" : "다시", function () { lsSet("pp-mch", { id: M.id, s: TODAY, len: M.len === 7 && md !== "🥉" ? 14 : M.len }); renderApp(); }, 9000);
     if (md !== "🥉" && typeof wishBurst === "function") wishBurst([md, "🧩", "✨"]); renderApp(); } catch (e) {} }, 4200);
   // ⑥ 메달 진열
   RXC.push(function () { var D = ls("pp-mchdone", []) || []; if (!D.length) return ""; return '<div class="card px-x"><div class="title">🏅 미니 챌린지 메달 <small>' + D.length + "개</small></div><div class=\"px-xsub\" style=\"color:var(--text)\">" + D.slice(-8).reverse().map(function (x) { var d = mchDef(x.id); return x.md + " " + (d ? d[1].slice(2) : "") + " " + x.ok + "/" + x.len; }).join("<br>") + "</div></div>"; });
@@ -6068,6 +6071,7 @@
   rxLoop("v585", "좁은 화면과 금액 버튼 다듬기", [["🧳", "여행 모드에 2박 3일 표시와 예산 버튼", "home"], ["🎯", "저축 목표 금액 버튼 (100만원부터 1000만원)", "home"], ["📅", "고정비 나가는 날이 작은 화면에서도 보여요", "home"], ["✏️", "내역 고치기 날짜가 잘리지 않아요", "history"]]);
   rxLoop("v586", "💸 워터탱크 꺼내 쓰기", [["💸", "워터탱크에서 꺼내 쓰기 (이유와 금액, 되돌리기)", "home"], ["💧", "꺼낸 뒤엔 다시 채울 물이 얼마인지 보여요", "home"], ["🛟", "내역에서 비상금으로 쓴 지출을 표시하면 생활비 통계에서 빠져요", "history"], ["🔗", "표시하면 탱크에서도 뺄지 물어보고, 끄면 다시 넣어요", "history"]]);
   rxLoop("v587", "키보드가 입력칸을 가리지 않게", [["⌨️", "키보드가 올라오면 시트도 키보드 위로 올라와요", "home"], ["👀", "누른 입력칸이 키보드에 가려지지 않게 맞춰요", "home"]]);
+  rxLoop("v588", "미니 챌린지 성공 보너스", [["🧩", "7일 미니 챌린지를 하루도 안 놓치면 티끌 타운 첫 5판, 내 시작 돈 +5만 원", "challenge"], ["😱", "악마들이 그걸 알아채고 비명을 질러요 (10가지)", "challenge"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────

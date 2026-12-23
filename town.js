@@ -7,7 +7,7 @@
 // 게임 상태는 이 기기(localStorage "pp-town")에만 저장돼요.
 (function () {
   "use strict";
-  var APP_VER = "v587"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
+  var APP_VER = "v588"; try { window.PP_VER = APP_VER; } catch (e) {}   // 배포할 때 sw.js 캐시 이름과 같이 올려요
   var KEY = "pp-town", VER = 4, START_CASH = 250000, PAYDAY = 20000, STARTER_ROLLS = 50, FOE_SHARE = 0.1;
 
   // ── 보드: 7×10 직사각형 둘레 30칸, 0번(왼쪽 위)부터 시계 방향. 모서리 0/6/15/21 ──
@@ -4993,6 +4993,10 @@
     var k = G; G = fresh(k, k.nd, k.dmode || k.mode); G.setup = true; G.games = k.games || 0;
     dice = [0, 0]; save(); draw();
   }
+  // 🧩 미니 챌린지를 해낸 나를 본 악마들의 비명 (X: 참은 것, D: 기간)
+  var MCH_SCREAM = ["독한 놈! {X} 참아?!", "으아악! {X} {D}씩이나 참았다고?!", "말도 안 돼… {X} 끊다니, 그게 우리 밥줄이었는데!", "{X} 참은 놈이 5만 원을 더 들고 왔어! 다들 조심해!", "이건 반칙이야! {X} 참는 인간은 처음 봐!",
+    "내가 그렇게 꼬셨는데 {X} 버텨?!", "끄아악, 지갑이 단단해졌어! {X} 참은 지갑이야!", "{D} 내내 {X} 참았다니… 그 돈이 다 여기로 왔구나!", "무서운 놈… {X} 참고도 웃고 있어!", "안 돼! {X} 참는 습관이 생기면 우린 끝이야!"];
+  function mchScream(MB) { var s = MCH_SCREAM[Math.floor(Math.random() * MCH_SCREAM.length)]; return s.replace(/\{X\}/g, MB.obj || "그걸").replace(/\{D\}/g, MB.dur || "일주일"); }
   function startGame(nd) {
     var prev = G;
     G = fresh(prev, nd, prev && prev.mode);
@@ -5011,13 +5015,24 @@
     var lastG = hallGet()[0], champ = null;
     if (lastG && lastG.w) champ = me(); else champ = G.pl.filter(function (P, k) { return k > 0 && P.rival; })[0] || null;
     if (champ) { champ.cash += 30000; G.champ = pi(champ); }
+    // v588: 🧩 미니 챌린지 성공 보너스, 첫 5판 동안 나만 +5만 원, 악마들은 비명을 질러요
+    var MB = null; try { MB = JSON.parse(LS.get("pp-town-mchb") || "null"); } catch (e) {}
+    if (MB && MB.left > 0 && TODAY >= (MB.from || "")) {
+      me().cash += 50000; MB.left--; LS.set("pp-town-mchb", MB.left > 0 ? JSON.stringify(MB) : "null"); G.mchb = { left: MB.left };
+      var scTry = 0, scream = function () {   // 이번 판의 한 줄을 닫은 뒤에 비명을 질러요
+        if (!open) return; if (document.getElementById("twq") && scTry++ < 150) { setTimeout(scream, 400); return; }
+        var dv = devilsAlive().filter(function (x) { return !x.mm; }), d = dv[Math.floor(Math.random() * dv.length)];
+        if (d) { var t = mchScream(MB); sayText(d, t); log(d.e, d.n + ": “" + t + "”"); }
+      };
+      setTimeout(function () { log("🧩", "미니 챌린지 성공 보너스, 나만 +5만 원 (" + (MB.left ? "앞으로 " + MB.left + "판 더" : "이번이 마지막 판") + ")"); scream(); }, 1200);
+    }
     G.mis = MISSIONS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3).map(function (m) { return { id: m.id }; });
     var lst = Number(LS.get("pp-town-lstreak") || 0);
     if (lst >= 2) { G.buff = { left: 5 }; setTimeout(function () { log("🍀", lst + "연패 위로 버프, 처음 5라운드 동안 내가 내는 이용료 25% 할인"); toast("🍀 " + lst + "연패 위로 버프, 처음 5라운드 이용료 −25%"); draw(); }, 1200); }
     log("🎲", (G.mode === "quick" ? "⚡ 빠른 판, " : "") + (nd + 1) + "인전 시작! " + G.pl.slice(1).map(function (d) { return d.e + " " + d.n; }).join(", ") + "을 모두 파산시켜 봐요");
     log("🏷️", "이번 판 악마 등급, Lv." + devilLevel() + " 「" + G.lvT + "」");
     if (CUR_BOARD !== "seoul") log(BOARDS[CUR_BOARD].e, BOARDS[CUR_BOARD].n + " 보드, " + GROUPS.H.name + "(" + TILES[28].n + "/" + TILES[29].n + ")이 제일 비싼 동네예요");
-    log("⚖️", "모두 같은 돈 " + won(START_CASH) + "으로 시작해요" + (G.champ != null ? ", 🏆 지난 판 승자 " + nm(G.pl[G.champ]) + "만 +3만 원 (" + won(START_CASH + 30000) + ")" : "") + ", 숨은 보너스 없음");
+    log("⚖️", "모두 같은 돈 " + won(START_CASH) + "으로 시작해요" + (G.champ != null ? ", 🏆 지난 판 승자 " + nm(G.pl[G.champ]) + "만 +3만 원 (" + won(START_CASH + 30000) + ")" : "") + (G.mchb ? ", 🧩 나는 미니 챌린지 보너스 +5만 원" : ", 숨은 보너스 없음"));
     log("🪜", "난이도 " + TIERS[G.tier || 0].n + ", " + TIERS[G.tier || 0].d + (G.tier < TIERS.length - 1 ? ", 다음 단계까지 승 " + Math.max(1, Math.ceil(TIERS[(G.tier || 0) + 1].r - ratingOf(G))) + "번" : ""));
     log("🧠", "악마 실력 " + Math.round(skill() * 100) + "%, 이기면 오르고 지면 조금 내려가요 (돈 보너스 없이 판단만)");
     var ev = todayEvent(); G.newsDay = TODAY; log("📰", "오늘의 동네 소식, " + ev.n + " (" + ev.d + ")");
