@@ -54,14 +54,17 @@
   }
   function recentCards() {
     var seen = {}, out = [];
-    ENTRIES.slice().sort(function (a, b) { return a.key < b.key ? 1 : -1; }).forEach(function (e) { if (e.card && e.card !== "기타" && !seen[e.card] && out.length < 4) { seen[e.card] = 1; out.push(e.card); } });
+    // v600: 설정의 결제 수단(켜진 것) 모두 보여요. 최근에 쓴 순서가 먼저, 아직 안 쓴 새 카드는 그 뒤에
+    var PM = (typeof CARD_LIST !== "undefined" && CARD_LIST || []).filter(function (c) { return c && c.key && c.active !== false; }).map(function (c) { return c.key; });
+    ENTRIES.slice().sort(function (a, b) { return a.key < b.key ? 1 : -1; }).forEach(function (e) { if (e.card && e.card !== "기타" && !seen[e.card] && (PM.length ? PM.indexOf(e.card) >= 0 : out.length < 4)) { seen[e.card] = 1; out.push(e.card); } });
+    PM.forEach(function (k) { if (!seen[k]) { seen[k] = 1; out.push(k); } });
     return out;
   }
   function quickHTML() {
     if (!NOTE_RAW || BOOT.demo) return "";
     var cats = topCats(6, 3); if (cats.length < 3) cats = cats.concat(["식비", "카페", "편의점", "교통"].filter(function (c) { return cats.indexOf(c) < 0; })).slice(0, 6);
     if (!PXQ.cat) PXQ.cat = cats[0];
-    var cards = recentCards(); if (PXQ.card === "" && cards.length) PXQ.card = cards[0];
+    var cards = recentCards(); if ((PXQ.card === "" || cards.indexOf(PXQ.card) < 0) && cards.length) PXQ.card = cards[0];
     var Q = quickLoad();
     return '<div class="card px-quick"><div class="px-h"><b>⚡ 빠른 기록</b><span class="px-seg"><button class="' + (!PXQ.day ? "on" : "") + '" data-px="qday" data-v="0">오늘</button><button class="' + (PXQ.day ? "on" : "") + '" data-px="qday" data-v="1">어제</button></span></div>' +
       '<div class="px-qrow"><input id="pxAmt" inputmode="numeric" autocomplete="off" placeholder="얼마 썼어요?" aria-label="금액"><span class="px-won">원</span><button class="px-plus" data-px="qplus" aria-label="지금 금액 더해 두고 다음 금액 적기">＋</button><button class="px-cam" data-px="qcam" aria-label="영수증 사진으로 읽기">📷</button></div>' +
@@ -6118,6 +6121,7 @@
   rxLoop("v597", "🔧 개선 루프 7", [["♟️", "큰 한 번 때문에 넘었을 땐 고정비 대신 통계에서 빼는 길을", "home"], ["🧊", "위시 입력 칸 안내를 바뀐 규칙에 맞게", "wish"]]);
   rxLoop("v598", "🔧 개선 루프 8", [["📈", "한 번 크게 쓴 돈은 월말 예상과 주말, 평일 패턴에서 따로 둬요", "analysis"], ["🌱", "무지출이 아직 없는 달엔 내역 위 0일 표시를 빼요", "history"]]);
   rxLoop("v599", "🔧 개선 루프 9", [["👋", "첫 화면 안내를 쓴 뒤 기록 기준으로, 시작 전엔 꽁돈 염소가 쉬어요", "home"]]);
+  rxLoop("v600", "빠른 기록 결제 수단 바로잡기", [["💳", "설정에서 추가한 결제 수단이 빠른 기록에 바로 보여요", "home"], ["🙈", "숨긴 결제 수단은 빠른 기록에서 빠져요", "home"]]);
   // ═══ ROUNDS END
 
   // ───────── 연결 ─────────
